@@ -27,6 +27,8 @@ LIBEXEC = Path(os.environ.get('ORIEL_LIBEXEC', TOOLS.parent / 'libexec/oriel'))
 STATE = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel'
 DATA = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share'))
 IMAGE = 'localhost/oriel-runtime:latest'
+# Placeholder digest until the first published runtime image (`just release`).
+RELEASE_IMAGE = 'ghcr.io/pomlet/oriel-runtime@sha256:' + '0' * 64
 MIME_TYPES = [
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
@@ -259,11 +261,33 @@ def status(args):
     print(json.dumps(SESSION['Session'](args.profile).status(), indent=2))
 
 
+def ensure_image(image, remote):
+    if not subprocess.run(['podman', 'image', 'exists', image]).returncode:
+        return
+    if subprocess.run(['podman', 'pull', remote], stdout=subprocess.DEVNULL).returncode:
+        fail(f'image {image} is missing and {remote} could not be pulled; '
+             'build it in an Oriel checkout with `just runtime-image`')
+    podman('tag', remote, image)
+
+
+def setup_keychain(session):
+    # Same blind create/unlock as `just word-keychain`; launches then keep it unlocked.
+    keychain = runpy.run_path(str(TOOLS / 'word_keychain.py'))
+    try:
+        result = keychain['ensure_keychain'](session.container, session.runtime['environment'], session.state,
+                                             bootstrap_uid=session.user_bootstrap_uid())
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f'oriel: keychain setup failed ({error}); Word will not keep its sign-in', file=sys.stderr)
+        return
+    if result['managed']:
+        (session.state / 'keychain.enabled').touch(mode=0o600)
+
+
 def setup(args):
     if container_state(args.container) is not None:
-        fail(f'container {args.container} already exists')
-    if subprocess.run(['podman', 'image', 'exists', args.image]).returncode:
-        fail(f'image {args.image} is missing; build it with `just runtime-image`')
+        fail(f'container {args.container} already exists; use `oriel install PKG` or `oriel uninstall`')
+    package = Path(args.pkg).expanduser().resolve(strict=True) if args.pkg else None
+    ensure_image(args.image, args.remote_image)
     if subprocess.run(['podman', 'volume', 'exists', args.volume]).returncode:
         podman('volume', 'create', args.volume, stdout=subprocess.DEVNULL)
     shares = [Path(share).expanduser().resolve(strict=True) for share in args.share]
@@ -284,13 +308,22 @@ def setup(args):
             'runtime': {'container': args.container, 'environment': {}},
             'word': {'user_bootstrap': True},
         }, indent=2) + '\n')
-    print(f'oriel: container {args.container} is ready; install Word with `oriel install PKG`')
+    session = SESSION['Session'](profile)
+    setup_keychain(session)
+    if not package:
+        print(f'oriel: container {args.container} is ready; install Word with `oriel install PKG`')
+        return
+    install_package(session, package)
+    install_desktop(session)
 
 
 def install(args):
     session = SESSION['Session'](args.profile)
     ensure_container(session)
-    package = Path(args.package).expanduser().resolve(strict=True)
+    install_package(session, Path(args.package).expanduser().resolve(strict=True))
+
+
+def install_package(session, package):
     staging = session.prefix() / 'private/tmp/oriel-install'
     staging.mkdir(parents=True, exist_ok=True)
     target = staging / package.name
@@ -320,35 +353,50 @@ def icns_png(path):
 
 
 def desktop(args):
-    session = SESSION['Session'](args.profile)
-    applications = DATA / 'applications'
-    entry = applications / 'oriel-word.desktop'
-    icons = DATA / 'icons/hicolor'
     if args.remove:
-        entry.unlink(missing_ok=True)
-        for icon in icons.glob('*/apps/oriel-word.png'):
-            icon.unlink()
+        remove_desktop()
     else:
-        resources = session.prefix() / word_app(session).lstrip('/') / 'Contents/Resources'
-        artwork = next((icns_png(path) for path in sorted(resources.glob('*.icns'))
-                        if path.name.lower().startswith(('word', 'msword', 'appicon'))), b'')
-        if artwork:
-            width, height = struct.unpack('>II', artwork[16:24])
-            icon = icons / f'{width}x{height}/apps/oriel-word.png'
-            icon.parent.mkdir(parents=True, exist_ok=True)
-            icon.write_bytes(artwork)
-        applications.mkdir(parents=True, exist_ok=True)
-        # The Nix wrapper names itself so the entry keeps the helper settings.
-        command = os.environ.get('ORIEL_COMMAND') or shutil.which('oriel') or str(Path(__file__).resolve())
-        entry.write_text('\n'.join([
-            '[Desktop Entry]', 'Type=Application', 'Name=Microsoft Word',
-            'GenericName=Word Processor', 'Comment=Microsoft Word for Mac through Oriel',
-            f'Exec={command} open %f', 'Icon=oriel-word' if artwork else 'Icon=x-office-document',
-            'Terminal=false', 'StartupWMClass=Microsoft Word', 'Categories=Office;WordProcessor;',
-            'MimeType=' + ';'.join(MIME_TYPES) + ';', '']))
+        install_desktop(SESSION['Session'](args.profile))
+
+
+def desktop_files():
+    return DATA / 'applications/oriel-word.desktop', sorted((DATA / 'icons/hicolor').glob('*/apps/oriel-word.png'))
+
+
+def refresh_desktop(message):
     if shutil.which('update-desktop-database'):
-        subprocess.run(['update-desktop-database', str(applications)], check=False)
-    print(f'oriel: {"removed" if args.remove else "installed"} {entry}')
+        subprocess.run(['update-desktop-database', str(DATA / 'applications')], check=False)
+    print('oriel: ' + message)
+
+
+def remove_desktop():
+    entry, icons = desktop_files()
+    for path in [entry, *icons]:
+        path.unlink(missing_ok=True)
+    refresh_desktop(f'removed {entry}')
+
+
+def install_desktop(session):
+    entry = DATA / 'applications/oriel-word.desktop'
+    icons = DATA / 'icons/hicolor'
+    resources = session.prefix() / word_app(session).lstrip('/') / 'Contents/Resources'
+    artwork = next((icns_png(path) for path in sorted(resources.glob('*.icns'))
+                    if path.name.lower().startswith(('word', 'msword', 'appicon'))), b'')
+    if artwork:
+        width, height = struct.unpack('>II', artwork[16:24])
+        icon = icons / f'{width}x{height}/apps/oriel-word.png'
+        icon.parent.mkdir(parents=True, exist_ok=True)
+        icon.write_bytes(artwork)
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    # The Nix wrapper names itself so the entry keeps the helper settings.
+    command = os.environ.get('ORIEL_COMMAND') or shutil.which('oriel') or str(Path(__file__).resolve())
+    entry.write_text('\n'.join([
+        '[Desktop Entry]', 'Type=Application', 'Name=Microsoft Word',
+        'GenericName=Word Processor', 'Comment=Microsoft Word for Mac through Oriel',
+        f'Exec={command} open %f', 'Icon=oriel-word' if artwork else 'Icon=x-office-document',
+        'Terminal=false', 'StartupWMClass=Microsoft Word', 'Categories=Office;WordProcessor;',
+        'MimeType=' + ';'.join(MIME_TYPES) + ';', '']))
+    refresh_desktop(f'installed {entry}')
 
 
 def doctor(args):
@@ -394,7 +442,7 @@ def doctor(args):
     return 0 if all(checks) else 1
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(prog='oriel', description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     # Unlike the diagnostics, the launcher never falls back to the fixture profile.
@@ -417,6 +465,9 @@ def main():
     command.add_argument('--memory', default='6g')
     command.add_argument('--share', action='append', default=[str(Path.home())],
                          help='host directory Word may open documents from (repeatable)')
+    command.add_argument('--pkg', metavar='PATH', help='also install this Word .pkg and the desktop entry')
+    command.add_argument('--remote-image', default=RELEASE_IMAGE, metavar='REF',
+                         help='image to pull when the runtime image is missing')
     command.set_defaults(handler=setup)
     command = commands.add_parser('install', help='install a macOS .pkg into the prefix')
     command.add_argument('package')
@@ -424,7 +475,7 @@ def main():
     command = commands.add_parser('desktop', help='add Word to the application menu and file associations')
     command.add_argument('--remove', action='store_true')
     command.set_defaults(handler=desktop)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     return args.handler(args) or 0
 
 
