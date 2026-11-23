@@ -1,5 +1,5 @@
 # Oriel's Linux-side packages.
-# Build with `nix-build nix -A oriel`; the Darling runtime itself ships as a container image.
+# Build with `nix-build nix -A oriel`, or `nix build` with the root flake; the Darling runtime ships as a container image.
 { pkgs ? import <nixpkgs> { } }:
 
 rec {
