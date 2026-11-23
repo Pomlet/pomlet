@@ -399,6 +399,48 @@ def install_desktop(session):
     refresh_desktop(f'installed {entry}')
 
 
+def uninstall(args):
+    profile = json.loads(args.profile.read_text()) if args.profile.is_file() else {}
+    container = profile.get('runtime', {}).get('container', 'oriel')
+    volume = 'oriel-prefix'
+    if container_state(container) is not None:
+        mounts = json.loads(podman('inspect', '--format', '{{json .Mounts}}', container,
+                                   capture_output=True).stdout)
+        volume = next((mount['Name'] for mount in mounts if mount.get('Destination') == '/prefix'), None)
+    else:
+        container = None
+    entry, icons = desktop_files()
+    files = [path for path in [entry, *icons, args.profile] if path.exists()]
+    if not (args.purge and volume and not subprocess.run(['podman', 'volume', 'exists', volume]).returncode):
+        volume = None
+    state = STATE if args.purge and STATE.exists() else None
+    targets = ([f'container {container}'] if container else []) + [str(path) for path in files] + \
+        ([f'volume {volume} (Word and its sign-in)'] if volume else []) + \
+        ([f'{state} (keychain, logs and web sign-in data)'] if state else [])
+    if not targets:
+        print('oriel: nothing to remove')
+        return
+    print('oriel: removing\n  ' + '\n  '.join(targets))
+    if not args.purge:
+        print('oriel: keeping the prefix volume and keychain state; --purge removes them')
+    if not args.yes:
+        if not sys.stdin.isatty():
+            fail('confirmation needs a terminal; pass --yes')
+        if input('Continue? [y/N] ').strip().lower() not in ('y', 'yes'):
+            return 1
+    if container:
+        podman('rm', '-f', container, stdout=subprocess.DEVNULL)
+    for path in files:
+        path.unlink()
+    if entry in files:
+        refresh_desktop(f'removed {entry}')
+    if volume:
+        podman('volume', 'rm', volume, stdout=subprocess.DEVNULL)
+    if state:
+        # Removes the keychain unlock files without opening them.
+        shutil.rmtree(state)
+
+
 def doctor(args):
     checks = []
 
@@ -475,6 +517,11 @@ def main(argv=None):
     command = commands.add_parser('desktop', help='add Word to the application menu and file associations')
     command.add_argument('--remove', action='store_true')
     command.set_defaults(handler=desktop)
+    command = commands.add_parser('uninstall', help='remove the container, desktop entry and profile')
+    command.add_argument('--yes', action='store_true', help='do not ask for confirmation')
+    command.add_argument('--purge', action='store_true',
+                         help='also remove the prefix volume with Word and all Oriel state, including the keychain')
+    command.set_defaults(handler=uninstall)
     args = parser.parse_args(argv)
     return args.handler(args) or 0
 
