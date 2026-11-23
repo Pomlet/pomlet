@@ -131,6 +131,7 @@ include(xcproj)
 include(architecture)
 include(create_symlink)
 include(darling_open_source_sdk)
+include(lfs_guard)
 
 set(CLANG_RECOMMENDED_MINIMUM_VERSION 11)
 clang_version_check(${CMAKE_C_COMPILER} c ${CLANG_RECOMMENDED_MINIMUM_VERSION})
