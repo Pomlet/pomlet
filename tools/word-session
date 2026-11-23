@@ -211,9 +211,10 @@ class Session:
         self.display = self.runtime['environment'].get('DISPLAY')
         if self.nested and not self.display:
             raise RuntimeError('Nested Word desktop requires runtime.environment.DISPLAY')
-        self.workspace = self.settings.get('workspace', 'special:oriel')
-        # Without Hyprland, windows are observed through X11 and placed by the desktop.
-        self.hyprland = not self.nested and bool(
+        self.workspace = self.settings.get('workspace')
+        # Hyprland placement is opt-in through word.workspace; otherwise windows
+        # are observed through X11 and placed by the desktop.
+        self.hyprland = bool(self.workspace) and not self.nested and bool(
             os.environ.get('HYPRLAND_INSTANCE_SIGNATURE') and shutil.which('hyprctl'))
         self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel/word'
 
@@ -457,7 +458,7 @@ class Session:
             # Retain bounded diagnostics on disk, including a crash stop. Do not
             # print GDB's default register/stack output into model context.
             with (self.state / 'gdb.log').open('w') as log:
-                location = f'private display {self.display}' if self.nested else 'oriel'
+                location = f'private display {self.display}' if self.nested else self.workspace or 'the desktop'
                 print(f'Tracing {len(probes)} APIs for {seconds}s; interact on {location}.', flush=True)
                 run('gdb', '-nx', '-q', '-batch', '-p', str(pid), '-ex', 'set pagination off',
                     '-ex', 'set print frame-arguments none',

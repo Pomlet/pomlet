@@ -282,7 +282,7 @@ def setup(args):
         profile.parent.mkdir(parents=True, exist_ok=True)
         profile.write_text(json.dumps({
             'runtime': {'container': args.container, 'environment': {}},
-            'word': {'workspace': 'oriel', 'user_bootstrap': True},
+            'word': {'user_bootstrap': True},
         }, indent=2) + '\n')
     print(f'oriel: container {args.container} is ready; install Word with `oriel install PKG`')
 
@@ -396,7 +396,10 @@ def doctor(args):
 def main():
     parser = argparse.ArgumentParser(prog='oriel', description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--profile', type=Path, default=SESSION['default_profile']())
+    # Unlike the diagnostics, the launcher never falls back to the fixture profile.
+    config = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
+    parser.add_argument('--profile', type=Path,
+                        default=Path(os.environ.get('ORIEL_TEST_PROFILE', config / 'oriel/word.json')))
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('open', 'run'):
         command = commands.add_parser(name, help='start Word, optionally opening FILE')

@@ -33,6 +33,18 @@ class WordSessionTests(unittest.TestCase):
                     patch.object(session, 'output', side_effect=AssertionError('host desktop touched')):
                 self.assertEqual(subject.launch(None), expected)
 
+    def test_hyprland_placement_requires_a_configured_workspace(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            profile = Path(scratch) / 'word.json'
+            settings = {'runtime': {'container': 'owned-word', 'environment': {}}, 'word': {}}
+            with patch.dict(session.os.environ, {'HYPRLAND_INSTANCE_SIGNATURE': 'owned'}), \
+                    patch.object(session.shutil, 'which', return_value='/bin/hyprctl'):
+                profile.write_text(json.dumps(settings))
+                self.assertFalse(session.Session(profile).hyprland)
+                settings['word']['workspace'] = 'oriel'
+                profile.write_text(json.dumps(settings))
+                self.assertTrue(session.Session(profile).hyprland)
+
     def test_user_bootstrap_preserves_uid_and_rejects_other_accounts(self):
         with tempfile.TemporaryDirectory() as scratch:
             subject = self.nested_session(scratch)
