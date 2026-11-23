@@ -338,7 +338,8 @@ def desktop(args):
             icon.parent.mkdir(parents=True, exist_ok=True)
             icon.write_bytes(artwork)
         applications.mkdir(parents=True, exist_ok=True)
-        command = shutil.which('oriel') or str(Path(__file__).resolve())
+        # The Nix wrapper names itself so the entry keeps the helper settings.
+        command = os.environ.get('ORIEL_COMMAND') or shutil.which('oriel') or str(Path(__file__).resolve())
         entry.write_text('\n'.join([
             '[Desktop Entry]', 'Type=Application', 'Name=Microsoft Word',
             'GenericName=Word Processor', 'Comment=Microsoft Word for Mac through Oriel',

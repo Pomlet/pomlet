@@ -21,6 +21,7 @@ stdenvNoCC.mkDerivation {
       --add-flags $out/share/oriel/tools/oriel \
       --prefix PATH : ${lib.makeBinPath [ dbus ]} \
       --suffix PATH : ${lib.makeBinPath [ podman ]} \
+      --set ORIEL_COMMAND $out/bin/oriel \
       --set-default ORIEL_LIBEXEC ${webview}/libexec/oriel \
       --set-default ORIEL_WEBVIEW_HELPER ${webview}/libexec/oriel/darling-native-webview \
       --set-default ORIEL_AUTH_HELPER ${auth-session}/bin/oriel-auth-session \
