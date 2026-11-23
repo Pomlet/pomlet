@@ -2526,9 +2526,21 @@ system_specific_bootstrap(bool sflag)
 		}
 	}
 
-#ifndef DARLING
+#ifdef DARLING
+	// In Darling, /tmp may be a symlink into the host's root filesystem (/private/tmp ->
+	// /Volumes/SystemRoot/tmp). Emptying it at container boot would delete the host user's
+	// files, including live sockets such as /tmp/.X11-unix/X0. /var/run is never emptied.
+	{
+		char resolved[PATH_MAX];
+		if (realpath(_PATH_TMP, resolved) != NULL
+			&& (strncmp(resolved, "/Volumes/SystemRoot/", 20) == 0 || strcmp(resolved, "/Volumes/SystemRoot") == 0)) {
+			launchctl_log(LOG_NOTICE, "Not emptying %s: it is the host's %s", _PATH_TMP, resolved + 19);
+		} else {
+			empty_dir(_PATH_TMP, NULL);
+		}
+	}
+#else
 	empty_dir(_PATH_VARRUN, NULL);
-#endif
 	empty_dir(_PATH_TMP, NULL);
 #endif
 	(void)remove(_PATH_NOLOGIN);
