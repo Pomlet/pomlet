@@ -461,25 +461,26 @@ def doctor(args):
         info = session.container_info()
         shares = [m['Source'] for m in info['Mounts'] if m['Destination'] not in ('/prefix', '/tmp/.X11-unix')]
         check('home directory shared', any(Path.home().is_relative_to(s) for s in shares),
-              'documents outside the prefix cannot be opened; recreate with `oriel setup`')
+              'documents outside the prefix cannot be opened; recreate with `oriel uninstall` and `oriel setup`')
         try:
             word = session.executable()
         except RuntimeError:
             word = None
-        check('Word installed', bool(word), 'run `oriel install PKG`, or set word.executable when several are installed')
+        check('Word installed', bool(word), 'run `oriel install PKG`')
         check('resource limits', info['HostConfig']['NanoCpus'] > 0 and info['HostConfig']['Memory'] > 0,
-              'unbounded container')
+              'recreate with `oriel uninstall` and `oriel setup`')
     webview = native_tool('webview_helper', 'darling-native-webview', session)
-    check('native WebKit helper', bool(webview), 'build src/native/webview (Word sign-in needs it)')
+    check('native WebKit helper', bool(webview), 'install Oriel through its Nix package (Word sign-in needs it)')
     if webview:
         modules = os.environ.get('ORIEL_GIO_MODULES') or session.profile.get('native', {}).get('gio_modules')
         environment = dict(os.environ, **({'GIO_EXTRA_MODULES': modules} if modules else {}))
         tls = subprocess.run([str(webview), '--check-runtime'], env=environment, capture_output=True).returncode == 0
-        check('GLib TLS provider', tls, 'install glib-networking or set native.gio_modules')
+        check('GLib TLS provider', tls, 'install glib-networking')
     check('system-browser sign-in helper', bool(native_tool('auth_helper', 'oriel-auth-session', session)),
-          'build src/native/auth-session')
+          'install Oriel through its Nix package')
     overrides = [k for k in session.runtime['environment'] if k.startswith('DYLD_')]
-    check('no DYLD overrides', not overrides, 'profile still injects ' + ', '.join(overrides))
+    if overrides:
+        check('no DYLD overrides', False, 'profile still injects ' + ', '.join(overrides))
     check('desktop entry', (DATA / 'applications/oriel-word.desktop').is_file(), 'run `oriel desktop`')
     return 0 if all(checks) else 1
 
@@ -489,27 +490,27 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     # Unlike the diagnostics, the launcher never falls back to the fixture profile.
     config = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
-    parser.add_argument('--profile', type=Path,
+    parser.add_argument('--profile', type=Path, help=argparse.SUPPRESS,
                         default=Path(os.environ.get('ORIEL_TEST_PROFILE', config / 'oriel/word.json')))
-    commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('open', 'run'):
-        command = commands.add_parser(name, help='start Word, optionally opening FILE')
+    commands = parser.add_subparsers(dest='command', required=True, metavar='COMMAND')
+    # `run` stays as an unlisted alias of `open` for existing scripts.
+    for name, description in (('open', {'help': 'start Word, optionally opening FILE'}), ('run', {})):
+        command = commands.add_parser(name, **description)
         command.add_argument('file', nargs='?')
         command.set_defaults(handler=run)
     commands.add_parser('stop', help='quit Word').set_defaults(handler=stop)
     commands.add_parser('status', help='show the Word process and container').set_defaults(handler=status)
     commands.add_parser('doctor', help='check the installation').set_defaults(handler=doctor)
     command = commands.add_parser('setup', help='create the runtime container')
-    command.add_argument('--container', default='oriel')
-    command.add_argument('--image', default=IMAGE)
-    command.add_argument('--volume', default='oriel-prefix')
-    command.add_argument('--cpus', type=float, default=4)
-    command.add_argument('--memory', default='6g')
+    command.add_argument('--container', default='oriel', help=argparse.SUPPRESS)
+    command.add_argument('--image', default=IMAGE, help=argparse.SUPPRESS)
+    command.add_argument('--volume', default='oriel-prefix', help=argparse.SUPPRESS)
+    command.add_argument('--cpus', type=float, default=4, help='CPU limit (default: %(default)s)')
+    command.add_argument('--memory', default='6g', help='memory limit (default: %(default)s)')
     command.add_argument('--share', action='append', default=[str(Path.home())],
                          help='host directory Word may open documents from (repeatable)')
     command.add_argument('--pkg', metavar='PATH', help='also install this Word .pkg and the desktop entry')
-    command.add_argument('--remote-image', default=RELEASE_IMAGE, metavar='REF',
-                         help='image to pull when the runtime image is missing')
+    command.add_argument('--remote-image', default=RELEASE_IMAGE, help=argparse.SUPPRESS)
     command.set_defaults(handler=setup)
     command = commands.add_parser('install', help='install a macOS .pkg into the prefix')
     command.add_argument('package')
