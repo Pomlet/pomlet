@@ -15,14 +15,24 @@ are unverified. Tested only with Word for Mac 16.113.4 on x86_64.
 
 ## Requirements
 
-- x86_64 Linux with Podman, Just and Python 3
+- x86_64 Linux with Podman
 - An X11 display (Xorg or Xwayland); `DISPLAY` must be set
-- Nix, to build the launcher with its sign-in helpers
+- Nix, for the launcher and its sign-in helpers
 - The Word for Mac installer `.pkg`, downloaded from Microsoft
+- Until a runtime image is published: Just and a few hours to build Darling
 
 ## Quick start
 
-Build the runtime image. This compiles Darling in a container and takes hours:
+Install the launcher and set up Word in one step:
+
+```nu
+nix profile install https://github.com/pomlet/pomlet.git
+oriel setup --pkg ~/Downloads/Microsoft_Word_Installer.pkg
+```
+
+`setup` pulls the runtime image if `localhost/oriel-runtime:latest` is
+missing. No image is published yet, so the pull fails and you build the image
+locally first. This compiles Darling in a container:
 
 ```nu
 git clone --recurse-submodules https://github.com/pomlet/pomlet.git
@@ -32,26 +42,18 @@ just build
 just runtime-image
 ```
 
-Build the launcher and helpers, then create the container and install Word:
-
-```nu
-just oriel-package
-./result/bin/oriel setup
-./result/bin/oriel install ~/Downloads/Microsoft_Word_Installer.pkg
-./result/bin/oriel desktop
-./result/bin/oriel doctor
-```
-
-`setup` creates the container `oriel` (4 CPUs, 6 GiB) and the volume
-`oriel-prefix`, and shares your home directory so Word can open files from it.
-Use `--share DIR` to share more directories and `--cpus`/`--memory` to change
-the limits. `desktop` adds Word to the application menu and to the file
-associations for Word documents; `doctor` checks each part.
+`setup --pkg` creates the container `oriel` (4 CPUs, 6 GiB) and the volume
+`oriel-prefix`, shares your home directory so Word can open files from it,
+creates a keychain so Word keeps its sign-in, installs the `.pkg` and adds Word
+to the application menu and the file associations for Word documents. Use
+`--share DIR` to share more directories and `--cpus`/`--memory` to change the
+limits. Without `--pkg`, run `oriel install PKG` and `oriel desktop` later.
+`oriel doctor` checks each part.
 
 Start Word, optionally with a document:
 
 ```nu
-./result/bin/oriel open ~/report.docx
+oriel open ~/report.docx
 ```
 
 The first launch can take over a minute. Sign in from Word itself; the page
@@ -59,8 +61,8 @@ appears in a native WebKit window or, for the system-browser flow, in your
 default browser. You enter your credentials there; Oriel does not read or log
 them. `oriel stop` quits Word.
 
-Without Nix, `just oriel <command>` runs the launcher from the checkout, but
-sign-in is unavailable until the helpers in `src/native/` are built.
+In a checkout, `just oriel-package` builds the same launcher as `./result`, and
+`just oriel <command>` runs it from the source without the sign-in helpers.
 
 ## Configuration
 
@@ -75,22 +77,28 @@ Logs and browser storage are in `~/.local/state/oriel`.
 
 ## Uninstall
 
-Word, its account data and documents saved inside the prefix are in the
-`oriel-prefix` volume.
+```nu
+oriel uninstall
+```
+
+This removes the container, the desktop entry and the profile after asking.
+It keeps the `oriel-prefix` volume, which holds Word, its account data and
+documents saved inside the prefix, and `~/.local/state/oriel`, which holds the
+keychain unlock state, so a later `oriel setup` reuses them. `--purge` removes
+both as well; `--yes` skips the question. The image and the launcher stay:
 
 ```nu
-./result/bin/oriel stop
-./result/bin/oriel desktop --remove
-podman rm --force oriel
-podman volume rm oriel-prefix
 podman rmi localhost/oriel-runtime:latest
-rm ~/.config/oriel/word.json
-rm -r ~/.local/state/oriel
+nix profile list
+nix profile remove NAME
 ```
 
 ## Development
 
 - `just --list` groups recipes into launcher, build, word-dev and test.
+- `just release VERSION` builds the runtime image and prints the push command;
+  pin the pushed digest as `RELEASE_IMAGE` in `tools/oriel`. `oriel setup
+  --remote-image REF` pulls another image.
 - [docs/word-compatibility.md](docs/word-compatibility.md) is the Word
   investigation checkpoint; `just word-handoff` prints it with live state.
 - [docs/appkit-fixture-workflow.md](docs/appkit-fixture-workflow.md) covers
