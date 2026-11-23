@@ -1,134 +1,104 @@
-<p align=center>
-  <a href="https://darlinghq.org/">
-    <img alt="Darling logo" src="https://darlinghq.org/img/darling250.png">
-  </a>
-</p>
+# Oriel
 
----
+Oriel runs Microsoft Word for Mac on Linux. It is a fork of
+[Darling](https://github.com/darlinghq/darling) packaged as a Podman container,
+plus a launcher (`oriel`) and native sign-in helpers. It is self-distributed and
+not affiliated with the Darling project.
 
-<p align=center>
-  <a href="https://github.com/darlinghq/darling/releases/latest">
-    <img alt="Darling Latest Release" src="https://img.shields.io/badge/latest-release-0688CB.svg">
-  </a>
-  <a href="https://github.com/darlinghq/darling/blob/master/LICENSE">
-    <img alt="License" src="https://img.shields.io/badge/license-GNU_GPL_3.0-E44E4A.svg">
-  </a>
-  <a href="https://opencollective.com/darlinghq">
-    <img alt="Donate" src="https://img.shields.io/badge/%24-donate-FF813F.svg">
-  </a>
-</p>
+## Status
 
-## Quick links
+Not usable end to end yet. A runtime image built from this tree does not start
+Word: dyld stops at `/usr/lib/swift/libswiftCoreFoundation.dylib` because the
+Swift overlays are not built yet. Sign-in, licence activation, typing and saving
+are unverified. Tested only with Word for Mac 16.113.4 on x86_64.
+[docs/word-compatibility.md](docs/word-compatibility.md) has the current diagnosis.
 
-[Website](https://darlinghq.org/) &bull;
-[Community Discord](https://discord.gg/XRD3mQA) &bull;
-[Bug Tracker](https://github.com/darlinghq/darling/issues) &bull;
-[AppDB](https://appdb.darlinghq.org) &bull;
-[Blog](https://blog.darlinghq.org)
+## Requirements
 
-## Introduction
+- x86_64 Linux with Podman, Just and Python 3
+- An X11 display (Xorg or Xwayland); `DISPLAY` must be set
+- Nix, to build the launcher with its sign-in helpers
+- The Word for Mac installer `.pkg`, downloaded from Microsoft
 
-Darling is a runtime environment that allows running macOS applications on Linux 
-without a virtual machine. It consists of a Mach-O binary loader and a userspace 
-kernel server (darlingserver) that implements macOS's Mach IPC, POSIX, and Darwin 
-syscall interfaces on top of Linux — along with reimplementations of Apple's 
-frameworks, such as Foundation, AppKit (based on Cocotron), CoreAudio, and CoreFoundation.
+## Quick start
 
-Darling's low-level components (XNU, libSystem, Security) are based on [Apple's open-source](https://github.com/apple-oss-distributions) releases.
-Higher-level frameworks are being actively reimplemented, with many CLI tools 
-already functional. GUI application support is in active development, backed by 
-an AppKit implementation and an initial Metal backend powered by Vulkan translation.
+Build the runtime image. This compiles Darling in a container and takes hours:
 
-The code of Darling is licensed under [GNU GPL 3.0](https://github.com/darlinghq/darling/blob/master/LICENSE). Individual submodules may be licensed differently, as indicated within each of them.
-
-## Install
-
-Official packages for some distributions are available under [releases](https://github.com/darlinghq/darling/releases).
-
-### Community Packages
-
-> [!CAUTION]
-> **These packages are neither maintained nor vetted by the Darling team.**\
-> Use them at your own risk.
-
-For a list of community packages, see the [Community Packages](https://docs.darlinghq.org/community/packages.html) section in the Darling documentation.
-
-## Build Instructions
-
-For build instructions, visit [Darling Docs](https://docs.darlinghq.org/build-instructions.html).
-
-## Usage
-
-### Prefixes
-
-Darling has support for DPREFIXes, which are very similar to WINEPREFIXes. They are virtual “chroot” environments with a macOS-like filesystem structure, where you can install software safely. The default DPREFIX location is `~/.darling`, but this can be changed by exporting an identically named environment variable set to an absolute path. A prefix is automatically created and initialized on first use.
-
-Please note that we use `overlayfs` for creating prefixes, and so we cannot support putting prefix on a filesystem like NFS or eCryptfs. In particular, the default prefix location won't work if you have an encrypted home directory.
-
-### Hello world
-
-Let's start with a Hello world:
-
-````
-$ darling shell echo Hello world
-Hello world
-````
-
-Congratulations, you have printed Hello world through Darling's OS X system call emulation and runtime libraries.
-
-### Installing software
-
-#### Working with `.pkg` files
-
-You can install `.pkg` packages with the installer tool available inside shell. It is a somewhat limited cousin of OS X's installer:
-
-```sh
-$ darling shell
-Darling [~]$ installer -pkg mc-4.8.7-0.pkg -target /
+```nu
+git clone --recurse-submodules https://github.com/pomlet/pomlet.git
+cd oriel
+just build-image
+just build
+just runtime-image
 ```
 
-> Darling does not support installing [`.mpkg`](https://github.com/darlinghq/darling/issues/1662) files yet
+Build the launcher and helpers, then create the container and install Word:
 
-The Midnight Commander package from the above example is [available for download](https://darling-misc.s3.eu-central-1.amazonaws.com/mc-4.8.7-0.pkg).
-
-You can uninstall and list packages with the `uninstaller` command.
-
-#### Working with DMG images
-
-DMG images can be attached and detached from inside `darling shell` with `hdiutil`. This is how you can install Xcode along with its toolchain and SDKs (note that Xcode itself doesn't run yet):
-
-```sh
-Darling [~]$ hdiutil attach Xcode_7.2.dmg
-/Volumes/Xcode_7.2
-Darling [~]$ cp -r /Volumes/Xcode_7.2/Xcode.app /Applications
-Darling [~]$ export SDKROOT=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.11.sdk
-Darling [~]$ echo 'void main() { puts("Hello world"); }' > helloworld.c
-Darling [~]$ /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang helloworld.c -o helloworld
-Darling [~]$ ./helloworld
-Hello world
+```nu
+just oriel-package
+./result/bin/oriel setup
+./result/bin/oriel install ~/Downloads/Microsoft_Word_Installer.pkg
+./result/bin/oriel desktop
+./result/bin/oriel doctor
 ```
 
-Congratulations, you have just compiled and run your own Hello world application with Apple's toolchain.
+`setup` creates the container `oriel` (4 CPUs, 6 GiB) and the volume
+`oriel-prefix`, and shares your home directory so Word can open files from it.
+Use `--share DIR` to share more directories and `--cpus`/`--memory` to change
+the limits. `desktop` adds Word to the application menu and to the file
+associations for Word documents; `doctor` checks each part.
 
-#### Opening files from the Linux desktop
+Start Word, optionally with a document:
 
-`darling open` opens files of the host in Darling, as `open` does inside it. A disk image is mounted by DiskImageMounter (after you accept its licence agreement, if it has one) and its window is shown in Finder:
-
-```sh
-$ darling open ~/Downloads/SomeApp.dmg
+```nu
+./result/bin/oriel open ~/report.docx
 ```
 
-Darling installs a desktop entry for disk images, "Disk Image Mounter (Darling)", so that file managers offer it under "Open With". To make it what a double-click on a `.dmg` does:
+The first launch can take over a minute. Sign in from Word itself; the page
+appears in a native WebKit window or, for the system-browser flow, in your
+default browser. You enter your credentials there; Oriel does not read or log
+them. `oriel stop` quits Word.
 
-```sh
-$ xdg-mime default org.darlinghq.Darling.DiskImageMounter.desktop application/x-apple-diskimage
+Without Nix, `just oriel <command>` runs the launcher from the checkout, but
+sign-in is unavailable until the helpers in `src/native/` are built.
+
+## Configuration
+
+The launcher reads `~/.config/oriel/word.json`, which `setup` writes. Optional
+`word` keys:
+
+- `executable`: the Word binary inside the prefix, when several are installed
+- `workspace`: on Hyprland, the workspace for Word's windows (for example
+  `oriel` or `special:oriel`); unset leaves placement to the desktop
+
+Logs and browser storage are in `~/.local/state/oriel`.
+
+## Uninstall
+
+Word, its account data and documents saved inside the prefix are in the
+`oriel-prefix` volume.
+
+```nu
+./result/bin/oriel stop
+./result/bin/oriel desktop --remove
+podman rm --force oriel
+podman volume rm oriel-prefix
+podman rmi localhost/oriel-runtime:latest
+rm ~/.config/oriel/word.json
+rm -r ~/.local/state/oriel
 ```
 
-#### Working with XIP archives
+## Development
 
-Xcode is now distributed in `.xip` files. These can be installed using `unxip`:
+- `just --list` groups recipes into launcher, build, word-dev and test.
+- [docs/word-compatibility.md](docs/word-compatibility.md) is the Word
+  investigation checkpoint; `just word-handoff` prints it with live state.
+- [docs/appkit-fixture-workflow.md](docs/appkit-fixture-workflow.md) covers
+  SDK-built regression fixtures.
+- [AGENTS.md](AGENTS.md) holds Darling's engineering
+  rules (clean room, provenance, tests), which Oriel follows.
 
-```sh
-cd /Applications
-unxip Xcode_11.3.xip
-```
+## License
+
+GNU GPL 3.0 ([LICENSE](LICENSE)), like Darling; submodules may use other
+licenses. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
