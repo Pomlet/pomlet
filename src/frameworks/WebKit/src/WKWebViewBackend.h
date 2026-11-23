@@ -12,10 +12,13 @@
 
 #import <WebKit/WKError.h>
 #import <WebKit/WKNavigation.h>
+#import <WebKit/WKNavigationAction.h>
+#import <WebKit/WKNavigationResponse.h>
 #import <WebKit/WKScriptMessage.h>
 #import <WebKit/WKUserContentController.h>
 #import <WebKit/WKWebView.h>
 #import <WebKit/WKWebViewConfiguration.h>
+#import <WebKit/WKWebsiteDataStore.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -52,6 +55,19 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)backendDidChangeCanGoBack:(BOOL)canGoBack canGoForward:(BOOL)canGoForward;
 - (void)backendDidReceiveScriptMessageBody:(id)body name:(NSString *)name;
 
+// what a renderer that runs real pages also reports.
+- (void)backendDidReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation;
+// The page started a navigation itself, through a link, a form or a script. The backend reports
+// its progress like that of a navigation the client started.
+- (void)backendDidBeginNavigation:(WKNavigation *)navigation;
+// The engine replaced a navigation that had not ended and reports nothing more for it.
+- (void)backendDidAbandonNavigation:(WKNavigation *)navigation;
+// The page's URL changed outside a commit, for example through a redirect or history.pushState.
+- (void)backendDidChangeURL:(nullable NSURL *)URL;
+// The handlers may be called once, on any thread; the backend applies the first decision.
+- (void)backendDecidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler;
+- (void)backendDecidePolicyForNavigationResponse:(WKNavigationResponse *)response decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler;
+
 @end
 
 @protocol WKWebViewBackend <NSObject>
@@ -73,6 +89,14 @@ NS_ASSUME_NONNULL_BEGIN
 // The web view is going away; drop anything pending and make no further client calls.
 - (void)invalidate;
 
+@optional
+
+// a backend that draws into a native child window follows the view's window,
+// frame and visibility through these.
+- (void)webView:(WKWebView *)webView willMoveToWindow:(nullable NSWindow *)window;
+- (void)webViewDidMoveToWindow:(WKWebView *)webView;
+- (void)webViewDidChangeGeometry:(WKWebView *)webView;
+
 @end
 
 @interface WKWebView (WKWebViewBackendSelection)
@@ -81,6 +105,25 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The backend used when no renderer is registered: no page can be loaded or scripted.
 @interface WKUnavailableWebViewBackend : NSObject <WKWebViewBackend>
+@end
+
+// the seam between WKWebsiteDataStore and the renderer's storage. Without a
+// registered class a store holds nothing and every removal completes at once.
+@protocol WKWebsiteDataStoreBackend <NSObject>
+
+// The default store is persistent with identifier 0; every non-persistent store has its own nonzero one.
+- (instancetype)initPersistent:(BOOL)persistent identifier:(uint64_t)identifier;
+// The handler runs once, on the main queue.
+- (void)removeDataOfTypes:(NSSet<NSString *> *)dataTypes modifiedSince:(NSDate *)date completionHandler:(void (^)(void))completionHandler;
+
+@end
+
+@interface WKWebsiteDataStore (WKWebsiteDataStoreBackend)
+// Registered before stores are created, like +[WKWebView _setBackendClass:].
++ (void)_setBackendClass:(nullable Class <WKWebsiteDataStoreBackend>)backendClass;
+@property (nonatomic, readonly) uint64_t _identifier;
+// Created on first use; nil when no backend class is registered.
+@property (nullable, nonatomic, readonly) id <WKWebsiteDataStoreBackend> _backend;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -92,6 +92,8 @@ add_framework(WebKit
         src/WKUserDataWrapper.m
         src/WKSelectionHandlerWrapper.m
         src/WKMenuTarget.m
+        src/WKNativeWebViewBackend.m
+        src/WKNativeWebsiteDataStoreBackend.m
         src/WKWebInspectorProxyObjCAdapter.m
         src/WKPaymentAuthorizationViewControllerDelegate.m
         src/WKAccessibilitySettingsObserver.m
@@ -205,8 +207,8 @@ file(MAKE_DIRECTORY "${WEBKIT_STUB_INCLUDE}")
 file(CREATE_LINK "${CMAKE_CURRENT_SOURCE_DIR}/include/WebKit" "${WEBKIT_STUB_INCLUDE}/WebKit" SYMBOLIC)
 target_include_directories(WebKit BEFORE PRIVATE "${WEBKIT_STUB_INCLUDE}")
 
-# Upstream's web view classes are written with ARC. Oriel's native-browser
-# WKWebView, configuration and data store use manual reference counting.
+# The web view classes are written with ARC. Oriel's native backends
+# (WKNative*Backend.m) use manual reference counting.
 set_source_files_properties(
     src/WKNavigation.m
     src/WKPreferences.m
@@ -214,5 +216,8 @@ set_source_files_properties(
     src/WKUnavailableWebViewBackend.m
     src/WKUserContentController.m
     src/WKUserScript.m
+    src/WKWebView.m
+    src/WKWebViewConfiguration.m
+    src/WKWebsiteDataStore.m
     PROPERTIES COMPILE_FLAGS "-fobjc-arc"
 )

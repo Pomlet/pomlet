@@ -16,10 +16,10 @@ int main(int argc, char **argv) {
         WKWebView *view = [[NSClassFromString(@"WKWebView") alloc] initWithFrame:NSZeroRect];
         for (NSUInteger index = 0; index < 100; index++)
             [view setHidden:(index & 1) != 0];
-        view.customUserAgent = @"ORIEL_PRIVATE_TEST_PAYLOAD";
+        [view performSelector:NSSelectorFromString(@"_orielUnimplementedProbe:") withObject:@"ORIEL_PRIVATE_TEST_PAYLOAD"];
         NSString *log = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
         assert(log);
-        BOOL recorded = [log rangeOfString:@"WKWebView setCustomUserAgent:\n"].location != NSNotFound;
+        BOOL recorded = [log rangeOfString:@"WKWebView _orielUnimplementedProbe:\n"].location != NSNotFound;
         BOOL private = [log rangeOfString:@"ORIEL_PRIVATE_TEST_PAYLOAD"].location == NSNotFound;
         unsetenv("DARLING_WEBVIEW_SELECTOR_LOG");
         [view release];

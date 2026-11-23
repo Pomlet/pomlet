@@ -72,15 +72,6 @@
 
 NSString *WebKitErrorDomain = @"WebKitErrorDomain";
 NSString * const WebArchivePboardType = @"Apple Web Archive pasteboard type";
-NSString * const WKWebsiteDataTypeCookies = @"WKWebsiteDataTypeCookies";
-NSString * const WKWebsiteDataTypeDiskCache = @"WKWebsiteDataTypeDiskCache";
-NSString * const WKWebsiteDataTypeFetchCache = @"WKWebsiteDataTypeFetchCache";
-NSString * const WKWebsiteDataTypeIndexedDBDatabases = @"WKWebsiteDataTypeIndexedDBDatabases";
-NSString * const WKWebsiteDataTypeLocalStorage = @"WKWebsiteDataTypeLocalStorage";
-NSString * const WKWebsiteDataTypeMemoryCache = @"WKWebsiteDataTypeMemoryCache";
-NSString * const WKWebsiteDataTypeOfflineWebApplicationCache = @"WKWebsiteDataTypeOfflineWebApplicationCache";
-NSString * const WKWebsiteDataTypeSessionStorage = @"WKWebsiteDataTypeSessionStorage";
-NSString * const WKWebsiteDataTypeWebSQLDatabases = @"WKWebsiteDataTypeWebSQLDatabases";
 
 static int verbose = 0;
 

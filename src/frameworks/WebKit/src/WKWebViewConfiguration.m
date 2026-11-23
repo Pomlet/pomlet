@@ -18,51 +18,36 @@
 */
 
 #import <WebKit/WKWebViewConfiguration.h>
+#import "WKStubForwarding.h"
 
-#include "WKNativeTransport.h"
+// The new implementation is 64-bit only, like WebKit2 on macOS; the 32-bit slice keeps the stub.
+#if __LP64__
 
-@implementation WKWebViewConfiguration
+@implementation WKWebViewConfiguration {
+    NSMutableDictionary<NSString *, id <WKURLSchemeHandler>> *_schemeHandlers;
+    WKWebpagePreferences *_defaultWebpagePreferences;
+}
 
-@synthesize applicationNameForUserAgent = _applicationNameForUserAgent;
 @synthesize processPool = _processPool;
 @synthesize preferences = _preferences;
 @synthesize userContentController = _userContentController;
+@synthesize websiteDataStore = _websiteDataStore;
 @synthesize suppressesIncrementalRendering = _suppressesIncrementalRendering;
+@synthesize applicationNameForUserAgent = _applicationNameForUserAgent;
 @synthesize allowsAirPlayForMediaPlayback = _allowsAirPlayForMediaPlayback;
 @synthesize mediaTypesRequiringUserActionForPlayback = _mediaTypesRequiringUserActionForPlayback;
 @synthesize limitsNavigationsToAppBoundDomains = _limitsNavigationsToAppBoundDomains;
 
 - (instancetype)init {
     if ((self = [super init])) {
-        _processPool = [[WKProcessPool alloc] init];
-        _preferences = [[WKPreferences alloc] init];
-        _userContentController = [[WKUserContentController alloc] init];
-        _defaultWebpagePreferences = [[WKWebpagePreferences alloc] init];
-        _websiteDataStore = [[WKWebsiteDataStore defaultDataStore] retain];
-        _schemeHandlers = [[NSMutableDictionary alloc] init];
+        _processPool = [WKProcessPool new];
+        _preferences = [WKPreferences new];
+        _userContentController = [WKUserContentController new];
+        _websiteDataStore = [WKWebsiteDataStore defaultDataStore];
+        _defaultWebpagePreferences = [WKWebpagePreferences new];
+        _schemeHandlers = [NSMutableDictionary new];
     }
     return self;
-}
-
-- (void)dealloc {
-    [_processPool release];
-    [_preferences release];
-    [_userContentController release];
-    [_schemeHandlers release];
-    [_applicationNameForUserAgent release];
-    [_defaultWebpagePreferences release];
-    [_websiteDataStore release];
-    [super dealloc];
-}
-
-- (WKWebpagePreferences *)defaultWebpagePreferences {
-    return _defaultWebpagePreferences;
-}
-
-- (void)setDefaultWebpagePreferences:(WKWebpagePreferences *)preferences {
-    WKWebpagePreferences *copy = preferences ? [preferences copy] : [[WKWebpagePreferences alloc] init];
-    [_defaultWebpagePreferences release];
-    _defaultWebpagePreferences = copy;
 }
 
 // A copy refers to the same process pool, preferences, content controller and data store.
@@ -71,10 +56,10 @@
     copy.processPool = _processPool;
     copy.preferences = _preferences;
     copy.userContentController = _userContentController;
-    copy.applicationNameForUserAgent = _applicationNameForUserAgent;
-    copy.defaultWebpagePreferences = _defaultWebpagePreferences;
     copy.websiteDataStore = _websiteDataStore;
     copy.suppressesIncrementalRendering = _suppressesIncrementalRendering;
+    copy.applicationNameForUserAgent = _applicationNameForUserAgent;
+    copy.defaultWebpagePreferences = _defaultWebpagePreferences;
     copy.allowsAirPlayForMediaPlayback = _allowsAirPlayForMediaPlayback;
     copy.mediaTypesRequiringUserActionForPlayback = _mediaTypesRequiringUserActionForPlayback;
     copy.limitsNavigationsToAppBoundDomains = _limitsNavigationsToAppBoundDomains;
@@ -82,24 +67,28 @@
     return copy;
 }
 
-- (void)setURLSchemeHandler:(id <WKURLSchemeHandler>)urlSchemeHandler forURLScheme:(NSString *)urlScheme {
-    NSString *scheme = [urlScheme lowercaseString];
-    if (urlSchemeHandler)
-        [_schemeHandlers setObject:urlSchemeHandler forKey:scheme];
-    else
-        [_schemeHandlers removeObjectForKey:scheme];
+// the page preferences offered to decidePolicyForNavigationAction:preferences:.
+- (WKWebpagePreferences *)defaultWebpagePreferences {
+    return _defaultWebpagePreferences;
 }
 
-- (id <WKURLSchemeHandler>)urlSchemeHandlerForURLScheme:(NSString *)urlScheme {
-    return [_schemeHandlers objectForKey:[urlScheme lowercaseString]];
+- (void)setDefaultWebpagePreferences:(WKWebpagePreferences *)preferences {
+    _defaultWebpagePreferences = preferences ? [preferences copy] : [WKWebpagePreferences new];
 }
 
+// Oriel: a nil store falls back to the default one, so a web view always has one.
+- (void)setWebsiteDataStore:(WKWebsiteDataStore *)store {
+    _websiteDataStore = store ?: [WKWebsiteDataStore defaultDataStore];
+}
+
+// Oriel: nib-archived configurations keep their user agent, page preferences and data store.
 - (instancetype)initWithCoder:(NSCoder *)coder {
     if ((self = [self init])) {
         self.applicationNameForUserAgent = [coder decodeObjectForKey:@"WKApplicationNameForUserAgent"];
         self.defaultWebpagePreferences = [coder decodeObjectForKey:@"WKDefaultWebpagePreferences"];
-        if ([coder containsValueForKey:@"WKWebsiteDataStore"])
+        if ([coder containsValueForKey:@"WKWebsiteDataStore"]) {
             self.websiteDataStore = [coder decodeObjectOfClass:[WKWebsiteDataStore class] forKey:@"WKWebsiteDataStore"];
+        }
     }
     return self;
 }
@@ -110,24 +99,33 @@
     [coder encodeObject:_websiteDataStore forKey:@"WKWebsiteDataStore"];
 }
 
-- (WKWebsiteDataStore *)websiteDataStore {
-    return _websiteDataStore;
+- (void)setURLSchemeHandler:(id <WKURLSchemeHandler>)urlSchemeHandler forURLScheme:(NSString *)urlScheme {
+    NSString *scheme = [urlScheme lowercaseString];
+    if (urlSchemeHandler) {
+        _schemeHandlers[scheme] = urlSchemeHandler;
+    } else {
+        [_schemeHandlers removeObjectForKey:scheme];
+    }
 }
 
-- (void)setWebsiteDataStore:(WKWebsiteDataStore *)store {
-    WKWebsiteDataStore *replacement = [(store ?: [WKWebsiteDataStore defaultDataStore]) retain];
-    [_websiteDataStore release];
-    _websiteDataStore = replacement;
+- (id <WKURLSchemeHandler>)urlSchemeHandlerForURLScheme:(NSString *)urlScheme {
+    return _schemeHandlers[[urlScheme lowercaseString]];
 }
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector:aSelector] ?:
-        [NSMethodSignature signatureWithObjCTypes: "v@:"];
-}
-
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    WKNativeLogInvocation(self, anInvocation);
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
-}
+WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
 @end
+
+#else
+
+// The properties and methods of the public headers have no implementation in the 32-bit stub.
+#pragma clang diagnostic ignored "-Wobjc-property-implementation"
+#pragma clang diagnostic ignored "-Wincomplete-implementation"
+
+@implementation WKWebViewConfiguration
+
+WK_FORWARD_UNIMPLEMENTED_SELECTORS
+
+@end
+
+#endif
