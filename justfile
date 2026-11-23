@@ -40,6 +40,12 @@ runtime-image build="build" output="build/runtime" tag="localhost/oriel-runtime:
     rm -rf "{{output}}"
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --tag "{{tag}}"
 
+# Build the runtime image and print, not run, the command that publishes it.
+[group('build')]
+release version build="build": (runtime-image build)
+    @echo 'podman push localhost/oriel-runtime:latest docker://ghcr.io/pomlet/oriel-runtime:{{version}} --digestfile build/runtime.digest'
+    @echo 'Then pin RELEASE_IMAGE in tools/oriel to ghcr.io/pomlet/oriel-runtime@<digest from build/runtime.digest>.'
+
 # Inspect the current process, workspace and resource limits in one call.
 [group('word-dev')]
 word-status:
