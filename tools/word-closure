@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Fail when an application's strong load closure is incomplete in a Darling root.
+
+Follows LC_LOAD_DYLIB, LC_REEXPORT_DYLIB and @rpath like dyld does,
+then checks every strong two-level import against the export trie of the image
+it binds to, including that image's re-exported libraries. Weak dependencies and
+weak imports may be missing. Needs llvm-nm and llvm-objdump (the build image has
+both). Exits 1 and lists what is missing.
+"""
+import argparse
+import collections
+import os
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import sys
+
+MAGICS = {b'\xca\xfe\xba\xbe', b'\xcf\xfa\xed\xfe'}
+
+
+class Root:
+    def __init__(self, roots):
+        self.roots = roots
+
+    def find(self, path, depth=0):
+        """Host path of a Darling path, resolving symlinks against all roots."""
+        if depth > 16:
+            return None
+        for root in self.roots:
+            current = root
+            parts = PurePosixPath(path).parts[1:]
+            for index, part in enumerate(parts):
+                current = current / part
+                if current.is_symlink():
+                    target = os.readlink(current)
+                    rest = '/'.join(parts[index + 1:])
+                    if target.startswith('/'):
+                        return self.find(os.path.normpath(f'{target}/{rest}'), depth + 1)
+                    darling = os.path.normpath('/' + '/'.join(parts[:index]) + f'/{target}/{rest}')
+                    return self.find(darling, depth + 1)
+            if current.is_file():
+                return current
+        return None
+
+
+def run(*command):
+    return subprocess.run(command, capture_output=True, text=True).stdout.splitlines()
+
+
+def short_name(install_name):
+    """The library name llvm-nm prints in `(from <name>)`."""
+    path = PurePosixPath(install_name)
+    for part in path.parts:
+        if part.endswith('.framework'):
+            return part[:-len('.framework')]
+    name = path.name
+    name = re.sub(r'\.dylib$', '', name)
+    name = re.sub(r'_(debug|profile)$', '', name)
+    return re.sub(r'\.[A-Z]$', '', name)
+
+
+class Image:
+    def __init__(self, host, arch):
+        self.dependencies, self.rpaths = [], []
+        command = None
+        for line in run('llvm-objdump', '--macho', f'--arch={arch}', '--private-headers', str(host)):
+            line = line.strip()
+            if line.startswith('cmd '):
+                command = line.split()[1]
+            elif line.startswith('name ') and command in ('LC_LOAD_DYLIB', 'LC_REEXPORT_DYLIB', 'LC_LOAD_WEAK_DYLIB',
+                                                         'LC_LOAD_UPWARD_DYLIB', 'LC_LAZY_LOAD_DYLIB'):
+                self.dependencies.append((line.split()[1], command))
+            elif line.startswith('path ') and command == 'LC_RPATH':
+                self.rpaths.append(line.split()[1])
+        self.exports = set()
+        for line in run('llvm-objdump', '--macho', f'--arch={arch}', '--exports-trie', str(host)):
+            fields = line.split()
+            if len(fields) >= 2 and fields[0].startswith('0x'):
+                self.exports.add(fields[-1])
+            elif line.startswith('[re-export] '):
+                self.exports.add(fields[1])
+        self.imports = collections.defaultdict(set)
+        for line in run('llvm-nm', '-m', '-u', f'--arch={arch}', str(host)):
+            match = re.search(r'\(undefined\) (weak )?external (\S+) \(from (.+)\)$', line.strip())
+            if match and not match.group(1):
+                self.imports[match.group(3)].add(match.group(2))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--root', type=Path, action='append', required=True,
+                        help='directory that is / for Darling; repeat to search several in order')
+    parser.add_argument('--arch', default='x86_64')
+    parser.add_argument('application', help='Darling path of the .app bundle or executable')
+    args = parser.parse_args()
+    root = Root(args.root)
+    executable = args.application
+    if executable.endswith('.app'):
+        executable = f'{executable}/Contents/MacOS/{PurePosixPath(executable).stem}'
+    main_directory = str(PurePosixPath(executable).parent)
+
+    images, missing_images = {}, collections.defaultdict(set)
+    resolved = {}
+    stack = [(executable, [])]
+    while stack:
+        path, inherited = stack.pop()
+        if path in images:
+            continue
+        host = root.find(path)
+        images[path] = image = Image(host, args.arch)
+        loader = str(PurePosixPath(path).parent)
+        rpaths = [os.path.normpath(r.replace('@executable_path', main_directory).replace('@loader_path', loader))
+                  for r in image.rpaths] + inherited
+        resolved[path] = {}
+        for dependency, command in image.dependencies:
+            candidates = [dependency.replace('@executable_path', main_directory).replace('@loader_path', loader)]
+            if dependency.startswith('@rpath/'):
+                candidates = [r + dependency[len('@rpath'):] for r in rpaths]
+            found = next((os.path.normpath(c) for c in candidates if root.find(os.path.normpath(c))), None)
+            if found:
+                resolved[path][dependency] = (found, command)
+                stack.append((found, rpaths))
+            elif command != 'LC_LOAD_WEAK_DYLIB':
+                missing_images[dependency].add(PurePosixPath(path).name)
+
+    def exported(path, symbol, seen):
+        if path in seen:
+            return False
+        seen.add(path)
+        if symbol in images[path].exports:
+            return True
+        return any(exported(target, symbol, seen) for target, command in resolved[path].values()
+                   if command == 'LC_REEXPORT_DYLIB')
+
+    missing_symbols = collections.defaultdict(lambda: collections.defaultdict(set))
+    for path, image in images.items():
+        by_name = {short_name(dependency): dependency for dependency in resolved[path]}
+        for library, symbols in image.imports.items():
+            dependency = by_name.get(library)
+            if dependency is None:
+                continue  # A missing image is reported once, above.
+            target = resolved[path][dependency][0]
+            for symbol in symbols:
+                if not exported(target, symbol, set()):
+                    missing_symbols[target][symbol].add(PurePosixPath(path).name)
+
+    print(f'{len(images)} images in the strong closure')
+    for dependency, users in sorted(missing_images.items()):
+        print(f'missing image {dependency} <- {", ".join(sorted(users))}')
+    for target, symbols in sorted(missing_symbols.items()):
+        users = sorted(set().union(*symbols.values()))
+        print(f'missing {len(symbols)} symbols in {target} <- {", ".join(users)}')
+        for symbol in sorted(symbols)[:3]:
+            print(f'    {symbol}')
+    return 1 if missing_images or missing_symbols else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
