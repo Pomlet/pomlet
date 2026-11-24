@@ -31,10 +31,14 @@ def main():
     parser.add_argument('--clang-flag', action='append', default=[], help='extra compiler argument; repeat for each')
     parser.add_argument('--server', action='append', default=[],
                         help="shell command run in the builder image on the test's network, e.g. a fixture server")
+    parser.add_argument('--env', action='append', default=[], metavar='NAME=VALUE',
+                        help="environment variable for the test program; repeat for each")
     parser.add_argument('--timeout', type=int, default=300, help='seconds the test may run')
     parser.add_argument('test', type=Path, help='test source in the repository (.c or .m)')
     parser.add_argument('arguments', nargs=argparse.REMAINDER, help='test arguments')
     args = parser.parse_args()
+    if any('=' not in variable for variable in args.env):
+        parser.error('--env takes NAME=VALUE')
     # Let `timeout` and Ctrl-C still remove the containers.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
 
@@ -96,7 +100,7 @@ def main():
                                 '--network', f'container:{container}', '--cpus=1', '--memory=512m',
                                 '-v', f'{REPO}:/src/mnt:ro', '-w', f'/src/mnt/{relative.parent}',
                                 args.builder, 'sh', '-c', command], check=True, stdout=subprocess.DEVNULL)
-            environment = [f'DISPLAY={args.display}'] if args.display else []
+            environment = ([f'DISPLAY={args.display}'] if args.display else []) + args.env
             # Darling sees the Linux root under /Volumes/SystemRoot; run from the test's directory.
             linux = '/Volumes/SystemRoot'
             # Some Darling shells exit 0 whatever the program returns, so the status goes through a file.
