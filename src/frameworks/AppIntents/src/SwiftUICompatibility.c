@@ -74,3 +74,13 @@ __asm__(".globl _$s7SwiftUI4ViewPAAE7opacityyQrSdF\n_$s7SwiftUI4ViewPAAE7opacity
 __asm__(".globl _$s7SwiftUI7CapsuleVAA15InsettableShapeAAMc\n_$s7SwiftUI7CapsuleVAA15InsettableShapeAAMc = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s7SwiftUI9RectangleV6_InsetVAA5ShapeAAMc\n_$s7SwiftUI9RectangleV6_InsetVAA5ShapeAAMc = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s7SwiftUI9RectangleV6_InsetVN\n_$s7SwiftUI9RectangleV6_InsetVN = _AppIntentsCompatibilityStub");
+
+#include <os/log.h>
+
+/* SwiftUI's internal `Log.runtimeIssues: OSLog` getter, which Word imports. It
+ * returns a +1 log object, as a Swift getter does. */
+os_log_t OrielSwiftUIRuntimeIssuesLog(void) __asm__("_$s7SwiftUI3LogO013runtimeIssuesC0So9OS_os_logCvgZ");
+os_log_t OrielSwiftUIRuntimeIssuesLog(void)
+{
+    return os_log_create("com.apple.runtime-issues", "SwiftUI");
+}
