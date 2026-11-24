@@ -1,0 +1,15 @@
+# Local alpha rows for mask sampling
+
+The builtin mask sampler may read two owned alpha rows during one clip application. It enables this optimization only when all inverse-transform fields are finite, the off-diagonal fields are exactly zero, and source width is 1…4096. Unsupported geometry, larger images and allocation failure retain scalar sampling. Rotation/shear sampling, viewport bounds and clip reuse are unchanged.
+
+Each cache miss calls the existing alpha-span decoder for one complete valid row. A returned borrowed span is copied before any subsequent decoder call. Image-mask inversion applies only to valid source bytes; out-of-bounds samples remain zero. Per-pixel nearest/bilinear calculations and previous-coverage reads retain their order and arithmetic. The two buffers are freed at the end of the application, including Objective-C exception exit. No image retain, mutation, global cache or reuse across clip applications is introduced.
+
+The 4096 cap bounds owned storage to 8192 bytes and the existing RGBA alpha-reader stack span to 16 KiB per call. It is an optimization limit, not a new image-size restriction.
+
+MaskRowPixels supplies public RGBA and gray-mask controls with source widths 4,4096,4097, both axis reflections, nearest/bilinear interpolation and strict opaque destination alpha. Optional raw dumps permit exact prior/candidate comparisons. Its Darling-only variant supplies a decoder returning a reused borrowed buffer, reports callback counts, and accepts an optional `expect-rows` argument after the output filename. That argument requires full-row reads for widths≤4096 and scalar reads for 4097. It does not change the public SDK variant.
+
+Existing unchanged MaskSamplingPixels, CoveragePixels, AlphaMaskPixels, ClipRestorePixels and ClipRectangleTail remain regression controls. Their rotation/shear/near-singular cases exercise the scalar fallback. Actual Word778 polling measured outer window display at approximately 2.9 seconds after conservative sampling bounds, versus 6.4–7.6 seconds in the prior Word776 trace. This row change has no runtime or speed result yet; debugger timing includes stop/resume overhead.
+
+Native macOS and Darling public 24-case controls pass. Darling's borrowed-decoder 24-case controls also pass. Both public and owned prior/candidate dumps match byte-for-byte across 55,296 bytes, including the 4096/4097 boundary. For widths 4 and 4096, the sampled nearest/bilinear controls reduced decoder calls from 324/1296 to 3 full-row reads; width 4097 retained 324/1296 scalar reads. These are controlled fixture counts, not a Word timing claim.
+
+The unchanged strict 16-case MaskSamplingPixels control passes and its 442,368-byte prior/candidate dump is identical. CoveragePixels, NamedGrayImage, AlphaMaskPixels, ClipRestorePixels and ClipRectangleTail also pass on the private candidate. The prior combined provider relinks byte-for-byte; only one of 91 cached objects changes. Both Mach-O slices retain all export names/flags (1332 x86_64,810 i386), dependencies and import names/flags. No Word run or deployment of this row candidate has occurred yet.

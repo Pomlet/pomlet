@@ -1,0 +1,7 @@
+# Hierarchical shape styles and style overlays
+
+HierarchicalShapeStyle has the SDK's frozen UInt32 identifier: primary through quinary use zero through four. Native shape drawing resolves default hierarchy through AppKit's semantic label colors. With an explicit available environment foreground color, opacity factors are 1, 0.5, 0.25, 0.18 and 0.18, measured from native SwiftUI macOS 26.2 rendering. The original foreground alpha is multiplied, and color channels remain unchanged.
+
+The typed _OverlayStyleModifier retains its shape style and safe-area edges and mounts a painted rectangle above its child through the existing layered renderer. Safe-area extension remains pending in that renderer; edges are preserved but currently do not extend painting beyond the mounted child bounds. Full foregroundStyle graph propagation remains pending; hierarchical rendering uses the foreground color already available in the representable environment.
+
+Native SDK and owned probes verify frozen layouts, all hierarchy identifiers, exact typed overlay construction and composition. The owned probe checks explicit foreground channels and alpha multiplication, mounts the actual layered renderer, verifies shape layers fill resized container bounds, and draws layers in mounted order. Its half-transparent blue overlay over red produces RGBA [128, 0, 128, 255], matching native SwiftUI ImageRenderer. Test-only private access is restricted to this fixture by the build script.

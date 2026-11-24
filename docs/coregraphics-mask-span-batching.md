@@ -1,0 +1,9 @@
+# Mask coverage spans
+
+The mask compositor processes at most 256 output pixels per span. It reads prior mask coverage once per span, copies any borrowed read buffer immediately, samples source pixels in the existing order and writes the completed span through the existing surface API. Transform support bounds, interpolation expressions, integer rounding, zero RGB and full zeroed destination allocation remain unchanged. Buffers have fixed size and are local to the current clip operation; no cache or image ownership change is introduced.
+
+The public SDK fixture draws nested masks across widths 255, 256 and 257 with nearest/bilinear interpolation, reflection and shear. It checks nonempty mixed output with strict opaque destination alpha and can dump all bytes for before/after comparison. The owned variant wraps real source and prior-mask readers with shared borrowed storage to check immediate copying and bounded read counts. Because adding a second mask recreates the prior raster during replay, observation begins at the first source read; the candidate's initial prior-coverage span is unobserved and the exact count accounts for it.
+
+The exact deployed 53ff provider relinks byte for byte. Only the context object changes among 91 inputs. Both architectures preserve all exported names/flags, imports and dependencies. Before/candidate public and owned fixtures pass all 18 cases; all four complete 92,160-byte dumps match exactly. With width 257 and an untransformed nested mask, observed prior-coverage reads drop from 1285 scalar reads to 9 batched reads (the initial candidate span is unobserved), with maximum length 256. Ten existing gray, provider-lifetime, coverage, mask and clip regression clients also pass. The unchanged native offscreen SDK fixture also passes all 18 cases (native.log).
+
+The earlier Word779 observer measured 2.54–2.79 second outer display passes, including debugger stop overhead. Actual Word speedup is unmeasured.

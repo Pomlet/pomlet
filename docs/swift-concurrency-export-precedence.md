@@ -1,0 +1,11 @@
+# Genuine concurrency export precedence
+
+Generated stub exports can shadow genuine libswift_Concurrency implementations under flat namespace binding. A scoped export-trie audit identified TaskPriority metadata, MainActor.shared, task creation/allocation/switching and related APIs aliasing a four-instruction void stub at 0xfb0. The real runtime contained implementations of those same symbols. Actual debugger stepping proved TaskPriority initially invalid and later genuine; swift_task_create still entered the void stub until the complete verified intersection was removed.
+
+The reviewed candidates removed 129 aliases from libswiftCoreFoundation, 130 from Combine and 129 from SwiftUI. Every removal matched a real nonzero export in the installed concurrency runtime and a generated stub address of 0xfb0. Each image's remaining 2721 export names, flags and addresses were unchanged. Root installation used backed-up copies; symbol-table entries are retained, but the loader binding proof confirms export-trie removal was sufficient.
+
+Stub generation now derives exclusions from the actual x86_64 installed libswift_Concurrency global defined symbols. With no runtime present it makes no assumptions. The explicit Swift runtime stub list also drops verified genuine concurrency names. This preserves unsupported SDK exports that have no runtime implementation.
+
+After removal, native and Darling owned/SDK StoreKit probes pass real detached generic async execution, unsupported error propagation/catch and capture ARC. The original semaphore completion assertions were retained: the timeout was caused by no-op task creation rather than a demonstrated main-thread deadlock.
+
+A follow-up audit parsed 136 installed or previously mapped Mach-O images without errors. It found another 22 generated Swift overlays, including `libswiftDispatch`, with 130 matching aliases each. Those aliases were removed from the installed copies with backups; all 2721 other exports per image were preserved. Linux-built Network and StoreKit owned/SDK async probes then passed in the original insertion environment, including the existing priority provider. This confirms that removing the remaining Dispatch shadow was sufficient for those workflows; it does not establish full application compatibility.

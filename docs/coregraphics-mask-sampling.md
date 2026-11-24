@@ -1,0 +1,9 @@
+# Mask sampling bounds
+
+The builtin clip-to-mask renderer still allocates and clears the full destination coverage surface. Its sampling loop now intersects the current viewport with a conservative forward-transformed image support box. Pixels outside that box retain the same zero coverage as before. Viewport, clipping order, interpolation, inverted image masks, clip reuse and previous-coverage multiplication remain unchanged.
+
+The support box includes a half source pixel and a device pixel margin. Bounds are clamped to the existing loop interval before integer conversion. Nonfinite corners or estimated amplified inverse rounding fall back to the original full interval; they do not reject the transform.
+
+The public MaskSamplingPixels fixture covers fractional translation, scale, rotation, shear, reflection, nested clipping, nearest/bilinear interpolation, offscreen and empty masks, and a near-singular transform. Optional output files permit byte-exact baseline/candidate comparisons. Native controls prove meaningful opaque-target pixels; byte equality with native interpolation is not assumed.
+
+Word776 measurements identified long popup drawing, with eight initial clip applications taking38–53ms each and mask cache returns reusing the same640×480 image. This optimization does not establish the full clip-call count or transformed support size, and does not claim the entire display delay is resolved. The unchanged public16-case fixture passes on native macOS. Both baseline and candidate pass after the independently verified coverage correction; all442368output bytes match exactly. The candidate combines the committed grayscale and coverage changes, and its unchanged grayscale/source-in/mask/restore controls pass. Actual Word latency and provider promotion remain separate gates.

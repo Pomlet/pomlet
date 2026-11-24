@@ -1,0 +1,7 @@
+# Named accessibility actions
+
+Text, LocalizedStringKey and StringProtocol named-action overloads have the SDK signatures and initialized attachment storage. Specialized ModifiedContent overloads coalesce instead of nesting another modifier. Named actions prepend, duplicate names remain distinct, and their reference storage is shared across attachment copies, matching the native oracle. Existing attachment fields are preserved.
+
+Both standalone named actions and accessibilityActions builder rows register callable NSAccessibilityCustomAction objects. The actual Word shape is ForEach<Array<String>, String, ModifiedContent<Text, AccessibilityAttachmentModifier>>. Action rows are inspected without mounting or registering their Text content separately. Original visible child content, existing actions, sizeThatFits, update identity and teardown are preserved by the existing controller. Button<Text> action mapping remains supported.
+
+Native SDK and owned fixtures verify genuine constructor/copy metadata, coalescing, prepend/duplicate behavior, owner retention/release, measured height 17 to 29 and retained child identity. The Darling SDK fixture requires the exact registered names and invokes registered handlers before and after updating. Owned gates also exercise standalone registration. Linux assistive technology delivery remains pending; native offscreen hosting does not expose these SwiftUI actions through the NSView array.

@@ -1,0 +1,7 @@
+# Axial gradient interpolation
+
+The 8-bit axial span path evaluates its retained O2Function at each actual pixel position. Color and alpha are interpolated before premultiplication. This replaces the old floor lookup into a ramp sampled according to device-space length, which produced coarse short gradients and could miss closely spaced stops. The existing rasterizer and compositing code are retained; the filtered 32-bit span path keeps its prior sampling policy.
+
+GradientAnalyticalPixels proves opaque and transparent six-pixel ramps against analytical point samples within one byte, including hard duplicate stops. GradientShortPixels compares native straight RGB components and alpha independently within nine byte levels, retaining hard-stop assertions. Both gates pass on Darling; the native-reference gate also passes on macOS. The constructor, clipping, ownership and endpoint gates remain separate.
+
+Quartz short ramps use stable quantized interpolation parameters. Device RGB and named sRGB produce identical values in the native characterization across multiple lengths and integer/fractional origins. The original raw premultiplied-byte comparison failed at the final transparent blue pixel: Darling 214 versus Quartz 204, a difference of ten. Darling's corresponding straight color and alpha remain within the original nine-level tolerance. This mismatch is recorded rather than claiming identical pixels or duplicating Quartz's private sampling policy. The original diagnostic source is retained in session scratch as GradientShortRawReference.m.

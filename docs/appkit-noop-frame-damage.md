@@ -1,0 +1,9 @@
+# Unchanged frame assignments
+
+The low-level frame mutator now returns for identical rectangles before invalidating a rendered ancestor. Public setFrame still dispatches setFrameOrigin and setFrameSize, including unchanged values, so subclass callback order is preserved. Actual geometry changes still invalidate the previous paint footprint before mutating geometry.
+
+The target-only rendered-subtree fixture checks unchanged frame, origin, size and rendered-group assignments leave child, group and root clean with zero ancestor invalidations. It then moves and resizes a child inside a fixed rendered group. Damage covers that group's existing paint footprint; incremental pixels match a fresh full raster, the old red child location clears, and the new location paints. This does not prove new-location damage when moving the rendered group itself or changing its shadow outsets.
+
+The exact canonical bf334 provider fails the first unchanged assignment with root/group dirty and four ancestor invalidations. The private candidate passes all no-op and child pixel checks. A separate native mode uses ordinary NSView ancestors, without private rendered-subtree hooks, and confirms unchanged geometry does not dirty them. The same native SDK binary is used for both modes. Existing frame-setter dispatch and exception-recovery regressions pass against the candidate.
+
+The cached baseline relinks byte for byte. Only NSView.m.o changes among 334 resolved object inputs; the existing asset consumer, bitmap ownership and unrelated user work remain preserved. Both architectures keep all 3498/1536 exported names and flags, imports and dependencies. All 58 x86_64 NSView ivar offsets and its classRO instance size 555 remain unchanged; legacy i386 has no corresponding modern ivar metadata to compare. This fixture does not measure Word performance.

@@ -1,0 +1,13 @@
+# VStack finite-height allocation
+
+Only the actual `VStack` hosting path enables vertical proposal allocation. `LazyVStack`, standalone `ForEach`/collections, Section and grid paths retain their natural row sizing. Their contents are not globally compressed.
+
+The collection controller shares its existing horizontal allocation algorithm through a private axis parameter: measure minimum and maximum primary-axis extent, process children in ascending flexibility with stable authored-order ties, offer each the remaining extent divided by the remaining children, and subtract the actual reported extent. Fixed children retain their height even when the offer is smaller; capped children leave space for more flexible children. Unspecified height uses ideal child proposals; infinite height stays meaningful in the new vertical measurement path. The existing horizontal nonfinite fallback remains unchanged.
+
+Measurement and placement use the same allocated row sizes. VStack keeps its parent-assigned outer height and centers its measured row envelope in that allocation. Children retain measured widths, including fixed overflow; horizontal alignment positions each child within the measured envelope. Resize refits existing mounted rows; updates preserve identity, coordinator and environment; dismantling releases each mount once.
+
+`VStackHeight.swift` checks20 captured native synthetic cases plus five actual header/ScrollView/footer cases. The actual vertical scroll has626 points of content, a150-point viewport inside a200-point stack, and a30-point viewport after resizing the stack to80. Fixed overflow, equal flexibility, capped redistribution, zero/unspecified/infinite proposals, offered width, environment updates, retained identity and ARC are checked. A LazyVStack countercase retains its80-point ideal height under a200-point offer. The previous provider fails the zero-height minimum case (80 instead of native50). The unchanged HStack fixture passes after allocator extraction.
+
+Native and owned width-overflow fixtures use a200×30 child plus a10×30 child in a100×80 outer frame. The wide child is centered at(-50,10) for all three horizontal alignments; the narrow child is at(-50,40), (45,40) or(140,40) for leading, center or trailing. Native red pixels prove the3000 visible pixels of the wide child; owned rendering preserves these and, for center alignment,300 additional visible pixels of its narrow red marker. No views are focused or ordered front.
+
+These gates prove eager VStack height allocation, width placement and retention. They do not add layout-priority semantics or change lazy/list/horizontal layout policies.

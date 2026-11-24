@@ -1,0 +1,7 @@
+# Hosting root replacement
+
+`NSHostingController` reconciles the concrete mounted representable type when its root changes. Updates with the same type reuse the controller and coordinator. A different type dismantles the old mount, removes its view and parent relationship, and installs the new child in the existing hosting container with matching bounds and autoresizing. An empty root removes the mount; a later nonempty root can mount again.
+
+A private container reference marks that this host has loaded its view. Root assignment before loading remains lazy; it does not require Cocotron to provide the unavailable `isViewLoaded` or `viewIfLoaded` selectors.
+
+Owned and genuine SDK fixtures exercise lazy updates, same-type identity, distinct controller types through `AnyView`, transitions to and from `EmptyView`, an initially loaded empty host, preserved container and bounds, and once-only dismantle. Coordinator lifetime is released on replacement. The owned host also releases it immediately when removed; native SwiftUI temporarily caches that coordinator after an empty-root transition. A retained controller view can itself retain its controller through the responder chain, so removal checks parent relationships rather than requiring that controller to deallocate while its view is held. Native text fields have horizontal alignment insets; the SDK fixture accommodates their two-point expansion on each side.

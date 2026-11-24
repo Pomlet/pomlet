@@ -1,0 +1,7 @@
+# Retained bitmap images
+
+A CGImage returned from a bitmap representation must keep its pixels valid when retained beyond the bitmap owner and autorelease pool. Previously, manually allocated bitmap planes were wrapped by a non-owning data provider; destruction of the representation freed storage still referenced by a retained image.
+
+The image creation branch now copies those bytes into NSData and uses a CFData-owned provider. Existing CGImage-backed representations and all format metadata remain unchanged. No class layout or public header changes are made.
+
+The unchanged public SDK fixture retains NSBitmapImageRep.CGImage, releases its bitmap owner and pool, exercises allocator reuse, then checks all 32 rendered RGBA bytes exactly. It also verifies eventual owner destruction. Native and the private candidate pass with zero byte differences; the old provider fails with 26 differences. The candidate relinks from exact df56 cached inputs, changing only NSBitmapImageRep.m.o among 334 linked objects. Both architectures preserve exported names/flags, imports and dependencies. The existing drawing-handler source is preserved unchanged. Its supported application/main-run-loop bootstrap regression passes all 16 fresh masked pixel checks against the final combined provider; the initial unbootstrapped worker timeout is superseded by that valid run. The combined consumer/ownership provider also passes the exact pixel-lifetime fixture.

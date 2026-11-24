@@ -1,0 +1,9 @@
+# Connectable publishers and automatic connections
+
+Core exports the genuine ConnectablePublisher protocol and its resilient connect requirement, plus Publishers.Autoconnect's typed class and Publisher conformance. The Foundation TimerPublisher gate constructs Apple's actual Timer.publish result, passes it through a generic ConnectablePublisher constraint, and constructs its autoconnect wrapper. Timer scheduling and delivery are separate gates; this check establishes the actual Foundation conformance and wrapper metadata, without a substitute timer implementation.
+
+Autoconnect delivers the upstream subscription before connecting. Additional subscribers share the connection; the final cancellation disconnects before forwarding cancellation upstream. Requests, values, returned demand and completion are forwarded. Subscribers retain the wrapper through their subscription. Releasing all subscriptions and the wrapper releases its connection token without explicitly cancelling it, as measured on native Combine.
+
+Native Combine's repeated cancellation decrements its connection reference count again even if the upstream subscription implements idempotent cancellation. The focused SDK and owned fixture records that quirk explicitly. Synchronous cancellation during initial subscription does not suppress the subsequent initial connection; completion alone does not disconnect.
+
+A mutex protects registration counts and connection state. Upstream subscription, connection creation, cancellation and user callbacks run outside the mutex. Initial registrations reserve one connecting state, so concurrent first subscribers create one retained connection instead of orphaning duplicate connections. The owned deterministic pthread gate pauses the first subscription, registers a second, then verifies one connection and final-cancellation disconnect. No mutex spans upstream or downstream code.

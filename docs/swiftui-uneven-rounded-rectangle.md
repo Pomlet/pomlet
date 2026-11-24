@@ -1,0 +1,9 @@
+# Uneven rounded rectangles
+
+RectangleCornerRadii follows the SDK's frozen field order: topLeft, topRight, bottomRight, bottomLeft. Public leading/trailing accessors preserve that order, and animatable data is ((topLeft, topRight), (bottomRight, bottomLeft)). The internal initializer is exported because SDK client constructors call it. UnevenRoundedRectangle stores the radii followed by corner style; its inset stores the base shape followed by accumulated amount.
+
+Each corner is clamped against its neighbors separately. Circular corners use a cubic quarter-circle. Continuous corners reuse the measured RoundedRectangle coefficients, with horizontal and vertical spans limited by the corresponding adjacent radius sums. Existing RoundedRectangle and Capsule code is unchanged. Positive insets shrink the bounds and subtract from each radius; negative insets expand them. Overlarge insets explicitly normalize negative stored extents to CGRectNull because Cocotron CGRectInset currently preserves them. Animation preserves corner style and updates the declared radii/inset storage.
+
+The owned and SDK UnevenRoundedRectangle fixtures contain 36 full paths captured from native x86_64 macOS26.2. They verify both styles, horizontal/vertical asymmetric radii, oversized corners, zero/negative radii, positive/negative/overlarge insets, repeated inset composition, frozen layouts, animation order, CGPath ownership, shape protocol direction witnesses and hosting updates. Native SDK and isolated HEAD-owned runs pass. Comparison arithmetic uses Double because Darling's unrelated CGFloat SignedNumeric conformance is incomplete.
+
+The new shape and inset expose native `.mirrors(in: .rightToLeft)` protocol witnesses. The broader Shape extension default and automatic rendering of mirrored environments remain separate existing compatibility issues. These focused checks do not prove Word document display or editing.
