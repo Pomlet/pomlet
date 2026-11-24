@@ -40,11 +40,11 @@ runtime-image build="build" output="build/runtime" tag="localhost/oriel-runtime:
     rm -rf "{{output}}"
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --tag "{{tag}}"
 
-# Build the runtime image and print, not run, the command that publishes it.
+# Build the runtime image and print, not run, the commands that publish it to a repository like ghcr.io/owner/oriel-runtime.
 [group('build')]
-release version build="build": (runtime-image build)
-    @echo 'podman push localhost/oriel-runtime:latest docker://ghcr.io/pomlet/oriel-runtime:{{version}} --digestfile build/runtime.digest'
-    @echo 'Then pin RELEASE_IMAGE in tools/oriel to ghcr.io/pomlet/oriel-runtime@<digest from build/runtime.digest>.'
+release version repository build="build": (runtime-image build)
+    @echo 'podman push localhost/oriel-runtime:latest docker://{{repository}}:{{version}} --digestfile {{build}}/runtime.digest'
+    @echo 'Then pin RELEASE_IMAGE in tools/oriel to {{repository}}@<digest from {{build}}/runtime.digest>.'
 
 # Check offline that Word's load commands and imports resolve in a prefix volume (exit 1 lists what is missing).
 [group('word-dev')]
