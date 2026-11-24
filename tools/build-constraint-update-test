@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+link_flags=()
+if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
+        -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+fi
+
+for fixture in StackVisibilityPriority StackGeneratedConstraints StackVerticalEqualSpacing ConstraintUpdates MissingConstraintItem ConstraintLayoutLifecycle ConstraintOwnership AlignmentGeometryAPIs TextContainerSize TextViewLinkAttributes SystemColorEffect AttributedLabel ViewFittingBoundsOrigin NSTextFieldSizing NSImageViewSizing NSImageResizing ImageRepresentationSelection ImageFlippedDrawing ImageDrawingCache ManualFrameCallback ButtonSizing RadioButtonFactory DirectionalButtonPosition IntrinsicSizeCache SubviewRemoval StackMembership ViewFittingMaskScope StackHiddenState PendingFlags; do
+    probe="$output_dir/$fixture-sdk-test"
+    oriel_darwin_clang -UNDEBUG -fno-objc-arc "$repo_root/tests/appkit/$fixture.m" \
+        ${link_flags[@]+"${link_flags[@]}"} -framework AppKit -o "$probe"
+    oriel_verify_native "$probe"
+done
+
+# These probes call AppKit's private fitting query and are not native SDK tests.
+for fixture in StackVisibilityPriority StackGeneratedConstraints AffineConstraints ViewFittingSize ViewFittingBoundsOrigin NSTextFieldFittingInvalidation NSImageViewSizing ButtonSizing IntrinsicSizeCache; do
+    probe="$output_dir/$fixture-owned-test"
+    oriel_darwin_clang -UNDEBUG -DORIEL_PRIVATE_QUERY -fno-objc-arc \
+        -I"$repo_root/src/external/cocotron/AppKit/private-include" \
+        "$repo_root/tests/appkit/$fixture.m" ${link_flags[@]+"${link_flags[@]}"} \
+        -Wl,-undefined,dynamic_lookup -framework AppKit -o "$probe"
+done

@@ -1,0 +1,4 @@
+module ArcOracle {
+    header "ArcOracle.h"
+    export *
+}

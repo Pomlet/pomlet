@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <OpenGL/OpenGL.h>
+#include <OpenGL/CGLNativeDisplay.h>
 #include <CoreGraphics/CoreGraphicsPrivate.h>
 #include <CoreFoundation/CFDictionary.h>
 #include <CoreFoundation/CFNotificationCenter.h>
@@ -11,9 +12,6 @@
 extern "C" {
 #endif
 
-typedef void *CGLWindowRef;
-
-CGL_EXPORT CGLError CGLRegisterNativeDisplay(void *native_display);
 // platform is an EGL platform enum; native_display must match that platform.
 CGL_EXPORT CGLError CGLRegisterNativeDisplayForPlatform(void *native_display, unsigned int platform);
 
@@ -41,7 +39,7 @@ CGL_EXPORT CGLError CGLSetDrawableRefreshRate(CGLContextObj context, uint32_t mi
 
 // A context that can be made current on the window: one created with the
 // display and configuration of the window's surface.
-CGL_EXPORT CGLError CGLCreateContextForWindow(CGLWindowRef window, CGLContextObj *result);
+CGL_EXPORT CGLError CGLCreateContextForWindow(CGLWindowRef window, CGLContextObj share, CGLContextObj *result);
 CGL_EXPORT CGLError CGLContextMakeCurrentAndAttachToWindow(CGLContextObj context, CGLWindowRef window);
 CGLError CGLSetSurface(CGLContextObj gl, CGSConnectionID cid, CGSWindowID wid, CGSSurfaceID sid);
 // The window server connection, window and surface ids of the context's drawable; zeros when

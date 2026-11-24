@@ -20,6 +20,13 @@
 #import <CoreImage/CISampler.h>
 #import <darling-stub-forwarding.h>
 
+NSString *const kCISamplerFilterLinear = @"linear";
+NSString *const kCISamplerFilterMode = @"filterMode";
+NSString *const kCISamplerFilterNearest = @"nearest";
+NSString *const kCISamplerWrapBlack = @"black";
+NSString *const kCISamplerWrapClamp = @"clamp";
+NSString *const kCISamplerWrapMode = @"wrapMode";
+
 @implementation CISampler
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {

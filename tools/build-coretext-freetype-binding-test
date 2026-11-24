@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+font_path=${2:-}
+mkdir -p "$output_dir"
+link_flags=()
+if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+fi
+
+probe="$output_dir/FreeTypeBinding-sdk-test"
+oriel_darwin_clang "${link_flags[@]}" "$repo_root/tests/coretext/FreeTypeBinding.m" \
+    -framework Foundation -framework CoreText -framework CoreGraphics \
+    -framework CoreFoundation -o "$probe"
+
+oriel_darwin_clang "${link_flags[@]}" -dynamiclib \
+    "$repo_root/tests/coretext/FreeTypeInterpose.c" -o "$output_dir/libInterposeFace.dylib"
+oriel_darwin_clang "${link_flags[@]}" -dynamiclib -DORIEL_INTERPOSE_INIT=1 \
+    "$repo_root/tests/coretext/FreeTypeInterpose.c" -o "$output_dir/libInterposeInit.dylib"
+
+if [[ $ORIEL_SWIFT_MODE == verify ]]; then
+    if [[ ! -f $font_path ]]; then
+        echo 'Native verification requires an owned regular Calibri.ttf path as the second argument.' >&2
+        exit 1
+    fi
+    oriel_verify_native "$probe" "$font_path" Calibri register-url
+fi

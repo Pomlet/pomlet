@@ -19,6 +19,25 @@
 
 #include <Foundation/Foundation.h>
 
+extern NSString *const kCIInputRadiusKey;
+extern NSString *const kCIApplyOptionExtent;
+extern NSString *const kCIApplyOptionUserInfo;
+extern NSString *const kCIApplyOptionColorSpace;
+extern NSString *const kCIAttributeDefault;
+extern NSString *const kCIAttributeFilterCategories;
+extern NSString *const kCIAttributeIdentity;
+extern NSString *const kCIAttributeSliderMax;
+extern NSString *const kCIAttributeSliderMin;
+extern NSString *const kCIAttributeTypeCount;
+extern NSString *const kCIAttributeTypeGradient;
+extern NSString *const kCIAttributeTypeInteger;
+extern NSString *const kCIAttributeTypeOpaqueColor;
+extern NSString *const kCICategoryColorAdjustment;
+extern NSString *const kCICategoryInterlaced;
+extern NSString *const kCICategoryNonSquarePixels;
+extern NSString *const kCICategoryStillImage;
+extern NSString *const kCICategoryVideo;
+
 extern NSString *const kCIInputAngleKey;
 extern NSString *const kCIInputBackgroundImageKey;
 extern NSString *const kCIInputBrightnessKey;
@@ -29,21 +48,15 @@ extern NSString *const kCIInputExtentKey;
 extern NSString *const kCIInputImageKey;
 extern NSString *const kCIInputIntensityKey;
 extern NSString *const kCIInputSaturationKey;
-extern NSString *const kCIInputRadiusKey;
 extern NSString *const kCIOutputImageKey;
 extern NSString *const kCIApplyOptionDefinition;
-
 extern NSString *const kCIAttributeClass;
-extern NSString *const kCIAttributeDefault;
 extern NSString *const kCIAttributeDisplayName;
 extern NSString *const kCIAttributeFilterDisplayName;
 extern NSString *const kCIAttributeFilterName;
 extern NSString *const kCIAttributeMax;
 extern NSString *const kCIAttributeMin;
-extern NSString *const kCIAttributeSliderMin;
-extern NSString *const kCIAttributeSliderMax;
 extern NSString *const kCIAttributeType;
-
 extern NSString *const kCIAttributeTypeAngle;
 extern NSString *const kCIAttributeTypeBoolean;
 extern NSString *const kCIAttributeTypeDistance;
@@ -53,17 +66,25 @@ extern NSString *const kCIAttributeTypePosition3;
 extern NSString *const kCIAttributeTypeRectangle;
 extern NSString *const kCIAttributeTypeScalar;
 extern NSString *const kCIAttributeTypeTime;
-
 extern NSString *const kCICategoryCompositeOperation;
 extern NSString *const kCICategoryGenerator;
 extern NSString *const kCICategoryGradient;
 extern NSString *const kCICategoryReduction;
 extern NSString *const kCICategoryTransition;
 
-@interface CIFilter : NSObject <NSSecureCoding>
+@interface CIFilter : NSObject <NSSecureCoding> {
+    NSString *_name;
+    NSMutableDictionary *_values;
+}
 
 @property (nonatomic, readonly) NSArray<NSString *> *inputKeys;
 
-- (void) setDefaults;
++ (CIFilter *)filterWithName:(NSString *)name;
++ (CIFilter *)filterWithName:(NSString *)name keysAndValues:(id)firstKey, ...;
+- (NSString *)name;
+- (void)setDefaults;
+- (NSArray *)outputKeys;
+- (NSDictionary *)attributes;
+- (id)outputImage;
 
 @end

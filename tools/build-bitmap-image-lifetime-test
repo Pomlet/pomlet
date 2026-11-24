@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+link_flags=()
+if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+fi
+
+fixture="$repo_root/tests/appkit/BitmapImageLifetime.m"
+probe="$output_dir/BitmapImageLifetime-sdk-test"
+oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" \
+    -framework AppKit -framework CoreGraphics -framework CoreFoundation -o "$probe"
+oriel_verify_native "$probe"

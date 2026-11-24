@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+link_flags=()
+if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+fi
+
+# This uses existing Darling X11 platform hooks and must not run in native GUI.
+oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc \
+    "$repo_root/tests/appkit/WindowExposePixels.m" \
+    -framework AppKit -framework CoreGraphics \
+    -o "$output_dir/WindowExposePixels-owned-test"

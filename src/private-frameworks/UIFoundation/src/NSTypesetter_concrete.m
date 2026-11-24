@@ -38,6 +38,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) _rollbackLatestFragment;
 @end
 
+// typesetting reads the raw container origins of
+// fragments, before the glyph positions are final; the public glyph location
+// is relative to the line. Oriel 3a520c18.
+@interface NSLayoutManager (OrielFragmentOrigin)
+- (NSPoint) _orielFragmentOriginForGlyphAtIndex: (NSUInteger) glyphIndex;
+- (void) _orielSetLineOrigin: (NSPoint) origin forGlyphRange: (NSRange) range;
+@end
+
 @interface NSTypesetter_concrete (forward)
 - (void) _updateBidiLevelsForRange: (NSRange) range;
 @end
@@ -202,6 +210,9 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
     CGFloat fragmentWidth = 0;
 
     NSRange wordWrapRange = NSMakeRange(_nextGlyphLocation, 0);
+    // NSKern sets each advance in place of the pair
+    // kerning. Oriel 2004abf0.
+    CGFloat extraAdvance = NSKernAttributeInDictionary(_attributes);
     CGFloat wordWrapWidth = 0;
     NSGlyph wordWrapPreviousGlyph = NSNullGlyph;
     NSRect fragmentRect = NSZeroRect;
@@ -364,6 +375,11 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
             glyphAdvance = _positionOfGlyph(_font, NULL, glyph, _previousGlyph,
                                             &isNominal)
                                    .x;
+            if (extraAdvance != 0) {
+                glyphAdvance = [_font advancementForGlyph: glyph].width + extraAdvance;
+                isNominal = YES;
+            }
+
             if (!isNominal && fragmentRange.length > 1) {
 #if DEBUG_GETLINEFRAGMENTRECT
                 NSLog(@"found special kerning pair");
@@ -379,6 +395,8 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
             glyphMaxWidth = _positionOfGlyph(_font, NULL, NSNullGlyph, glyph,
                                              &isNominal)
                                     .x;
+            if (extraAdvance != 0)
+                glyphMaxWidth = 0;
         }
 
         switch (_lineBreakMode) {
@@ -519,7 +537,9 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
             NSLog(@"exiting fragment");
 #endif
             _previousGlyph = NSNullGlyph;
-            fragmentWidth += glyphAdvance;
+            // The kerned advance belongs to the glyph left for the next line.
+            if (extraAdvance == 0)
+                fragmentWidth += glyphAdvance;
             break;
         }
         _previousGlyph = glyph;
@@ -564,7 +584,8 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                                                     _previousGlyph, &isNominal)
                                            .x;
 
-            fragmentWidth += glyphAdvance;
+            if (extraAdvance == 0)
+                fragmentWidth += glyphAdvance;
 
 #if DEBUG_GETLINEFRAGMENTRECT
             NSLog(@"   added on glyphAdvance: %f", glyphAdvance);
@@ -599,6 +620,10 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
             _maxAscender = MAX(_maxAscender, _fontAscender);
             [UIF_EXTRA_NSTypesetter(self)->_layoutManager setTextContainer: _container
                                forGlyphRange: fragmentRange];
+            NSPoint lineOrigin = _fullLineRect.origin;
+            lineOrigin.x -= _container.lineFragmentPadding;
+            [UIF_EXTRA_NSTypesetter(self)->_layoutManager _orielSetLineOrigin: lineOrigin
+                                                               forGlyphRange: fragmentRange];
             fragmentRect = _scanRect;
             fragmentRect.size.width = fragmentWidth;
             [UIF_EXTRA_NSTypesetter(self)->_layoutManager setLineFragmentRect: _scanRect
@@ -641,7 +666,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
 
             NSRange range = [_glyphRangesInLine rangeAtIndex: 0];
             NSPoint currentLocation =
-                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager locationForGlyphAtIndex: range.location];
+                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager _orielFragmentOriginForGlyphAtIndex: range.location];
             for (NSInteger i = 0; i < count; ++i) {
                 NSInteger idx = indexes[i];
                 NSRange range = [_glyphRangesInLine rangeAtIndex: idx];
@@ -650,7 +675,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                       NSStringFromRange(range));
 #endif
                 NSPoint location = [UIF_EXTRA_NSTypesetter(self)->_layoutManager
-                        locationForGlyphAtIndex: range.location];
+                        _orielFragmentOriginForGlyphAtIndex: range.location];
                 NSRect usedRect = [UIF_EXTRA_NSTypesetter(self)->_layoutManager
                         lineFragmentUsedRectForGlyphAtIndex: range.location
                                              effectiveRange: NULL];
@@ -760,7 +785,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                     lineFragmentUsedRectForGlyphAtIndex: range.location
                                          effectiveRange: NULL];
             NSPoint location =
-                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager locationForGlyphAtIndex: range.location];
+                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager _orielFragmentOriginForGlyphAtIndex: range.location];
 
 #if DEBUG_GETLINEFRAGMENTRECT
             NSLog(@"   backRect: %@", NSStringFromRect(backRect));

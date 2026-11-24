@@ -1,0 +1,28 @@
+--- a/src/egl/meson.build
++++ b/src/egl/meson.build
+@@ -9,7 +9,11 @@
+ link_deps_for_egl = []
+ link_for_egl = []
+ if with_dri
+-  link_for_egl += libgallium_dri
++  if get_option('oriel-existing-gallium') == ''
++    link_for_egl += libgallium_dri
++  else
++    link_args_for_egl += get_option('oriel-existing-gallium')
++  endif
+ endif
+ if with_platform_windows
+   link_for_egl += libgallium_wgl
+--- a/meson.options
++++ b/meson.options
+@@ -839,3 +839,10 @@
+   value : false,
+   description : 'Build virtgpu_kumquat (only useful with gfxstream currently)'
+ )
++
++option(
++  'oriel-existing-gallium',
++  type : 'string',
++  value : '',
++  description : 'Use the verified existing Gallium library for the EGL frontend.'
++)

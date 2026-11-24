@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Compile the actual Mesa callback source with its focused native XCB fixture."""
+import json
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+build = Path(sys.argv[1]).resolve()
+source = Path(sys.argv[2]).resolve()
+fixture = Path(sys.argv[3]).resolve()
+output = Path(sys.argv[4]).resolve()
+commands = json.loads((build / 'compile_commands.json').read_text())
+entry = next(item for item in commands if item['file'].endswith('/platform_x11.c'))
+compile_command = shlex.split(entry['command'])
+compile_command[compile_command.index('-o') + 1] = str(output) + '.o'
+compile_command[-1] = str(fixture)
+compile_command.insert(-2, '-I' + str(source))
+compile_command.remove('-MD')
+for flag in ['-MQ', '-MF']:
+    index = compile_command.index(flag)
+    del compile_command[index:index + 2]
+subprocess.run(compile_command, cwd=build, check=True)
+
+lines = subprocess.check_output(
+    ['ninja', '-t', 'commands', 'src/egl/libEGL_mesa.so.0.0.0'], cwd=build, text=True
+).splitlines()
+link_command = shlex.split(lines[-1])
+link_command[link_command.index('-o') + 1] = str(output)
+link_command = [
+    item for item in link_command
+    if item != '-shared' and not item.startswith('-Wl,-soname,')
+    and not item.startswith('-Wl,--version-script=')
+]
+link_command = [
+    str(output) + '.o' if item.endswith('/drivers_dri2_platform_x11.c.o') else item
+    for item in link_command
+]
+subprocess.run(link_command, cwd=build, check=True)

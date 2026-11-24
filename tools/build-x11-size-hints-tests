@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+if [[ $ORIEL_SWIFT_MODE == verify ]]; then
+    echo 'X11 component fixtures require Darling; native verification is unsupported.' >&2
+    exit 1
+fi
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+link_flags=()
+if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+fi
+
+for name in X11SizeHints X11WindowPolicy X11ChildRetention X11ConfigureChanges X11MouseButtons X11NativeEventWakeup; do
+    fixture="$repo_root/tests/appkit/$name.m"
+    probe="$output_dir/$name-owned-test"
+    framework_flags=(-framework AppKit)
+    if [[ $name == X11ChildRetention ]]; then
+        framework_flags+=(-framework OpenGL
+            -Wl,-U,_CGLGetWindow -Wl,-U,_CGLDestroyWindow
+            -Wl,-U,_CGLContextMakeCurrentAndAttachToWindow)
+    fi
+
+    oriel_darwin_clang "${link_flags[@]}" -UNDEBUG -fno-objc-arc -idirafter /usr/include "$fixture" "${framework_flags[@]}" -o "$probe"
+done

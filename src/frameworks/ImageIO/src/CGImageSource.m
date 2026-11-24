@@ -74,6 +74,10 @@ static O2ImageSourceRef newImageSource(O2DataProviderRef provider, CFDictionaryR
 	return [O2ImageSource newImageSourceWithDataProvider:provider options:options];
 }
 
+// Decoders keep no per-index cache to drop.
+void CGImageSourceRemoveCacheAtIndex(CGImageSourceRef self, size_t index) {
+}
+
 static O2ImageSourceRef newImageSourceWithData(CFDataRef data, CFDictionaryRef options) {
 	O2DataProviderRef provider = O2DataProviderCreateWithCFData(data);
 	O2ImageSourceRef source = newImageSource(provider, options);
@@ -176,10 +180,16 @@ size_t CGImageSourceGetCount(CGImageSourceRef self) {
 }
 
 CGImageRef CGImageSourceCreateImageAtIndex(CGImageSourceRef self,size_t index,CFDictionaryRef options) {
+   if (self == nil || index >= [self count])
+       return NULL;
+
    return (CGImageRef)[self createImageAtIndex:index options:options];
 }
 
 CFDictionaryRef CGImageSourceCopyPropertiesAtIndex(CGImageSourceRef self, size_t index,CFDictionaryRef options) {
+   if (self == nil || index >= [self count])
+       return NULL;
+
    return (CFDictionaryRef)[self copyPropertiesAtIndex:index options:options];
 }
 
@@ -337,9 +347,9 @@ CFArrayRef CGImageSourceCopyTypeIdentifiers(void)
     return CFArrayCreate(NULL, types, sizeof types / sizeof types[0], &kCFTypeArrayCallBacks);
 }
 
-// There are no incremental sources here, so a source that exists was created
-// from complete data of a recognised type. macOS reports complete (0) for a PNG
-// source and kCGImageStatusInvalidData (-4) for NULL (observed on macOS 26.7.3).
+// A non-incremental source that exists was created from complete data of a
+// recognised type. macOS reports complete (0) for a PNG source and
+// kCGImageStatusInvalidData (-4) for NULL (observed on macOS 26.7.3).
 CGImageSourceStatus CGImageSourceGetStatus(CGImageSourceRef isrc)
 {
     if (isrc == NULL)

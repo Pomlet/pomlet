@@ -26,6 +26,10 @@ void NSBidiHelperProcessLine(NSInteger baselevel, NSUInteger *glyphs,
                              unichar *text, uint8_t *levels, NSInteger mirror,
                              NSUInteger length);
 
+// Reorder native 32-bit AppKit glyph IDs without changing index-buffer width.
+void NSBidiHelperReorderGlyphs(NSInteger baseLevel, uint32_t *glyphs,
+                               const uint8_t *levels, NSUInteger length);
+
 // Return YES if the BIDI tables are available
 BOOL NSBidiHelperBidiInfoAvailable();
 #ifdef __cplusplus

@@ -102,7 +102,8 @@
     X(eglMakeCurrent) \
     X(eglQueryString) \
     X(eglSwapBuffers) \
-    X(eglSwapInterval)
+    X(eglSwapInterval) \
+    X(eglTerminate)
 
 #define CGL_EGL_DECLARE(name) static __typeof__(name) *p_##name;
 CGL_EGL_FUNCTIONS(CGL_EGL_DECLARE)
@@ -470,22 +471,148 @@ static int native_egl_available(void) {
     return native_egl_load(NULL, 0);
 }
 
-static EGLDisplay display;
-
-static EGLConfig config;
-static int num_config;
 // kCGLCPSwapInterval is documented to default to 0: CGLFlushDrawable does not
 // wait for the vertical refresh unless the application asks for it.
 static int default_swap_interval = 0;
-// Set while the registered display is Wayland, where the application's swap
-// interval is kept in software (swap_pacing.h) and EGL stays at interval 0.
-static int default_paced = 0;
-// The EGL platform of the registered window-system display. The CoreGraphics
-// connection belongs to the same window-system backend, so its native display
-// is of this platform too. Until a backend registers, assume X11, the
-// platform of the X11 backend's connection.
-static EGLenum registered_platform = EGL_PLATFORM_X11_KHR;
 static pthread_mutex_t registration_lock = PTHREAD_MUTEX_INITIALIZER;
+
+// each registered window-system display is its own record,
+// selected per thread, so a display a worker thread registers does not replace
+// the one other threads' windows, contexts and pixel formats are made on. Live
+// windows and contexts hold a lease that keeps the native owner (the backend's
+// display object) alive. See docs/opengl-display-ownership.md.
+struct _CGLNativeDisplayRegistration {
+    EGLDisplay display;
+    EGLConfig config;
+    int num_config;
+    // The EGL platform of the native display. The CoreGraphics connection
+    // belongs to the same window-system backend, so its native display is of
+    // this platform too.
+    EGLenum platform;
+    // Set for Wayland, where the application's swap interval is kept in
+    // software (swap_pacing.h) and EGL stays at interval 0.
+    int paced;
+    void *native_display;
+    void *info;
+    CGLNativeDisplayOwnerCallbacks callbacks;
+    unsigned references;
+    unsigned leases;
+    int closed;
+    int active;
+    int legacy;
+    struct _CGLNativeDisplayRegistration *next;
+    struct _CGLNativeDisplayRegistration *all_next;
+};
+
+// Active registrations, newest first, and every registration still referenced.
+static CGLNativeDisplayRegistration registrations;
+static CGLNativeDisplayRegistration all_registrations;
+static pthread_key_t registration_key;
+static pthread_once_t registration_once = PTHREAD_ONCE_INIT;
+static int registration_key_error;
+
+// The calling thread's registration, else the newest live one. Called with
+// registration_lock held.
+static CGLNativeDisplayRegistration selected_registration_locked(void) {
+    CGLNativeDisplayRegistration registration =
+        registration_key_error ? NULL : pthread_getspecific(registration_key);
+    if (!registration || !registration->active || registration->closed)
+        registration = registrations;
+    while (registration && registration->closed)
+        registration = registration->next;
+    return registration;
+}
+
+static void createRegistrationKey(void);
+
+static EGLDisplay selected_display(EGLConfig *out_config, int *out_paced) {
+    pthread_once(&registration_once, createRegistrationKey);
+    pthread_mutex_lock(&registration_lock);
+    CGLNativeDisplayRegistration registration = selected_registration_locked();
+    EGLDisplay result = registration ? registration->display : EGL_NO_DISPLAY;
+    if (out_config)
+        *out_config = registration ? registration->config : NULL;
+    if (out_paced)
+        *out_paced = registration ? registration->paced : 0;
+    pthread_mutex_unlock(&registration_lock);
+    return result;
+}
+
+// Until a backend registers, assume X11, the platform of the X11 backend's connection.
+static EGLenum selected_platform(void) {
+    pthread_once(&registration_once, createRegistrationKey);
+    pthread_mutex_lock(&registration_lock);
+    CGLNativeDisplayRegistration registration = selected_registration_locked();
+    EGLenum platform = registration ? registration->platform : EGL_PLATFORM_X11_KHR;
+    pthread_mutex_unlock(&registration_lock);
+    return platform;
+}
+
+static void releaseRegistration(CGLNativeDisplayRegistration registration) {
+    pthread_mutex_lock(&registration_lock);
+    int destroy = --registration->references == 0;
+    if (destroy) {
+        CGLNativeDisplayRegistration *link = &all_registrations;
+        while (*link != registration)
+            link = &(*link)->all_next;
+        *link = registration->all_next;
+    }
+    pthread_mutex_unlock(&registration_lock);
+
+    if (destroy) {
+        if (registration->callbacks.destroyInfo)
+            registration->callbacks.destroyInfo(registration->info);
+        free(registration);
+    }
+}
+
+// Takes a lease on the registration that owns an EGL display, and a strong
+// reference to its native owner. A display nobody registered (the default
+// display) needs no lease. Fails when the owner is already gone.
+static int leaseDisplay(EGLDisplay egl_display, CGLNativeDisplayRegistration *out_registration, void **out_owner) {
+    *out_registration = NULL;
+    *out_owner = NULL;
+    pthread_mutex_lock(&registration_lock);
+    CGLNativeDisplayRegistration registration = NULL;
+    for (CGLNativeDisplayRegistration item = all_registrations; item; item = item->all_next) {
+        if (item->display == egl_display && !item->closed && (!registration || item->active))
+            registration = item;
+    }
+    if (registration) {
+        registration->references++;
+        registration->leases++;
+    }
+    pthread_mutex_unlock(&registration_lock);
+    if (!registration)
+        return 1;
+
+    if (registration->callbacks.acquire) {
+        void *owner = registration->callbacks.acquire(registration->info);
+        if (!owner) {
+            pthread_mutex_lock(&registration_lock);
+            registration->leases--;
+            pthread_mutex_unlock(&registration_lock);
+            releaseRegistration(registration);
+            return 0;
+        }
+        *out_owner = owner;
+    }
+    *out_registration = registration;
+    return 1;
+}
+
+// The owner is released outside the registry lock: releasing it may deallocate
+// the backend's display, which closes the registration.
+static void releaseLease(CGLNativeDisplayRegistration registration, void *owner) {
+    if (!registration)
+        return;
+    pthread_mutex_lock(&registration_lock);
+    registration->leases--;
+    pthread_mutex_unlock(&registration_lock);
+    if (owner)
+        registration->callbacks.release(owner);
+    releaseRegistration(registration);
+}
 
 // Picks a config from those matching attrs. With prefer_unthrottled, one
 // whose minimum swap interval is 0 is taken if there is any, so that a swap
@@ -665,6 +792,9 @@ struct _CGLContextObject {
     void *stak;
     GLuint retain_count;
     pthread_mutex_t lock;
+    // The lease on the registration of egl_display; see leaseDisplay.
+    CGLNativeDisplayRegistration registration;
+    void *owner;
     EGLDisplay egl_display;
     EGLConfig egl_config;
     EGLContext egl_context;
@@ -807,12 +937,81 @@ static int attributes_count(const CGLPixelFormatAttribute *attrs) {
     return result;
 }
 
-// Opens and checks the native display on the given platform, then makes it
-// the registered display. A display that fails any step is not published,
-// so a rejected registration leaves a working one in place. Such a display
-// is not terminated either: EGL may have returned a handle that a live
-// context still uses.
-static CGLError register_native_display(void *native_display, EGLenum platform) {
+void CGLUnregisterNativeDisplay(CGLNativeDisplayRegistration registration) {
+    if (!registration)
+        return;
+
+    pthread_mutex_lock(&registration_lock);
+    int active = registration->active;
+    if (active) {
+        CGLNativeDisplayRegistration *link = &registrations;
+        while (*link != registration)
+            link = &(*link)->next;
+        *link = registration->next;
+        registration->active = 0;
+    }
+    pthread_mutex_unlock(&registration_lock);
+
+    if (active)
+        releaseRegistration(registration);
+}
+
+// The native owner calls this only at its exclusive connection-close boundary.
+// Registration and unregistration alone never terminate a borrowed or live display.
+CGLError CGLCloseNativeDisplay(CGLNativeDisplayRegistration registration) {
+    if (!registration || !registration->callbacks.acquire)
+        return kCGLBadConnection;
+
+    pthread_mutex_lock(&registration_lock);
+    if (registration->closed) {
+        pthread_mutex_unlock(&registration_lock);
+        return kCGLNoError;
+    }
+    for (CGLNativeDisplayRegistration item = all_registrations; item; item = item->all_next) {
+        if (item->native_display == registration->native_display &&
+            (item->leases || (item->legacy && item->active))) {
+            pthread_mutex_unlock(&registration_lock);
+            return kCGLBadState;
+        }
+    }
+    if (!p_eglTerminate(registration->display)) {
+        pthread_mutex_unlock(&registration_lock);
+        return kCGLBadState;
+    }
+    for (CGLNativeDisplayRegistration item = all_registrations; item; item = item->all_next) {
+        if (item->native_display == registration->native_display)
+            item->closed = 1;
+    }
+    pthread_mutex_unlock(&registration_lock);
+    return kCGLNoError;
+}
+
+// A thread's selection holds a reference. Legacy registrations, which have no
+// owner to unregister them, end with their thread or its next registration.
+static void releaseThreadRegistration(void *value) {
+    CGLNativeDisplayRegistration registration = value;
+    if (registration->legacy)
+        CGLUnregisterNativeDisplay(registration);
+    releaseRegistration(registration);
+}
+
+static void createRegistrationKey(void) {
+    registration_key_error = pthread_key_create(&registration_key, releaseThreadRegistration);
+}
+
+// Opens and checks the native display on the given platform, then selects it
+// for the calling thread. A display that fails any step is not published, so
+// a rejected registration leaves a working one in place. Such a display is
+// not terminated either: EGL may have returned a handle that a live context
+// still uses. ownerInfo transfers only on success.
+static CGLError register_native_display(void *native_display, EGLenum platform, void *owner_info,
+                                        const CGLNativeDisplayOwnerCallbacks *callbacks,
+                                        CGLNativeDisplayRegistration *result) {
+    if (!result || (callbacks && (!callbacks->acquire || !callbacks->release || !callbacks->destroyInfo)))
+        return kCGLBadAddress;
+    pthread_once(&registration_once, createRegistrationKey);
+    if (registration_key_error)
+        return kCGLBadAlloc;
     if (!native_display || !native_egl_load(native_display, platform))
         return kCGLBadConnection;
     EGLDisplay candidate = p_eglGetPlatformDisplay(platform, native_display, NULL);
@@ -825,27 +1024,58 @@ static CGLError register_native_display(void *native_display, EGLenum platform) 
     if (!p_eglBindAPI(EGL_OPENGL_API))
         return kCGLBadState;
 
-    pthread_mutex_lock(&registration_lock);
-    display = candidate;
-    config = candidate_config;
-    num_config = count;
-    registered_platform = platform;
-    default_swap_interval = 0;
+    CGLNativeDisplayRegistration registration = calloc(1, sizeof(*registration));
+    if (!registration)
+        return kCGLBadAlloc;
+    registration->display = candidate;
+    registration->config = candidate_config;
+    registration->num_config = count;
+    registration->platform = platform;
     // On Wayland the swap interval is kept in software: layer animations may
     // keep drawing while their parent is hidden, and waiting for a frame
     // callback on an unmapped surface can block forever.
-    default_paced = platform == EGL_PLATFORM_WAYLAND_KHR;
+    registration->paced = platform == EGL_PLATFORM_WAYLAND_KHR;
+    registration->native_display = native_display;
+    registration->info = owner_info;
+    if (callbacks)
+        registration->callbacks = *callbacks;
+    registration->references = 2; // the live registry and this thread's selection
+    registration->active = 1;
+    registration->legacy = callbacks == NULL;
+
+    CGLNativeDisplayRegistration previous = pthread_getspecific(registration_key);
+    if (pthread_setspecific(registration_key, registration)) {
+        free(registration);
+        return kCGLBadAlloc;
+    }
+
+    pthread_mutex_lock(&registration_lock);
+    registration->next = registrations;
+    registrations = registration;
+    registration->all_next = all_registrations;
+    all_registrations = registration;
     pthread_mutex_unlock(&registration_lock);
+    if (previous)
+        releaseThreadRegistration(previous);
+
+    *result = registration;
     return kCGLNoError;
 }
 
+CGLError CGLRegisterNativeDisplayWithOwner(void *native_display, void *owner_info,
+        const CGLNativeDisplayOwnerCallbacks *callbacks, CGLNativeDisplayRegistration *result) {
+    return register_native_display(native_display, EGL_PLATFORM_X11_KHR, owner_info, callbacks, result);
+}
+
 CGLError CGLRegisterNativeDisplay(void *native_display) {
-    return register_native_display(native_display, EGL_PLATFORM_X11_KHR);
+    CGLNativeDisplayRegistration registration;
+    return register_native_display(native_display, EGL_PLATFORM_X11_KHR, NULL, NULL, &registration);
 }
 
 // For backends whose native display is not an X11 Display, such as Wayland.
 CGLError CGLRegisterNativeDisplayForPlatform(void *native_display, unsigned int platform) {
-    return register_native_display(native_display, (EGLenum) platform);
+    CGLNativeDisplayRegistration registration;
+    return register_native_display(native_display, (EGLenum) platform, NULL, NULL, &registration);
 }
 
 static struct _CGLDisplay* getCGLDisplay(CGSConnectionID cid)
@@ -865,9 +1095,7 @@ static struct _CGLDisplay* getCGLDisplay(CGSConnectionID cid)
         if (!native_display)
             return NULL;
 
-        pthread_mutex_lock(&registration_lock);
-        EGLenum platform = registered_platform;
-        pthread_mutex_unlock(&registration_lock);
+        EGLenum platform = selected_platform();
 
         EGLDisplay disp = p_eglGetPlatformDisplay(platform, native_display, NULL);
         if (disp == EGL_NO_DISPLAY)
@@ -946,6 +1174,8 @@ struct _CGLWindow {
     // windows (guarded by g_windowsMutex) that a swap uses to find it.
     void *native_window;
     struct _CGLWindow *next;
+    CGLNativeDisplayRegistration registration;
+    void *owner;
 };
 
 static pthread_mutex_t g_windowsMutex = PTHREAD_MUTEX_INITIALIZER;
@@ -976,11 +1206,16 @@ static CGLWindowRef createWindow(EGLDisplay owner, EGLConfig owner_config, void 
     struct _CGLWindow *window = malloc(sizeof(*window));
     if (!window)
         return NULL;
+    if (!leaseDisplay(owner, &window->registration, &window->owner)) {
+        free(window);
+        return NULL;
+    }
     window->display = owner;
     window->config = owner_config;
     window->surface = p_eglCreateWindowSurface(owner, owner_config,
                                              (EGLNativeWindowType) native_window, NULL);
     if (window->surface == EGL_NO_SURFACE) {
+        releaseLease(window->registration, window->owner);
         free(window);
         return NULL;
     }
@@ -993,10 +1228,8 @@ static CGLWindowRef createWindow(EGLDisplay owner, EGLConfig owner_config, void 
 }
 
 CGLWindowRef CGLGetWindow(void *native_window) {
-    pthread_mutex_lock(&registration_lock);
-    EGLDisplay owner = display;
-    EGLConfig owner_config = config;
-    pthread_mutex_unlock(&registration_lock);
+    EGLConfig owner_config;
+    EGLDisplay owner = selected_display(&owner_config, NULL);
     return createWindow(owner, owner_config, native_window);
 }
 
@@ -1017,9 +1250,7 @@ CGLWindowRef CGLGetWindowWithAlpha(void *native_window, unsigned long visual_id)
         EGL_NONE
     };
 
-    pthread_mutex_lock(&registration_lock);
-    EGLDisplay owner = display;
-    pthread_mutex_unlock(&registration_lock);
+    EGLDisplay owner = selected_display(NULL, NULL);
 
     EGLint count = 0;
     if (!native_window || owner == EGL_NO_DISPLAY ||
@@ -1089,6 +1320,7 @@ CGL_EXPORT void CGLDestroyWindow(CGLWindowRef ref) {
     }
     pthread_mutex_unlock(&g_windowsMutex);
     p_eglDestroySurface(window->display, window->surface);
+    releaseLease(window->registration, window->owner);
     free(window);
 }
 
@@ -1919,12 +2151,8 @@ CGLError CGLChoosePixelFormat(
 
     int count = attributes_count(attrs);
 
-    pthread_mutex_lock(&registration_lock);
-    format->egl_display = display;
-    format->egl_config = config;
+    format->egl_display = selected_display(&format->egl_config, &format->paced);
     format->swap_interval = default_swap_interval;
-    format->paced = default_paced;
-    pthread_mutex_unlock(&registration_lock);
     format->retain_count = 1;
     format->attributes = malloc(sizeof(CGLPixelFormatAttribute) * (count + 1));
     if (!format->attributes) {
@@ -2084,13 +2312,16 @@ static CGLError createContext(CGLPixelFormatObj pixelFormat, CGLContextObj share
     if (!native_egl_available())
         return kCGLBadConnection;
 
-    pthread_mutex_lock(&registration_lock);
-    EGLDisplay owner = share ? share->egl_display : (pixelFormat ? pixelFormat->egl_display : display);
-    EGLConfig owner_config = share ? share->egl_config : (pixelFormat ? pixelFormat->egl_config : config);
+    EGLConfig selected_config;
+    int selected_paced;
+    EGLDisplay selected = selected_display(&selected_config, &selected_paced);
+    EGLDisplay owner = share ? share->egl_display : (pixelFormat ? pixelFormat->egl_display : selected);
+    EGLConfig owner_config = share ? share->egl_config : (pixelFormat ? pixelFormat->egl_config : selected_config);
     int interval = share ? share->swap_interval : (pixelFormat ? pixelFormat->swap_interval : default_swap_interval);
-    int paced = share ? share->paced : (pixelFormat ? pixelFormat->paced : default_paced);
-    pthread_mutex_unlock(&registration_lock);
+    int paced = share ? share->paced : (pixelFormat ? pixelFormat->paced : selected_paced);
     if (window) {
+        if (share && share->egl_display != window->display)
+            return kCGLBadMatch;
         owner = window->display;
         owner_config = window->config;
     }
@@ -2142,6 +2373,11 @@ static CGLError createContext(CGLPixelFormatObj pixelFormat, CGLContextObj share
     if (context == NULL) {
         p_eglDestroyContext(owner, egl_context);
         return kCGLBadAlloc;
+    }
+    if (!leaseDisplay(owner, &context->registration, &context->owner)) {
+        free(context);
+        p_eglDestroyContext(owner, egl_context);
+        return kCGLBadConnection;
     }
 
     context->rend = (GLIContext) context;
@@ -2203,12 +2439,12 @@ CGLError CGLCreateContext(CGLPixelFormatObj pixelFormat, CGLContextObj share, CG
     return createContext(pixelFormat, share, NULL, resultp);
 }
 
-CGLError CGLCreateContextForWindow(CGLWindowRef window, CGLContextObj *resultp) {
+CGLError CGLCreateContextForWindow(CGLWindowRef window, CGLContextObj share, CGLContextObj *resultp) {
     if (resultp)
         *resultp = NULL;
     if (!window)
         return kCGLBadDrawable;
-    return createContext(NULL, NULL, window, resultp);
+    return createContext(NULL, share, window, resultp);
 }
 
 CGLContextObj CGLRetainContext(CGLContextObj context) {
@@ -2266,6 +2502,7 @@ void CGLReleaseContext(CGLContextObj context) {
     pthread_mutex_destroy(&context->profile_lock);
 
     p_eglDestroyContext(context->egl_display, context->egl_context);
+    releaseLease(context->registration, context->owner);
 
     free(context);
 }
@@ -4948,9 +5185,7 @@ static int describeHostRenderer(struct cgl_renderer *out) {
     static EGLDisplay cached_display = EGL_NO_DISPLAY;
     static int cached_valid;
 
-    pthread_mutex_lock(&registration_lock);
-    EGLDisplay wanted = display;
-    pthread_mutex_unlock(&registration_lock);
+    EGLDisplay wanted = selected_display(NULL, NULL);
 
     pthread_mutex_lock(&lock);
     if (cached_valid && cached_display == wanted) {

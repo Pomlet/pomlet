@@ -1,0 +1,4 @@
+module RectCases {
+    header "RectCases.h"
+    export *
+}

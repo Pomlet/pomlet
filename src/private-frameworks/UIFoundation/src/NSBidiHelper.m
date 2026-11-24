@@ -433,14 +433,15 @@ static int ClassFromChWS(unichar ch) {
 // === HELPER FUNCTIONS ================================================
 
 // reverse cch characters
-static void reverse(NSUInteger *psz, NSUInteger cch) {
-    NSUInteger chTemp;
+static void reverse(unsigned char *bytes, NSUInteger count, size_t elementSize) {
+    for (NSUInteger left = 0; left < count / 2; left++) {
+        NSUInteger right = count - left - 1;
 
-    NSUInteger ich;
-    for (ich = 0; ich < --cch; ich++) {
-        chTemp = psz[ich];
-        psz[ich] = psz[cch];
-        psz[cch] = chTemp;
+        for (size_t byte = 0; byte < elementSize; byte++) {
+            unsigned char temporary = bytes[left * elementSize + byte];
+            bytes[left * elementSize + byte] = bytes[right * elementSize + byte];
+            bytes[right * elementSize + byte] = temporary;
+        }
     }
 }
 
@@ -1309,9 +1310,9 @@ static void resolveWhitespace(int baselevel, const uint8_t *pcls,
 
  Note: this should be applied a line at a time
  -------------------------------------------------------------------------*/
-static unsigned long reorderLevel(int level, NSUInteger *pszText,
+static unsigned long reorderLevel(int level, unsigned char *pszText,
                                   const uint8_t *plevel, unsigned long cch,
-                                  bool fReverse)
+                                  bool fReverse, size_t elementSize)
 {
     // true as soon as first odd level encountered
     fReverse = fReverse || odd(level);
@@ -1321,25 +1322,25 @@ static unsigned long reorderLevel(int level, NSUInteger *pszText,
         if (plevel[ich] < level) {
             break;
         } else if (plevel[ich] > level) {
-            ich += reorderLevel(level + 1, pszText + ich, plevel + ich,
-                                cch - ich, fReverse) -
+            ich += reorderLevel(level + 1, pszText + ich * elementSize, plevel + ich,
+                                cch - ich, fReverse, elementSize) -
                    1;
         }
     }
     if (fReverse) {
-        reverse(pszText, ich);
+        reverse(pszText, ich, elementSize);
     }
     return ich;
 }
 
-static unsigned long reorder(NSInteger baselevel, NSUInteger *pszText,
-                             const uint8_t *plevel, unsigned long cch)
+static unsigned long reorder(NSInteger baselevel, unsigned char *pszText,
+                             const uint8_t *plevel, unsigned long cch, size_t elementSize)
 {
     unsigned long ich = 0;
 
     while (ich < cch) {
-        ich += reorderLevel(baselevel, pszText + ich, plevel + ich, cch - ich,
-                            false);
+        ich += reorderLevel(baselevel, pszText + ich * elementSize, plevel + ich, cch - ich,
+                            false, elementSize);
     }
     return ich;
 }
@@ -1386,13 +1387,13 @@ void NSBidiHelperProcessLine(NSInteger baselevel, NSUInteger *pszLine,
                              unichar *text, uint8_t *plevelLine,
                              NSInteger fMirror, NSUInteger length)
 {
-    buildUnicharData();
-
-    if (sUnicodeDataAbsent == YES) {
-        return;
-    }
-
     if (text) {
+        buildUnicharData();
+
+        if (sUnicodeDataAbsent == YES) {
+            return;
+        }
+
         // get the types for the glyphs
         uint8_t *types = malloc(length * sizeof(uint8_t));
         if (types) {
@@ -1411,9 +1412,20 @@ void NSBidiHelperProcessLine(NSInteger baselevel, NSUInteger *pszLine,
 
     if (pszLine) {
         // reorder each line in place
-        reorder(baselevel, pszLine, plevelLine, length);
+        reorder(baselevel, (unsigned char *) pszLine, plevelLine, length,
+                sizeof(*pszLine));
     }
 }
+
+void NSBidiHelperReorderGlyphs(NSInteger baseLevel, uint32_t *glyphs,
+                               const uint8_t *levels, NSUInteger length)
+{
+    if (glyphs) {
+        reorder(baseLevel, (unsigned char *) glyphs, levels, length,
+                sizeof(*glyphs));
+    }
+}
+
 /*------------------------------------------------------------------------
  Function: BidiParagraph
 

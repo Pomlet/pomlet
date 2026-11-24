@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat/coreui-catalog-runtime"}
+if [[ $# -gt 0 ]]; then
+    shift
+fi
+
+cmake -S "$repo_root/tests/coreui/runtime" -B "$output_dir" "$@"
+cmake --build "$output_dir"

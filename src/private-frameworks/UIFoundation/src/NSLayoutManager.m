@@ -36,6 +36,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSRaiseException.h>
 #import <Foundation/NSRangeEntries.h>
 #import <UIFoundation/UIFoundationGraphicsContext.h>
+#import <stdint.h>
+#import <stdlib.h>
 
 #import "NSBidiHelper.h"
 #import "NSLayoutManager-Private.h"
@@ -44,6 +46,9 @@ typedef struct {
     NSRect rect;
     NSRect usedRect;
     NSPoint location;
+    // the origin of the whole line, which glyph locations
+    // are relative to in the public API. Oriel 3a520c18.
+    NSPoint lineOrigin;
     NSTextContainer *container;
     BOOL leftToRight;
 } NSGlyphFragment;
@@ -511,8 +516,10 @@ static inline NSGlyphFragment *fragmentAtGlyphIndex(NSLayoutManager *self,
                    forCharacters: buffer
                           length: characterRange.length];
         // Reorder the glyph
-        NSBidiHelperProcessLine(baseLevel, glyphs, NULL, bidiLevels, false,
-                                characterRange.length);
+        // NSGlyph is 32 bits; the NSUInteger reorder
+        // would swap pairs of glyphs and run past the buffer. Oriel 198c2eb2.
+        NSBidiHelperReorderGlyphs(baseLevel, glyphs, bidiLevels,
+                                  characterRange.length);
     } else {
         result = [self getGlyphs: glyphs range: glyphRange];
     }
@@ -637,6 +644,43 @@ static inline NSGlyphFragment *fragmentAtGlyphIndex(NSLayoutManager *self,
 
 static CGFloat _glyphRunWidth(NSFont *font, const NSGlyph *glyphs, NSInteger length);
 
+// NSKern adds its value to the advance of every glyph of
+// the run, in place of the font's pair kerning. Oriel 2004abf0.
+static CGFloat _kernedGlyphRunWidth(NSFont *font, const NSGlyph *glyphs,
+                                    NSInteger length, CGFloat extraAdvance)
+{
+    if (extraAdvance == 0)
+        return _glyphRunWidth(font, glyphs, length);
+
+    CGFloat total = 0;
+    for (NSInteger i = 0; i < length; i++) {
+        if (glyphs[i] != NSControlGlyph && glyphs[i] != NSNullGlyph)
+            total += [font advancementForGlyph: glyphs[i]].width + extraAdvance;
+    }
+    return total;
+}
+
+- (CGFloat) _kernForGlyphRange: (NSRange) range {
+    NSRange characters = [self characterRangeForGlyphRange: range
+                                          actualGlyphRange: NULL];
+    if (characters.location >= [_textStorage length])
+        return 0;
+    return NSKernAttributeInDictionary(
+            [_textStorage attributesAtIndex: characters.location effectiveRange: NULL]);
+}
+
+- (void) _orielSetLineOrigin: (NSPoint) origin forGlyphRange: (NSRange) range {
+    NSGlyphFragment *fragment = fragmentForGlyphRange(self, range);
+    if (fragment)
+        fragment->lineOrigin = origin;
+}
+
+// The container location the typesetter set, for the typesetter's own use.
+- (NSPoint) _orielFragmentOriginForGlyphAtIndex: (NSUInteger) glyphIndex {
+    NSGlyphFragment *fragment = fragmentAtGlyphIndex(self, glyphIndex, NULL);
+    return fragment ? fragment->location : NSZeroPoint;
+}
+
 - (NSPoint) locationForGlyphAtIndex: (NSUInteger) glyphIndex {
 
 #if DEBUG_LM_LAYOUT
@@ -660,7 +704,11 @@ static CGFloat _glyphRunWidth(NSFont *font, const NSGlyph *glyphs, NSInteger len
     NSLog(@"returning location: %@", NSStringFromPoint(fragment->location));
 #endif
 
+    // like AppKit, relative to the line fragment.
+    // Oriel 3a520c18.
     NSPoint location = fragment->location;
+    location.x -= fragment->lineOrigin.x;
+    location.y -= fragment->lineOrigin.y;
 
     // The location of a glyph is the start of its nominally spaced run plus the advances of the glyphs before it.
     if (fragment->leftToRight && glyphIndex > effectiveRange.location) {
@@ -669,11 +717,45 @@ static CGFloat _glyphRunWidth(NSFont *font, const NSGlyph *glyphs, NSInteger len
         NSUInteger count = [self getGlyphs: glyphs range: through];
         if (count > 0 && glyphs[count - 1] != NSControlGlyph) {
             NSFont *font = [self _fontForGlyphRange: through];
+            CGFloat extraAdvance = [self _kernForGlyphRange: through];
             BOOL ignore;
-            // The width through the glyph itself, less the glyph's own advance: what precedes it, kerning included.
-            location.x += _glyphRunWidth(font, glyphs, count) -
-                          [font positionOfGlyph: glyphs[count - 1] precededByGlyph: NSNullGlyph isNominal: &ignore].x;
+
+            if (extraAdvance != 0)
+                location.x += _kernedGlyphRunWidth(font, glyphs, count - 1, extraAdvance);
+            else
+                // The width through the glyph itself, less the glyph's own advance: what precedes it, kerning included.
+                location.x += _glyphRunWidth(font, glyphs, count) -
+                              [font positionOfGlyph: glyphs[count - 1] precededByGlyph: NSNullGlyph isNominal: &ignore].x;
         }
+    } else if (!fragment->leftToRight && effectiveRange.length > 1) {
+        // a right-to-left run starts at its visually first
+        // glyph, so add the glyphs drawn before this one. Oriel 3a520c18.
+        if (effectiveRange.length > SIZE_MAX / sizeof(NSUInteger))
+            [NSException raise: NSMallocException format: @"Glyph position buffers are too large"];
+
+        NSGlyph *glyphs = malloc(effectiveRange.length * sizeof(*glyphs));
+        NSUInteger *order = malloc(effectiveRange.length * sizeof(*order));
+        if (glyphs == NULL || order == NULL) {
+            free(glyphs);
+            free(order);
+            [NSException raise: NSMallocException format: @"Unable to allocate glyph position buffers"];
+        }
+
+        NSUInteger count = [self getOrderedGlyphs: glyphs
+                                            range: effectiveRange
+                                        baseLevel: 0
+                                            order: order];
+        NSFont *font = [self _fontForGlyphRange: effectiveRange];
+        CGFloat extraAdvance = [self _kernForGlyphRange: effectiveRange];
+        NSUInteger wanted = glyphIndex - effectiveRange.location;
+
+        for (NSUInteger visual = 0; visual < count && order[visual] != wanted; visual++) {
+            if (glyphs[visual] != NSControlGlyph && glyphs[visual] != NSNullGlyph)
+                location.x += [font advancementForGlyph: glyphs[visual]].width + extraAdvance;
+        }
+
+        free(glyphs);
+        free(order);
     }
 
     return location;
@@ -924,6 +1006,7 @@ static CGFloat _glyphRunWidth(NSFont *font, const NSGlyph *glyphs, NSInteger len
     insert->rect = NSZeroRect;
     insert->usedRect = NSZeroRect;
     insert->location = NSZeroPoint;
+    insert->lineOrigin = NSZeroPoint;
     insert->container = container;
     // Get the direction for the fragment
     uint8_t bidiLevel;
@@ -1671,6 +1754,7 @@ static inline void _appendRectToCache(NSLayoutManager *self, NSRect rect) {
                                                    baseLevel: 0
                                                        order: order];
                 NSFont *font = [self _fontForGlyphRange: range];
+                CGFloat extraAdvance = [self _kernForGlyphRange: range];
                 CGFloat advance;
                 BOOL ignore;
 
@@ -1682,7 +1766,7 @@ static inline void _appendRectToCache(NSLayoutManager *self, NSRect rect) {
 
                 CGFloat glyphsRight =
                         fragment->location.x +
-                        _glyphRunWidth(font, glyphs, length);
+                        _kernedGlyphRunWidth(font, glyphs, length, extraAdvance);
                 // The last line of the text has nothing after its glyphs to
                 // select, other lines are selected up to the end of the
                 // fragment
@@ -1697,10 +1781,16 @@ static inline void _appendRectToCache(NSLayoutManager *self, NSRect rect) {
                         if (glyph == NSControlGlyph)
                             glyph = NSNullGlyph;
 
-                        advance = [font positionOfGlyph: glyph
-                                          precededByGlyph: previousGlyph
-                                                isNominal: &ignore]
-                                          .x;
+                        // With NSKern a glyph's own kerned advance places
+                        // the next one.
+                        if (extraAdvance != 0)
+                            advance = glyph == NSNullGlyph ? 0 :
+                                    [font advancementForGlyph: glyph].width + extraAdvance;
+                        else
+                            advance = [font positionOfGlyph: glyph
+                                              precededByGlyph: previousGlyph
+                                                    isNominal: &ignore]
+                                              .x;
                         if (range.location + i < intersect.location) {
                             // Not yet part of intersect - advance the fill rect
                             // origin
@@ -1727,16 +1817,21 @@ static inline void _appendRectToCache(NSLayoutManager *self, NSRect rect) {
                         if (glyph == NSControlGlyph)
                             glyph = NSNullGlyph;
 
-                        advance = [font positionOfGlyph: glyph
-                                          precededByGlyph: previousGlyph
-                                                isNominal: &ignore]
-                                          .x;
-                        if (range.location + i <= intersect.location) {
+                        if (extraAdvance != 0)
+                            advance = glyph == NSNullGlyph ? 0 :
+                                    [font advancementForGlyph: glyph].width + extraAdvance;
+                        else
+                            advance = [font positionOfGlyph: glyph
+                                              precededByGlyph: previousGlyph
+                                                    isNominal: &ignore]
+                                              .x;
+                        if (extraAdvance != 0 ? range.location + i < intersect.location :
+                            range.location + i <= intersect.location) {
                             // Not yet part of intersect - advance the fill rect
                             // origin to the left
                             fill.origin.x -= advance;
-                        } else if (range.location + i <=
-                                   NSMaxRange(intersect)) {
+                        } else if (extraAdvance != 0 ? range.location + i < NSMaxRange(intersect) :
+                                   range.location + i <= NSMaxRange(intersect)) {
                             // Part of intersect - grow the width to the left
                             fill.size.width += advance;
                             fill.origin.x -= advance;
@@ -1893,12 +1988,19 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
         nsglyphs[i] = cgGlyphs[i];
     }
     [font getAdvancements: advances forGlyphs: nsglyphs count: cgGlyphsLength];
-    // The pair kerning the layout gave a glyph moves the glyphs after it.
-    for (NSInteger i = 1; i < cgGlyphsLength; ++i) {
-        BOOL ignore;
-        CGFloat kerning = [font positionOfGlyph: nsglyphs[i] precededByGlyph: nsglyphs[i - 1] isNominal: &ignore].x -
-                          advances[i].width;
-        advances[i - 1].width += kerning;
+    CGFloat extraAdvance = [self _kernForGlyphRange: glyphRange];
+    if (extraAdvance != 0) {
+        // NSKern replaces the pair kerning, as the typesetter laid it out.
+        for (NSInteger i = 0; i < cgGlyphsLength; ++i)
+            advances[i].width += extraAdvance;
+    } else {
+        // The pair kerning the layout gave a glyph moves the glyphs after it.
+        for (NSInteger i = 1; i < cgGlyphsLength; ++i) {
+            BOOL ignore;
+            CGFloat kerning = [font positionOfGlyph: nsglyphs[i] precededByGlyph: nsglyphs[i - 1] isNominal: &ignore].x -
+                              advances[i].width;
+            advances[i - 1].width += kerning;
+        }
     }
 
 #if DEBUG_LM_SHOWPACKEDGLYPHS
@@ -2589,6 +2691,7 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
         // Prepare the font - we're within an attribute run - so this font will
         // be good for this entire range
         NSFont *font = [self _layoutFontForFont: NSFontAttributeInDictionary(attributes)];
+        CGFloat extraAdvance = NSKernAttributeInDictionary(attributes);
         // Sets the font, its size and the text matrix in the current context.
         [font set];
 
@@ -2688,10 +2791,17 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
                 // A boundary draws the preceding run. Advance past its glyphs
                 // before accounting for the glyph at this boundary.
                 BOOL ignore = NO;
-                partWidth += [font positionOfGlyph: glyph
-                                     precededByGlyph: previousGlyph
-                                           isNominal: &ignore]
-                                     .x;
+                // NSKern replaces the pair kerning, as the
+                // typesetter laid it out. Oriel 2004abf0.
+                if (extraAdvance != 0) {
+                    if (glyph != NSNullGlyph)
+                        partWidth += [font advancementForGlyph: glyph].width + extraAdvance;
+                } else {
+                    partWidth += [font positionOfGlyph: glyph
+                                         precededByGlyph: previousGlyph
+                                               isNominal: &ignore]
+                                         .x;
+                }
                 previousGlyph = glyph;
             }
         } else {
@@ -2710,10 +2820,17 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
                 if (glyph == NSControlGlyph) {
                     glyph = NSNullGlyph;
                 }
-                partWidth += [font positionOfGlyph: glyph
-                                     precededByGlyph: previousGlyph
-                                           isNominal: &ignore]
-                                     .x;
+                // NSKern replaces the pair kerning, as the
+                // typesetter laid it out. Oriel 2004abf0.
+                if (extraAdvance != 0) {
+                    if (glyph != NSNullGlyph)
+                        partWidth += [font advancementForGlyph: glyph].width + extraAdvance;
+                } else {
+                    partWidth += [font positionOfGlyph: glyph
+                                         precededByGlyph: previousGlyph
+                                               isNominal: &ignore]
+                                         .x;
+                }
                 previousGlyph = glyph;
             }
 

@@ -44,25 +44,22 @@ NSString * const kCIInputSaturationKey = @"inputSaturation";
 NSString *const kCIInputRadiusKey = @"inputRadius";
 NSString * const kCIOutputImageKey = @"outputImage";
 NSString * const kCIApplyOptionDefinition = @"definition";
+NSString * const kCIApplyOptionExtent = @"extent";
+NSString * const kCIApplyOptionUserInfo = @"userInfo";
+NSString * const kCIApplyOptionColorSpace = @"colorSpace";
 
 NSString * const kCIAttributeClass = @"CIAttributeClass";
-NSString * const kCIAttributeDefault = @"CIAttributeDefault";
 NSString * const kCIAttributeDisplayName = @"CIAttributeDisplayName";
 NSString * const kCIAttributeFilterDisplayName = @"CIAttributeFilterDisplayName";
 NSString * const kCIAttributeFilterName = @"CIAttributeFilterName";
+NSString * const kCIAttributeDefault = @"CIAttributeDefault";
+NSString * const kCIAttributeFilterCategories = @"CIAttributeFilterCategories";
+NSString * const kCIAttributeIdentity = @"CIAttributeIdentity";
 NSString * const kCIAttributeMax = @"CIAttributeMax";
 NSString * const kCIAttributeMin = @"CIAttributeMin";
-NSString * const kCIAttributeSliderMin = @"CIAttributeSliderMin";
 NSString * const kCIAttributeSliderMax = @"CIAttributeSliderMax";
+NSString * const kCIAttributeSliderMin = @"CIAttributeSliderMin";
 NSString * const kCIAttributeType = @"CIAttributeType";
-
-const CIFormat kCIFormatARGB8 = 265;
-const CIFormat kCIFormatRGBA8 = 264;
-const CIFormat kCIFormatBGRA8 = 266;
-const CIFormat kCIFormatABGR8 = 267;
-const CIFormat kCIFormatRGBAh = 2056;
-const CIFormat kCIFormatRGBA16 = 1800;
-const CIFormat kCIFormatRGBAf = 2312;
 
 NSString * const kCIAttributeTypeAngle = @"CIAttributeTypeAngle";
 NSString * const kCIAttributeTypeBoolean = @"CIAttributeTypeBoolean";
@@ -73,12 +70,30 @@ NSString * const kCIAttributeTypePosition3 = @"CIAttributeTypePosition3";
 NSString * const kCIAttributeTypeRectangle = @"CIAttributeTypeRectangle";
 NSString * const kCIAttributeTypeScalar = @"CIAttributeTypeScalar";
 NSString * const kCIAttributeTypeTime = @"CIAttributeTypeTime";
+NSString * const kCIAttributeTypeCount = @"CIAttributeTypeCount";
+NSString * const kCIAttributeTypeGradient = @"CIAttributeTypeGradient";
+NSString * const kCIAttributeTypeInteger = @"CIAttributeTypeInteger";
+NSString * const kCIAttributeTypeOpaqueColor = @"CIAttributeTypeOpaqueColor";
+NSString * const kCIAttributeTypeImage = @"CIAttributeTypeImage";
 
 NSString * const kCICategoryCompositeOperation = @"CICategoryCompositeOperation";
+NSString * const kCICategoryColorAdjustment = @"CICategoryColorAdjustment";
+NSString * const kCICategoryInterlaced = @"CICategoryInterlaced";
+NSString * const kCICategoryNonSquarePixels = @"CICategoryNonSquarePixels";
+NSString * const kCICategoryStillImage = @"CICategoryStillImage";
+NSString * const kCICategoryVideo = @"CICategoryVideo";
 NSString * const kCICategoryGenerator = @"CICategoryGenerator";
 NSString * const kCICategoryGradient = @"CICategoryGradient";
 NSString * const kCICategoryReduction = @"CICategoryReduction";
 NSString * const kCICategoryTransition = @"CICategoryTransition";
+
+const CIFormat kCIFormatARGB8 = 265;
+const CIFormat kCIFormatRGBA8 = 264;
+const CIFormat kCIFormatBGRA8 = 266;
+const CIFormat kCIFormatABGR8 = 267;
+const CIFormat kCIFormatRGBAh = 2056;
+const CIFormat kCIFormatRGBA16 = 1800;
+const CIFormat kCIFormatRGBAf = 2312;
 
 // An input parameter of a filter is an object instance variable whose name starts with "input", the
 // convention the documentation gives for CIFilter subclasses.
@@ -98,6 +113,38 @@ static BOOL isInputParameter(Ivar ivar)
     return YES;
 }
 
+// a filter made by name keeps the input parameters it has no instance variable
+// for in a dictionary; its output image is its input image.
++ (CIFilter *)filterWithName:(NSString *)name {
+    CIFilter *filter = [[[self alloc] init] autorelease];
+    filter->_name = [name copy];
+    return filter;
+}
+
++ (CIFilter *)filterWithName:(NSString *)name keysAndValues:(id)firstKey, ... {
+    CIFilter *filter = [self filterWithName:name];
+    va_list arguments;
+    va_start(arguments, firstKey);
+    for (id key = firstKey; key != nil; key = va_arg(arguments, id)) {
+        id value = va_arg(arguments, id);
+        if (value != nil)
+            [filter setValue:value forKey:key];
+    }
+    va_end(arguments);
+    return filter;
+}
+
+- (id)init {
+    self = [super init];
+    if (self)
+        _values = [NSMutableDictionary new];
+    return self;
+}
+
+- (NSString *)name {
+    return _name;
+}
+
 - (NSArray<NSString *> *) inputKeys {
     NSMutableArray<Class> *chain = [NSMutableArray array];
     for (Class cls = [self class]; cls != Nil && cls != [CIFilter class]; cls = class_getSuperclass(cls)) {
@@ -114,7 +161,20 @@ static BOOL isInputParameter(Ivar ivar)
         }
         free(ivars);
     }
+    [keys addObjectsFromArray: [_values allKeys]];
     return keys;
+}
+
+- (NSArray *)outputKeys {
+    return [NSArray arrayWithObject:@"outputImage"];
+}
+
+- (NSDictionary *)attributes {
+    return [NSDictionary dictionary];
+}
+
+- (id)outputImage {
+    return [_values objectForKey:@"inputImage"];
 }
 
 // QUIRK: each input parameter that has a value is archived under its name with the prefix "CI_" (for example
@@ -141,6 +201,7 @@ static NSString *archiveKey(NSString *parameter) {
 // only a secure coder enforces them. A coder that is not keyed raises, as NSCoder does.
 - (instancetype) initWithCoder: (NSCoder *) coder {
     if ((self = [super init])) {
+        _values = [NSMutableDictionary new];
         NSSet *valueClasses = [NSSet setWithObjects: [NSNumber class], [NSString class], [NSData class],
             [NSValue class], [NSAffineTransform class], [CIImage class], [CIVector class], [CIColor class], nil];
         for (NSString *key in [self inputKeys]) {
@@ -159,13 +220,31 @@ static NSString *archiveKey(NSString *parameter) {
     for (NSString *key in [self inputKeys]) {
         [self setValue: nil forKey: key];
     }
+    [_name release];
+    [_values release];
     [super dealloc];
 }
 
-/* No attributes and no input parameters, so there are no defaults to restore. Apple
-   documents this as setting the default value of every input parameter, which with no
-   parameters already holds. */
+// A filter made by name has no attributes, so its defaults are no values; subclasses set their own.
 - (void) setDefaults {
+    [_values removeAllObjects];
+}
+
+- (void)setValue:(id)value forKey:(NSString *)key {
+    Ivar ivar = class_getInstanceVariable([self class], [key UTF8String]);
+    if (ivar != NULL && isInputParameter(ivar))
+        [super setValue:value forKey:key];
+    else if (value != nil)
+        [_values setObject:value forKey:key];
+    else
+        [_values removeObjectForKey:key];
+}
+
+- (id)valueForKey:(NSString *)key {
+    Ivar ivar = class_getInstanceVariable([self class], [key UTF8String]);
+    if (ivar != NULL && isInputParameter(ivar))
+        return [super valueForKey:key];
+    return [_values objectForKey:key];
 }
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {

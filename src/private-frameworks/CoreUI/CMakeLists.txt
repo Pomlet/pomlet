@@ -1,5 +1,7 @@
 project(CoreUI)
 
+add_subdirectory(AssetCatalog)
+
 remove_sdk_framework(CoreUI
 	PRIVATE
 )
@@ -21,7 +23,12 @@ add_framework(CoreUI
     PRIVATE
     VERSION ${FRAMEWORK_VERSION}
 
+    OBJECTS
+        $<TARGET_OBJECTS:oriel_asset_codec>
+        $<TARGET_OBJECTS:oriel_asset_catalog>
+
     SOURCES
+        src/OrielAssetCatalog.mm
         src/CoreUI.m
         src/_CUIThemeSVGRendition.m
         src/CUINamedModel.m
@@ -177,4 +184,18 @@ add_framework(CoreUI
         system
         objc
         Foundation
+        CoreGraphics
+        cxx
+)
+
+# The facade owns the checked C++ catalog through a private Objective-C++ boundary.
+target_compile_options(CoreUI PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++11>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
+    $<$<COMPILE_LANGUAGE:CXX>:-fvisibility-inlines-hidden>
+)
+
+set_source_files_properties(src/OrielAssetCatalog.mm PROPERTIES
+    COMPILE_OPTIONS "-fvisibility=hidden"
 )

@@ -19,6 +19,13 @@
 
 #include <Foundation/Foundation.h>
 
+extern NSString *const kCISamplerFilterLinear;
+extern NSString *const kCISamplerFilterMode;
+extern NSString *const kCISamplerFilterNearest;
+extern NSString *const kCISamplerWrapBlack;
+extern NSString *const kCISamplerWrapClamp;
+extern NSString *const kCISamplerWrapMode;
+
 @interface CISampler : NSObject
 
 @end

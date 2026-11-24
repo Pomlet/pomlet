@@ -20,6 +20,8 @@
 #import <CoreImage/CIImage.h>
 #import <darling-stub-forwarding.h>
 
+NSString * const kCIImageColorSpace = @"color_space";
+
 @implementation CIImage
 
 + (CIImage *) emptyImage {

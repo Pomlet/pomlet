@@ -1,5 +1,9 @@
 #include <CoreFoundation/CoreFoundation.h>
 
+double CVGetHostClockFrequency(void) {
+    return 1000000000.0;
+}
+
 const CFStringRef kCVImageBufferPixelAspectRatioKey = CFSTR("CVPixelAspectRatio");
 const CFStringRef kCVImageBufferGammaLevelKey = CFSTR("CVImageBufferGammaLevel");
 const CFStringRef kCVImageBufferYCbCrMatrixKey = CFSTR("CVImageBufferYCbCrMatrix");

@@ -75,27 +75,47 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     return self;
 }
 
-- initWithString: (NSString *) string {
-    [super initWithString: string];
-    _string = [string mutableCopy];
+- _initWithAttributedContents: (NSAttributedString *) contents
+             emptyAttributes: (NSDictionary *) attributes
+{
+    self = [super initWithString: @""];
+    if (self == nil) {
+        return nil;
+    }
+
+    _string = [@"" mutableCopy];
     _rangeToAttributes = NSCreateRangeToCopiedObjectEntries(0);
-    NSRangeEntryInsert(_rangeToAttributes, NSMakeRange(0, [_string length]),
-                       [NSDictionary dictionary]);
+    NSRangeEntryInsert(_rangeToAttributes, NSMakeRange(0, 0),
+                       attributes ?: [NSDictionary dictionary]);
+    if ([contents length] > 0) {
+        [self setAttributedString: contents];
+    }
+
+    _editedMask = 0;
+    _changeInLength = 0;
+    NS_EXTRA(NSTextStorage, self)->_editedRange = NSMakeRange(NSNotFound, [_string length]);
     return self;
 }
 
+- initWithString: (NSString *) string {
+    return [self initWithString: string attributes: nil];
+}
+
 - initWithString: (NSString *) string attributes: (NSDictionary *) attributes {
-    // NSAttributedString only provides this initializer for its own concrete
-    // classes, so the text storage supplies it for itself.
-    if ((self = [self initWithString: string]) != nil && [attributes count] > 0)
-        [self setAttributes: attributes range: NSMakeRange(0, [string length])];
+    if (string == nil) {
+        [NSException raise: NSInvalidArgumentException
+                    format: @"Cannot initialize text storage with a nil string"];
+    }
+
+    NSAttributedString *contents = [[NSAttributedString alloc]
+            initWithString: string attributes: attributes];
+    self = [self _initWithAttributedContents: contents emptyAttributes: attributes];
+    [contents release];
     return self;
 }
 
 - initWithAttributedString: (NSAttributedString *) attributedString {
-    if ((self = [self initWithString: @""]) != nil)
-        [self setAttributedString: attributedString];
-    return self;
+    return [self _initWithAttributedContents: attributedString emptyAttributes: nil];
 }
 
 - init {

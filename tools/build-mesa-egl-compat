@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+mesa_version=25.2.8
+package_version=25.2.8-0ubuntu0.24.04.2
+gallium_hash=e37486422ecafdad74fb05bbcdcfc35300241a5f46e72b63ca442d4e0c0cca8b
+
+if [[ $# != 1 ]]; then
+    echo "Usage: $0 fresh-output-directory" >&2
+    exit 2
+fi
+
+output_dir=$(realpath -m "$1")
+source_cache=${ORIEL_MESA_SOURCE_CACHE:-"$output_dir/archives"}
+gallium=${ORIEL_MESA_GALLIUM:-"/usr/lib/x86_64-linux-gnu/libgallium-$package_version.so"}
+meson=${ORIEL_MESON:-meson}
+
+if [[ $(uname -m) != x86_64 ]]; then
+    echo "This recipe requires the pinned x86-64 Ubuntu Gallium library." >&2
+    exit 2
+fi
+if [[ -e "$output_dir/source" || -e "$output_dir/build" ]]; then
+    echo "Use a fresh output directory; source archives may be reused through ORIEL_MESA_SOURCE_CACHE." >&2
+    exit 2
+fi
+
+actual_hash=$(sha256sum "$gallium")
+if [[ ${actual_hash%% *} != "$gallium_hash" ]]; then
+    echo "Gallium must match Ubuntu $package_version exactly." >&2
+    exit 2
+fi
+if ! readelf -d "$gallium" | grep -Fq "[libgallium-$package_version.so]"; then
+    echo "Unexpected Gallium soname." >&2
+    exit 2
+fi
+
+mkdir -p "$output_dir" "$source_cache"
+source_cache=$(realpath "$source_cache")
+gallium=$(realpath "$gallium")
+
+fetch_archive() {
+    local name=$1
+    local expected_hash=$2
+    local archive="$source_cache/$name"
+
+    if [[ ! -f "$archive" ]]; then
+        curl --fail --location --retry 2 --connect-timeout 15 --max-time 600 \
+            "https://archive.ubuntu.com/ubuntu/pool/main/m/mesa/$name" -o "$archive"
+    fi
+    local actual_hash
+    actual_hash=$(sha256sum "$archive")
+    if [[ ${actual_hash%% *} != "$expected_hash" ]]; then
+        echo "Source checksum mismatch: $archive" >&2
+        exit 2
+    fi
+}
+
+fetch_archive "mesa_$mesa_version.orig.tar.xz" \
+    097842f3e49d996868b38688db87b006f7d4541e93ce86d2f341d8b3e7be7c93
+fetch_archive "mesa_$package_version.debian.tar.xz" \
+    0a9571bb53628d9fb934e8f02bbbe7e7fb411fece5f46f3cc50a7aa7f2615e5b
+
+source_dir="$output_dir/source"
+mkdir "$source_dir"
+tar -xf "$source_cache/mesa_$mesa_version.orig.tar.xz" -C "$source_dir" --strip-components=1
+tar -xf "$source_cache/mesa_$package_version.debian.tar.xz" -C "$source_dir"
+
+while IFS= read -r patch_name; do
+    [[ -z "$patch_name" || "$patch_name" == \#* ]] && continue
+    patch --batch --directory "$source_dir" -p1 -i "$source_dir/debian/patches/$patch_name"
+done < "$source_dir/debian/patches/series"
+
+printf '%s\n' "$package_version" > "$source_dir/VERSION"
+patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-x11-shm-fallback.patch"
+patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-existing-gallium.patch"
+
+"$meson" setup "$output_dir/build" "$source_dir" --buildtype=release \
+    -Dplatforms=x11 -Dgallium-drivers=softpipe -Dvulkan-drivers= \
+    -Dllvm=disabled -Dglx=disabled -Dglvnd=enabled -Degl=enabled \
+    -Dgbm=disabled -Dgles1=disabled -Dgles2=enabled \
+    -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dvalgrind=disabled \
+    -Dlmsensors=disabled -Dbuild-tests=false -Doriel-existing-gallium="$gallium"
+ninja -C "$output_dir/build" -j "${ORIEL_MESA_JOBS:-2}" src/egl/libEGL_mesa.so.0.0.0
+cp "$output_dir/build/src/egl/libEGL_mesa.so.0.0.0" "$output_dir/libEGL_mesa.so.0"
+
+python3 - "$output_dir" "$gallium" "$package_version" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+output = Path(sys.argv[1])
+provider = output / 'libEGL_mesa.so.0'
+gallium = Path(sys.argv[2])
+(output / 'vendor.json').write_text(json.dumps({
+    'file_format_version': '1.0.0',
+    'ICD': {'library_path': str(provider)},
+}, indent=2) + '\n')
+(output / 'manifest.json').write_text(json.dumps({
+    'package_version': sys.argv[3],
+    'provider_sha256': hashlib.sha256(provider.read_bytes()).hexdigest(),
+    'gallium_sha256': hashlib.sha256(gallium.read_bytes()).hexdigest(),
+    'scope': 'X11 EGL frontend; existing Gallium renderer retained',
+}, indent=2) + '\n')
+PY
+
+if [[ ${ORIEL_MESA_TEST_CALLBACKS:-0} == 1 ]]; then
+    python3 "$repo_root/tools/test-mesa-egl-callbacks" "$output_dir/build" "$source_dir" \
+        "$repo_root/tests/mesa-egl/X11ShmCallbacks.c" "$output_dir/X11ShmCallbacks"
+fi
+
+echo "Built $output_dir/libEGL_mesa.so.0"

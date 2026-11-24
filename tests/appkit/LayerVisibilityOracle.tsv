@@ -1,0 +1,21 @@
+step	command	A-pixel	B-pixel	expected-layer-hidden	purpose
+0	initial	red	green	false	ordinary visible child
+1	own-hide	green	green	true	own NSView hide
+2	own-show	red	green	false	own NSView unhide
+3	parent-hide	green	green	true	unlayered ancestor hide
+4	parent-show	red	green	false	unlayered ancestor unhide
+5	own-hide	green	green	true	child explicitly hidden
+6	parent-hide	green	green	true	ancestor hidden with own-hidden child
+7	parent-show	green	green	true	child own-hidden persists after ancestor unhide
+8	own-show	red	green	false	reveal explicitly hidden child
+9	prehidden	green	green	true	prehidden backing creation and attachment
+10	own-show	red	green	false	reveal prehidden attached child
+11	reparent-hidden	green	green	true	move visible child into hidden B
+12	reparent-visible	red	green	false	move child from hidden B to visible A
+13	detach	green	green	unasserted	remove native child while object retained
+14	attach	red	green	false	reattach and restore native child
+15	manual-layer-hide	green	green	true	explicit user layer hidden with ownHidden false
+16	parent-hide	green	green	true	ancestor hide preserves user layer hidden
+17	parent-show	green	green	true	ancestor unhide preserves user layer hidden
+18	manual-layer-show	red	green	false	reveal explicit user layer
+19	quit	closed	closed	unasserted	stop fixture

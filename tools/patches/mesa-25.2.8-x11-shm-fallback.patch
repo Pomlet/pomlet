@@ -1,0 +1,131 @@
+--- a/src/egl/drivers/dri2/platform_x11.c
++++ b/src/egl/drivers/dri2/platform_x11.c
+@@ -48,6 +48,7 @@
+ #include "util/bitscan.h"
+ #include "util/macros.h"
+ #include "util/u_debug.h"
++#include "util/u_atomic.h"
+ #include "util/log.h"
+ #include <sys/stat.h>
+ #include <sys/types.h>
+@@ -280,6 +281,13 @@
+    struct dri2_egl_surface *dri2_surf = loaderPrivate;
+    struct dri2_egl_display *dri2_dpy =
+       dri2_egl_display(dri2_surf->base.Resource.Display);
++
++   if (p_atomic_read(&dri2_dpy->swrast_shm_failed)) {
++      swrastPutImage2(draw, op, x, y, w, h, stride, shmaddr + offset,
++                      loaderPrivate);
++      return;
++   }
++
+    xcb_generic_error_t *error = NULL;
+ 
+    xcb_shm_seg_t shm_seg = xcb_generate_id(dri2_dpy->conn);
+@@ -287,9 +295,10 @@
+                              xcb_shm_attach_checked(dri2_dpy->conn,
+                                                     shm_seg, shmid, 0));
+    if (error) {
+-      mesa_loge("Failed to attach to x11 shm");
+-      _eglError(EGL_BAD_SURFACE, "xcb_shm_attach_checked");
++      p_atomic_set(&dri2_dpy->swrast_shm_failed, true);
+       free(error);
++      swrastPutImage2(draw, op, x, y, w, h, stride, shmaddr + offset,
++                      loaderPrivate);
+       return;
+    }
+ 
+@@ -322,14 +331,18 @@
+    xcb_shm_detach(dri2_dpy->conn, shm_seg);
+ }
+ 
+-static void
+-swrastGetImageShm(struct dri_drawable * read,
++static unsigned char
++swrastGetImageShm2(struct dri_drawable * read,
+                   int x, int y, int w, int h,
+                   int shmid, void *loaderPrivate)
+ {
+    struct dri2_egl_surface *dri2_surf = loaderPrivate;
+    struct dri2_egl_display *dri2_dpy =
+       dri2_egl_display(dri2_surf->base.Resource.Display);
++
++   if (p_atomic_read(&dri2_dpy->swrast_shm_failed))
++      return false;
++
+    xcb_generic_error_t *error = NULL;
+ 
+    xcb_shm_seg_t shm_seg = xcb_generate_id(dri2_dpy->conn);
+@@ -337,10 +350,9 @@
+                              xcb_shm_attach_checked(dri2_dpy->conn,
+                                                     shm_seg, shmid, 0));
+    if (error) {
+-      mesa_loge("Failed to attach to x11 shm");
+-      _eglError(EGL_BAD_SURFACE, "xcb_shm_attach_checked");
++      p_atomic_set(&dri2_dpy->swrast_shm_failed, true);
+       free(error);
+-      return;
++      return false;
+    }
+ 
+    xcb_shm_get_image_cookie_t cookie;
+@@ -353,12 +365,21 @@
+          ~0, XCB_IMAGE_FORMAT_Z_PIXMAP,
+          shm_seg, 0);
+    reply = xcb_shm_get_image_reply(dri2_dpy->conn, cookie, NULL);
+-   if (reply == NULL)
++   bool success = reply != NULL;
++   if (!success)
+       _eglLog(_EGL_WARNING, "error in xcb_shm_get_image");
+-   else
+-      free(reply);
++   free(reply);
+ 
+    xcb_shm_detach(dri2_dpy->conn, shm_seg);
++   return success;
++}
++
++static void
++swrastGetImageShm(struct dri_drawable *read,
++                  int x, int y, int w, int h,
++                  int shmid, void *loaderPrivate)
++{
++   swrastGetImageShm2(read, x, y, w, h, shmid, loaderPrivate);
+ }
+ 
+ static xcb_screen_t *
+@@ -971,7 +992,7 @@
+ };
+ 
+ static const __DRIswrastLoaderExtension swrast_loader_shm_extension = {
+-   .base = {__DRI_SWRAST_LOADER, 4},
++   .base = {__DRI_SWRAST_LOADER, 6},
+ 
+    .getDrawableInfo = swrastGetDrawableInfo,
+    .putImage = swrastPutImage,
+@@ -980,6 +1001,7 @@
+    .getImage = swrastGetImage,
+    .getImage2 = swrastGetImage2,
+    .getImageShm = swrastGetImageShm,
++   .getImageShm2 = swrastGetImageShm2,
+ };
+ 
+ static_assert(sizeof(struct kopper_vk_surface_create_storage) >=
+@@ -1220,6 +1242,7 @@
+ dri2_initialize_x11_swrast(_EGLDisplay *disp)
+ {
+    struct dri2_egl_display *dri2_dpy = dri2_egl_display(disp);
++   p_atomic_set(&dri2_dpy->swrast_shm_failed, false);
+ 
+    if (check_xshm(dri2_dpy)) {
+       dri2_dpy->loader_extensions = swrast_loader_shm_extensions;
+--- a/src/egl/drivers/dri2/egl_dri2.h
++++ b/src/egl/drivers/dri2/egl_dri2.h
+@@ -242,6 +242,7 @@
+    bool kopper;
+    bool swrast;
+    bool swrast_not_kms;
++   bool swrast_shm_failed;
+    int min_swap_interval;
+    int max_swap_interval;
+    int default_swap_interval;

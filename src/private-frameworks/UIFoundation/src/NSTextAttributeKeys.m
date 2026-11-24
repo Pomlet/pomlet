@@ -22,6 +22,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSParagraphStyle.h>
 #import <AppKit/NSTextView.h>
 #import <UIFoundation/UIFoundationGraphicsContext.h>
+#import <math.h>
 
 // The attribute keys carry the string values macOS gives them, which is also what archived attributed strings
 // and CoreText's kCTFontAttributeName and kCTParagraphStyleAttributeName use.
@@ -144,6 +145,17 @@ NSFont *NSFontAttributeInDictionary(NSDictionary *dictionary) {
         font = _UIFoundationDefaultTextFont();
 
     return font;
+}
+
+// the NSKern value of a run, 0 when absent or not a
+// finite number. Oriel 2004abf0.
+CGFloat NSKernAttributeInDictionary(NSDictionary *dictionary) {
+    id value = [dictionary objectForKey: NSKernAttributeName];
+    if (![value respondsToSelector: @selector(doubleValue)])
+        return 0;
+
+    CGFloat advance = [value doubleValue];
+    return isfinite(advance) ? advance : 0;
 }
 
 NSColor *NSForegroundColorAttributeInDictionary(NSDictionary *dictionary) {

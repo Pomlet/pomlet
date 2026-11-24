@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+link_flags=()
+if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+fi
+
+fixture="$repo_root/tests/coregraphics/GraySkipImage.m"
+probe="$output_dir/GraySkipImage-sdk-test"
+oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" \
+    -framework CoreGraphics -framework CoreFoundation -o "$probe"
+oriel_verify_native "$probe"
+
+if [[ $(uname -s) == Linux ]]; then
+    onyx_runtime=${ORIEL_ONYX_RUNTIME:-"$repo_root/debbuild/src/external/cocotron/Onyx2D/Onyx2D"}
+    if [[ ! -f $onyx_runtime ]]; then
+        echo "Onyx2D link input is missing: $onyx_runtime" >&2
+        exit 1
+    fi
+
+    oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc -DORIEL_OWNED_GRAY_SKIP \
+        -I "$repo_root/src/external/cocotron/Onyx2D/include" "$fixture" \
+        "$onyx_runtime" -framework CoreGraphics -framework CoreFoundation -framework Foundation \
+        -o "$output_dir/GraySkipImage-owned-test"
+fi
