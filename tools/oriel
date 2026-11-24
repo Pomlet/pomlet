@@ -39,11 +39,18 @@ MIME_TYPES = [
     'application/vnd.oasis.opendocument.text',
 ]
 # The container's PID 1 keeps a stable machine identity inside the prefix.
+# Darling refuses to initialize a non-empty prefix, so a fresh one only gets
+# the container's identity once `setup` has initialized it (PERSIST_MACHINE_ID).
 CONTAINER_INIT = '''umask 077
-mkdir -p /prefix/private/var/db
-[ -s /prefix/private/var/db/oriel-machine-id ] || tr -d - < /proc/sys/kernel/random/uuid > /prefix/private/var/db/oriel-machine-id
-cp /prefix/private/var/db/oriel-machine-id /etc/machine-id
+if [ -s /prefix/private/var/db/oriel-machine-id ]; then
+    cp /prefix/private/var/db/oriel-machine-id /etc/machine-id
+else
+    tr -d - < /proc/sys/kernel/random/uuid > /etc/machine-id
+fi
 exec sleep infinity'''
+PERSIST_MACHINE_ID = '''umask 077
+mkdir -p /prefix/private/var/db
+[ -s /prefix/private/var/db/oriel-machine-id ] || cp /etc/machine-id /prefix/private/var/db/oriel-machine-id'''
 
 
 def fail(message):
@@ -301,6 +308,7 @@ def setup(args):
     # The first shell populates the prefix from the image's Darling tree.
     podman('exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1', args.container,
            'darling', 'shell', '/usr/bin/true')
+    podman('exec', args.container, '/bin/sh', '-ec', PERSIST_MACHINE_ID)
     profile = args.profile
     if not profile.exists():
         profile.parent.mkdir(parents=True, exist_ok=True)
