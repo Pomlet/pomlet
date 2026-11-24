@@ -30,7 +30,9 @@ def library(name, soname):
     override = os.environ.get('ORIEL_' + name.upper() + '_LIBRARY')
     candidates = [override] if override else [ctypes.util.find_library(name), soname]
     if not override:
-        candidates += [str(p) for p in sorted(Path('/nix/store').glob(f'*-lib{name}-*/lib/{soname}'))]
+        # Nixpkgs names the X libraries in lower case now (libx11, libxcomposite).
+        candidates += [str(p) for package in (name, name.lower())
+                       for p in sorted(Path('/nix/store').glob(f'*-lib{package}-*/lib/{soname}'))]
     for candidate in filter(None, candidates):
         try:
             return c.CDLL(candidate)
