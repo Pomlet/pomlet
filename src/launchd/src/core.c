@@ -7136,6 +7136,20 @@ jobmgr_init_session(jobmgr_t jm, const char *session_type, bool sflag)
 	char thelabel[1000];
 	job_t bootstrapper;
 
+#ifdef DARLING
+	/* darling(1) needs shellspawn in order to run launchctl or any other
+	 * command inside the prefix. Start this bootstrap bridge directly instead
+	 * of making it depend on the bulk LaunchDaemons import it enables. */
+	if (strcasecmp(session_type, VPROCMGR_SESSION_SYSTEM) == 0 &&
+		!job_find(jm, "org.darlinghq.shellspawn")) {
+		job_t shellspawn = job_new(jm, "org.darlinghq.shellspawn", "/usr/libexec/shellspawn", NULL);
+		if (shellspawn) {
+			shellspawn->ondemand = false;
+			job_start(shellspawn);
+		}
+	}
+#endif
+
 	snprintf(thelabel, sizeof(thelabel), "com.apple.launchctl.%s", session_type);
 	bootstrapper = job_new(jm, thelabel, NULL, bootstrap_tool);
 

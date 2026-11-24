@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+probe="$output_dir/PrefixTemporaryDirectory-test"
+
+"${CC:-cc}" -D_GNU_SOURCE -DDARLING -DMLDR_BUILD '-DINSTALL_PREFIX="/usr"' \
+    -I "$repo_root/debbuild/src/include" -I "$repo_root/src/include" \
+    -I "$repo_root/src/startup" \
+    -I "$repo_root/debbuild/src/external/darlingserver/include" \
+    -I "$repo_root/src/external/darlingserver/include" \
+    -std=gnu11 -ffunction-sections -fdata-sections -Wl,--gc-sections \
+    "$repo_root/tests/startup/PrefixTemporaryDirectory.c" -lutil -o "$probe"
+python3 "$repo_root/tests/startup/PrefixTemporaryDirectory.py" "$probe"

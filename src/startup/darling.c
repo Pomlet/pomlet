@@ -176,6 +176,62 @@ static bool hasCapabilities(void)
 	return (data[0].effective | data[1].effective | data[0].permitted | data[1].permitted) != 0;
 }
 
+static void ensurePrefixTemporaryDirectory(void)
+{
+	char path[4096];
+	uid_t effectiveUid = geteuid();
+	gid_t effectiveGid = getegid();
+
+	if (setegid(g_originalGid) != 0 || seteuid(g_originalUid) != 0)
+	{
+		fprintf(stderr, "Cannot use prefix owner credentials: %s\n", strerror(errno));
+		exit(1);
+	}
+	snprintf(path, sizeof(path), "%s/private/var/tmp", prefix);
+
+	if (mkdir(path, 01777) != 0 && errno != EEXIST)
+	{
+		fprintf(stderr, "Cannot create %s: %s\n", path, strerror(errno));
+		exit(1);
+	}
+
+	int fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+	if (fd == -1)
+	{
+		fprintf(stderr, "Cannot open %s: %s\n", path, strerror(errno));
+		exit(1);
+	}
+
+	struct stat state;
+	if (fstat(fd, &state) != 0)
+	{
+		int savedError = errno;
+		close(fd);
+		fprintf(stderr, "Cannot inspect %s: %s\n", path, strerror(savedError));
+		exit(1);
+	}
+
+	if ((state.st_mode & 07777) != 01777 && fchmod(fd, 01777) != 0)
+	{
+		int savedError = errno;
+		close(fd);
+		fprintf(stderr, "Cannot set permissions on %s: %s\n", path, strerror(savedError));
+		exit(1);
+	}
+
+	if (close(fd) != 0)
+	{
+		fprintf(stderr, "Cannot close %s: %s\n", path, strerror(errno));
+		exit(1);
+	}
+
+	if (seteuid(effectiveUid) != 0 || setegid(effectiveGid) != 0)
+	{
+		fprintf(stderr, "Cannot restore launcher credentials: %s\n", strerror(errno));
+		exit(1);
+	}
+}
+
 int main(int argc, char ** argv)
 {
 	pid_t pidInit;
@@ -262,6 +318,7 @@ int main(int argc, char ** argv)
 		g_fixPermissions = true;
 	}
 	checkPrefixOwner();
+	ensurePrefixTemporaryDirectory();
 	ensureSystemAccounts();
 	ensureZoneinfoLink();
 	ensureGlobalPreferences();

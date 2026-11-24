@@ -125,6 +125,23 @@ void setupSocket(void)
 	}
 }
 
+static bool readFully(int fd, void* buffer, size_t length)
+{
+	char* cursor = buffer;
+	while (length > 0)
+	{
+		ssize_t received = read(fd, cursor, length);
+		if (received < 0 && errno == EINTR)
+			continue;
+		if (received <= 0)
+			return false;
+
+		cursor += received;
+		length -= received;
+	}
+	return true;
+}
+
 int listenForConnections(void)
 {
 	int sock;
@@ -259,7 +276,14 @@ void spawnShell(int fd)
 		msg.msg_iov = &iov;
 		msg.msg_iovlen = 1;
 
-		if (recvmsg(fd, &msg, 0) != sizeof(cmd))
+		ssize_t received;
+		do {
+			received = recvmsg(fd, &msg, 0);
+		} while (received < 0 && errno == EINTR);
+
+		// Keep ancillary descriptors from recvmsg while completing a header
+		// fragmented across stream reads.
+		if (received <= 0 || !readFully(fd, (char*)&cmd + received, sizeof(cmd) - received))
 		{
 			if (DBG) puts("bad recvmsg");
 			goto err;
@@ -268,8 +292,11 @@ void spawnShell(int fd)
 		if (cmd.data_length != 0)
 		{
 			param = (char*) malloc(cmd.data_length + 1);
-			if (read(fd, param, cmd.data_length) != cmd.data_length)
+			if (!param || !readFully(fd, param, cmd.data_length))
+			{
+				free(param);
 				goto err;
+			}
 			param[cmd.data_length] = '\0';
 		}
 

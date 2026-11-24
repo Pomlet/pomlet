@@ -1,0 +1,32 @@
+#include <assert.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+/* SHELL_EXIT_STATUS_HELPER */
+
+static int childStatus(int signalNumber, int exitCode) {
+    pid_t child = fork();
+    assert(child >= 0);
+    if (child == 0) {
+        struct rlimit limit = {0, 0};
+        setrlimit(RLIMIT_CORE, &limit);
+        if (signalNumber)
+            raise(signalNumber);
+        _exit(exitCode);
+    }
+
+    int status;
+    assert(waitpid(child, &status, 0) == child);
+    return shellExitStatus(status);
+}
+
+int main(void) {
+    assert(childStatus(0, 7) == 7);
+    assert(childStatus(SIGSEGV, 0) == 139);
+    assert(childStatus(SIGKILL, 0) == 137);
+    puts("Child exit7, SIGSEGV139, SIGKILL137: PASS");
+}

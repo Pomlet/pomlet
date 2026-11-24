@@ -2,6 +2,8 @@
 #include "AudioQueueOutput.h"
 #include "AudioQueueInput.h"
 #include <CarbonCore/MacErrors.h>
+#include <new>
+#include <stdlib.h>
 
 OSStatus AudioQueueStart(AudioQueueRef inAQ, const AudioTimeStamp *inStartTime)
 {

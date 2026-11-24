@@ -333,6 +333,16 @@ void fesetexcept ( fexcept_t *flagp, int excepts )
     _fesetexceptflag ( flagp, excepts );
 }
 
+int fegetexceptflag(fexcept_t *flagp, int excepts)
+{
+    return _fegetexceptflag(flagp, excepts);
+}
+
+int fesetexceptflag(const fexcept_t *flagp, int excepts)
+{
+    return _fesetexceptflag(flagp, excepts);
+}
+
 #else
 
 /*******************************************************************************

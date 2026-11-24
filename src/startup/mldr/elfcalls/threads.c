@@ -340,6 +340,16 @@ static void* darling_thread_entry(void* p)
 int __darling_thread_terminate(void* stackaddr,
 				unsigned long freesize, unsigned long pthobj_size)
 {
+	if (getpid() == syscall(SYS_gettid)) {
+		// Keep the Linux process leader alive for dispatch_main(). Its signal
+		// handlers still need a registered thread and a working RPC socket.
+		// Process exit will release this endpoint with the rest of the task.
+		sigset_t mask;
+		sigemptyset(&mask);
+		while (1)
+			sigsuspend(&mask);
+	}
+
 	int checkout_result = 0;
 
 	// Once checked out, this thread cannot handle signals any more. Block them
