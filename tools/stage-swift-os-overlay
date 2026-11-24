@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Stage the genuine Swift os overlay beside its preserved legacy exports."""
+import argparse
+import importlib.machinery
+import importlib.util
+import os
+import shutil
+import struct
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+def load_export_tool():
+    path = Path(__file__).resolve().with_name("remove-stub-exports")
+    loader = importlib.machinery.SourceFileLoader("oriel_remove_exports", str(path))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def slices(data):
+    if data[:4] == bytes.fromhex("cafebabe"):
+        count = struct.unpack_from(">I", data, 4)[0]
+        result = []
+        for index in range(count):
+            cpu, _, offset, size, _ = struct.unpack_from(">IIIII", data, 8 + 20 * index)
+            if offset + size > len(data):
+                raise ValueError("Fat slice extends beyond the image")
+            result.append((cpu, offset, size))
+        return result
+    return [(struct.unpack_from("<I", data, 4)[0], 0, len(data))]
+
+
+def commands(data, offset, length):
+    magic = struct.unpack_from("<I", data, offset)[0]
+    if magic not in (0xFEEDFACE, 0xFEEDFACF):
+        raise ValueError("Expected a little-endian Mach-O slice")
+    header = 32 if magic == 0xFEEDFACF else 28
+    count, command_bytes = struct.unpack_from("<II", data, offset + 16)
+    pos = offset + header
+    end = pos + command_bytes
+    if end > offset + length:
+        raise ValueError("Load commands extend beyond the slice")
+    for _ in range(count):
+        command, size = struct.unpack_from("<II", data, pos)
+        if size < 8 or pos + size > end:
+            raise ValueError("Invalid Mach-O load command")
+        yield command, pos, size
+        pos += size
+    if pos != end:
+        raise ValueError("Load-command size mismatch")
+
+
+def exports(data, offset, length, helper):
+    location = None
+    for command, pos, _ in commands(data, offset, length):
+        if command & 0x7FFFFFFF == 0x22:
+            start, size = struct.unpack_from("<II", data, pos + 40)
+            location = offset + start
+        elif command == 0x80000033:
+            start, size = struct.unpack_from("<II", data, pos + 8)
+            location = offset + start
+    if location is None:
+        raise ValueError("Missing export trie")
+    if location + size > offset + length:
+        raise ValueError("Export trie extends beyond the slice")
+    trie = data[location:location + size]
+    result = {}
+
+    def visit(pos, name, ancestors):
+        if pos in ancestors:
+            raise ValueError("Cycle in export trie")
+        count, terminal = helper.uleb(trie, pos)
+        if count:
+            result[name] = bytes(trie[terminal:terminal + count])
+        cursor = terminal + count
+        children = trie[cursor]
+        cursor += 1
+        for _ in range(children):
+            end = trie.index(0, cursor)
+            edge = trie[cursor:end].decode()
+            child, cursor = helper.uleb(trie, end + 1)
+            visit(child, name + edge, ancestors | {pos})
+
+    visit(0, "", set())
+    return result
+
+
+def set_install_name(data, name):
+    replacement = name.encode() + b"\0"
+    for _, offset, length in slices(data):
+        found = False
+        for command, pos, size in commands(data, offset, length):
+            if command != 0xD:
+                continue
+            relative = struct.unpack_from("<I", data, pos + 8)[0]
+            if relative < 24 or relative >= size:
+                raise ValueError("Invalid install-name offset")
+            start = pos + relative
+            if len(replacement) > pos + size - start:
+                raise ValueError("Install name does not fit its existing allocation")
+            data[start:pos + size] = replacement.ljust(pos + size - start, b"\0")
+            found = True
+        if not found:
+            raise ValueError("Missing dylib install name")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", required=True, type=Path)
+    parser.add_argument("--legacy", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--linker", required=True, type=Path)
+    parser.add_argument("--lipo", required=True, type=Path)
+    parser.add_argument("--minimum-os-version", default="14.0")
+    parser.add_argument("--sdk-version", default="26.2")
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("output must be a new staging directory")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    helper = load_export_tool()
+    provider = bytearray(args.provider.read_bytes())
+    provider_slices = slices(provider)
+    if len(provider_slices) != 1 or provider_slices[0][0] != 0x1000007:
+        parser.error("the genuine provider must be x86_64")
+    _, offset, length = provider_slices[0]
+    supplied = set(exports(provider, offset, length, helper))
+    if not supplied:
+        parser.error("provider has no defined exports")
+    legacy = bytearray(args.legacy.read_bytes())
+    legacy_slices = slices(legacy)
+    if any(cpu not in (7, 0x1000007) for cpu, _, _ in legacy_slices):
+        parser.error("legacy image must contain only i386/x86_64")
+    if not any(cpu == 0x1000007 for cpu, _, _ in legacy_slices):
+        parser.error("legacy image must contain x86_64")
+    for _, offset, length in legacy_slices:
+        before = exports(legacy, offset, length, helper)
+        overlap = set(before) & supplied
+        if overlap:
+            helper.remove_exports(legacy, offset, overlap)
+        if exports(legacy, offset, length, helper) != {k: v for k, v in before.items() if k not in supplied}:
+            raise ValueError("Unrelated legacy exports changed")
+    set_install_name(provider, "@loader_path/libOrielOSLog.dylib")
+    set_install_name(legacy, "@loader_path/libswiftosLegacy.dylib")
+
+    with tempfile.TemporaryDirectory(dir=args.output.parent, prefix=".os-overlay-") as temporary:
+        stage = Path(temporary)
+        (stage / "libOrielOSLog.dylib").write_bytes(provider)
+        (stage / "libswiftosLegacy.dylib").write_bytes(legacy)
+        wrapper = stage / "libswiftos-x86_64.dylib"
+        subprocess.run([str(args.linker), "-arch", "x86_64", "-platform_version", "macos",
+                        args.minimum_os_version, args.sdk_version, "-no_fixup_chains", "-dylib",
+                        "-install_name", "/usr/lib/swift/libswiftos.dylib",
+                        "-reexport_library", str(stage / "libOrielOSLog.dylib"),
+                        "-reexport_library", str(stage / "libswiftosLegacy.dylib"),
+                        "-o", str(wrapper)], check=True)
+        canonical = stage / "libswiftos.dylib"
+        if any(cpu == 7 for cpu, _, _ in legacy_slices):
+            preserved = stage / "libswiftos-i386.dylib"
+            subprocess.run([str(args.lipo), "-thin", "i386", str(stage / "libswiftosLegacy.dylib"),
+                            "-output", str(preserved)], check=True)
+            old_slice = bytearray(preserved.read_bytes())
+            set_install_name(old_slice, "/usr/lib/swift/libswiftos.dylib")
+            preserved.write_bytes(old_slice)
+            subprocess.run([str(args.lipo), "-create", str(wrapper), str(preserved),
+                            "-output", str(canonical)], check=True)
+        else:
+            shutil.copy2(wrapper, canonical)
+        publish = stage / "publish"
+        publish.mkdir()
+        for name in ("libOrielOSLog.dylib", "libswiftosLegacy.dylib", "libswiftos.dylib"):
+            shutil.copy2(stage / name, publish / name)
+        os.rename(publish, args.output)
+    print(f"Staged canonical os overlay in {args.output}; legacy exports preserved")
+
+
+if __name__ == "__main__":
+    main()

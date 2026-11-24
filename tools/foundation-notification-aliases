@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Validate the reviewed historical Foundation notification symbol aliases."""
+import argparse
+import importlib.machinery
+import importlib.util
+import sys
+from pathlib import Path
+
+
+def load_tool(name):
+    path = Path(__file__).resolve().with_name(name)
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), str(path))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", type=Path)
+    parser.add_argument("mapping", type=Path)
+    parser.add_argument("--verify", action="store_true")
+    args = parser.parse_args()
+    staging = load_tool("stage-swift-os-overlay")
+    helper = staging.load_export_tool()
+    data = args.image.read_bytes()
+    x86 = [(offset, size) for cpu, offset, size in staging.slices(data) if cpu == 0x01000007]
+    if len(x86) != 1:
+        raise ValueError("Expected one x86_64 Mach-O slice")
+    exports = staging.exports(data, *x86[0], helper)
+
+    def require_regular(name):
+        terminal = exports.get(name)
+        if terminal is None:
+            raise ValueError(f"Missing genuine notification export: {name}")
+        flags, cursor = helper.uleb(terminal, 0)
+        address, _ = helper.uleb(terminal, cursor)
+        if flags != 0 or address == 0:
+            raise ValueError(f"Expected a strong regular nonzero export: {name}")
+        return terminal
+
+    seen = set()
+    pairs = []
+    for line in args.mapping.read_text().splitlines():
+        if not line or line.startswith("#"):
+            continue
+        target, alias = line.split()
+        if not target.startswith("_$sSo20NSNotificationCenterC") or not alias.startswith("_$sSo20NSNotificationCenterC10FoundationE13"):
+            raise ValueError("Mapping extends beyond the reviewed notification family")
+        if alias in seen:
+            raise ValueError(f"Duplicate notification alias: {alias}")
+        seen.add(alias)
+
+        if alias in exports:
+            alias_terminal = require_regular(alias)
+            if target in exports and alias_terminal != require_regular(target):
+                raise ValueError(f"Conflicting notification alias: {alias}")
+        elif args.verify:
+            raise ValueError(f"Missing SDK notification alias: {alias}")
+        else:
+            require_regular(target)
+            pairs.append((target, alias))
+
+    if args.verify:
+        print(f"PASS {len(seen)} genuine notification SDK aliases")
+    else:
+        for target, alias in pairs:
+            for flag in ("-Xlinker", "-alias", "-Xlinker", target, "-Xlinker", alias):
+                sys.stdout.buffer.write(flag.encode() + b"\0")
+
+
+if __name__ == "__main__":
+    main()

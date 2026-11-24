@@ -1,0 +1,4 @@
+module OrielOSLog {
+    header "OrielOSLog.h"
+    export *
+}

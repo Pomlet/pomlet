@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# This fixture asserts Darling's owned hidden-window event workflow.
+# Native hidden SwiftUI synthetic input has not established the same contract.
+if [[ ${ORIEL_SWIFT_MODE:-build} == verify ]]; then
+    echo 'ButtonMouseRoute is Darling-only; use ORIEL_SWIFT_MODE=build or build-tests, then run it in Darling with the typed providers.' >&2
+    exit 1
+fi
+ORIEL_SWIFT_MODE=${ORIEL_SWIFT_MODE:-build}
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+
+probe="$output_dir/ButtonMouseRoute-sdk-test"
+oriel_swiftc -parse-as-library "$repo_root/tests/swiftui-sdk/ButtonMouseRoute.swift" -o "$probe"

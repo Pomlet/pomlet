@@ -107,6 +107,7 @@ if (COMPONENT_gui_stubs)
 
 	add_subdirectory(AddressBook)
 	add_subdirectory(AGL)
+	add_subdirectory(AppIntents)
 	add_subdirectory(AuthenticationServices)
 	add_subdirectory(AudioVideoBridging)
 	add_subdirectory(Automator)
@@ -179,20 +180,12 @@ if (COMPONENT_dev_gui_common AND NOT COMPONENT_webkit)
 endif()
 
 # we build these stubs if we're building `cli_dev` and *not* building Cocotron OR if we explicitly want them (`cli_dev_gui_stubs`).
-# we explicitly want to build them when building the `all` component because this component is intended to be used for building
-# Darling packages; we need to build a package that has these stubs available to be able to install Darling for CLI development
-# without GUI dependencies like X11.
-if ((COMPONENT_cli_dev AND NOT COMPONENT_gui) OR COMPONENT_cli_dev_gui_stubs)
+# AI: never alongside Cocotron. The stubs install to the paths of Cocotron's
+# frameworks, and NO_INSTALL still lets a component install overwrite them.
+if ((COMPONENT_cli_dev OR COMPONENT_cli_dev_gui_stubs) AND NOT COMPONENT_gui)
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "cli_dev")
-
-	# if we're building the GUI components (i.e. Cocotron), don't install these stubs
-	if (COMPONENT_gui)
-		set(NO_INSTALL_ARG NO_INSTALL)
-		set(STUB_SUFFIX "_stub")
-	else()
-		set(NO_INSTALL_ARG "")
-		set(STUB_SUFFIX "")
-	endif()
+	set(NO_INSTALL_ARG "")
+	set(STUB_SUFFIX "")
 
 	add_subdirectory(dev-stubs/AppKit)
 	add_subdirectory(dev-stubs/AudioToolbox)

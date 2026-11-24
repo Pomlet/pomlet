@@ -357,6 +357,8 @@ darling_host_is_android(DARLING_ANDROID_HOST)
 
 add_subdirectory(src)
 
+include(cmake/AppIntentsSymbolOwnership.cmake)
+
 verify_sdk_header_include()
 
 install(DIRECTORY DESTINATION libexec/darling/private)

@@ -1,0 +1,166 @@
+# Shared compiler configuration for the Darwin Swift provider build recipes.
+# Provisioning and Darling deployment/verification are separate operations.
+oriel_swift_build_init() {
+    local build_host
+    build_host=$(uname -s)
+    ORIEL_SWIFT_TARGET=${ORIEL_SWIFT_TARGET:-x86_64-apple-macosx14.0}
+    ORIEL_SWIFT_MODE=${ORIEL_SWIFT_MODE:-build}
+
+    case $ORIEL_SWIFT_MODE in
+        build|build-tests) ;;
+        verify)
+            if [[ $build_host != Darwin ]]; then
+                echo 'Native verification requires macOS; build Mach-O fixtures here and verify them separately in Darling.' >&2
+                return 1
+            fi
+            ;;
+        *) echo 'ORIEL_SWIFT_MODE must be build, build-tests or verify.' >&2; return 1 ;;
+    esac
+
+    if [[ $build_host == Darwin ]]; then
+        ORIEL_SWIFTC=${ORIEL_SWIFTC:-$(xcrun --sdk macosx --find swiftc)}
+        ORIEL_SWIFT_CLANG=${ORIEL_SWIFT_CLANG:-$(xcrun --sdk macosx --find clang)}
+        ORIEL_DARWIN_SDK=${ORIEL_DARWIN_SDK:-$(xcrun --sdk macosx --show-sdk-path)}
+    else
+        : "${ORIEL_SWIFTC:?Set ORIEL_SWIFTC to the provisioned Linux Swift compiler.}"
+        : "${ORIEL_DARWIN_SDK:?Set ORIEL_DARWIN_SDK to the extracted macOS SDK.}"
+        : "${ORIEL_SWIFT_RESOURCE_DIR:?Set ORIEL_SWIFT_RESOURCE_DIR to the Darwin Swift resource directory.}"
+        : "${ORIEL_DARWIN_LINKER:?Set ORIEL_DARWIN_LINKER to the provisioned ld64.lld.}"
+        ORIEL_SWIFT_CLANG=${ORIEL_SWIFT_CLANG:-$(dirname "$ORIEL_SWIFTC")/clang}
+    fi
+
+    if [[ ! -x $ORIEL_SWIFTC ]]; then echo "Swift compiler is not executable: $ORIEL_SWIFTC" >&2; return 1; fi
+    if [[ ! -d $ORIEL_DARWIN_SDK ]]; then echo "macOS SDK directory is missing: $ORIEL_DARWIN_SDK" >&2; return 1; fi
+    if [[ -n ${ORIEL_SWIFT_RESOURCE_DIR:-} && ! -d $ORIEL_SWIFT_RESOURCE_DIR ]]; then
+        echo "Darwin Swift resource directory is missing: $ORIEL_SWIFT_RESOURCE_DIR" >&2
+        return 1
+    fi
+    if [[ -n ${ORIEL_DARWIN_LINKER:-} && ! -x $ORIEL_DARWIN_LINKER ]]; then
+        echo "Darwin linker is not executable: $ORIEL_DARWIN_LINKER" >&2
+        return 1
+    fi
+
+    if [[ $build_host != Darwin || -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+        if [[ $ORIEL_SWIFT_TARGET != *-macosx[0-9]* ]]; then
+            echo "Darwin linker requires a canonical macosx target triple: $ORIEL_SWIFT_TARGET" >&2
+            return 1
+        fi
+        ORIEL_MACOS_DEPLOYMENT_TARGET=${ORIEL_MACOS_DEPLOYMENT_TARGET:-${ORIEL_SWIFT_TARGET##*-macosx}}
+        if [[ -z ${ORIEL_DARWIN_SDK_VERSION:-} ]]; then
+            ORIEL_DARWIN_SDK_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["Version"])' "$ORIEL_DARWIN_SDK/SDKSettings.json")
+        fi
+    fi
+
+    ORIEL_SWIFT_CONFIGURATION=${ORIEL_SWIFT_CONFIGURATION:-debug}
+    case $ORIEL_SWIFT_CONFIGURATION in
+        debug)
+            oriel_swift_configuration_flags=(-g -Onone -D DEBUG)
+            oriel_clang_configuration_flags=(-g -O0 -DDEBUG)
+            ;;
+        release)
+            oriel_swift_configuration_flags=(-O)
+            oriel_clang_configuration_flags=(-O2 -DNDEBUG)
+            ;;
+        *) echo 'ORIEL_SWIFT_CONFIGURATION must be debug or release.' >&2; return 1 ;;
+    esac
+
+    oriel_swift_flags=(-target "$ORIEL_SWIFT_TARGET" -sdk "$ORIEL_DARWIN_SDK")
+    if [[ -n ${ORIEL_SWIFT_RESOURCE_DIR:-} ]]; then
+        oriel_swift_flags+=(-resource-dir "$ORIEL_SWIFT_RESOURCE_DIR")
+    fi
+    if [[ -n ${ORIEL_SWIFT_MODULE_CACHE:-} ]]; then
+        oriel_swift_flags+=(-module-cache-path "$ORIEL_SWIFT_MODULE_CACHE")
+    fi
+}
+
+oriel_swiftc() {
+    local arg previous= output_path= linking=true explicit_module_path=false explicit_link_mode=false
+    local emission_flags=()
+    for arg in "$@"; do
+        if [[ $previous == -o ]]; then output_path=$arg; fi
+        case $arg in
+            -emit-module-path|-emit-module-path=*) explicit_module_path=true ;;
+            -emit-library|-emit-executable) explicit_link_mode=true ;;
+            -emit-module|-emit-object|-emit-assembly|-c|-S|-emit-ir|-emit-sil|-typecheck) linking=false ;;
+            -whole-module-optimization|-wmo) emission_flags=(-no-emit-module-separately-wmo) ;;
+        esac
+        previous=$arg
+    done
+    if [[ $linking == true && ${#emission_flags[@]} != 0 && -n $output_path && $explicit_module_path == false ]]; then
+        emission_flags+=(-emit-module-path "$output_path.swiftmodule")
+        if [[ $explicit_link_mode == false ]]; then emission_flags+=(-emit-executable); fi
+    fi
+    if [[ $linking == true && -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+        "$ORIEL_SWIFTC" "${oriel_swift_flags[@]}" "${oriel_swift_configuration_flags[@]}" "${emission_flags[@]}" -use-ld="$ORIEL_DARWIN_LINKER" \
+            -Xlinker -platform_version -Xlinker macos \
+            -Xlinker "$ORIEL_MACOS_DEPLOYMENT_TARGET" -Xlinker "$ORIEL_DARWIN_SDK_VERSION" "$@"
+    else
+        "$ORIEL_SWIFTC" "${oriel_swift_flags[@]}" "${oriel_swift_configuration_flags[@]}" "${emission_flags[@]}" "$@"
+    fi
+}
+
+oriel_darwin_clang() {
+    if [[ ! -x $ORIEL_SWIFT_CLANG ]]; then
+        echo "C compiler is not executable: $ORIEL_SWIFT_CLANG" >&2
+        return 1
+    fi
+    "$ORIEL_SWIFT_CLANG" -target "$ORIEL_SWIFT_TARGET" -isysroot "$ORIEL_DARWIN_SDK" "${oriel_clang_configuration_flags[@]}" "$@"
+}
+
+oriel_verify_native() {
+    if [[ $ORIEL_SWIFT_MODE == verify ]]; then "$@"; fi
+}
+
+# SwiftPM owns dependency discovery and incremental output reuse. SDK clients
+# must not add this package's module directory to their import search paths.
+oriel_swift_package_build() {
+    local package_path=$1 product=$2 scratch_path=$3
+    shift 3
+    local swift_build="$(dirname "$ORIEL_SWIFTC")/swift-build"
+    local archiver
+    local package_flags=(--package-path "$package_path" --scratch-path "$scratch_path"
+                         --configuration "$ORIEL_SWIFT_CONFIGURATION"
+                         --jobs "${ORIEL_SWIFT_JOBS:-2}" --disable-index-store
+                         --sdk "$ORIEL_DARWIN_SDK" --triple "$ORIEL_SWIFT_TARGET")
+
+    if [[ ! -x $swift_build ]]; then
+        echo "Swift Package Manager is not executable: $swift_build" >&2
+        return 1
+    fi
+    if [[ $(uname -s) != Darwin && -z ${LIBTOOL:-} ]]; then
+        archiver=$(command -v llvm-libtool-darwin-18 || command -v llvm-libtool-darwin) || {
+            echo 'Set LIBTOOL to the provisioned Darwin archiver.' >&2
+            return 1
+        }
+        export LIBTOOL=$archiver
+    fi
+    if [[ -n ${ORIEL_SWIFT_RESOURCE_DIR:-} ]]; then
+        package_flags+=(-Xswiftc -resource-dir -Xswiftc "$ORIEL_SWIFT_RESOURCE_DIR")
+    fi
+    if [[ -n ${ORIEL_SWIFT_MODULE_CACHE:-} ]]; then
+        package_flags+=(-Xswiftc -module-cache-path -Xswiftc "$ORIEL_SWIFT_MODULE_CACHE")
+    fi
+    if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+        package_flags+=(-Xswiftc "-use-ld=$ORIEL_DARWIN_LINKER"
+                        -Xlinker -platform_version -Xlinker macos
+                        -Xlinker "$ORIEL_MACOS_DEPLOYMENT_TARGET" -Xlinker "$ORIEL_DARWIN_SDK_VERSION")
+    fi
+
+    if [[ -n $product ]]; then package_flags+=(--product "$product"); fi
+    "$swift_build" "${package_flags[@]}" "$@" || return
+    ORIEL_SWIFT_BIN_PATH=$("$swift_build" "${package_flags[@]}" "$@" --show-bin-path)
+}
+
+oriel_swift_package_copy_module() {
+    local module_name=$1 output_dir=$2
+    local module_artifact
+    if [[ ! -e $ORIEL_SWIFT_BIN_PATH/Modules/$module_name.swiftmodule ]]; then
+        echo "SwiftPM did not emit the requested module: $module_name" >&2
+        return 1
+    fi
+    mkdir -p "$output_dir"
+    for module_artifact in "$ORIEL_SWIFT_BIN_PATH/Modules/$module_name".*; do
+        [[ -e $module_artifact ]] || continue
+        cp -R "$module_artifact" "$output_dir/"
+    done
+}

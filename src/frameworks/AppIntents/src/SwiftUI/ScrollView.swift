@@ -1,0 +1,219 @@
+// SwiftUI compatibility runtime: ScrollView.
+import AppKit
+
+public struct ScrollIndicatorVisibility: Equatable {
+    private let value: UInt8
+    public static let automatic = Self(value: 0)
+    public static let visible = Self(value: 1)
+    public static let hidden = Self(value: 2)
+    public static let never = Self(value: 3)
+}
+
+public struct ScrollIndicatorModifier: ViewModifier {
+    public var visibility: ScrollIndicatorVisibility
+    public var axes: Axis.Set
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+@MainActor private final class ScrollReaderScope {
+    weak var root: NSView?
+    private var pending: (AnyHashable, UnitPoint?)?
+    func bind(_ root: NSView) {
+        self.root = root
+        if let pending { self.pending = nil; scrollTo(pending.0, anchor: pending.1) }
+    }
+    func scrollTo(_ id: AnyHashable, anchor: UnitPoint?) {
+        guard let root else { pending = (id, anchor); return }
+        func find(_ view: NSView) -> NSView? {
+            if viewIdentity(view) == id { return view }
+            for child in view.subviews { if let found = find(child) { return found } }
+            return nil
+        }
+        guard let target = find(root), let scroll = target.enclosingScrollView, let document = scroll.documentView else { return }
+        let identity = objc_getAssociatedObject(target, &nativeViewIdentityKey) as? NativeViewIdentity
+        let rectangle: CGRect
+        if let parent = identity?.logicalParent, let frame = identity?.logicalFrame { rectangle = parent.convert(frame, to: document) }
+        else { rectangle = target.convert(target.bounds, to: document) }
+        if let anchor {
+            let viewport = scroll.contentView.bounds.size
+            let vertical = document.isFlipped ? anchor.y : 1 - anchor.y
+            let point = NSPoint(x: rectangle.minX + (rectangle.width - viewport.width) * anchor.x,
+                                y: rectangle.minY + (rectangle.height - viewport.height) * vertical)
+            scroll.contentView.scroll(to: point)
+            scroll.reflectScrolledClipView(scroll.contentView)
+        } else { _ = document.scrollToVisible(rectangle) }
+    }
+}
+
+public struct ScrollViewProxy {
+    private let scope: ScrollReaderScope
+    fileprivate init(scope: ScrollReaderScope) { self.scope = scope }
+    @MainActor public func scrollTo<ID: Hashable>(_ id: ID, anchor: UnitPoint? = nil) { scope.scrollTo(AnyHashable(id), anchor: anchor) }
+}
+
+@frozen public struct ScrollViewReader<Content: View>: View {
+    public var content: (ScrollViewProxy) -> Content
+    public init(content: @escaping (ScrollViewProxy) -> Content) { self.content = content }
+    public var body: some View { NativeScrollReaderContent(content: content) }
+}
+
+private struct NativeScrollReaderContent<Content: View>: NativeTransparentContent {
+    let content: (ScrollViewProxy) -> Content
+    func makeNSViewController(context: Context) -> NativeScrollReaderController { NativeScrollReaderController(nibName: nil, bundle: nil) }
+    func updateNSViewController(_ controller: NativeScrollReaderController, context: Context) {
+        controller.update(content(ScrollViewProxy(scope: controller.scope)))
+        controller.scope.bind(controller.view)
+    }
+    static func dismantleNSViewController(_ controller: NativeScrollReaderController, coordinator: Void) {
+        controller.scope.root = nil
+        controller.dismantle()
+    }
+}
+
+@MainActor private final class NativeScrollReaderController: NativeSingleContentController {
+    let scope: ScrollReaderScope
+    override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
+        scope = ScrollReaderScope()
+        super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
+    }
+    required init?(coder: NSCoder) { nil }
+}
+
+extension ScrollViewReader: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
+}
+
+public struct ScrollView<Content: View>: View {
+    public var content: Content
+    public var axes: Axis.Set
+    public var showsIndicators: Bool
+    public init(_ axes: Axis.Set = .vertical, showsIndicators: Bool = true, content: () -> Content) {
+        self.axes = axes
+        self.showsIndicators = showsIndicators
+        self.content = content()
+    }
+    public var body: some View { NativeScrollContent(content: content, axes: axes, showsIndicators: showsIndicators) }
+}
+
+private struct NativeScrollContent<Content: View>: NSViewControllerRepresentable {
+    let content: Content
+    let axes: Axis.Set
+    let showsIndicators: Bool
+    func makeNSViewController(context: Context) -> NativeScrollController { NativeScrollController() }
+    func updateNSViewController(_ controller: NativeScrollController, context: Context) {
+        controller.update(content: content, axes: axes, showsIndicators: showsIndicators)
+    }
+    func sizeThatFits(_ proposal: ProposedViewSize, nsViewController controller: NativeScrollController, context: Context) -> CGSize? {
+        controller.measure(proposal)
+    }
+    static func dismantleNSViewController(_ controller: NativeScrollController, coordinator: Void) { controller.dismantle() }
+}
+
+@MainActor private final class NativeScrollView: NSScrollView {
+    var resized: (() -> Void)?
+
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        super.resizeSubviews(withOldSize: oldSize)
+        resized?()
+    }
+}
+
+@MainActor private final class NativeScrollDocumentView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+@MainActor internal final class NativeScrollController: NSViewController {
+    private var mount: HostedControllerMount?
+    private var contentType: ObjectIdentifier?
+    private var documentSize: CGSize = .zero
+    private let document = NativeScrollDocumentView(frame: .zero)
+    private var axes: Axis.Set = .vertical
+    private var isFittingDocument = false
+
+    override func loadView() {
+        let scroll = NativeScrollView(frame: NSRect(x: 0, y: 0, width: 640, height: 480))
+        view = scroll
+        scroll.resized = { [weak self] in self?.fitDocument() }
+    }
+    deinit {
+        let cleanup = mount?.dismantle
+        if Thread.isMainThread { cleanup?() }
+        else { DispatchQueue.main.async { cleanup?() } }
+    }
+    private func removeContent() {
+        mount?.dismantle()
+        mount?.controller.view.removeFromSuperview()
+        mount?.controller.removeFromParent()
+        mount = nil
+        contentType = nil
+        documentSize = .zero
+    }
+    func dismantle() {
+        removeContent()
+        (view as! NSScrollView).documentView = nil
+    }
+    func update<Content: View>(content: Content, axes: Axis.Set, showsIndicators: Bool) {
+        self.axes = axes
+        let scroll = view as! NSScrollView
+        scroll.hasHorizontalScroller = showsIndicators && axes.contains(.horizontal)
+        scroll.hasVerticalScroller = showsIndicators && axes.contains(.vertical)
+        guard let native = nativeControllerContent(content, bounds: scroll.contentView.bounds) else {
+            removeContent()
+            scroll.documentView = nil
+            return
+        }
+        let type = ObjectIdentifier(Swift.type(of: native))
+        if contentType != type {
+            removeContent()
+            let mount = HostedControllerMount(native)
+            self.mount = mount
+            contentType = type
+            addChild(mount.controller)
+            document.addSubview(mount.controller.view)
+            if scroll.documentView !== document { scroll.documentView = document }
+            documentSize = mount.controller.view.frame.size
+        } else {
+            let previousSize = mount?.controller.view.frame.size
+            mount?.update(native)
+            if let updatedSize = mount?.controller.view.frame.size, let previousSize {
+                if updatedSize.width != previousSize.width { documentSize.width = updatedSize.width }
+                if updatedSize.height != previousSize.height { documentSize.height = updatedSize.height }
+            }
+        }
+        fitDocument()
+        if let root = mount?.controller { bindCollectionViewports(root, to: scroll.contentView) }
+    }
+
+    private func measuredDocument(_ proposal: ProposedViewSize) -> CGSize {
+        let offered = ProposedViewSize(width: axes.contains(.horizontal) ? nil : proposal.width,
+                                       height: axes.contains(.vertical) ? nil : proposal.height)
+        if let measured = mount?.measure(offered) { return measured }
+
+        // Representables without a measurement keep their authored dimensions
+        // on scrolling axes and follow the viewport on the other axes.
+        return CGSize(width: axes.contains(.horizontal) ? documentSize.width : offered.width ?? documentSize.width,
+                      height: axes.contains(.vertical) ? documentSize.height : offered.height ?? documentSize.height)
+    }
+
+    func measure(_ proposal: ProposedViewSize) -> CGSize {
+        let document = measuredDocument(proposal)
+        return CGSize(width: axes.contains(.horizontal) ? proposal.width ?? document.width : document.width,
+                      height: axes.contains(.vertical) ? proposal.height ?? document.height : document.height)
+    }
+
+    private func fitDocument() {
+        guard !isFittingDocument, let child = mount?.controller.view else { return }
+        isFittingDocument = true
+        defer { isFittingDocument = false }
+
+        let scroll = view as! NSScrollView
+        let size = measuredDocument(ProposedViewSize(width: scroll.contentSize.width, height: scroll.contentSize.height))
+        if document.frame.size != size { document.setFrameSize(size) }
+        child.frame = document.bounds
+        child.autoresizingMask = []
+    }
+}
+
+extension ScrollView: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
+}

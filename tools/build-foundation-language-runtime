@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+runtime_output=${1:-"$repo_root/debbuild/compat/libOrielFoundationLanguage.dylib"}
+mkdir -p "$(dirname "$runtime_output")"
+output_dir=$(cd "$(dirname "$runtime_output")" && pwd)
+source_dir="$repo_root/src/frameworks/FoundationLanguage/src"
+legacy_module="$output_dir/.swift-modules/foundation-language/legacy-foundation-api"
+mkdir -p "$legacy_module"
+
+# This typed header is never linked. Its parent Locale comes from the genuine overlay.
+oriel_swiftc -emit-module \
+    -enable-library-evolution -import-underlying-module -module-name Foundation \
+    "$source_dir/LegacyFoundationAPI.swift" -emit-module-path "$legacy_module/Foundation.swiftmodule"
+oriel_darwin_clang \
+    -c "$source_dir/LocaleICU.c" -o "$output_dir/LocaleICU.o"
+oriel_swiftc -emit-library \
+    -whole-module-optimization -enable-library-evolution -module-name OrielFoundationLanguage \
+    -I "$legacy_module" -import-objc-header "$source_dir/LocaleICU.h" \
+    "$source_dir/FoundationLanguage.swift" "$output_dir/LocaleICU.o" -licucore \
+    -Xlinker -install_name -Xlinker '@rpath/libOrielFoundationLanguage.dylib' -o "$runtime_output"
+
+if [[ $ORIEL_SWIFT_MODE == build ]]; then exit 0; fi
+
+# SDK clients use the normal SDK, never the legacy compile-only header.
+for sdk_test in "$repo_root"/tests/foundation-language-sdk/*.swift; do
+    sdk_probe="$output_dir/$(basename "$sdk_test" .swift)-locale-sdk-test"
+    oriel_swiftc -parse-as-library \
+        "$sdk_test" -o "$sdk_probe"
+    oriel_verify_native "$sdk_probe"
+    oriel_verify_native env DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_INSERT_LIBRARIES="$runtime_output" "$sdk_probe"
+done

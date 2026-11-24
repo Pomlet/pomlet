@@ -1,0 +1,4 @@
+module OrielCoreGraphicsSupport {
+    header "ArcSupport.h"
+    export *
+}

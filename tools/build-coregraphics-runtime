@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+runtime_output=${1:-"$repo_root/debbuild/compat/libOrielCGSize.dylib"}
+output_dir=$(dirname "$runtime_output")
+mkdir -p "$output_dir"
+source_dir="$repo_root/src/frameworks/AppIntents/src"
+header_dir="$source_dir/CoreGraphicsHeaders"
+
+# Import the SDK C module while replacing its Swift overlay. This preserves
+# the real CF and geometry identities without importing competing Swift methods.
+oriel_swiftc \
+    -emit-library -enable-library-evolution -whole-module-optimization \
+    -module-name CoreGraphics -import-underlying-module -I "$header_dir" \
+    -framework CoreGraphics \
+    "$source_dir/CoreGraphicsRuntime.swift" -o "$runtime_output"
+
+if [[ $ORIEL_SWIFT_MODE == build ]]; then exit 0; fi
+
+for runtime_test in "$repo_root"/tests/coregraphics/*.swift; do
+    runtime_probe="$output_dir/$(basename "$runtime_test" .swift)-test"
+    oriel_swiftc \
+        -whole-module-optimization -module-name CoreGraphics -import-underlying-module \
+        -I "$header_dir" -framework CoreGraphics \
+        "$source_dir/CoreGraphicsRuntime.swift" "$runtime_test" -o "$runtime_probe"
+    oriel_verify_native "$runtime_probe"
+done
+
+for sdk_test in "$repo_root"/tests/coregraphics-sdk/*.swift; do
+    sdk_probe="$output_dir/$(basename "$sdk_test" .swift)-sdk-test"
+    sdk_support_dir=${sdk_test%.swift}
+    sdk_flags=()
+    sdk_objects=()
+    if [[ -d $sdk_support_dir ]]; then
+        sdk_flags+=(-I "$sdk_support_dir")
+        for sdk_source in "$sdk_support_dir"/*.c; do
+            [[ -f $sdk_source ]] || continue
+            sdk_object="$output_dir/$(basename "$sdk_test" .swift)-$(basename "$sdk_source" .c).o"
+            oriel_darwin_clang -c "$sdk_source" -o "$sdk_object"
+            sdk_objects+=("$sdk_object")
+        done
+    fi
+
+    oriel_swiftc -parse-as-library ${sdk_flags[@]+"${sdk_flags[@]}"} \
+        "$sdk_test" ${sdk_objects[@]+"${sdk_objects[@]}"} -framework CoreGraphics -o "$sdk_probe"
+    oriel_verify_native "$sdk_probe"
+    oriel_verify_native env DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_INSERT_LIBRARIES="$runtime_output" "$sdk_probe"
+done

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+runtime_output=${1:-"$repo_root/debbuild/compat/libOrielCGFloat.dylib"}
+output_dir=$(dirname "$runtime_output")
+mkdir -p "$output_dir"
+runtime_source="$repo_root/src/frameworks/AppIntents/src/CGFloatRuntime.swift"
+
+oriel_swiftc \
+    -emit-library -enable-library-evolution -whole-module-optimization \
+    -module-name CoreGraphics "$runtime_source" -o "$runtime_output"
+
+if [[ $ORIEL_SWIFT_MODE == build ]]; then exit 0; fi
+
+for runtime_test in "$repo_root"/tests/cgfloat/*.swift; do
+    runtime_probe="$output_dir/$(basename "$runtime_test" .swift)-test"
+    oriel_swiftc \
+        -whole-module-optimization -module-name CoreGraphics \
+        "$runtime_source" "$runtime_test" -o "$runtime_probe"
+    oriel_verify_native "$runtime_probe"
+done
+
+for sdk_test in "$repo_root"/tests/cgfloat-sdk/*.swift; do
+    sdk_probe="$output_dir/$(basename "$sdk_test" .swift)-sdk-test"
+    oriel_swiftc -parse-as-library \
+        "$sdk_test" -o "$sdk_probe"
+    oriel_verify_native "$sdk_probe"
+    oriel_verify_native env DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_INSERT_LIBRARIES="$runtime_output" "$sdk_probe"
+done

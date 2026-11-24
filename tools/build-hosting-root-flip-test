@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+
+probe="$output_dir/HostingRootFlip-sdk-test"
+oriel_swiftc -parse-as-library "$repo_root/tests/swiftui-sdk/HostingRootFlip.swift" -o "$probe"
+oriel_verify_native "$probe"

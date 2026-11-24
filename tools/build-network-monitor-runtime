@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output=${1:-"$repo_root/debbuild/compat/libOrielNetwork.dylib"}
+mkdir -p "$(dirname "$output")"
+source_file="$repo_root/src/frameworks/Network/src/NetworkRuntime.swift"
+oriel_swiftc -enable-library-evolution \
+    -module-name Network -whole-module-optimization -emit-library "$source_file" -o "$output"
+if [[ $ORIEL_SWIFT_MODE == build ]]; then exit 0; fi
+
+oriel_swiftc -enable-library-evolution \
+    -module-name Network -whole-module-optimization -Xfrontend -disable-access-control \
+    "$source_file" "$repo_root/tests/network/Monitor.swift" -o "$(dirname "$output")/NetworkMonitor-test"
+oriel_verify_native env ORIEL_SYNTHETIC_NETWORK=1 "$(dirname "$output")/NetworkMonitor-test"
+oriel_swiftc -parse-as-library \
+    "$repo_root/tests/network-sdk/Monitor.swift" -o "$(dirname "$output")/NetworkMonitor-sdk-test"

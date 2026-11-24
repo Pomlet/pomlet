@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output=${1:-"$repo_root/debbuild/compat/libOrielStoreKitProduct.dylib"}
+output_dir=$(dirname "$output")
+mkdir -p "$output_dir"
+source_file="$repo_root/src/frameworks/StoreKit/src/StoreKitRuntime.swift"
+oriel_swiftc -enable-library-evolution \
+    -module-name StoreKit -whole-module-optimization -emit-library "$source_file" \
+    -Xlinker -install_name -Xlinker '@rpath/libOrielStoreKitProduct.dylib' -o "$output"
+if [[ $ORIEL_SWIFT_MODE == build ]]; then exit 0; fi
+
+for fixture in Product Core Records; do
+    owned_flags=()
+    if [[ $fixture == Product || $fixture == Records ]]; then
+        owned_flags=(-Xfrontend -disable-access-control)
+    fi
+    probe="$output_dir/StoreKit$fixture-test"
+    oriel_swiftc -enable-library-evolution \
+        -module-name StoreKit -whole-module-optimization "${owned_flags[@]}" \
+        "$source_file" "$repo_root/tests/storekit/$fixture.swift" -o "$probe"
+    oriel_verify_native "$probe"
+done
+
+# .unsupported was added in macOS15.4; these SDK fixtures target macOS14.
+# ORIEL_DARLING enables backend assertions against our provider, never native StoreKit.
+for fixture in Product Core TransactionMetadata; do
+    sdk_source="$repo_root/tests/storekit-sdk/$fixture.swift"
+    oriel_swiftc -parse-as-library \
+        -Xfrontend -disable-availability-checking -D ORIEL_DARLING \
+        "$sdk_source" -o "$output_dir/StoreKit$fixture-sdk-test"
+    if [[ $ORIEL_SWIFT_MODE == verify ]]; then
+        reference="$output_dir/StoreKit$fixture-sdk-reference-test"
+        oriel_swiftc -parse-as-library -Xfrontend -disable-availability-checking \
+            "$sdk_source" -o "$reference"
+        oriel_verify_native "$reference"
+    fi
+done
