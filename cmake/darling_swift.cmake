@@ -347,9 +347,12 @@ function(add_darling_swift_library module)
 			add_dependencies(swift${module} swift${dep})
 		endif()
 	endforeach()
-	# The weak dependencies are found by ld64's -weak-l through the -L directory above (the module's autolink entry
+	# The weak dependencies are found by ld64's -weak-l through their build directory (the module's autolink entry
 	# names the same library, which stays weak).
 	foreach(dep IN LISTS SWIFTLIB_WEAK_MODULES)
+		if (TARGET swift${dep})
+			target_link_options(swift${module} PRIVATE "LINKER:-L,$<TARGET_PROPERTY:swift${dep},BINARY_DIR>")
+		endif()
 		set_property(TARGET swift${module} APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-weak-lswift${dep}")
 	endforeach()
 	if (SWIFTLIB_FRAMEWORK)

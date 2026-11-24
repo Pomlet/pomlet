@@ -21,6 +21,8 @@ private struct CatalogRecord: Sendable {
     let price: Decimal
     let displayPrice: String
     let isFamilyShareable: Bool
+    let subscription: Product.SubscriptionInfo?
+    let priceLocale: Locale
 }
 
 // Match the SDK's structural backing equality rather than equating only IDs.
@@ -56,9 +58,127 @@ public struct Product: Identifiable, Hashable, CustomDebugStringConvertible, Sen
     public var isFamilyShareable: Bool { record.isFamilyShareable }
     public var jsonRepresentation: Data { record.json }
     public var debugDescription: String { String(describing: record.backing) }
+    public var subscription: SubscriptionInfo? { record.subscription }
+    public var priceFormatStyle: Decimal.FormatStyle.Currency {
+        Decimal.FormatStyle.Currency(code: record.priceLocale.currency?.identifier ?? "USD", locale: record.priceLocale)
+    }
 
     public static func == (lhs: Self, rhs: Self) -> Bool { lhs.record.backing == rhs.record.backing }
     public func hash(into hasher: inout Hasher) { hasher.combine(record.backing) }
+
+    public struct PurchaseOption: Hashable, Sendable {
+        private let key: String
+        private let value: BackingValue
+        private init(key: String, value: BackingValue) { self.key = key; self.value = value }
+
+        public static func appAccountToken(_ token: UUID) -> Self {
+            Self(key: "appAccountToken", value: .string(token.uuidString))
+        }
+
+        public static func custom(key: String, value: String) -> Self { Self(key: key, value: .string(value)) }
+        public static func custom(key: String, value: Double) -> Self { Self(key: key, value: .number(value)) }
+        public static func custom(key: String, value: Bool) -> Self { Self(key: key, value: .bool(value)) }
+
+        public static func promotionalOffer(offerID: String, keyID: String, nonce: UUID, signature: Data, timestamp: Int) -> Self {
+            Self(key: "promotionalOffer", value: .dictionary([
+                "offerID": .string(offerID), "keyID": .string(keyID), "nonce": .string(nonce.uuidString),
+                "signature": .string(signature.base64EncodedString()), "timestamp": .bigInt(Int64(timestamp)),
+            ]))
+        }
+    }
+
+    public enum PurchaseResult: Sendable {
+        case success(VerificationResult<Transaction>)
+        case userCancelled
+        case pending
+    }
+
+    // There is no App Store purchase service either; a purchase fails like products(for:).
+    @MainActor public func purchase(options: Set<PurchaseOption> = []) async throws -> PurchaseResult {
+        throw StoreKitError.unsupported
+    }
+
+    public struct SubscriptionPeriod: Hashable, Sendable {
+        public enum Unit: Hashable, Sendable {
+            case day
+            case week
+            case month
+            case year
+        }
+
+        public let unit: Unit
+        public let value: Int
+    }
+
+    public struct SubscriptionOffer: Hashable, Sendable {
+        public struct OfferType: RawRepresentable, Hashable, Sendable {
+            public let rawValue: String
+            public init(rawValue: String) { self.rawValue = rawValue }
+            public static let introductory = Self(rawValue: "introductory")
+            public static let promotional = Self(rawValue: "promotional")
+            public static let winBack = Self(rawValue: "winBack")
+        }
+
+        public struct PaymentMode: RawRepresentable, Hashable, Sendable {
+            public let rawValue: String
+            public init(rawValue: String) { self.rawValue = rawValue }
+            public static let payAsYouGo = Self(rawValue: "payAsYouGo")
+            public static let payUpFront = Self(rawValue: "payUpFront")
+            public static let freeTrial = Self(rawValue: "freeTrial")
+        }
+
+        public let id: String?
+        public let type: OfferType
+        public let price: Decimal
+        public let displayPrice: String
+        public let period: SubscriptionPeriod
+        public let periodCount: Int
+        public let paymentMode: PaymentMode
+    }
+
+    public struct SubscriptionInfo: Hashable, Sendable {
+        public struct RenewalState: RawRepresentable, Hashable, Sendable {
+            public let rawValue: Int
+            public init(rawValue: Int) { self.rawValue = rawValue }
+            public static let subscribed = Self(rawValue: 1)
+            public static let expired = Self(rawValue: 2)
+            public static let inBillingRetryPeriod = Self(rawValue: 3)
+            public static let inGracePeriod = Self(rawValue: 4)
+            public static let revoked = Self(rawValue: 5)
+        }
+
+        // Signed renewal information comes from the App Store, so none is constructed here.
+        public struct RenewalInfo: Hashable, Sendable {
+            public let originalTransactionID: UInt64
+            public let currentProductID: String
+            public let willAutoRenew: Bool
+            public let autoRenewPreference: String?
+            public let renewalDate: Date?
+            public let offer: Transaction.Offer?
+            public var offerType: Transaction.OfferType? { offer?.type }
+        }
+
+        public struct Status: Hashable, Sendable {
+            public let state: RenewalState
+            public let transaction: VerificationResult<Transaction>
+            public let renewalInfo: VerificationResult<RenewalInfo>
+        }
+
+        public let introductoryOffer: SubscriptionOffer?
+        public let promotionalOffers: [SubscriptionOffer]
+        public let winBackOffers: [SubscriptionOffer]
+        public let subscriptionGroupID: String
+        public let subscriptionPeriod: SubscriptionPeriod
+
+        // GUESS: without an App Store account nothing is known about earlier purchases; the documentation does not
+        // say what an unreachable service answers, and "not eligible" keeps apps from advertising a trial they
+        // cannot sell.
+        public static func isEligibleForIntroOffer(for groupID: String) async -> Bool { false }
+
+        public static func status(for groupID: String) async throws -> [Status] {
+            throw StoreKitError.unsupported
+        }
+    }
 
     public static func products<Identifiers: Collection>(for identifiers: Identifiers) async throws -> [Product] where Identifiers.Element == String {
         // There is no StoreKit catalog service in this runtime. Throw through
@@ -202,6 +322,15 @@ public struct Transaction: Identifiable, Hashable, CustomDebugStringConvertible,
     public static func == (lhs: Self, rhs: Self) -> Bool { lhs.record.backing == rhs.record.backing }
     public func hash(into hasher: inout Hasher) { hasher.combine(record.backing) }
     public func finish() async { await record.finish() }
+
+    public var subscriptionStatus: Product.SubscriptionInfo.Status? {
+        get async {
+            guard let subscriptionGroupID, let statuses = try? await Product.SubscriptionInfo.status(for: subscriptionGroupID) else {
+                return nil
+            }
+            return statuses.first { $0.transaction.unsafePayloadValue.originalID == originalID }
+        }
+    }
 
     public struct Transactions: AsyncSequence {
         public typealias Element = VerificationResult<Transaction>

@@ -1,6 +1,6 @@
 # StoreKit Product catalog failure
 
-The unified StoreKit Swift source implements genuine nonfrozen Product metadata with immutable owned catalog records, ProductType values, core property getters, structural backing equality/Hashable, Identifiable, Sendable and debug descriptions. The same module now also owns Transaction, VerificationResult, AppStore, Storefront and AppTransaction; see [StoreKit owned core](storekit-owned-core.md). Transaction records use typed fields rather than historical frozen padding. Purchase and subscription APIs remain unsupported.
+The unified StoreKit Swift source implements genuine nonfrozen Product metadata with immutable owned catalog records, ProductType values, core property getters, structural backing equality/Hashable, Identifiable, Sendable and debug descriptions. The same module now also owns Transaction, VerificationResult, AppStore, Storefront and AppTransaction; see [StoreKit owned core](storekit-owned-core.md). Transaction records use typed fields rather than historical frozen padding. The build compiles it into `libswiftStoreKit.dylib`, which StoreKit.framework re-exports (x86_64 only), so apps bind the Swift API "from StoreKit" without fallback aliases. Purchases, subscription status and catalog lookups throw `StoreKitError.unsupported`; the subscription, offer, period and purchase-option types exist so their metadata and getters bind. Intro-offer eligibility answers `false` (GUESS).
 
 Product.products(for:) has the exact generic Collection<String>, async throws signature, including compiler-generated async function metadata. This runtime has no StoreKit catalog service, so lookup throws StoreKitError.unsupported. It does not fabricate products, an empty successful inventory, purchases or external requests. StoreKitError has the SDK's typed cases and retained error payloads. Storefront.current is absent, AppStore.sync and AppTransaction.shared throw unsupported, and transaction sequences finish without events because there is no transaction source. This is not a service-confirmed purchase or entitlement result.
 
@@ -14,9 +14,8 @@ Linux crosscompiled owned and SDK Product/Core/Records gates pass in Darling, in
 
 Word 16.113.4 constructs `Optional<StoreKit.Transaction>` metadata while building
 its UI. A stale installed framework still mapped Transaction's metadata accessor
-to an empty C function; its null result crashed the Swift metadata runtime. The
-real Swift provider must be loaded before generated fallback aliases. Keeping the
-source implementation alone is insufficient if the launch profile omits it.
+to an empty C function; its null result crashed the Swift metadata runtime. Those
+C aliases are gone: StoreKit.framework re-exports the real Swift module.
 
 The SDK client `TransactionMetadata.swift` forces generic optional metadata for
 both Transaction and AppTransaction without creating purchases or signed records.
