@@ -72,7 +72,7 @@ def main():
         container = f'oriel-test-{uuid.uuid4().hex[:12]}'
         create = ['podman', 'run', '-d', '--rm', '--pull=never', '--name', container, '--network=none',
                   '--privileged', '--security-opt', 'unmask=all', '--cpus=2', '--memory=2g', '--memory-swap=2g',
-                  '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
+                  '--ulimit', 'core=0', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
                   '-v', f'{REPO}:/src/mnt:ro', '-v', f'{scratch}:/work:ro']
         if args.display:
             # Share only the requested display's socket, never the rest of the host's X servers.
