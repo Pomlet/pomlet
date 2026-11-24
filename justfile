@@ -28,8 +28,8 @@ build $dir="build" $jobs=num_cpus() $memory="8g": lfs-fetch
     podman run --rm --network none --cpus "$jobs" --memory "$memory" --userns keep-id -u "$(id -u):$(id -g)" \
         -v "$PWD:/src/mnt" -v "$(realpath "$dir"):/build/cmake" -e JOBS="$jobs" -e CCACHE_DIR=/build/cmake/.ccache -w /src/mnt \
         localhost/oriel-darling-build:latest sh -ec ' \
-        test -f /build/cmake/CMakeCache.txt || cmake -S /src/mnt -B /build/cmake -DCOMPONENTS=stock \
-            -DTARGET_i386=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSWIFT_TOOLCHAIN=OFF -DENABLE_TESTS=OFF \
+        test -f /build/cmake/CMakeCache.txt || cmake -S /src/mnt -B /build/cmake -DCOMPONENTS=stock,jsc \
+            -DTARGET_i386=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_TESTS=OFF -DDARLING_SWIFT_JOBS="$JOBS" \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache; \
         cmake --build /build/cmake --parallel "$JOBS"'
