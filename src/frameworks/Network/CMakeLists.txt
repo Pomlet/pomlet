@@ -15,6 +15,7 @@ generate_sdk_framework(Network
 add_framework(Network
     FAT
     CURRENT_VERSION
+    CIRCULAR
     VERSION ${FRAMEWORK_VERSION}
 
     SOURCES
@@ -121,38 +122,15 @@ add_framework(Network
 
 reexport(Network libnetwork ${CMAKE_BINARY_DIR}/src/external/libnetwork/libnetwork.dylib)
 
-option(ORIEL_ENABLE_SWIFT_NETWORK_RUNTIME "Build and reexport the Swift Network monitor layer" OFF)
-if(ORIEL_ENABLE_SWIFT_NETWORK_RUNTIME)
-    if(NOT BUILD_TARGET_64BIT)
-        message(FATAL_ERROR "The Swift Network monitor layer requires the 64-bit Darling target")
-    endif()
-
-    set(ORIEL_SWIFTC "$ENV{ORIEL_SWIFTC}" CACHE FILEPATH "Darwin-capable Swift compiler")
-    set(ORIEL_DARWIN_SDK "$ENV{ORIEL_DARWIN_SDK}" CACHE PATH "Darwin SDK for Swift compilation")
-    set(ORIEL_SWIFT_RESOURCE_DIR "$ENV{ORIEL_SWIFT_RESOURCE_DIR}" CACHE PATH "Darwin Swift runtime resources")
-    set(ORIEL_DARWIN_LINKER "$ENV{ORIEL_DARWIN_LINKER}" CACHE FILEPATH "Mach-O linker for Swift compilation")
-    set(ORIEL_SWIFT_MODULE_CACHE "$ENV{ORIEL_SWIFT_MODULE_CACHE}" CACHE PATH "Darwin Swift module cache")
-    set(network_swift_output "${CMAKE_CURRENT_BINARY_DIR}/libOrielNetwork.dylib")
-    add_custom_command(
-        OUTPUT "${network_swift_output}"
-        COMMAND "${CMAKE_COMMAND}" -E env
-            "ORIEL_SWIFTC=${ORIEL_SWIFTC}"
-            "ORIEL_DARWIN_SDK=${ORIEL_DARWIN_SDK}"
-            "ORIEL_SWIFT_RESOURCE_DIR=${ORIEL_SWIFT_RESOURCE_DIR}"
-            "ORIEL_DARWIN_LINKER=${ORIEL_DARWIN_LINKER}"
-            "ORIEL_SWIFT_MODULE_CACHE=${ORIEL_SWIFT_MODULE_CACHE}"
-            "${CMAKE_SOURCE_DIR}/tools/darwin-swiftc"
-            -module-name Network -emit-library -enable-library-evolution -whole-module-optimization
-            -Xlinker -install_name -Xlinker @loader_path/libOrielNetwork.dylib
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/NetworkRuntime.swift" -o "${network_swift_output}"
-        DEPENDS
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/NetworkRuntime.swift"
-            "${CMAKE_SOURCE_DIR}/tools/darwin-swiftc"
-            "${CMAKE_SOURCE_DIR}/tools/lib/darwin-swift-build"
-        VERBATIM
-    )
-    add_custom_target(NetworkSwiftRuntime DEPENDS "${network_swift_output}")
-    reexport(Network NetworkSwiftRuntime "${network_swift_output}" ARCH "${APPLE_ARCH_64BIT}")
-    install(FILES "${network_swift_output}"
-        DESTINATION libexec/darling/System/Library/Frameworks/Network.framework/Versions/${FRAMEWORK_VERSION})
+# In the macOS 26 SDK the Swift API is part of Network.framework: libswiftNetwork.tbd has Network's
+# install name, so apps import NWPathMonitor and friends "from Network". Network re-exports Darling's Swift overlay
+# for them. The overlay links Network's firstpass, which also re-exports libnetwork, so its nw_* imports still bind
+# in Network.
+if (TARGET swiftNetwork)
+    reexport(Network_firstpass libnetwork ${CMAKE_BINARY_DIR}/src/external/libnetwork/libnetwork.dylib)
+    # The flat-namespace firstpass loads libnetwork's dependencies, including LibreSSL's libtls.
+    add_dependencies(Network_firstpass tls18)
+    target_link_options(Network_firstpass PRIVATE "-Wl,-dylib_file,/usr/lib/libtls.18.dylib:$<TARGET_FILE:tls18>")
+    add_dependencies(Network swiftNetwork)
+    target_link_options(Network PRIVATE "-Wl,-reexport_library,$<TARGET_FILE:swiftNetwork>")
 endif()
