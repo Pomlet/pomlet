@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(dirname "$0")/lib/darwin-swift-build"
+oriel_swift_build_init
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+output_dir=${1:-"$repo_root/debbuild/compat"}
+mkdir -p "$output_dir"
+
+link_flags=()
+if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+fi
+
+oriel_darwin_clang -g -O0 -fno-objc-arc -fobjc-exceptions \
+    "$repo_root/tests/appkit/DrawingHandler.m" -framework AppKit \
+    "${link_flags[@]}" -o "$output_dir/DrawingHandler-sdk-test"
+oriel_darwin_clang -g -O0 -fno-objc-arc -fobjc-exceptions \
+    "$repo_root/tests/core-services/ItemInfo.m" -framework Foundation -framework CoreServices \
+    "${link_flags[@]}" -o "$output_dir/ItemInfo-sdk-test"
+
+oriel_darwin_clang -UNDEBUG -fblocks -fno-objc-arc -Wno-deprecated-declarations \
+    -F "$ORIEL_DARWIN_SDK/System/Library/Frameworks/CoreServices.framework/Frameworks" \
+    -I "$repo_root/src/external/fmdb/src" \
+    "$repo_root/tests/core-services/UTTypeConformance.m" \
+    "$repo_root/src/frameworks/CoreServices/src/LaunchServices/UTType.m" \
+    "$repo_root/debbuild/src/external/fmdb/FMDB" \
+    -framework Foundation -framework CoreServices "${link_flags[@]}" \
+    -o "$output_dir/UTTypeConformance-owned-test"

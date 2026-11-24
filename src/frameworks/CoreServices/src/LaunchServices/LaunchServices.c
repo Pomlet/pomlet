@@ -620,8 +620,17 @@ OSStatus _LSOpenFromURLSpecWithParameters(const LSLaunchURLSpec *inLaunchSpec, C
 
 	if (inLaunchSpec == NULL)
 		return paramErr;
+	if (inLaunchSpec->appURL != NULL && CFGetTypeID(inLaunchSpec->appURL) != CFURLGetTypeID())
+		return paramErr;
+	if (inLaunchSpec->itemURLs != NULL && CFGetTypeID(inLaunchSpec->itemURLs) != CFArrayGetTypeID())
+		return paramErr;
 
 	count = inLaunchSpec->itemURLs != NULL ? CFArrayGetCount(inLaunchSpec->itemURLs) : 0;
+	for (i = 0; i < count; i++)
+	{
+		if (CFGetTypeID(CFArrayGetValueAtIndex(inLaunchSpec->itemURLs, i)) != CFURLGetTypeID())
+			return paramErr;
+	}
 	newInstance = (inLaunchSpec->launchFlags & kLSLaunchNewInstance) != 0;
 	print = (inLaunchSpec->launchFlags & kLSLaunchAndPrint) != 0;
 

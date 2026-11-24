@@ -40,6 +40,8 @@ typedef Ptr AEDataStorageType;
 
 typedef AEDataStorageType* AEDataStorage;
 
+#pragma pack(push, 2)
+
 struct AEDesc {
 	DescType            descriptorType;
 	AEDataStorage       dataHandle;
@@ -55,6 +57,8 @@ struct AEKeyDesc {
 	AEDesc              descContent;
 };
 typedef struct AEKeyDesc                AEKeyDesc;
+
+#pragma pack(pop)
 
 typedef AEDesc                          AEDescList;
 typedef AEDescList                      AERecord;

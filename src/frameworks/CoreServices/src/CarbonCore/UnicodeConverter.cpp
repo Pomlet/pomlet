@@ -1,17 +1,37 @@
 #include <CoreServices/UnicodeConverter.h>
 #include <CarbonCore/TextCommon.h>
+#include <CarbonCore/TextEncodingConverter.h>
+#include <CarbonCore/MacErrors.h>
 #include <cstdio>
 
-OSStatus CreateTextToUnicodeInfo(ConstUnicodeMappingPtr iUnicodeMapping, TextToUnicodeInfo *oTextToUnicodeInfo)
+struct OpaqueTextToUnicodeInfo {
+    TECObjectRef converter;
+};
+
+extern "C" OSStatus CreateTextToUnicodeInfo(ConstUnicodeMappingPtr iUnicodeMapping, TextToUnicodeInfo *oTextToUnicodeInfo)
 {
-    printf("STUB %s\n", __PRETTY_FUNCTION__);
-    return 0;
+    if (!iUnicodeMapping || !oTextToUnicodeInfo)
+        return paramErr;
+    OpaqueTextToUnicodeInfo *info = new OpaqueTextToUnicodeInfo;
+    OSStatus status = TECCreateConverter(&info->converter, iUnicodeMapping->otherEncoding,
+                                         iUnicodeMapping->unicodeEncoding);
+    if (status != noErr) {
+        delete info;
+        *oTextToUnicodeInfo = nullptr;
+        return status;
+    }
+    *oTextToUnicodeInfo = info;
+    return noErr;
 }
 
-OSStatus CreateTextToUnicodeInfoByEncoding(TextEncoding iEncoding, TextToUnicodeInfo *oTextToUnicodeInfo)
+extern "C" OSStatus CreateTextToUnicodeInfoByEncoding(TextEncoding iEncoding, TextToUnicodeInfo *oTextToUnicodeInfo)
 {
-    printf("STUB %s\n", __PRETTY_FUNCTION__);
-    return 0;
+    UnicodeMapping mapping = {
+        CreateTextEncoding(kTextEncodingUnicodeDefault, kTextEncodingDefaultVariant, kUnicodeUTF16Format),
+        iEncoding,
+        0
+    };
+    return CreateTextToUnicodeInfo(&mapping, oTextToUnicodeInfo);
 }
 
 OSStatus CreateUnicodeToTextInfo(ConstUnicodeMappingPtr iUnicodeMapping, UnicodeToTextInfo *oUnicodeToTextInfo)
@@ -70,8 +90,13 @@ OSStatus ChangeUnicodeToTextInfo(UnicodeToTextInfo ioUnicodeToTextInfo, ConstUni
 
 OSStatus DisposeTextToUnicodeInfo(TextToUnicodeInfo *ioTextToUnicodeInfo)
 {
-    printf("STUB %s\n", __PRETTY_FUNCTION__);
-    return 0;
+    if (!ioTextToUnicodeInfo || !*ioTextToUnicodeInfo)
+        return paramErr;
+    OpaqueTextToUnicodeInfo *info = *ioTextToUnicodeInfo;
+    TECDisposeConverter(info->converter);
+    delete info;
+    *ioTextToUnicodeInfo = nullptr;
+    return noErr;
 }
 
 OSStatus DisposeUnicodeToTextInfo(UnicodeToTextInfo *ioUnicodeToTextInfo)
@@ -99,8 +124,24 @@ OSStatus ConvertFromTextToUnicode(TextToUnicodeInfo iTextToUnicodeInfo,
                                   ByteCount *oUnicodeLen,
                                   UniChar oUnicodeStr[])
 {
-    printf("STUB %s\n", __PRETTY_FUNCTION__);
-    return 0;
+    (void)iControlFlags;
+    (void)iOffsetCount;
+    (void)iOffsetArray;
+    (void)oOffsetArray;
+    if (!iTextToUnicodeInfo || (!iSourceStr && iSourceLen) || (!oUnicodeStr && iOutputBufLen))
+        return paramErr;
+    if (oOffsetCount)
+        *oOffsetCount = 0;
+    ByteCount sourceRead = 0;
+    ByteCount unicodeLength = 0;
+    OSStatus status = TECConvertText(iTextToUnicodeInfo->converter,
+                                     (ConstTextPtr)iSourceStr, iSourceLen, &sourceRead,
+                                     (TextPtr)oUnicodeStr, iOutputBufLen, &unicodeLength);
+    if (oSourceRead)
+        *oSourceRead = sourceRead;
+    if (oUnicodeLen)
+        *oUnicodeLen = unicodeLength;
+    return status;
 }
 
 OSStatus ConvertFromUnicodeToText(UnicodeToTextInfo iUnicodeToTextInfo,

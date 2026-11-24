@@ -27,6 +27,7 @@ extern "C" {
 #endif
 
 typedef struct OpaqueTECObjectRef* TECObjectRef;
+typedef struct OpaqueTECSnifferObjectRef* TECSnifferObjectRef;
 
 OSStatus TECCreateConverter(TECObjectRef *newEncodingConverter, TextEncoding inputEncoding, TextEncoding outputEncoding);
 
@@ -42,10 +43,19 @@ OSStatus TECDisposeConverter(TECObjectRef newEncodingConverter);
 
 // The encodings the web uses in a region, the preferred one first.
 OSStatus TECGetWebTextEncodings(RegionCode locale, TextEncoding *availableEncodings, ItemCount maxAvailableEncodings, ItemCount *actualAvailableEncodings);
+OSStatus TECGetTextEncodingInternetName(TextEncoding textEncoding, Str255 encodingName);
+
+OSStatus TECCountAvailableSniffers(ItemCount *numberAvailableSniffers);
+OSStatus TECGetAvailableSniffers(TextEncoding availableSniffers[], ItemCount maxAvailableSniffers, ItemCount *actualAvailableSniffers);
+OSStatus TECCreateSniffer(TECSnifferObjectRef *encodingSniffer, const TextEncoding testEncodings[], ItemCount numTextEncodings);
+OSStatus TECClearSnifferContextInfo(TECSnifferObjectRef encodingSniffer);
+OSStatus TECDisposeSniffer(TECSnifferObjectRef encodingSniffer);
+OSStatus TECSniffTextEncoding(TECSnifferObjectRef encodingSniffer, ConstTextPtr inputBuffer, ByteCount inputBufferLength,
+		TextEncoding testEncodings[], ItemCount numTextEncodings, ItemCount numErrsArray[], ItemCount maxErrs,
+		ItemCount numFeaturesArray[], ItemCount maxFeatures);
 
 #ifdef __cplusplus
 }
 #endif
 
 #endif
-

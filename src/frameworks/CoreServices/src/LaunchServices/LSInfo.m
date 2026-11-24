@@ -119,6 +119,8 @@ LSFindApplicationForInfo(
 
 CFArrayRef LSCopyApplicationURLsForBundleIdentifier(CFStringRef inBundleIdentifier, CFErrorRef  _Nullable *outError)
 {
+	if (outError)
+		*outError = NULL;
 	if (!inBundleIdentifier)
 	{
 		if (outError)
@@ -984,12 +986,16 @@ OSStatus LSCopyItemInfoForURL(CFURLRef inURL, LSRequestedInfo inWhichInfo, LSIte
 	UInt8 path[PATH_MAX];
 	struct stat st;
 
-	if (!inURL || !outItemInfo)
+	if (!outItemInfo)
 		return paramErr;
 	memset(outItemInfo, 0, sizeof(*outItemInfo));
+	if (!inURL || CFGetTypeID(inURL) != CFURLGetTypeID() || ![(NSURL *) inURL isFileURL])
+		return paramErr;
 
-	if (!CFURLGetFileSystemRepresentation(inURL, true, path, sizeof(path)) || lstat((const char *) path, &st) != 0)
-		return fnfErr;
+	if (!CFURLGetFileSystemRepresentation(inURL, true, path, sizeof(path)))
+		return paramErr;
+	if (lstat((const char *) path, &st) != 0)
+		return errno == ENOENT || errno == ENOTDIR ? fnfErr : permErr;
 
 	CFStringRef extension = CFURLCopyPathExtension(inURL);
 
@@ -1098,7 +1104,10 @@ OSStatus LSCopyDisplayNameForRef(const FSRef *inRef, CFStringRef *outDisplayName
 
 OSStatus LSCopyItemInfoForRef(const FSRef *inItemRef, LSRequestedInfo inWhichInfo, LSItemInfoRecord *outItemInfo)
 {
-	if (!inItemRef || !outItemInfo)
+	if (!outItemInfo)
+		return paramErr;
+	memset(outItemInfo, 0, sizeof(*outItemInfo));
+	if (!inItemRef)
 		return paramErr;
 
 	CFURLRef url = copyURLForRef(inItemRef);

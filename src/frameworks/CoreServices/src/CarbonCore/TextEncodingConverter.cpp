@@ -21,24 +21,41 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <unicode/ucnv.h>
 #include <unicode/normalizer2.h>
 #include <CarbonCore/MacErrors.h>
-#include <ctype.h>
-#include <string.h>
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <limits>
+#include <string>
+#include <vector>
 
 struct OpaqueTECObjectRef
 {
 	UConverter* inputConverter;
 	UConverter* outputConverter;
 	const UNormalizer2* normalizer;
-	UChar buffer[4096];
+	UChar buffer[64];
 	size_t bufferUsed;
+	bool outputPending;
+};
+
+struct OpaqueTECSnifferObjectRef
+{
+	std::vector<TextEncoding> encodings;
 };
 
 static UConverter* createConverter(TextEncodingBase base, TextEncodingFormat format)
 {
 	UErrorCode error = U_ZERO_ERROR;
-
 	switch (base)
 	{
+		case 0x0000:
+			return ucnv_open("macintosh", &error);
+		case 0x0201:
+			return ucnv_open("ISO-8859-1", &error);
+		case 0x0500:
+			return ucnv_open("windows-1252", &error);
+		case 0x0600:
+			return ucnv_open("US-ASCII", &error);
 		case kTextEncodingUnicodeDefault:
 		{
 			const char* enc;
@@ -46,11 +63,7 @@ static UConverter* createConverter(TextEncodingBase base, TextEncodingFormat for
 			switch (format)
 			{
 				case kUnicodeUTF16Format:
-#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-					enc = "UTF-16LE";
-#else
-					enc = "UTF-16BE";
-#endif
+					enc = "UTF-16";
 					break;
 				case kUnicodeUTF7Format:
 					enc = "UTF-7";
@@ -59,11 +72,7 @@ static UConverter* createConverter(TextEncodingBase base, TextEncodingFormat for
 					enc = "UTF-8";
 					break;
 			   	case kUnicodeUTF32Format:
-#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-					enc = "UTF-32LE";
-#else
-					enc = "UTF-32BE";
-#endif
+					enc = "UTF-32";
 					break;
 				case kUnicodeUTF16BEFormat:
 					enc = "UTF-16BE";
@@ -83,28 +92,17 @@ static UConverter* createConverter(TextEncodingBase base, TextEncodingFormat for
 
 			return ucnv_open(enc, &error);
 		}
-		case kTextEncodingMacRoman:
-			return ucnv_open("macintosh", &error);
-		case kTextEncodingISOLatin1:
-			return ucnv_open("ISO-8859-1", &error);
-		case kTextEncodingWindowsLatin1:
-			return ucnv_open("windows-1252", &error);
-		case kTextEncodingUS_ASCII:
-			return ucnv_open("US-ASCII", &error);
 		default:
 			return NULL;
 	}
 }
 
-static void unpackEncoding(TextEncoding enc, TextEncodingBase* base, TextEncodingVariant* variant, TextEncodingFormat* format)
-{
-	*base = GetTextEncodingBase(enc);
-	*variant = GetTextEncodingVariant(enc);
-	*format = GetTextEncodingFormat(enc);
-}
-
 OSStatus TECCreateConverter(TECObjectRef *newEncodingConverter, TextEncoding inputEncoding, TextEncoding outputEncoding)
 {
+	if (newEncodingConverter == NULL)
+		return paramErr;
+	*newEncodingConverter = NULL;
+
 	TextEncodingFormat format;
 	TextEncodingBase base;
 	TextEncodingVariant variant;
@@ -113,8 +111,11 @@ OSStatus TECCreateConverter(TECObjectRef *newEncodingConverter, TextEncoding inp
 	obj->inputConverter = obj->outputConverter = NULL;
 	obj->normalizer = NULL;
 	obj->bufferUsed = 0;
+	obj->outputPending = false;
 
-	unpackEncoding(inputEncoding, &base, &variant, &format);
+	format = GetTextEncodingFormat(inputEncoding);
+	base = GetTextEncodingBase(inputEncoding);
+	variant = GetTextEncodingVariant(inputEncoding);
 
 	obj->inputConverter = createConverter(base, format);
 	if (!obj->inputConverter)
@@ -124,7 +125,9 @@ OSStatus TECCreateConverter(TECObjectRef *newEncodingConverter, TextEncoding inp
 		return unimpErr;
 	}
 
-	unpackEncoding(outputEncoding, &base, &variant, &format);
+	format = GetTextEncodingFormat(outputEncoding);
+	base = GetTextEncodingBase(outputEncoding);
+	variant = GetTextEncodingVariant(outputEncoding);
 
 	obj->outputConverter = createConverter(base, format);
 	if (!obj->outputConverter)
@@ -170,20 +173,28 @@ OSStatus TECConvertText(TECObjectRef encodingConverter, ConstTextPtr inputBuffer
 		ByteCount inputBufferLength, ByteCount *actualInputLength,
 		TextPtr outputBuffer, ByteCount outputBufferLength, ByteCount *actualOutputLength)
 {
-	if (actualInputLength != NULL)
-		*actualInputLength = 0;
-	if (actualOutputLength != NULL)
-		*actualOutputLength = 0;
+	ByteCount ignoredInputLength = 0;
+	if (actualInputLength == NULL)
+		actualInputLength = &ignoredInputLength;
+	*actualInputLength = 0;
+	if (actualOutputLength == NULL)
+		return paramErr;
+	*actualOutputLength = 0;
+	if (encodingConverter == NULL ||
+		(inputBufferLength != 0 && inputBuffer == NULL) ||
+		(outputBufferLength != 0 && outputBuffer == NULL))
+		return paramErr;
 
 	while (outputBufferLength > 0)
 	{
-		if (encodingConverter->bufferUsed > 0)
+		if (encodingConverter->bufferUsed > 0 || encodingConverter->outputPending)
 		{
 			// flush buffer
 			UErrorCode error = U_ZERO_ERROR;
 			char* target = (char*) outputBuffer;
 			const UChar* source = encodingConverter->buffer;
 			ByteCount inputUsed;
+
 
 			ucnv_fromUnicode(encodingConverter->outputConverter,
 					&target, target + outputBufferLength,
@@ -193,9 +204,9 @@ OSStatus TECConvertText(TECObjectRef encodingConverter, ConstTextPtr inputBuffer
 			if (error != U_ZERO_ERROR && error != U_BUFFER_OVERFLOW_ERROR)
 				return paramErr;
 
-			ByteCount bytesWritten = target - ((char*)outputBuffer);
-			if (actualOutputLength != NULL)
-				*actualOutputLength += bytesWritten;
+			ByteCount outputUsed = target - ((char*)outputBuffer);
+			*actualOutputLength += outputUsed;
+			encodingConverter->outputPending = error == U_BUFFER_OVERFLOW_ERROR;
 
 			inputUsed = source - encodingConverter->buffer;
 			if (inputUsed < encodingConverter->bufferUsed)
@@ -205,8 +216,8 @@ OSStatus TECConvertText(TECObjectRef encodingConverter, ConstTextPtr inputBuffer
 						(encodingConverter->bufferUsed - inputUsed) * sizeof(UChar));
 			}
 			encodingConverter->bufferUsed -= inputUsed;
-			outputBuffer += bytesWritten;
-			outputBufferLength -= bytesWritten;
+			outputBuffer += outputUsed;
+			outputBufferLength -= outputUsed;
 
 			if (error == U_BUFFER_OVERFLOW_ERROR)
 				break;
@@ -230,10 +241,8 @@ OSStatus TECConvertText(TECObjectRef encodingConverter, ConstTextPtr inputBuffer
 				return paramErr;
 
 			encodingConverter->bufferUsed += target - (encodingConverter->buffer + encodingConverter->bufferUsed);
-			ByteCount inConsumed = source - ((const char*)inputBuffer);
-			if (actualInputLength != NULL)
-				*actualInputLength += inConsumed;
-			inputBufferLength -= inConsumed;
+			*actualInputLength += source - ((const char*)inputBuffer);
+			inputBufferLength -= source - ((const char*)inputBuffer);
 			inputBuffer = (ConstTextPtr) source;
 		}
 
@@ -254,6 +263,7 @@ OSStatus TECClearConverterContextInfo(TECObjectRef conv)
 	if (!conv)
 		return paramErr;
 	conv->bufferUsed = 0;
+	conv->outputPending = false;
 	if (conv->inputConverter)
 		ucnv_reset(conv->inputConverter);
 	if (conv->outputConverter)
@@ -261,56 +271,11 @@ OSStatus TECClearConverterContextInfo(TECObjectRef conv)
 	return noErr;
 }
 
-OSStatus TECGetTextEncodingFromInternetName(TextEncoding *encoding, ConstStr255Param internetName)
-{
-	struct InternetName
-	{
-		const char* name;
-		TextEncoding encoding;
-	};
-
-	static const InternetName names[] = {
-		{ "utf-8", CreateTextEncoding(kTextEncodingUnicodeDefault, kUnicodeNoSubset, kUnicodeUTF8Format) },
-		{ "utf-16", CreateTextEncoding(kTextEncodingUnicodeDefault, kUnicodeNoSubset, kUnicodeUTF16Format) },
-		{ "utf-16be", CreateTextEncoding(kTextEncodingUnicodeDefault, kUnicodeNoSubset, kUnicodeUTF16BEFormat) },
-		{ "utf-16le", CreateTextEncoding(kTextEncodingUnicodeDefault, kUnicodeNoSubset, kUnicodeUTF16LEFormat) },
-		{ "utf-32", CreateTextEncoding(kTextEncodingUnicodeDefault, kUnicodeNoSubset, kUnicodeUTF32Format) },
-		{ "utf-32be", CreateTextEncoding(kTextEncodingUnicodeDefault, kUnicodeNoSubset, kUnicodeUTF32BEFormat) },
-		{ "utf-32le", CreateTextEncoding(kTextEncodingUnicodeDefault, kUnicodeNoSubset, kUnicodeUTF32LEFormat) },
-		{ "us-ascii", kTextEncodingUS_ASCII },
-		{ "ascii", kTextEncodingUS_ASCII },
-		// The ISO Latin 1 names map to the Windows Latin 1 base, as on macOS.
-		{ "iso-8859-1", kTextEncodingWindowsLatin1 },
-		{ "latin1", kTextEncodingWindowsLatin1 },
-		{ "macintosh", CreateTextEncoding(kTextEncodingMacRoman, 2, 0) },
-		{ "shift_jis", CreateTextEncoding(0xa01, 1, 0) },
-	};
-
-	if (!encoding || !internetName)
-		return paramErr;
-
-	// internetName is a Pascal string: a length byte followed by the characters
-	char name[256];
-	size_t len = internetName[0];
-	for (size_t i = 0; i < len; i++)
-		name[i] = (char) tolower((unsigned char) internetName[1 + i]);
-	name[len] = '\0';
-
-	for (const InternetName& entry : names)
-	{
-		if (strcmp(entry.name, name) == 0)
-		{
-			*encoding = entry.encoding;
-			return noErr;
-		}
-	}
-
-	*encoding = 0xffff; // kTextEncodingUnknown
-	return kTextUnsupportedEncodingErr;
-}
-
 OSStatus TECDisposeConverter(TECObjectRef conv)
 {
+	if (conv == NULL)
+		return paramErr;
+
 	ucnv_close(conv->inputConverter);
 	ucnv_close(conv->outputConverter);
 	delete conv;
@@ -328,4 +293,215 @@ OSStatus TECGetWebTextEncodings(RegionCode locale, TextEncoding *availableEncodi
 	if (actualAvailableEncodings != NULL)
 		*actualAvailableEncodings = 0;
 	return kTECMissingTableErr;
+}
+
+OSStatus TECGetTextEncodingInternetName(TextEncoding textEncoding, Str255 encodingName)
+{
+	if (!encodingName)
+		return paramErr;
+	const char* name = nullptr;
+	TextEncodingBase base = GetTextEncodingBase(textEncoding);
+	TextEncodingFormat format = GetTextEncodingFormat(textEncoding);
+	if (base == kTextEncodingUnicodeDefault) {
+		switch (format) {
+			case kUnicodeUTF8Format: name = "UTF-8"; break;
+			case kUnicodeUTF16LEFormat: name = "UTF-16LE"; break;
+			case kUnicodeUTF16BEFormat: name = "UTF-16BE"; break;
+			default: name = "UTF-16"; break;
+		}
+	} else if (base == 0x0201)
+		name = "ISO-8859-1";
+	else if (base == 0x0500)
+		name = "windows-1252";
+	else if (base == 0x0600)
+		name = "US-ASCII";
+	else if (base == 0x0000)
+		name = "macintosh";
+	else
+		return kTextUnsupportedEncodingErr;
+	size_t length = std::min<size_t>(strlen(name), 255);
+	encodingName[0] = static_cast<unsigned char>(length);
+	memcpy(encodingName + 1, name, length);
+	return noErr;
+}
+
+static const TextEncoding kAvailableSniffers[] = {
+	CreateTextEncoding(kTextEncodingUnicodeDefault, kTextEncodingDefaultVariant, kUnicodeUTF8Format),
+	CreateTextEncoding(kTextEncodingUnicodeDefault, kTextEncodingDefaultVariant, kUnicodeUTF16Format),
+	CreateTextEncoding(kTextEncodingUnicodeDefault, kTextEncodingDefaultVariant, kUnicodeUTF16LEFormat),
+	CreateTextEncoding(kTextEncodingUnicodeDefault, kTextEncodingDefaultVariant, kUnicodeUTF16BEFormat),
+	CreateTextEncoding(0x0500, 0, 0), // Windows-1252
+	CreateTextEncoding(0x0201, 0, 0), // ISO-8859-1
+	CreateTextEncoding(0x0600, 0, 0), // US-ASCII
+	CreateTextEncoding(0x0000, 0, 0), // MacRoman
+};
+
+OSStatus TECCountAvailableSniffers(ItemCount *numberAvailableSniffers)
+{
+	if (!numberAvailableSniffers)
+		return paramErr;
+	*numberAvailableSniffers = sizeof(kAvailableSniffers) / sizeof(kAvailableSniffers[0]);
+	return noErr;
+}
+
+OSStatus TECGetAvailableSniffers(TextEncoding availableSniffers[], ItemCount maxAvailableSniffers, ItemCount *actualAvailableSniffers)
+{
+	if (!actualAvailableSniffers || (maxAvailableSniffers && !availableSniffers))
+		return paramErr;
+	const ItemCount count = std::min<ItemCount>(maxAvailableSniffers, sizeof(kAvailableSniffers) / sizeof(kAvailableSniffers[0]));
+	std::copy(kAvailableSniffers, kAvailableSniffers + count, availableSniffers);
+	*actualAvailableSniffers = count;
+	return noErr;
+}
+
+OSStatus TECCreateSniffer(TECSnifferObjectRef *encodingSniffer, const TextEncoding testEncodings[], ItemCount numTextEncodings)
+{
+	if (!encodingSniffer || (numTextEncodings && !testEncodings))
+		return paramErr;
+	auto *sniffer = new OpaqueTECSnifferObjectRef;
+	if (numTextEncodings != 0)
+		sniffer->encodings.assign(testEncodings, testEncodings + numTextEncodings);
+	*encodingSniffer = sniffer;
+	return noErr;
+}
+
+OSStatus TECClearSnifferContextInfo(TECSnifferObjectRef encodingSniffer)
+{
+	return encodingSniffer ? noErr : paramErr;
+}
+
+OSStatus TECDisposeSniffer(TECSnifferObjectRef encodingSniffer)
+{
+	delete encodingSniffer;
+	return noErr;
+}
+
+static ItemCount utf8Errors(const UInt8 *data, ByteCount length)
+{
+	ItemCount errors = 0;
+	for (ByteCount i = 0; i < length;) {
+		const UInt8 first = data[i];
+		ByteCount continuationCount;
+		UInt32 scalar;
+		if (first < 0x80) {
+			++i;
+			continue;
+		} else if (first >= 0xc2 && first <= 0xdf) {
+			continuationCount = 1;
+			scalar = first & 0x1f;
+		} else if (first >= 0xe0 && first <= 0xef) {
+			continuationCount = 2;
+			scalar = first & 0x0f;
+		} else if (first >= 0xf0 && first <= 0xf4) {
+			continuationCount = 3;
+			scalar = first & 0x07;
+		} else {
+			++errors;
+			++i;
+			continue;
+		}
+		if (i + continuationCount >= length) {
+			++errors;
+			break;
+		}
+		bool valid = true;
+		for (ByteCount j = 1; j <= continuationCount; ++j) {
+			if ((data[i + j] & 0xc0) != 0x80) {
+				valid = false;
+				break;
+			}
+			scalar = (scalar << 6) | (data[i + j] & 0x3f);
+		}
+		const UInt32 minimum = continuationCount == 1 ? 0x80 : continuationCount == 2 ? 0x800 : 0x10000;
+		if (!valid || scalar < minimum || scalar > 0x10ffff || (scalar >= 0xd800 && scalar <= 0xdfff)) {
+			++errors;
+			++i;
+		} else {
+			i += continuationCount + 1;
+		}
+	}
+	return errors;
+}
+
+static ItemCount utf16Errors(const UInt8 *data, ByteCount length, bool littleEndian)
+{
+	ItemCount errors = length & 1;
+	for (ByteCount i = 0; i + 1 < length; i += 2) {
+		const UInt16 unit = littleEndian ? UInt16(data[i] | (data[i + 1] << 8)) : UInt16((data[i] << 8) | data[i + 1]);
+		if (unit >= 0xd800 && unit <= 0xdbff) {
+			if (i + 3 >= length) {
+				++errors;
+				continue;
+			}
+			const UInt16 low = littleEndian ? UInt16(data[i + 2] | (data[i + 3] << 8)) : UInt16((data[i + 2] << 8) | data[i + 3]);
+			if (low < 0xdc00 || low > 0xdfff)
+				++errors;
+			else
+				i += 2;
+		} else if (unit >= 0xdc00 && unit <= 0xdfff) {
+			++errors;
+		}
+	}
+	return errors;
+}
+
+static void inspectEncoding(TextEncoding encoding, const UInt8 *data, ByteCount length, ItemCount &errors, ItemCount &features)
+{
+	errors = 0;
+	features = 0;
+	const TextEncodingBase base = GetTextEncodingBase(encoding);
+	const TextEncodingFormat format = GetTextEncodingFormat(encoding);
+	if (base == kTextEncodingUnicodeDefault && format == kUnicodeUTF8Format) {
+		errors = utf8Errors(data, length);
+		features = length >= 3 && data[0] == 0xef && data[1] == 0xbb && data[2] == 0xbf;
+	} else if (base == kTextEncodingUnicodeDefault &&
+		(format == kUnicodeUTF16Format || format == kUnicodeUTF16LEFormat || format == kUnicodeUTF16BEFormat)) {
+		bool littleEndian = format == kUnicodeUTF16LEFormat;
+		if (length >= 2 && data[0] == 0xff && data[1] == 0xfe) {
+			littleEndian = true;
+			features = 1;
+		} else if (length >= 2 && data[0] == 0xfe && data[1] == 0xff) {
+			littleEndian = false;
+			features = 1;
+		}
+		errors = utf16Errors(data, length, littleEndian);
+	} else if (base == 0x0600) {
+		for (ByteCount i = 0; i < length; ++i)
+			errors += data[i] > 0x7f;
+	} else {
+		UConverter *converter = createConverter(base, format);
+		if (!converter)
+			errors = std::numeric_limits<ItemCount>::max();
+		else
+			ucnv_close(converter);
+	}
+}
+
+OSStatus TECSniffTextEncoding(TECSnifferObjectRef encodingSniffer, ConstTextPtr inputBuffer, ByteCount inputBufferLength,
+		TextEncoding testEncodings[], ItemCount numTextEncodings, ItemCount numErrsArray[], ItemCount maxErrs,
+		ItemCount numFeaturesArray[], ItemCount maxFeatures)
+{
+	if (!encodingSniffer || (inputBufferLength && !inputBuffer) || (numTextEncodings && (!testEncodings || !numErrsArray || !numFeaturesArray)))
+		return paramErr;
+	struct Result { TextEncoding encoding; ItemCount errors; ItemCount features; };
+	std::vector<Result> results;
+	results.reserve(numTextEncodings);
+	for (ItemCount i = 0; i < numTextEncodings; ++i) {
+		Result result = { testEncodings[i], 0, 0 };
+		inspectEncoding(result.encoding, inputBuffer, inputBufferLength, result.errors, result.features);
+		result.errors = std::min(result.errors, maxErrs);
+		result.features = std::min(result.features, maxFeatures);
+		results.push_back(result);
+	}
+	std::stable_sort(results.begin(), results.end(), [](const Result &left, const Result &right) {
+		if (left.errors != right.errors)
+			return left.errors < right.errors;
+		return left.features > right.features;
+	});
+	for (ItemCount i = 0; i < numTextEncodings; ++i) {
+		testEncodings[i] = results[i].encoding;
+		numErrsArray[i] = results[i].errors;
+		numFeaturesArray[i] = results[i].features;
+	}
+	return noErr;
 }

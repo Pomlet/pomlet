@@ -1179,6 +1179,12 @@ OSErr AEGetSpecialHandler(AEKeyword functionClass, AEEventHandlerUPP* handler, B
 	return errAEHandlerNotFound;
 }
 
+// Object-model accessors are registered per handler, so there is nothing global to set up.
+OSErr AEObjectInit(void)
+{
+	return noErr;
+}
+
 // --- Debugging ---
 
 static void appendText(char** buffer, size_t* length, size_t* capacity, const char* text)

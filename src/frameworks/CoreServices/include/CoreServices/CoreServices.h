@@ -15,5 +15,6 @@
 #include <LaunchServices/LaunchServices.h>
 #include <OSServices/OSServices.h>
 #include <SearchKit/SearchKit.h>
+#include <OSServices/OSServices.h>
 
 #endif

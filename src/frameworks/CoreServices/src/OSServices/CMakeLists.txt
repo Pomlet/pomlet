@@ -13,6 +13,7 @@ add_framework(OSServices
 	PARENT "CoreServices"
 
 	SOURCES
+		CSIdentity.c
 		Power.c
 
 	DEPENDENCIES

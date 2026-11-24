@@ -80,6 +80,10 @@ TextEncodingVariant GetTextEncodingVariant(TextEncoding encoding);
 TextEncodingFormat GetTextEncodingFormat(TextEncoding encoding);
 
 TextEncoding CreateTextEncoding(TextEncodingBase encodingBase, TextEncodingVariant encodingVariant, TextEncodingFormat encodingFormat);
+TextEncodingBase GetTextEncodingBase(TextEncoding encoding);
+TextEncodingVariant GetTextEncodingVariant(TextEncoding encoding);
+TextEncodingFormat GetTextEncodingFormat(TextEncoding encoding);
+OSStatus UpgradeScriptInfoToTextEncoding(ScriptCode script, LangCode language, RegionCode region, ConstStr255Param fontName, TextEncoding *encoding);
 
 OSStatus UpgradeScriptInfoToTextEncoding(ScriptCode iTextScriptID, LangCode iTextLanguageID, RegionCode iTextRegionID, ConstStr255Param iTextFontname, TextEncoding *oTextEncoding);
 
@@ -88,4 +92,3 @@ OSStatus UpgradeScriptInfoToTextEncoding(ScriptCode iTextScriptID, LangCode iTex
 #endif
 
 #endif
-

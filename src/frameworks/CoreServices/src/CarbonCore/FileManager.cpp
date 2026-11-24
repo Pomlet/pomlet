@@ -17,8 +17,9 @@ You should have received a copy of the GNU General Public License
 along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <CoreServices/FileManager.h>
+#include <CarbonCore/Files.h>
 #include <cstdlib>
+#include <stdio.h>
 #include <string>
 #include <cstring>
 #include <sys/stat.h>
@@ -154,6 +155,27 @@ bool FSRefParamMakePath(const FSRefParam* param, std::string& out)
 	}
 	else
 		return false;
+}
+
+static bool FSRefAndNameMakePath(const FSRef* ref, UniCharCount nameLength, const UniChar* name, std::string& out)
+{
+	if (!ref || (nameLength != 0 && !name) || !FSRefMakePath(ref, out))
+		return false;
+	if (out.empty() || out.back() != '/')
+		out += '/';
+
+	CFStringRef str = CFStringCreateWithCharacters(NULL, name, nameLength);
+	if (!str)
+		return false;
+	size_t size = CFStringGetMaximumSizeForEncoding(nameLength, kCFStringEncodingUTF8) + 1;
+	std::unique_ptr<char[]> buffer(new char[size]);
+	Boolean success = CFStringGetCString(str, buffer.get(), size, kCFStringEncodingUTF8);
+	CFRelease(str);
+	if (!success)
+		return false;
+
+	out += buffer.get();
+	return true;
 }
 
 OSStatus FSDeleteObject(const FSRef* fsref)
@@ -1989,3 +2011,108 @@ OSErr FSpCreate(const FSSpec* spec, OSType creator, OSType fileType, ScriptCode 
 	return FSpSetFInfo(spec, &info);
 }
 #endif
+
+// Resolves the directory entry parentRef/name for the FS*Unicode calls that create or rename,
+// storing a slash in the name as a colon like FSCreateFileUnicode.
+static OSErr unicodeChildPath(const FSRef* parentRef, UniCharCount nameLength, const UniChar* name, std::string& out)
+{
+	std::string leaf;
+
+	if (!parentRef)
+		return errFSBadFSRef;
+	if (nameLength == 0)
+		return errFSMissingName;
+	if (!name)
+		return bdNamErr;
+	if (nameLength > 255)
+		return errFSNameTooLong;
+	if (!FSRefMakePath(parentRef, out))
+		return fnfErr;
+	if (!unicodeNameToUTF8(nameLength, name, leaf))
+		return bdNamErr;
+
+	std::replace(leaf.begin(), leaf.end(), '/', ':');
+
+	struct stat st;
+	if (stat(out.c_str(), &st) != 0)
+		return fnfErr;
+	if (!S_ISDIR(st.st_mode))
+		return errFSNotAFolder;
+
+	if (out.back() != '/')
+		out += '/';
+	out += leaf;
+	return noErr;
+}
+
+extern "C" OSErr FSCreateDirectoryUnicode(const FSRef* parentRef, UniCharCount nameLength, const UniChar* name,
+	FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalogInfo, FSRef* newRef, FSSpecPtr newSpec, UInt32* newDirID)
+{
+	std::string path;
+	OSErr error = unicodeChildPath(parentRef, nameLength, name, path);
+	if (error != noErr)
+		return error;
+
+	if (mkdir(path.c_str(), 0777) == -1)
+		return errno == EEXIST ? dupFNErr : makeOSStatus(errno);
+
+	if (newSpec)
+		memset(newSpec, 0, sizeof(*newSpec));
+
+	FSRef created;
+	OSStatus status = FSPathMakeRef((const uint8_t*) path.c_str(), &created, nullptr);
+	if (status != noErr)
+		return status;
+
+	if (whichInfo != kFSCatInfoNone && catalogInfo)
+	{
+		status = FSSetCatalogInfo(&created, whichInfo, catalogInfo);
+		if (status != noErr)
+			return status;
+	}
+
+	if (newDirID)
+	{
+		struct stat st;
+		uint32_t parentID;
+		*newDirID = 0;
+		if (stat(path.c_str(), &st) == 0)
+			nodeIDsForPath(path, st, (uint32_t*) newDirID, &parentID);
+	}
+	if (newRef)
+		*newRef = created;
+	return noErr;
+}
+
+extern "C" OSErr FSRenameUnicode(const FSRef* ref, UniCharCount nameLength, const UniChar* name,
+	TextEncoding textEncodingHint, FSRef* newRef)
+{
+	std::string source;
+
+	if (!ref)
+		return errFSBadFSRef;
+	if (!FSRefMakePath(ref, source))
+		return fnfErr;
+
+	size_t separator = source.find_last_of('/');
+	if (separator == std::string::npos)
+		return paramErr;
+
+	FSRef parentRef;
+	std::string parent = separator == 0 ? "/" : source.substr(0, separator);
+	OSStatus status = FSPathMakeRef((const uint8_t*) parent.c_str(), &parentRef, nullptr);
+	if (status != noErr)
+		return status;
+
+	std::string destination;
+	OSErr error = unicodeChildPath(&parentRef, nameLength, name, destination);
+	if (error != noErr)
+		return error;
+
+	if (destination != source && renamex_np(source.c_str(), destination.c_str(), RENAME_EXCL) == -1)
+		return errno == EEXIST ? dupFNErr : makeOSStatus(errno);
+
+	if (newRef)
+		return FSPathMakeRef((const uint8_t*) destination.c_str(), newRef, nullptr);
+	return noErr;
+}
