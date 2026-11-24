@@ -570,11 +570,12 @@ int main(int argc, char ** argv)
 		// uid, which is 0.
 		useInvokingIds();
 		bool started = false;
-		for (int i = 0; i < 60 && !started; i++)
+		// poll every 20 ms for up to 60 s; whole seconds added half a second to every start.
+		for (int i = 0; i < 3000 && !started; i++)
 		{
 			started = faccessat(AT_FDCWD, socketPath, F_OK, AT_EACCESS) == 0;
 			if (!started)
-				sleep(1);
+				usleep(20000);
 		}
 		restoreRootIds();
 
