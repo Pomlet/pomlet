@@ -7,7 +7,9 @@ then abandons the frame. Public eglSwapBuffers still reports success. The
 installed package is Ubuntu 25.2.8-0ubuntu0.24.04.5.
 
 The patch uses the existing CPU PutImage2 path after checked attachment failure,
-with the supplied legacy source byte offset and row stride. An atomic flag on
+with the supplied legacy source byte offset and row stride. A second patch
+refreshes the surface size on every geometry query, because PutImage2 clamps
+uploads to it and it was only set at creation. An atomic flag on
 the display avoids repeated rejected attachments without changing callback
 pointers. Get uses loader version 6's unsigned-char boolean getImageShm2 result:
 false selects Gallium's existing mapped-resource GetImage fallback, implemented

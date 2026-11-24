@@ -74,6 +74,7 @@ done < "$source_dir/debian/patches/series"
 printf '%s\n' "$package_version" > "$source_dir/VERSION"
 patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-x11-shm-fallback.patch"
 patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-existing-gallium.patch"
+patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-x11-surface-size.patch"
 
 "$meson" setup "$output_dir/build" "$source_dir" --buildtype=release \
     -Dplatforms=x11 -Dgallium-drivers=softpipe -Dvulkan-drivers= \
