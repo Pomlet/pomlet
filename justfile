@@ -136,6 +136,12 @@ office-ribbon-layout-test:
 button-drawing-orientation-test:
     @python3 tools/run-appkit-test ButtonDrawingOrientation
 
+# Compile a C/Objective-C test with the in-tree SDK and run it in a throwaway runtime container.
+[group('test')]
+[positional-arguments]
+darling-test *args:
+    @python3 tools/run-darling-test "$@"
+
 # Build a fixture directly with the configured Darwin toolchain (or native Xcode).
 [group('test')]
 appkit-build $fixture $output="debbuild/compat":

@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Compile a C or Objective-C test against the in-tree SDK and run it in Darling.
+
+ The test is compiled offline in the build
+image, linked against the build's staged runtime root (`just runtime-image`),
+and run in a throwaway container of the runtime image, then removed. A display
+is passed through only when asked for. Exits with the test's status.
+"""
+import argparse
+import os
+import signal
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import uuid
+
+REPO = Path(__file__).resolve().parent.parent
+SDK = '/src/mnt/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk'
+FRAMEWORKS = ['Foundation', 'CoreFoundation', 'AppKit', 'CoreGraphics', 'QuartzCore', 'CoreText', 'ImageIO']
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--build', type=Path, default=REPO / 'build', help='built CMake directory')
+    parser.add_argument('--root', type=Path, help='staged runtime root (default: BUILD/runtime/root)')
+    parser.add_argument('--image', default='localhost/oriel-runtime:latest')
+    parser.add_argument('--builder', default='localhost/oriel-darling-build:latest')
+    parser.add_argument('--display', help='private X11 display to pass through, e.g. :91')
+    parser.add_argument('--framework', action='append', default=[], help='extra framework to link')
+    parser.add_argument('--clang-flag', action='append', default=[], help='extra compiler argument; repeat for each')
+    parser.add_argument('--server', action='append', default=[],
+                        help="shell command run in the builder image on the test's network, e.g. a fixture server")
+    parser.add_argument('--timeout', type=int, default=300, help='seconds the test may run')
+    parser.add_argument('test', type=Path, help='test source in the repository (.c or .m)')
+    parser.add_argument('arguments', nargs=argparse.REMAINDER, help='test arguments')
+    args = parser.parse_args()
+    # Let `timeout` and Ctrl-C still remove the containers.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+
+    source = args.test.resolve(strict=True)
+    relative = source.relative_to(REPO)
+    build = args.build.resolve(strict=True)
+    root = (args.root or build / 'runtime/root').resolve(strict=True)
+    # The Darling tree in the staged root, under the configured install prefix.
+    darwin = next(path for path in (root / 'usr/local/libexec/darling', root / 'usr/libexec/darling') if path.is_dir())
+    language = {'.c': 'c', '.m': 'objective-c'}[source.suffix]
+    binary = source.stem
+
+    with tempfile.TemporaryDirectory(prefix='oriel-darling-test-') as scratch:
+        linker = '/build/cmake/src/external/cctools-port/cctools/ld64/src'
+        compile_command = [
+            'clang', '-target', 'x86_64-apple-darwin20', '-mmacosx-version-min=11.0', '-isysroot', SDK,
+            # Foundation includes CoreServices subframeworks such as <AE/AE.h> directly.
+            '-iframework', f'{SDK}/System/Library/Frameworks/CoreServices.framework/Frameworks',
+            '-x', language, '-fblocks', '-fno-objc-arc', '-g', '-UNDEBUG', '-Wno-availability',
+            f'/src/mnt/{relative}',
+            f'-fuse-ld={linker}/x86_64-apple-darwin20-ld', '-B', f'{linker}/', '-nostdlib',
+            '-Wl,-syslibroot,/darwin-root', '-Wl,-dead_strip_dylibs', '-lSystem', '-lobjc',
+            *[f'-Wl,-framework,{name}' for name in FRAMEWORKS + args.framework],
+            *args.clang_flag, '-o', f'/work/{binary}']
+        subprocess.run(['podman', 'run', '--rm', '--pull=never', '--network=none', '--cpus=2', '--memory=2g',
+                        '--userns', 'keep-id', '-u', f'{os.getuid()}:{os.getgid()}',
+                        '-v', f'{REPO}:/src/mnt:ro', '-v', f'{build}:/build/cmake:ro',
+                        '-v', f'{darwin}:/darwin-root:ro', '-v', f'{scratch}:/work',
+                        args.builder, *compile_command], check=True)
+
+        container = f'oriel-test-{uuid.uuid4().hex[:12]}'
+        create = ['podman', 'run', '-d', '--rm', '--pull=never', '--name', container, '--network=none',
+                  '--privileged', '--security-opt', 'unmask=all', '--cpus=2', '--memory=2g', '--memory-swap=2g',
+                  '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
+                  '-v', f'{REPO}:/src/mnt:ro', '-v', f'{scratch}:/work:ro']
+        if args.display:
+            # Share only the requested display's socket, never the rest of the host's X servers.
+            socket = f"/tmp/.X11-unix/X{args.display.lstrip(':').split('.')[0]}"
+            create += ['-v', f'{socket}:{socket}']
+        containers = [container]
+        try:
+            # The first shell sets the prefix up. When its Darling container dies during that start
+            # (the launcher says to try again), later shells in the same container fail too.
+            for _ in range(3):
+                subprocess.run(create + [args.image, 'sleep', 'infinity'], check=True, stdout=subprocess.DEVNULL)
+                started = subprocess.run(['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
+                                          container, 'darling', 'shell', '/usr/bin/true'],
+                                         capture_output=True, text=True)
+                if started.returncode == 0:
+                    break
+                print(started.stderr.strip(), file=sys.stderr)
+                subprocess.run(['podman', 'rm', '-f', '-t', '0', container], stdout=subprocess.DEVNULL)
+            else:
+                raise RuntimeError('the Darling prefix did not start')
+            for index, command in enumerate(args.server):
+                server = f'{container}-server{index}'
+                containers.append(server)
+                subprocess.run(['podman', 'run', '-d', '--rm', '--pull=never', '--name', server,
+                                '--network', f'container:{container}', '--cpus=1', '--memory=512m',
+                                '-v', f'{REPO}:/src/mnt:ro', '-w', f'/src/mnt/{relative.parent}',
+                                args.builder, 'sh', '-c', command], check=True, stdout=subprocess.DEVNULL)
+            environment = [f'DISPLAY={args.display}'] if args.display else []
+            # Darling sees the Linux root under /Volumes/SystemRoot; run from the test's directory.
+            linux = '/Volumes/SystemRoot'
+            # Some Darling shells exit 0 whatever the program returns, so the status goes through a file.
+            script = (f'cd {linux}/src/mnt/{relative.parent} || exit 1\n/usr/bin/env "$@"\n'
+                      'status=$?\necho $status > /private/var/oriel-test-status\nexit $status')
+            try:
+                subprocess.run(['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
+                                container, 'darling', 'shell', '/bin/bash', '-c', script, 'test',
+                                *environment, f'{linux}/work/{binary}', *args.arguments], timeout=args.timeout)
+            except subprocess.TimeoutExpired:
+                print(f'TIMEOUT after {args.timeout}s', file=sys.stderr)
+                return 124
+            result = subprocess.run(['podman', 'exec', container, 'cat', '/prefix/private/var/oriel-test-status'],
+                                    capture_output=True, text=True)
+            status = int(result.stdout) if result.returncode == 0 and result.stdout.strip().isdigit() else 125
+        finally:
+            # Servers share the test container's network, so they go first.
+            for name in reversed(containers):
+                subprocess.run(['podman', 'rm', '-f', '-t', '0', name], stdout=subprocess.DEVNULL)
+    return status
+
+
+if __name__ == '__main__':
+    sys.exit(main())
