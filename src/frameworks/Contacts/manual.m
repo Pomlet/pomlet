@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 NSString * const CNContactPropertyNotFetchedExceptionName = @"CNPropertyNotFetchedException";
+NSString * const CNContactIdentifierKey = @"identifier";
 NSString * const CNContactNamePrefixKey = @"namePrefix";
 NSString * const CNContactGivenNameKey = @"givenName";
 NSString * const CNContactMiddleNameKey = @"middleName";

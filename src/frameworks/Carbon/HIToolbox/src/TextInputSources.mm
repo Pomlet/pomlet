@@ -55,6 +55,8 @@ TISInputSourceRef TISCopyCurrentKeyboardLayoutInputSource(void)
 
 	NSDictionary *dictObj = @{
 		(id)kTISPropertyInputSourceID: sourceID,
+		(id)kTISPropertyInputModeID: sourceID,
+		(id)kTISPropertyInputSourceIsFromSystem: (id)kCFBooleanTrue,
 		(id)kTISPropertyLocalizedName: fullName ?: (name ?: @"U.S."),
 		(id)kTISPropertyInputSourceLanguages: languages,
 		(id)kTISPropertyUnicodeKeyLayoutData: (id)data,

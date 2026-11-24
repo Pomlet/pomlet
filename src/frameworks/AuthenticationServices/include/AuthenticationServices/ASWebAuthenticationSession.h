@@ -17,16 +17,44 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <Foundation/Foundation.h>
+#import <AppKit/NSWindow.h>
 
-extern NSErrorDomain const ASWebAuthenticationSessionErrorDomain;
+@class ASWebAuthenticationSession;
+@protocol ASWebAuthenticationPresentationContextProviding;
 
-typedef NS_ERROR_ENUM(ASWebAuthenticationSessionErrorDomain, ASWebAuthenticationSessionErrorCode) {
+typedef NSWindow *ASPresentationAnchor;
+typedef void (^ASWebAuthenticationSessionCompletionHandler)(NSURL *callbackURL, NSError *error);
+
+extern NSString * const ASWebAuthenticationSessionErrorDomain;
+
+typedef NS_ENUM(NSInteger, ASWebAuthenticationSessionErrorCode) {
     ASWebAuthenticationSessionErrorCodeCanceledLogin = 1,
     ASWebAuthenticationSessionErrorCodePresentationContextNotProvided = 2,
     ASWebAuthenticationSessionErrorCodePresentationContextInvalid = 3,
 };
 
-@interface ASWebAuthenticationSession : NSObject
+@interface ASWebAuthenticationSession : NSObject {
+@private
+    NSURL *_URL;
+    NSString *_callbackURLScheme;
+    ASWebAuthenticationSessionCompletionHandler _completionHandler;
+    id _presentationContextProvider;
+    id _transport;
+    NSUInteger _state;
+    BOOL _prefersEphemeralWebBrowserSession;
+    BOOL _accepted;
+}
+- (instancetype)initWithURL:(NSURL *)URL
+         callbackURLScheme:(NSString *)callbackURLScheme
+         completionHandler:(ASWebAuthenticationSessionCompletionHandler)completionHandler;
+@property(nonatomic, weak) id<ASWebAuthenticationPresentationContextProviding> presentationContextProvider;
+@property(nonatomic) BOOL prefersEphemeralWebBrowserSession;
+@property(nonatomic, readonly) BOOL canStart;
+- (BOOL)start;
+- (void)cancel;
+@end
 
+@protocol ASWebAuthenticationPresentationContextProviding <NSObject>
+- (ASPresentationAnchor)presentationAnchorForWebAuthenticationSession:(ASWebAuthenticationSession *)session;
 @end

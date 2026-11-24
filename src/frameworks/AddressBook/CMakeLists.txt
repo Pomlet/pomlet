@@ -273,6 +273,7 @@ add_framework(AddressBook
         src/CNUIPhoneNumerValueTransformer.m
         src/ABTelURLHelper.m
         src/ABGlobals.m
+        src/ABLegacy.m
         src/ABGroupActionScope.m
         src/ABGroupBrowsingContext.m
         src/ABGroupBrowsingGroupEntry.m

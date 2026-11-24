@@ -20,3 +20,7 @@
 #import <Foundation/Foundation.h>
 
 extern NSString *WebActionNavigationTypeKey;
+extern NSString *WebActionElementKey;
+extern NSString *WebActionButtonKey;
+extern NSString *WebActionModifierFlagsKey;
+extern NSString *WebActionOriginalURLKey;

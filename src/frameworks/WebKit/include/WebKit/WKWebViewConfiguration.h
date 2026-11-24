@@ -9,6 +9,7 @@
 #import <WebKit/WKURLSchemeHandler.h>
 #import <WebKit/WKUserContentController.h>
 #import <WebKit/WKWebsiteDataStore.h>
+#import <WebKit/WKWebpagePreferences.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -19,12 +20,25 @@ typedef NS_OPTIONS(NSUInteger, WKAudiovisualMediaTypes) {
     WKAudiovisualMediaTypeAll = NSUIntegerMax
 };
 
-@interface WKWebViewConfiguration : NSObject <NSCopying>
+@interface WKWebViewConfiguration : NSObject <NSCopying, NSCoding> {
+    WKProcessPool *_processPool;
+    WKPreferences *_preferences;
+    WKUserContentController *_userContentController;
+    WKWebsiteDataStore *_websiteDataStore;
+    WKWebpagePreferences *_defaultWebpagePreferences;
+    NSString *_applicationNameForUserAgent;
+    NSMutableDictionary *_schemeHandlers;
+    BOOL _suppressesIncrementalRendering;
+    BOOL _allowsAirPlayForMediaPlayback;
+    WKAudiovisualMediaTypes _mediaTypesRequiringUserActionForPlayback;
+    BOOL _limitsNavigationsToAppBoundDomains;
+}
 
-@property (nonatomic, strong) WKProcessPool *processPool;
-@property (nonatomic, strong) WKPreferences *preferences;
-@property (nonatomic, strong) WKUserContentController *userContentController;
-@property (nonatomic, strong) WKWebsiteDataStore *websiteDataStore;
+@property (nonatomic, retain) WKProcessPool *processPool;
+@property (nonatomic, retain) WKPreferences *preferences;
+@property (nonatomic, retain) WKUserContentController *userContentController;
+@property (nonatomic, retain) WKWebsiteDataStore *websiteDataStore;
+@property (nonatomic, copy) WKWebpagePreferences *defaultWebpagePreferences;
 @property (nonatomic) BOOL suppressesIncrementalRendering;
 @property (nullable, nonatomic, copy) NSString *applicationNameForUserAgent;
 @property (nonatomic) BOOL allowsAirPlayForMediaPlayback;

@@ -22,6 +22,42 @@
 
 @implementation SKPaymentQueue
 
++ (SKPaymentQueue *)defaultQueue
+{
+    static SKPaymentQueue *queue = nil;
+
+    @synchronized(self) {
+        if (queue == nil)
+            queue = [[self alloc] init];
+    }
+    return queue;
+}
+
++ (BOOL)canMakePayments
+{
+    return NO;
+}
+
+- (NSArray *)transactions
+{
+    return [NSArray array];
+}
+
+- (id)storefront
+{
+    return nil;
+}
+
+- (void)addTransactionObserver:(id)observer
+{
+    (void)observer;
+}
+
+- (void)removeTransactionObserver:(id)observer
+{
+    (void)observer;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);

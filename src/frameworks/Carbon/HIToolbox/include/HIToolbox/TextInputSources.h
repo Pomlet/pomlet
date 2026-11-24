@@ -22,6 +22,8 @@ extern const CFStringRef kTISPropertyInputSourceIsSelectable;
 extern const CFStringRef kTISPropertyInputSourceIsEnabled;
 extern const CFStringRef kTISPropertyInputSourceIsSelected;
 extern const CFStringRef kTISPropertyInputSourceID;
+extern const CFStringRef kTISPropertyInputModeID;
+extern const CFStringRef kTISPropertyInputSourceIsFromSystem;
 extern const CFStringRef kTISPropertyBundleID;
 extern const CFStringRef kTISPropertyVersion;
 extern const CFStringRef kTISPropertyLocalizedName;

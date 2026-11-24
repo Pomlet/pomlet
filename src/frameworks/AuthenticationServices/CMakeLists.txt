@@ -20,6 +20,7 @@ add_framework(AuthenticationServices
 	VERSION ${FRAMEWORK_VERSION}
 
 	SOURCES
+		src/constants.m
 		src/AKAuthorizationCredential+AuthenticationServicesExtras.m
 		src/ASAuthorization.m
 		src/ASAuthorizationAppleIDButton.m
@@ -125,6 +126,7 @@ add_framework(AuthenticationServices
 		system
 		objc
 		Foundation
+		CoreFoundation
 		AppKit
 )
 
@@ -135,3 +137,5 @@ set_source_files_properties(
 	src/ASWebAuthenticationSessionWebBrowserSessionManager.m
 	PROPERTIES COMPILE_FLAGS "-fobjc-arc"
 )
+
+target_compile_options(AuthenticationServices PRIVATE -fblocks)

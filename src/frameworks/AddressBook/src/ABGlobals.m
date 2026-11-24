@@ -28,6 +28,7 @@ NSString *const kABBirthdayProperty=@"ABBirthdayProperty";
 NSString *const kABDepartmentProperty=@"ABDepartmentProperty";
 NSString *const kABEmailProperty=@"ABEmailProperty";
 NSString *const kABFirstNameProperty=@"ABFirstNameProperty";
+NSString *const kABGroupNameProperty=@"GroupName";
 NSString *const kABInstantMessageProperty=@"ABInstantMessageProperty";
 NSString *const kABJobTitleProperty=@"ABJobTitleProperty";
 NSString *const kABLastNameProperty=@"ABLastNameProperty";
@@ -40,6 +41,29 @@ NSString *const kABPhoneProperty=@"ABPhoneProperty";
 NSString *const kABTitleProperty=@"ABTitleProperty";
 NSString *const kABURLsProperty=@"ABURLsProperty";
 NSString *const kABSuffixProperty = @"Suffix";
+NSString *const kABNoteProperty = @"Note";
+
+NSString *const kABAddressStreetKey = @"Street";
+NSString *const kABAddressCityKey = @"City";
+NSString *const kABAddressStateKey = @"State";
+NSString *const kABAddressZIPKey = @"ZIP";
+NSString *const kABAddressCountryKey = @"Country";
+
+NSString *const kABAddressHomeLabel = @"_$!<Home>!$_";
+NSString *const kABAddressWorkLabel = @"_$!<Work>!$_";
+NSString *const kABEmailHomeLabel = @"_$!<Home>!$_";
+NSString *const kABEmailWorkLabel = @"_$!<Work>!$_";
+NSString *const kABHomePageLabel = @"_$!<HomePage>!$_";
+NSString *const kABPhoneHomeFAXLabel = @"_$!<HomeFAX>!$_";
+NSString *const kABPhoneHomeLabel = @"_$!<Home>!$_";
+NSString *const kABPhoneMainLabel = @"_$!<Main>!$_";
+NSString *const kABPhoneMobileLabel = @"_$!<Mobile>!$_";
+NSString *const kABPhonePagerLabel = @"_$!<Pager>!$_";
+NSString *const kABPhoneWorkFAXLabel = @"_$!<WorkFAX>!$_";
+NSString *const kABPhoneWorkLabel = @"_$!<Work>!$_";
+NSString *const kABAnniversaryLabel = @"_$!<Anniversary>!$_";
+NSString *const kABSpouseLabel = @"_$!<Spouse>!$_";
+NSString *const kABRelatedNamesProperty = @"RelatedNames";
 
 NSString *const kABPersonFlags=@"ABPersonFlags";
 

@@ -15,6 +15,7 @@ const CFStringRef kTISPropertyInputSourceIsEnabled = CFSTR("TISPropertyInputSour
 const CFStringRef kTISPropertyInputSourceIsSelected = CFSTR("TISPropertyInputSourceIsSelected");
 const CFStringRef kTISPropertyInputSourceIsFromSystem = CFSTR("TISPropertyInputSourceIsFromSystem");
 const CFStringRef kTISPropertyInputSourceID = CFSTR("TISPropertyInputSourceID");
+const CFStringRef kTISPropertyInputModeID = CFSTR("TISPropertyInputModeID");
 const CFStringRef kTISPropertyBundleID = CFSTR("TISPropertyBundleID");
 const CFStringRef kTISPropertyVersion = CFSTR("TISPropertyVersion");
 const CFStringRef kTISPropertyLocalizedName = CFSTR("TISPropertyLocalizedName");

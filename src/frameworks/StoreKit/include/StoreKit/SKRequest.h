@@ -19,6 +19,23 @@
 
 #include <Foundation/Foundation.h>
 
-@interface SKRequest : NSObject
+@protocol SKRequestDelegate;
 
+@interface SKRequest : NSObject {
+@private
+    id _delegate;
+    NSUInteger _state;
+}
+
+@property(nonatomic, weak) id<SKRequestDelegate> delegate;
+
+- (void)start;
+- (void)cancel;
+
+@end
+
+@protocol SKRequestDelegate <NSObject>
+@optional
+- (void)requestDidFinish:(SKRequest *)request;
+- (void)request:(SKRequest *)request didFailWithError:(NSError *)error;
 @end

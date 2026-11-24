@@ -20,7 +20,41 @@
 #import <AuthenticationServices/ASAuthorizationSingleSignOnProvider.h>
 #import <darling-stub-forwarding.h>
 
+@interface ASAuthorizationSingleSignOnProvider ()
+- (instancetype)_initWithIdentityProviderURL:(NSURL *)url;
+@end
+
 @implementation ASAuthorizationSingleSignOnProvider
+
++ (instancetype)authorizationProviderWithIdentityProviderURL:(NSURL *)url
+{
+    return [[[self alloc] _initWithIdentityProviderURL:url] autorelease];
+}
+
+- (instancetype)_initWithIdentityProviderURL:(NSURL *)url
+{
+    if ((self = [super init])) {
+        _url = [url copy];
+    }
+    return self;
+}
+
+- (NSURL *)url
+{
+    return _url;
+}
+
+- (BOOL)canPerformAuthorization
+{
+    // Darling does not host enterprise SSO provider extensions.
+    return NO;
+}
+
+- (void)dealloc
+{
+    [_url release];
+    [super dealloc];
+}
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

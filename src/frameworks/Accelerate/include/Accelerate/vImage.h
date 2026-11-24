@@ -217,6 +217,17 @@ vImage_Error vImageScale_ARGB8888(const vImage_Buffer *src, const vImage_Buffer 
 
 vImage_Error vImageUnpremultiplyData_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags);
 
+vImage_Error vImageUnpremultiplyData_RGBA8888(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags);
+vImage_Error vImagePremultiplyData_RGBA8888(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags);
+
+vImage_Error vImageVerticalReflect_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags);
+
+vImage_Error vImageDilate_ARGBFFFF(const vImage_Buffer *src, const vImage_Buffer *dest, vImagePixelCount srcOffsetToROI_X,
+                                   vImagePixelCount srcOffsetToROI_Y, const float *kernel, vImagePixelCount kernel_height,
+                                   vImagePixelCount kernel_width, vImage_Flags flags);
+
+vImage_Error vImageHistogramCalculation_ARGB8888(const vImage_Buffer *src, vImagePixelCount *histogram[4], vImage_Flags flags);
+
 #ifdef __cplusplus
 }
 #endif

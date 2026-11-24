@@ -34,4 +34,8 @@ add_framework(Collaboration
         system
         objc
         Foundation
+        CoreServices
 )
+
+set(CoreServices_BUILD ${CMAKE_BINARY_DIR}/src/frameworks/CoreServices/CoreServices)
+reexport(Collaboration CoreServices ${CoreServices_BUILD})

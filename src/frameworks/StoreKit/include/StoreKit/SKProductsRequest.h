@@ -17,8 +17,20 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <StoreKit/SKRequest.h>
 
-@interface SKProductsRequest : NSObject
+@class SKProductsRequest, SKProductsResponse;
 
+@protocol SKProductsRequestDelegate <SKRequestDelegate>
+- (void)productsRequest:(SKProductsRequest *)request didReceiveResponse:(SKProductsResponse *)response;
+@end
+
+@interface SKProductsRequest : SKRequest {
+@private
+    NSSet *_productIdentifiers;
+}
+
+- (instancetype)initWithProductIdentifiers:(NSSet *)productIdentifiers;
+
+@property(nonatomic, weak) id<SKProductsRequestDelegate> delegate;
 @end

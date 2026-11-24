@@ -20,3 +20,7 @@
 #import <WebKit/WebPolicyDelegate.h>
 
 NSString *WebActionNavigationTypeKey = @"WebActionNavigationTypeKey";
+NSString *WebActionElementKey = @"WebActionElementKey";
+NSString *WebActionButtonKey = @"WebActionButtonKey";
+NSString *WebActionModifierFlagsKey = @"WebActionModifierFlagsKey";
+NSString *WebActionOriginalURLKey = @"WebActionOriginalURLKey";

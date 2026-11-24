@@ -27,6 +27,7 @@ NSString *const AVAssetExportPresetLowQuality = @"AVAssetExportPresetLowQuality"
 // name, as for the three presets above (black-box observation).
 // Test: tests/src/avfoundation_constants.m
 NSString *const AVAssetExportPresetAppleM4A = @"AVAssetExportPresetAppleM4A";
+NSString *const AVAssetExportPresetPassthrough = @"AVAssetExportPresetPassthrough";
 NSString *const AVCaptureDeviceWasConnectedNotification = @"AVCaptureDeviceWasConnectedNotification";
 NSString *const AVCaptureDeviceWasDisconnectedNotification = @"AVCaptureDeviceWasDisconnectedNotification";
 NSString *const AVCaptureSessionDidStartRunningNotification = @"AVCaptureSessionDidStartRunningNotification";
@@ -92,6 +93,8 @@ const AVCaptureSessionPreset AVCaptureSessionPresetMedium = @"AVCaptureSessionPr
 const NSErrorDomain AVFoundationErrorDomain = @"AVFoundationErrorDomain";
 
 const AVFileType AVFileTypeMPEG4 = @"public.mpeg-4";
+const AVFileType AVFileTypeAIFF = @"public.aiff-audio";
+const AVFileType AVFileTypeWAVE = @"com.microsoft.waveform-audio";
 const AVFileType AVFileTypeQuickTimeMovie = @"com.apple.quicktime-movie";
 const AVFileType AVFileTypeAppleM4A = @"com.apple.m4a-audio";
 

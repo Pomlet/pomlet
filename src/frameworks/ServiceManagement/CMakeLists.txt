@@ -24,6 +24,7 @@ add_framework(ServiceManagement
 
 	DEPENDENCIES
 		system
+		Foundation
 		CoreFoundation
 		Security
 		CoreServices

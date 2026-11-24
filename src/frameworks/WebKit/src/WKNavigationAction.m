@@ -18,24 +18,19 @@
 */
 
 #import <WebKit/WKNavigationAction.h>
-#import <darling-stub-forwarding.h>
 
 @implementation WKNavigationAction
-
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+- (instancetype)_initWithRequest:(NSURLRequest *)request type:(WKNavigationType)type {
+    if ((self = [super init])) {
+        _request = [request copy];
+        _navigationType = type;
+    }
+    return self;
 }
-
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (NSURLRequest *)request { return _request; }
+- (WKNavigationType)navigationType { return _navigationType; }
+- (void)dealloc {
+    [_request release];
+    [super dealloc];
 }
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
 @end

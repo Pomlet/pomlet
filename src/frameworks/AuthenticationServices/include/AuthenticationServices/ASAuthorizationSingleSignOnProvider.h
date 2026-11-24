@@ -18,7 +18,15 @@
 */
 
 #include <Foundation/Foundation.h>
+#import <AuthenticationServices/ASAuthorizationProvider.h>
 
-@interface ASAuthorizationSingleSignOnProvider : NSObject
+@interface ASAuthorizationSingleSignOnProvider : NSObject <ASAuthorizationProvider> {
+    NSURL *_url;
+}
+
++ (instancetype)authorizationProviderWithIdentityProviderURL:(NSURL *)url;
+
+@property(nonatomic, readonly) NSURL *url;
+@property(nonatomic, readonly) BOOL canPerformAuthorization;
 
 @end

@@ -21,7 +21,14 @@ extern NSString * const WKWebsiteDataTypeIndexedDBDatabases;
 extern NSString * const WKWebsiteDataTypeServiceWorkerRegistrations;
 extern NSString * const WKWebsiteDataTypeFileSystem;
 
-@interface WKWebsiteDataStore : NSObject
+@interface WKWebsiteDataStore : NSObject <NSSecureCoding> {
+    BOOL _persistent;
+    uint64_t _nativeIdentifier;
+    int _nativeLease;
+}
+
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
 
 @property (class, nonatomic, readonly) WKWebsiteDataStore *defaultDataStore;
 + (WKWebsiteDataStore *)nonPersistentDataStore;

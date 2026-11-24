@@ -22,6 +22,11 @@
 
 @implementation SKStoreReviewController
 
++ (void)requestReview
+{
+    // Review presentation is optional; there is no App Store backend here.
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);

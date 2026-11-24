@@ -19,6 +19,12 @@
 
 #include <Foundation/Foundation.h>
 
-@interface WKNavigationResponse : NSObject
+@interface WKNavigationResponse : NSObject {
+    NSURLResponse *_response;
+    BOOL _forMainFrame, _canShowMIMEType;
+}
+@property(nonatomic, readonly, copy) NSURLResponse *response;
+@property(nonatomic, readonly, getter=isForMainFrame) BOOL forMainFrame;
+@property(nonatomic, readonly) BOOL canShowMIMEType;
 
 @end

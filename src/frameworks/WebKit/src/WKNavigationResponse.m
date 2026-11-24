@@ -18,24 +18,32 @@
 */
 
 #import <WebKit/WKNavigationResponse.h>
-#import <darling-stub-forwarding.h>
 
 @implementation WKNavigationResponse
+@synthesize response = _response, forMainFrame = _forMainFrame, canShowMIMEType = _canShowMIMEType;
+
+- (instancetype)_initWithResponse:(NSURLResponse *)response mainFrame:(BOOL)mainFrame canShow:(BOOL)canShow {
+    if ((self = [super init])) {
+        _response = [response copy];
+        _forMainFrame = mainFrame;
+        _canShowMIMEType = canShow;
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [_response release];
+    [super dealloc];
+}
+
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [super methodSignatureForSelector:aSelector] ?:
+        [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

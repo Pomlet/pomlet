@@ -19,6 +19,19 @@
 
 #include <Foundation/Foundation.h>
 
-@interface WKNavigationAction : NSObject
+typedef NS_ENUM(NSInteger, WKNavigationType) {
+    WKNavigationTypeLinkActivated = 0,
+    WKNavigationTypeFormSubmitted,
+    WKNavigationTypeBackForward,
+    WKNavigationTypeReload,
+    WKNavigationTypeFormResubmitted,
+    WKNavigationTypeOther = -1,
+};
 
+@interface WKNavigationAction : NSObject {
+    NSURLRequest *_request;
+    WKNavigationType _navigationType;
+}
+@property(nonatomic, readonly, copy) NSURLRequest *request;
+@property(nonatomic, readonly) WKNavigationType navigationType;
 @end

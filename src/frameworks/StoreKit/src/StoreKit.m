@@ -24,6 +24,8 @@
 
 static int verbose = 0;
 
+NSString * const SKErrorDomain = @"SKErrorDomain";
+
 __attribute__((constructor))
 static void initme(void) {
     verbose = getenv("STUB_VERBOSE") != NULL;
@@ -33,4 +35,14 @@ void* SKTerminateForInvalidReceipt(void)
 {
     if (verbose) puts("STUB: SKTerminateForInvalidReceipt called");
     return NULL;
+}
+
+id SKVStartObservingObjectWithKeyPathOptionsBlock(id object, NSString *keyPath,
+                                                   NSUInteger options, id block)
+{
+    (void)object;
+    (void)keyPath;
+    (void)options;
+    (void)block;
+    return nil;
 }

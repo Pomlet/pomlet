@@ -21,4 +21,11 @@
 
 @interface SKPaymentQueue : NSObject
 
++ (SKPaymentQueue *)defaultQueue;
++ (BOOL)canMakePayments;
+- (NSArray *)transactions;
+- (id)storefront;
+- (void)addTransactionObserver:(id)observer;
+- (void)removeTransactionObserver:(id)observer;
+
 @end

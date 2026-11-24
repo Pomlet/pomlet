@@ -18,28 +18,73 @@
 */
 
 #import <StoreKit/SKRequest.h>
-#import <darling-stub-forwarding.h>
+#import <StoreKit/StoreKit.h>
+#import <objc/runtime.h>
+
+enum {
+    SKRequestIdle,
+    SKRequestPending,
+    SKRequestFinished,
+    SKRequestCancelled,
+};
 
 @implementation SKRequest
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (id<SKRequestDelegate>)delegate
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return objc_loadWeak(&_delegate);
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (void)setDelegate:(id<SKRequestDelegate>)delegate
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    objc_storeWeak(&_delegate, delegate);
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (void)dealloc
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    objc_storeWeak(&_delegate, nil);
+    [super dealloc];
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
+- (void)start
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    @synchronized(self) {
+        if (_state != SKRequestIdle)
+            return;
+
+        _state = SKRequestPending;
+    }
+
+    [self performSelectorOnMainThread:@selector(_failUnavailable)
+                          withObject:nil waitUntilDone:NO];
+}
+
+- (void)cancel
+{
+    @synchronized(self) {
+        _state = SKRequestCancelled;
+    }
+}
+
+- (void)_failUnavailable
+{
+    @synchronized(self) {
+        if (_state != SKRequestPending)
+            return;
+
+        _state = SKRequestFinished;
+    }
+
+    // No App Store transport is available. Report failure through the public
+    // request contract instead of manufacturing products or a successful reply.
+    id<SKRequestDelegate> delegate = [objc_loadWeak(&_delegate) retain];
+    if ([delegate respondsToSelector:@selector(request:didFailWithError:)]) {
+        NSError *error = [NSError errorWithDomain:SKErrorDomain code:0
+            userInfo:@{NSLocalizedDescriptionKey:
+                @"App Store requests are unavailable on this platform."}];
+        [delegate request:self didFailWithError:error];
+    }
+    [delegate release];
 }
 
 @end

@@ -58,5 +58,8 @@
 #import <StoreKit/SKPaymentDiscount.h>
 
 void* SKTerminateForInvalidReceipt(void);
+FOUNDATION_EXPORT NSString * const SKErrorDomain;
+id SKVStartObservingObjectWithKeyPathOptionsBlock(id object, NSString *keyPath,
+                                                   NSUInteger options, id block);
 
 #endif

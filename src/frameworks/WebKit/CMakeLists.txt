@@ -20,6 +20,7 @@ add_framework(WebKit
 
     SOURCES
         src/WebKit.m
+        src/WKWebpagePreferences.m
         src/_WKActivatedElementInfo.m
         src/_WKApplicationManifest.m
         src/_WKAttachmentDisplayOptions.m
@@ -192,8 +193,8 @@ add_framework(WebKit
         system
         objc
         Foundation
-        CFNetwork
         AppKit
+        CFNetwork
 )
 
 # The SDK's WebKit headers belong to the real WebKit (src/external/WebKit), which does not carry
@@ -204,7 +205,8 @@ file(MAKE_DIRECTORY "${WEBKIT_STUB_INCLUDE}")
 file(CREATE_LINK "${CMAKE_CURRENT_SOURCE_DIR}/include/WebKit" "${WEBKIT_STUB_INCLUDE}/WebKit" SYMBOLIC)
 target_include_directories(WebKit BEFORE PRIVATE "${WEBKIT_STUB_INCLUDE}")
 
-# The web view classes are written with ARC.
+# Upstream's web view classes are written with ARC. Oriel's native-browser
+# WKWebView, configuration and data store use manual reference counting.
 set_source_files_properties(
     src/WKNavigation.m
     src/WKPreferences.m
@@ -212,8 +214,5 @@ set_source_files_properties(
     src/WKUnavailableWebViewBackend.m
     src/WKUserContentController.m
     src/WKUserScript.m
-    src/WKWebView.m
-    src/WKWebViewConfiguration.m
-    src/WKWebsiteDataStore.m
     PROPERTIES COMPILE_FLAGS "-fobjc-arc"
 )

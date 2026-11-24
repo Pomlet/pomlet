@@ -19,6 +19,8 @@
 
 #import <WebKit/WKUserScript.h>
 #import "WKStubForwarding.h"
+#import <Foundation/NSMapTable.h>
+#import <dispatch/dispatch.h>
 
 // The new implementation is 64-bit only, like WebKit2 on macOS; the 32-bit slice keeps the stub.
 #if __LP64__
@@ -64,3 +66,64 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
 @end
 
 #endif
+
+// Office compares content worlds by identity, so a name
+// maps to one live world and the two built-in worlds are singletons.
+@interface WKContentWorld : NSObject {
+    NSString *_name;
+}
++ (WKContentWorld *)pageWorld;
++ (WKContentWorld *)defaultClientWorld;
++ (WKContentWorld *)worldWithName:(NSString *)name;
+- (NSString *)name;
+@end
+
+@implementation WKContentWorld
+
+- (instancetype)initWithName:(NSString *)name {
+    if ((self = [super init]))
+        _name = [name copy];
+    return self;
+}
+
++ (WKContentWorld *)pageWorld {
+    static WKContentWorld *world;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        world = [[self alloc] initWithName:nil];
+    });
+    return world;
+}
+
++ (WKContentWorld *)defaultClientWorld {
+    static WKContentWorld *world;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        world = [[self alloc] initWithName:nil];
+    });
+    return world;
+}
+
++ (WKContentWorld *)worldWithName:(NSString *)name {
+    static NSMapTable *worlds;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        worlds = [NSMapTable strongToWeakObjectsMapTable];
+    });
+
+    @synchronized(worlds) {
+        // Sweep zeroed entries so names of released worlds are not retained forever.
+        (void)[worlds count];
+        WKContentWorld *world = [worlds objectForKey:name];
+        if (!world) {
+            world = [[self alloc] initWithName:name];
+            [worlds setObject:world forKey:world->_name];
+        }
+
+        return world;
+    }
+}
+
+- (NSString *)name { return _name; }
+
+@end

@@ -21,6 +21,8 @@
 
 #include <AuthenticationServices/ASAuthorizationCredential.h>
 
+FOUNDATION_EXPORT NSString * const ASAuthorizationErrorDomain;
+
 @interface ASAuthorization : NSObject
 @property(nonatomic, readonly, strong) id<ASAuthorizationCredential> credential;
 @end
