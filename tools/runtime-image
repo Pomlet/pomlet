@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Install a Darling build tree and package it as the Oriel runtime image.
+
+ The install and library scan run in the
+offline build image; only `podman build` fetches Ubuntu packages.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+REPO = Path(__file__).resolve().parent.parent
+# Resolve the Ubuntu package behind every shared library the native ELF files
+# load, and behind the libraries Darling's Mach-O bridges load (listed by elfdep).
+SCAN = r'''
+cd /out/root
+{
+  find . -type f \( -perm -u+x -o -name '*.so*' \) -exec sh -c 'for f; do head -c4 "$f" | grep -q ELF && echo "$f"; done' _ {} + |
+    xargs -r ldd 2>/dev/null | awk '$2 == "=>" && $3 ~ /^\// {print $3}'
+  find usr/libexec/darling -type f -size +4k -exec "$ELFDEP" {} \; 2>/dev/null | tr ' ' '\n' | grep . | sort -u |
+    while read -r lib; do ldconfig -p | awk -v l="$lib" '$1 == l && /x86-64/ {print $NF; exit}'; done
+} | sort -u | while read -r lib; do dpkg -S "$(readlink -f "$lib")" 2>/dev/null || dpkg -S "$lib" 2>/dev/null; done |
+  cut -d: -f1 | sort -u > /out/oriel-packages.txt
+'''
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('build', type=Path, help='configured and built CMake directory')
+    parser.add_argument('--output', type=Path, required=True, help='new staging directory')
+    parser.add_argument('--tag', default='localhost/oriel-runtime:latest')
+    parser.add_argument('--builder', default='localhost/oriel-darling-build:latest')
+    parser.add_argument('--cpus', default='2')
+    args = parser.parse_args()
+    build = args.build.resolve(strict=True)
+    # Mount the trees where CMake configured them; install scripts use absolute paths.
+    cache = dict(line.split('=', 1) for line in (build / 'CMakeCache.txt').read_text().splitlines()
+                 if line.startswith(('CMAKE_CACHEFILE_DIR:', 'CMAKE_HOME_DIRECTORY:')))
+    build_mount = cache['CMAKE_CACHEFILE_DIR:INTERNAL']
+    source_mount = cache['CMAKE_HOME_DIRECTORY:INTERNAL']
+    output = args.output.absolute()
+    output.mkdir(parents=True)
+    (output / 'root').mkdir()
+    container = ['podman', 'run', '--rm', '--network', 'none', '--cpus', args.cpus, '--memory', '4g',
+                 '--userns', 'keep-id', '-u', f'{os.getuid()}:{os.getgid()}',
+                 '-v', f'{REPO}:{source_mount}:ro', '-v', f'{build}:{build_mount}', '-v', f'{output}:/out',
+                 args.builder, 'sh', '-ec']
+    subprocess.run(container + [f'DESTDIR=/out/root cmake --install {build_mount} >/out/install.log'], check=True)
+    subprocess.run(container + [f'ELFDEP={build_mount}/src/buildtools/elfdep\n{SCAN}'], check=True)
+    shutil.copy(REPO / 'ci/Runtime.Containerfile', output / 'Containerfile')
+    subprocess.run(['podman', 'build', '--tag', args.tag, '--file', output / 'Containerfile', output], check=True)
+    print(args.tag)
+
+
+if __name__ == '__main__':
+    main()

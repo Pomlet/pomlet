@@ -2,6 +2,19 @@
 #     docker build -f ../ci/Debian.Dockerfile .
 # this command must be run while in the `debian` directory in the root of the repo.
 ARG BASE_IMAGE=ubuntu:jammy
+
+# the Swift overlays need a Linux swiftc, SHA-pinned and kept
+# in its own cached stage. The macOS runtime comes from the swift submodule (Git
+# LFS). The toolchain is the Ubuntu 24.04 build, so use BASE_IMAGE=ubuntu:noble.
+FROM $BASE_IMAGE AS swift
+ARG SWIFT_VERSION=6.3.3
+ARG SWIFT_LINUX_SHA256=da8272a5fddccd65b1529ed0e52e04526e2eadd4237d58d6220efeb973c6cd19
+RUN apt-get -y update && DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends ca-certificates curl libarchive-tools
+WORKDIR /tmp/swift
+RUN curl -fsSLo linux.tar.gz "https://download.swift.org/swift-$SWIFT_VERSION-release/ubuntu2404/swift-$SWIFT_VERSION-RELEASE/swift-$SWIFT_VERSION-RELEASE-ubuntu24.04.tar.gz" \
+ && echo "$SWIFT_LINUX_SHA256  linux.tar.gz" | sha256sum -c \
+ && mkdir -p "/opt/swift-$SWIFT_VERSION" && tar -xzf linux.tar.gz -C "/opt/swift-$SWIFT_VERSION" --strip-components 1 && rm -rf /tmp/swift
+
 FROM $BASE_IMAGE
 LABEL name=darling-build-image version=0.1.0
 ARG DEBIAN_FRONTEND="noninteractive"
@@ -30,6 +43,8 @@ RUN if [ "$(cmake --version | head -n 1 | cut -d ' ' -f 3 | awk '{print $1"\n3.2
     fi
 
 RUN apt-get install -y --only-upgrade clang cmake && apt clean -y
+
+COPY --from=swift /opt/ /opt/
 
 ARG CI_UID=1111
 ARG CI_GID=1111
