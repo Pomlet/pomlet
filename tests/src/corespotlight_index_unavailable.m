@@ -1,16 +1,16 @@
+// CFLAGS: -framework Foundation -framework CoreSpotlight
+// Copyright (C) 2026 Darling developers
+//
+// Darling has no Spotlight index: a request completes once, on another thread, with
+// CSIndexErrorCodeIndexingUnsupported, after the index and the caller's pool are gone. Asserts.
 #import <Foundation/Foundation.h>
-#ifdef ORIEL_OWNED_PROVIDER
-#import "../../src/frameworks/CoreSpotlightRuntime/src/CoreSpotlightRuntime.m"
-#else
 #import <CoreSpotlight/CoreSpotlight.h>
-#endif
 #import <objc/runtime.h>
 #include <assert.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdio.h>
 
-#ifdef ORIEL_DARLING
 static atomic_uint callbackCount;
 static dispatch_semaphore_t captureReleased;
 
@@ -22,14 +22,12 @@ static dispatch_semaphore_t captureReleased;
     [super dealloc];
 }
 @end
-#endif
 
 int main(void) {
     @autoreleasepool {
         assert([CSIndexErrorDomain isKindOfClass:[NSString class]]);
         assert([CSIndexErrorDomain isEqualToString:@"CSIndexErrorDomain"]);
         assert(CSIndexErrorCodeIndexingUnsupported == -1005);
-#ifdef ORIEL_DARLING
         dispatch_semaphore_t permit = dispatch_semaphore_create(0);
         dispatch_semaphore_t completed = dispatch_semaphore_create(0);
         captureReleased = dispatch_semaphore_create(0);
@@ -67,11 +65,20 @@ int main(void) {
         dispatch_release(permit);
         dispatch_release(completed);
         dispatch_release(captureReleased);
+        dispatch_semaphore_t deleted = dispatch_semaphore_create(0);
+        CSSearchableIndex *index = [CSSearchableIndex defaultSearchableIndex];
+        void (^unsupported)(NSError *) = ^(NSError *error) {
+            assert(error.code == CSIndexErrorCodeIndexingUnsupported);
+            dispatch_semaphore_signal(deleted);
+        };
+        [index deleteSearchableItemsWithIdentifiers:@[@"a"] completionHandler:unsupported];
+        [index deleteSearchableItemsWithDomainIdentifiers:@[@"d"] completionHandler:unsupported];
+        [index deleteAllSearchableItemsWithCompletionHandler:unsupported];
+        for (int i = 0; i < 3; i++) {
+            assert(dispatch_semaphore_wait(deleted, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0);
+        }
+        dispatch_release(deleted);
         puts("CORE SPOTLIGHT ASYNC UNSUPPORTED EXACT ONCE CAPTURE POOL INDEX RELEASE PASS");
-#else
-        // Genuine Mac controls only read SDK error metadata; no indexing call.
-        puts("CORE SPOTLIGHT NATIVE ERROR DOMAIN READ ONLY PASS");
-#endif
     }
     return 0;
 }

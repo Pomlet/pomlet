@@ -111,7 +111,7 @@ Link passes additionally require:
 The canonical `macosx14.0` spelling and explicit platform version were both
 required by the tested Linux driver/linker combination. Set a provider's desired
 install name explicitly where needed, for example
-`-Xlinker -install_name -Xlinker @rpath/libOrielCoreSpotlightRuntime.dylib`.
+`-Xlinker -install_name -Xlinker @rpath/libExample.dylib`.
 
 For a C fixture linked with the bundled Linux Clang, use
 `-target x86_64-apple-macosx14.0 -isysroot <SDK>` and

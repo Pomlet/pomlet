@@ -1,9 +1,9 @@
+// CFLAGS: -framework Foundation -framework CoreSpotlight
+// Copyright (C) 2026 Darling developers
+//
+// Named and default CSSearchableIndex construction, and the zeroing weak indexDelegate. Asserts.
 #import <Foundation/Foundation.h>
-#ifdef ORIEL_OWNED_PROVIDER
-#import "../../src/frameworks/CoreSpotlightRuntime/src/CoreSpotlightRuntime.m"
-#else
 #import <CoreSpotlight/CoreSpotlight.h>
-#endif
 #import <objc/runtime.h>
 #include <assert.h>
 #include <stdio.h>
@@ -30,15 +30,7 @@ int main(void) {
             assert([CSSearchableIndex defaultSearchableIndex] == [CSSearchableIndex defaultSearchableIndex]);
         }
         assert([CSSearchableIndex defaultSearchableIndex] != named);
-#ifdef ORIEL_DARLING
         assert(![CSSearchableIndex isIndexingAvailable]);
-#endif
-#ifdef ORIEL_OWNED_PROVIDER
-        @autoreleasepool {
-            assert([OrielIndexState(named)->name isEqualToString:@"oriel-offscreen-index"]);
-            assert([OrielIndexState(protected)->protectionClass isEqualToString:@"NSFileProtectionComplete"]);
-        }
-#endif
         IndexDelegateProbe *delegate = [[IndexDelegateProbe alloc] init];
         named.indexDelegate = (id<CSSearchableIndexDelegate>)delegate;
         @autoreleasepool {
@@ -51,18 +43,8 @@ int main(void) {
         @autoreleasepool {
             protected.indexDelegate = (id<CSSearchableIndexDelegate>)survivor;
         }
-#ifdef ORIEL_OWNED_PROVIDER
-        id weakState = nil;
-        @autoreleasepool {
-            objc_storeWeak(&weakState, OrielIndexState(protected));
-        }
-#endif
         [protected release];
         assert(delegateReleases == 1);
-#ifdef ORIEL_OWNED_PROVIDER
-        assert(objc_loadWeak(&weakState) == nil);
-        objc_storeWeak(&weakState, nil);
-#endif
         [survivor release];
         assert(delegateReleases == 2);
         [named release];

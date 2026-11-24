@@ -1,11 +1,12 @@
+// CFLAGS: -framework Foundation -framework CoreSpotlight -framework UniformTypeIdentifiers
+// Copyright (C) 2026 Darling developers
+//
+// CSSearchableItemAttributeSet and CSSearchableItem storage, copies and shared identifiers, as
+// observed on macOS 26. Asserts.
 #import <Foundation/Foundation.h>
 #import <CoreSpotlight/CoreSpotlight.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
-#ifdef ORIEL_OWNED_PROVIDER
-#import "../../src/frameworks/CoreSpotlightRuntime/src/CoreSpotlightRuntime.m"
-#import "../../src/frameworks/CoreSpotlightRuntime/src/SearchableItems.m"
-#endif
 #include <assert.h>
 #include <stdio.h>
 
@@ -201,6 +202,15 @@ int main(void) {
         assert(attributes.contentCreationDate == nil && attributes.creator == nil);
         assert(attributes.fileSize == nil && attributes.thumbnailData == nil);
         assert(attributes.keywords == nil && attributes.contentDescription == nil);
+        assert([generated.expirationDate isEqualToDate:[NSDate distantFuture]]);
+        NSDate *expiry = [NSDate dateWithTimeIntervalSinceReferenceDate:1000];
+        generated.expirationDate = expiry;
+        assert([generated.expirationDate isEqualToDate:expiry]);
+        CSSearchableItemAttributeSet *replacement = [[CSSearchableItemAttributeSet alloc] initWithContentType:type];
+        NSString *generatedID = [[generated.uniqueIdentifier copy] autorelease];
+        generated.attributeSet = replacement;
+        assert(generated.attributeSet == replacement && [generated.uniqueIdentifier isEqualToString:generatedID]);
+        [replacement release];
         [generated release];
         [fresh release];
         [itemCopy release];
@@ -211,32 +221,16 @@ int main(void) {
         [snapshot release];
         [attributes release];
     }
-#ifdef ORIEL_OWNED_PROVIDER
-    id weakAttributesState = nil;
-    id weakItemState = nil;
-    objc_storeWeak(&weakAttributesState, nil);
-    objc_storeWeak(&weakItemState, nil);
-#endif
     @autoreleasepool {
         UTType *type = [UTType importedTypeWithIdentifier:@"public.text"];
         AttributeLifetimeProbe *attributes = [[AttributeLifetimeProbe alloc] initWithContentType:type];
         CSSearchableItem *item = [[CSSearchableItem alloc] initWithUniqueIdentifier:@"owned" domainIdentifier:nil attributeSet:attributes];
-#ifdef ORIEL_OWNED_PROVIDER
-        objc_storeWeak(&weakAttributesState, OrielAttributesState(attributes));
-        objc_storeWeak(&weakItemState, OrielItemState(item));
-#endif
         [attributes release];
         assert(attributeReleases == 0);
         assert([item.attributeSet isKindOfClass:[AttributeLifetimeProbe class]]);
         [item release];
     }
     assert(attributeReleases == 1);
-#ifdef ORIEL_OWNED_PROVIDER
-    assert(objc_loadWeak(&weakAttributesState) == nil);
-    assert(objc_loadWeak(&weakItemState) == nil);
-    objc_storeWeak(&weakAttributesState, nil);
-    objc_storeWeak(&weakItemState, nil);
-#endif
     puts("SEARCHABLE ATTRIBUTES/ITEMS PASS");
     return 0;
 }

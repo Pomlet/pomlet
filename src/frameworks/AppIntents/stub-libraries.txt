@@ -1,6 +1,5 @@
 AppIntents
 swift:AppKit
-CoreSpotlight
 Accessibility
 CallKit
 Combine

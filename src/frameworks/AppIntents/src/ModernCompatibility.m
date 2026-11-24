@@ -4,9 +4,6 @@
     @interface name : NSObject @end \
     @implementation name @end
 
-ORIEL_EMPTY_CLASS(CSSearchableIndex)
-ORIEL_EMPTY_CLASS(CSSearchableItem)
-ORIEL_EMPTY_CLASS(CSSearchableItemAttributeSet)
 ORIEL_EMPTY_CLASS(CXCall)
 ORIEL_EMPTY_CLASS(CXCallObserver)
 ORIEL_EMPTY_CLASS(MXCPUExceptionDiagnostic)
