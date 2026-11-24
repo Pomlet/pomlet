@@ -596,7 +596,17 @@ def generate_method(method: str) -> str:
 			signature += f'{previous}: (id){previous}'
 	return '\n\n' + TEMPLATE_METHOD.format(type, signature).strip()
 
+def get_genuine_concurrency_exports() -> set:
+	# Use the installed runtime as evidence; never guess missing SDK APIs.
+	runtime = pathlib.Path(SYSTEM_ROOT) / 'usr/lib/swift/libswift_Concurrency.dylib'
+	if not runtime.exists():
+		return set()
+
+	output = subprocess.check_output([NM, '-Ug', '-arch', 'x86_64', str(runtime)]).decode()
+	return set(re.findall(r'^[0-9A-Fa-f]+\s+[A-Z]\s+(\S+)$', output, re.MULTILINE))
+
 def main():
+	genuine_concurrency_exports = get_genuine_concurrency_exports()
 	bins = generate_binary_list(XCODE_PATH)
 
 	try:
@@ -637,7 +647,7 @@ def main():
 
 		all_symbols = list(set(all_symbols))
 		system_symbols = [x for x in all_symbols if x.binary in system_bins]
-		important_symbols = [x for x in all_symbols if x.binary in important_bins]
+		important_symbols = [x for x in all_symbols if x.binary in important_bins and x.name not in genuine_concurrency_exports]
 
 		for symbol in important_symbols:
 			bin_name = basename_no_ext(os.path.basename(symbol.binary))

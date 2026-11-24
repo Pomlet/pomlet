@@ -259,7 +259,8 @@ end_dyn:
 void generate_wrapper(std::ofstream& output, const char* soname, const std::set<std::string>& symbols, const std::string& availabilitySymbol)
 {
 	output << "#include <elfcalls.h>\n"
-		"extern struct elf_calls* _elfcalls;\n\n"
+		"extern struct elf_calls* _elfcalls;\n"
+		"extern int _dyld_func_lookup(const char*, void**);\n\n"
 		"extern const char __elfname[];\n\n";
 
 	// The functions below are symbol resolvers: the first call to each one goes
@@ -276,9 +277,56 @@ void generate_wrapper(std::ofstream& output, const char* soname, const std::set<
 		"#endif\n\n";
 
 	output << "static void* lib_handle;\n"
+		"static struct elf_calls* lib_calls;\n"
+		"\n"
+		"__attribute__((noreturn)) static void load_failed(const char* message) {\n"
+		"\tvoid (*halt)(const char*) = 0;\n"
+		"\t_dyld_func_lookup(\"__dyld_halt\", (void**)&halt);\n"
+		"\tif (halt != 0)\n"
+		"\t\thalt(message);\n"
+		"\t__builtin_trap();\n"
+		"}\n"
+		"\n"
+		"static struct elf_calls* get_calls(void) {\n"
+		"\tstruct elf_calls* calls = __atomic_load_n(&lib_calls, __ATOMIC_ACQUIRE);\n"
+		"\tif (calls != 0)\n"
+		"\t\treturn calls;\n"
+		"\n"
+		"\tcalls = _elfcalls;\n"
+		"\tif (calls == 0) {\n"
+		"\t\tstruct elf_calls* (*get_elfcalls)(void) = 0;\n"
+		"\t\t_dyld_func_lookup(\"__dyld_get_elfcalls\", (void**)&get_elfcalls);\n"
+		"\t\tif (get_elfcalls != 0)\n"
+		"\t\t\tcalls = get_elfcalls();\n"
+		"\t}\n"
+		"\tif (calls == 0)\n"
+		"\t\tload_failed(\"ELF wrapper callback table unavailable\");\n"
+		"\n"
+		"\t__atomic_store_n(&lib_calls, calls, __ATOMIC_RELEASE);\n"
+		"\treturn calls;\n"
+		"}\n"
+		"\n"
+		"static void* ensure_loaded(struct elf_calls* calls) {\n"
+		"\tvoid* handle = __atomic_load_n(&lib_handle, __ATOMIC_ACQUIRE);\n"
+		"\tif (handle != 0)\n"
+		"\t\treturn handle;\n"
+		"\n"
+		"\tvoid* opened = calls->dlopen_fatal(__elfname);\n"
+		"\tif (opened == 0)\n"
+		"\t\tload_failed(\"ELF wrapper dlopen_fatal returned no handle\");\n"
+		"\n"
+		"\t// Concurrent or recursive first access may open another reference.\n"
+		"\t// Retain one published handle and release only this call's extra reference.\n"
+		"\tif (!__atomic_compare_exchange_n(&lib_handle, &handle, opened, 0,\n"
+		"\t\t__ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {\n"
+		"\t\tcalls->dlclose_fatal(opened);\n"
+		"\t\treturn handle;\n"
+		"\t}\n"
+		"\treturn opened;\n"
+		"}\n"
+		"\n"
 		"static void open_library(void) {\n"
-		"\tif (!lib_handle)\n"
-		"\t\tlib_handle = _elfcalls->dlopen_fatal(__elfname);\n"
+		"\tensure_loaded(get_calls());\n"
 		"}\n\n";
 	// A mandatory host library is opened when a function in it is first resolved, not when this
 	// wrapper loads: hosts without it (Android has no libpulse) can still run programs that
@@ -313,7 +361,7 @@ void generate_wrapper(std::ofstream& output, const char* soname, const std::set<
 		"void* __elf_lazy_resolve(struct lazy_symbol* symbol) {\n"
 		"\tif (!symbol->address) {\n"
 		"\t\topen_library();\n"
-		"\t\tsymbol->address = _elfcalls->dlsym_fatal(lib_handle, symbol->name);\n"
+		"\t\tsymbol->address = get_calls()->dlsym_fatal(lib_handle, symbol->name);\n"
 		"\t}\n"
 		"\treturn symbol->address;\n"
 		"}\n\n"
@@ -423,8 +471,8 @@ void generate_wrapper(std::ofstream& output, const char* soname, const std::set<
 			output << "\treturn __elf_lazy_" << sym << ";\n";
 		output <<
 			"#endif\n"
-			"\topen_library();\n"
-			"\treturn _elfcalls->dlsym_fatal(lib_handle, \"" << sym << "\");\n"
+			"\tstruct elf_calls* calls = get_calls();\n"
+			"\treturn calls->dlsym_fatal(ensure_loaded(calls), \"" << sym << "\");\n"
 			"}\n\n";
 	}
 	output << "asm(\".section __TEXT,__elfname\\n"
@@ -442,8 +490,8 @@ void generate_var_wrappers(std::ofstream& output, std::ofstream& outputHeader, c
 	for (const std::string& sym : vars)
 	{
 		output << "void* __elf_get_" << sym << "(void) {\n"
-			"\topen_library();\n"
-			"\treturn _elfcalls->dlsym_fatal(lib_handle, \"" << sym << "\");\n"
+			"\tstruct elf_calls* calls = get_calls();\n"
+			"\treturn calls->dlsym_fatal(ensure_loaded(calls), \"" << sym << "\");\n"
 			"}\n\n";
 		
 		outputHeader << "extern __typeof(" << sym << ")* __elf_get_" << sym << "(void);\n"

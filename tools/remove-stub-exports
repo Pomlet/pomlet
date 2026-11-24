@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Remove exports from a generated Mach-O stub library.
+
+Use on a copy of a generated stub library. Apple's nmedit removes these names
+from the symbol table but can leave their dyld export-trie entries intact.
+"""
+import argparse
+import struct
+from pathlib import Path
+
+
+def uleb(data, offset):
+    value = shift = 0
+    while True:
+        byte = data[offset]
+        offset += 1
+        value |= (byte & 127) << shift
+        if not byte & 128:
+            return value, offset
+        shift += 7
+        if shift >= 64:
+            raise ValueError("Invalid export-trie integer")
+
+
+def remove_exports(data, slice_offset, symbols):
+    magic = struct.unpack_from("<I", data, slice_offset)[0]
+    if magic not in (0xFEEDFACE, 0xFEEDFACF):
+        raise ValueError("Expected a little-endian Mach-O slice")
+    command_offset = slice_offset + (32 if magic == 0xFEEDFACF else 28)
+    command_count = struct.unpack_from("<I", data, slice_offset + 16)[0]
+    trie_offset = None
+    for _ in range(command_count):
+        command, size = struct.unpack_from("<II", data, command_offset)
+        if command & 0x7FFFFFFF == 0x22:
+            offset, length = struct.unpack_from("<II", data, command_offset + 40)
+            trie_offset = slice_offset + offset if length else None
+        elif command == 0x80000033:
+            offset, length = struct.unpack_from("<II", data, command_offset + 8)
+            trie_offset = slice_offset + offset if length else None
+        command_offset += size
+    if trie_offset is None:
+        raise ValueError("The stub library has no export trie")
+    trie = bytes(data[trie_offset:trie_offset + length])
+    removed = set()
+    nodes = {}
+    targets = set()
+
+    def read_node(offset, name, ancestors):
+        if offset in ancestors:
+            raise ValueError("Cycle in export trie")
+        terminal_size, terminal = uleb(trie, offset)
+        children_offset = terminal + terminal_size
+        count = trie[children_offset]
+        cursor = children_offset + 1
+        children = []
+        for _ in range(count):
+            end = trie.index(0, cursor)
+            edge = trie[cursor:end]
+            child_offset, cursor = uleb(trie, end + 1)
+            children.append((edge.decode(), child_offset))
+
+        node = nodes.setdefault(offset, {
+            "names": set(), "children_start": children_offset, "end": cursor,
+        })
+        if terminal_size:
+            node["names"].add(name)
+            if name in symbols:
+                removed.add(name)
+                targets.add(offset)
+
+        for edge, child_offset in children:
+            read_node(child_offset, name + edge, ancestors | {offset})
+
+    read_node(0, "", set())
+    for offset in targets:
+        node = nodes[offset]
+        if node["names"] - symbols:
+            raise ValueError("Removed export shares a node with a retained export")
+        if any(offset < other < node["end"] for other in nodes):
+            raise ValueError("Overlapping export-trie nodes")
+
+    # Shrink each terminal within its existing allocation. Child offsets stay
+    # unchanged, avoiding a full rebuild that can enlarge unrelated ULEB offsets.
+    for offset in targets:
+        node = nodes[offset]
+        children = trie[node["children_start"]:node["end"]]
+        rewritten = b"\0" + children
+        allocation = node["end"] - offset
+        data[trie_offset + offset:trie_offset + node["end"]] = rewritten.ljust(allocation, b"\0")
+    return removed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("library", type=Path)
+    parser.add_argument("symbols", nargs="*")
+    parser.add_argument("--symbols-file", type=Path, help="One export name per line")
+    args = parser.parse_args()
+    symbols = set(args.symbols)
+    if args.symbols_file:
+        symbols.update(line.strip() for line in args.symbols_file.read_text().splitlines() if line.strip())
+    if not symbols:
+        parser.error("provide export names or --symbols-file")
+    data = bytearray(args.library.read_bytes())
+    slices = [0]
+    if data[:4] == bytes.fromhex("cafebabe"):
+        count = struct.unpack_from(">I", data, 4)[0]
+        slices = [struct.unpack_from(">I", data, 8 + 20 * i + 8)[0] for i in range(count)]
+    for offset in slices:
+        removed = remove_exports(data, offset, symbols)
+        if removed != symbols:
+            raise ValueError(f"Slice {offset}: missing exports {sorted(symbols - removed)}")
+    args.library.write_bytes(data)
+    print(f"Removed {len(symbols)} exports from {len(slices)} slices")
+
+
+if __name__ == "__main__":
+    main()
