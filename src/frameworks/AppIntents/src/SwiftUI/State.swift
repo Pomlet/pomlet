@@ -2,7 +2,6 @@
 import AppKit
 import Combine
 import Observation
-@_spi(OrielCompatibility) import OrielFoundationAttributed
 
 @MainActor @frozen @propertyWrapper public struct ObservedObject<ObjectType: ObservableObject> {
     @MainActor @frozen @dynamicMemberLookup public struct Wrapper {

@@ -32,9 +32,9 @@ add_framework(AppIntents
 # Word strongly links these frameworks, which Darling does not implement yet. Each one is an empty
 # framework that re-exports AppIntents, which defines the symbols Word imports from them (stub-libraries.txt). The
 # targets are <name>_stand_in, since libAccessibility already has the target name Accessibility.
-set(ORIEL_STAND_INS PhotosUI SwiftUI _StoreKit_SwiftUI)
+set(ORIEL_STAND_INS PhotosUI _StoreKit_SwiftUI)
 if (NOT SWIFT_TOOLCHAIN_FOUND)
-	list(APPEND ORIEL_STAND_INS Accessibility CoreTransferable WidgetKit)
+	list(APPEND ORIEL_STAND_INS Accessibility CoreTransferable SwiftUI WidgetKit)
 endif()
 foreach(stand_in ${ORIEL_STAND_INS})
 	add_framework(${stand_in}
@@ -54,3 +54,23 @@ foreach(stand_in ${ORIEL_STAND_INS})
 	)
 	add_dependencies(${stand_in}_stand_in AppIntents)
 endforeach()
+
+# SwiftUI.framework: Oriel's SwiftUI over AppKit views (src/SwiftUI), with the public type and metadata
+# names apps bind. It needs the Swift toolchain, like the overlays it imports.
+if (SWIFT_TOOLCHAIN_FOUND)
+	set(DARLING_SWIFT_STDLIB_MODULES "${CMAKE_SOURCE_DIR}/src/external/swift/stdlib-modules")
+	set(DARLING_SWIFT_RUNTIME_DIR "${CMAKE_SOURCE_DIR}/src/external/swift")
+	file(GLOB SWIFTUI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/SwiftUI/*.swift")
+	add_darling_swift_library(SwiftUI
+		FRAMEWORK
+		SOURCES ${SWIFTUI_SOURCES}
+		MODULES AppKit Combine CoreText CoreGraphics os Foundation Dispatch CoreFoundation ObjectiveC Darwin
+		FLAGS
+			-Xcc -fmodule-map-file=${CMAKE_SOURCE_DIR}/src/external/swift/overlays/shims/overlay-shims.modulemap
+			-Xcc -fmodule-map-file=${CMAKE_CURRENT_SOURCE_DIR}/SwiftPM/OrielOSLog/module.modulemap
+			-Xcc -I${CMAKE_SOURCE_DIR}/src/frameworks/CoreServices/include
+		LIBRARIES AppKit Foundation
+		LINK_FLAGS "-Wl,-reexport_library,${CMAKE_CURRENT_BINARY_DIR}/AppIntents")
+	# AppIntents keeps the generated aliases for SwiftUI symbols this runtime does not define yet.
+	add_dependencies(swiftSwiftUI AppIntents)
+endif()

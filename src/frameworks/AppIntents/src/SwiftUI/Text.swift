@@ -1,7 +1,6 @@
 // SwiftUI compatibility runtime: Text.
 import AppKit
 import CoreText
-@_spi(OrielCompatibility) import OrielFoundationAttributed
 
 @frozen public enum TextAlignment: Hashable, CaseIterable { case leading, center, trailing }
 
@@ -139,9 +138,9 @@ import CoreText
 
 // Retain the complete value and its runs while the native text renderer displays characters.
 private final class AttributedTextStorage: AnyTextStorage {
-    let attributedContent: OrielFoundationAttributed.AttributedString
+    let attributedContent: Foundation.AttributedString
 
-    init(_ content: OrielFoundationAttributed.AttributedString) {
+    init(_ content: Foundation.AttributedString) {
         attributedContent = content
         super.init(orielAttributedDisplayString(content))
     }
@@ -168,7 +167,7 @@ private final class AttributedTextStorage: AnyTextStorage {
     public var storage: Storage
     public var modifiers: [Modifier] = []
     public init(verbatim content: String) { storage = .verbatim(content) }
-    @_disfavoredOverload public init(_ attributedContent: OrielFoundationAttributed.AttributedString) {
+    @_disfavoredOverload public init(_ attributedContent: Foundation.AttributedString) {
         storage = .anyTextStorage(AttributedTextStorage(attributedContent))
     }
     @_disfavoredOverload public init<Content: StringProtocol>(_ content: Content) { self.init(verbatim: String(content)) }
@@ -428,10 +427,10 @@ private final class NativeTextLineModifier: AnyTextModifier {
     }
 }
 
-extension OrielFoundationAttributed.AttributeScopes {
+extension Foundation.AttributeScopes {
     public var swiftUI: SwiftUIAttributes.Type { SwiftUIAttributes.self }
 
-    public struct SwiftUIAttributes: OrielFoundationAttributed.AttributeScope {
+    public struct SwiftUIAttributes: Foundation.AttributeScope {
         public let font: FontAttribute
         public let foregroundColor: ForegroundColorAttribute
         public let backgroundColor: BackgroundColorAttribute
@@ -440,85 +439,85 @@ extension OrielFoundationAttributed.AttributeScopes {
         public let kern: KerningAttribute
         public let tracking: TrackingAttribute
         public let baselineOffset: BaselineOffsetAttribute
-        public let foundation: OrielFoundationAttributed.AttributeScopes.FoundationAttributes
+        public let foundation: Foundation.AttributeScopes.FoundationAttributes
     }
 }
 
-extension OrielFoundationAttributed.AttributeScopes.SwiftUIAttributes {
-    @frozen public enum FontAttribute: OrielFoundationAttributed.AttributedStringKey {
+extension Foundation.AttributeScopes.SwiftUIAttributes {
+    @frozen public enum FontAttribute: Foundation.AttributedStringKey {
         public typealias Value = Font
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.Font"
     }
 
-    @frozen public enum ForegroundColorAttribute: OrielFoundationAttributed.AttributedStringKey {
+    @frozen public enum ForegroundColorAttribute: Foundation.AttributedStringKey {
         public typealias Value = Color
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.ForegroundColor"
     }
 
-    @frozen public enum BackgroundColorAttribute: OrielFoundationAttributed.AttributedStringKey {
+    @frozen public enum BackgroundColorAttribute: Foundation.AttributedStringKey {
         public typealias Value = Color
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.BackgroundColor"
     }
 
-    @frozen public enum StrikethroughStyleAttribute: OrielFoundationAttributed.AttributedStringKey {
+    @frozen public enum StrikethroughStyleAttribute: Foundation.AttributedStringKey {
         public typealias Value = Text.LineStyle
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.StrikethroughStyle"
     }
 
-    @frozen public enum UnderlineStyleAttribute: OrielFoundationAttributed.AttributedStringKey {
+    @frozen public enum UnderlineStyleAttribute: Foundation.AttributedStringKey {
         public typealias Value = Text.LineStyle
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.UnderlineStyle"
     }
 
-    @frozen public enum KerningAttribute: OrielFoundationAttributed.CodableAttributedStringKey {
+    @frozen public enum KerningAttribute: Foundation.CodableAttributedStringKey {
         public typealias Value = CGFloat
         public static func decode(from decoder: any Decoder) throws -> CGFloat { try CGFloat(from: decoder) }
         public static func encode(_ value: CGFloat, to encoder: any Encoder) throws { try value.encode(to: encoder) }
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.Kern"
     }
 
-    @frozen public enum TrackingAttribute: OrielFoundationAttributed.CodableAttributedStringKey {
+    @frozen public enum TrackingAttribute: Foundation.CodableAttributedStringKey {
         public typealias Value = CGFloat
         public static func decode(from decoder: any Decoder) throws -> CGFloat { try CGFloat(from: decoder) }
         public static func encode(_ value: CGFloat, to encoder: any Encoder) throws { try value.encode(to: encoder) }
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.Tracking"
     }
 
-    @frozen public enum BaselineOffsetAttribute: OrielFoundationAttributed.CodableAttributedStringKey {
+    @frozen public enum BaselineOffsetAttribute: Foundation.CodableAttributedStringKey {
         public typealias Value = CGFloat
         public static func decode(from decoder: any Decoder) throws -> CGFloat { try CGFloat(from: decoder) }
         public static func encode(_ value: CGFloat, to encoder: any Encoder) throws { try value.encode(to: encoder) }
-        public static var runBoundaries: OrielFoundationAttributed.AttributedString.AttributeRunBoundaries? { nil }
+        public static var runBoundaries: Foundation.AttributedString.AttributeRunBoundaries? { nil }
         public static var inheritedByAddedText: Bool { true }
-        public static var invalidationConditions: Set<OrielFoundationAttributed.AttributedString.AttributeInvalidationCondition>? { nil }
+        public static var invalidationConditions: Set<Foundation.AttributedString.AttributeInvalidationCondition>? { nil }
         public static let name = "SwiftUI.BaselineOffset"
     }
 
 }
 
-extension OrielFoundationAttributed.AttributeDynamicLookup {
-    public subscript<T: OrielFoundationAttributed.AttributedStringKey>(dynamicMember keyPath: KeyPath<OrielFoundationAttributed.AttributeScopes.SwiftUIAttributes, T>) -> T {
+extension Foundation.AttributeDynamicLookup {
+    public subscript<T: Foundation.AttributedStringKey>(dynamicMember keyPath: KeyPath<Foundation.AttributeScopes.SwiftUIAttributes, T>) -> T {
         self[T.self]
     }
 }
