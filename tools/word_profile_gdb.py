@@ -72,6 +72,19 @@ def stack(thread):
         if not any(start <= pc < end for start, end in config['executable']):
             break
         frames.append(describe(pc))
+        if frames[-1] == 'libsystem_kernel.dylib:_sig_restorer':
+            # Darling suspends and signals threads through Linux handlers on an
+            # alternate stack. The return address is the rt_sigframe's pretcode; the interrupted
+            # rbp and rip are the mcontext's 11th and 17th registers, after uc_flags, uc_link and
+            # uc_stack.
+            try:
+                registers = struct.unpack('<17Q', bytes(inferior.read_memory(pointer + 56, 17 * 8)))
+            except gdb.MemoryError:
+                break
+            frames.append(describe(registers[16]))
+            pointer = registers[10]
+            continue
+
         parent &= ~(1 << 60)
         if parent <= pointer or parent - pointer > 0x100000:
             break
