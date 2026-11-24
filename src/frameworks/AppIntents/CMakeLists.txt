@@ -32,7 +32,11 @@ add_framework(AppIntents
 # Word strongly links these frameworks, which Darling does not implement yet. Each one is an empty
 # framework that re-exports AppIntents, which defines the symbols Word imports from them (stub-libraries.txt). The
 # targets are <name>_stand_in, since libAccessibility already has the target name Accessibility.
-foreach(stand_in Accessibility CallKit CoreTransferable MetricKit PhotosUI SwiftUI WidgetKit _StoreKit_SwiftUI)
+set(ORIEL_STAND_INS PhotosUI SwiftUI _StoreKit_SwiftUI)
+if (NOT SWIFT_TOOLCHAIN_FOUND)
+	list(APPEND ORIEL_STAND_INS Accessibility CoreTransferable WidgetKit)
+endif()
+foreach(stand_in ${ORIEL_STAND_INS})
 	add_framework(${stand_in}
 		FAT
 		CURRENT_VERSION

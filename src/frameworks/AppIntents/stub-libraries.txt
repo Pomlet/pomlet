@@ -1,12 +1,10 @@
 AppIntents
 swift:AppKit
 Accessibility
-CallKit
 Combine
 CoreTransferable
 CryptoKit
 CoreML
-MetricKit
 PhotosUI
 QuickLookThumbnailing
 ScreenCaptureKit
