@@ -15,9 +15,6 @@ ORIEL_EMPTY_CLASS(MXDiagnostic)
 ORIEL_EMPTY_CLASS(MXDiskWriteExceptionDiagnostic)
 ORIEL_EMPTY_CLASS(MXHangDiagnostic)
 ORIEL_EMPTY_CLASS(PHPickerViewController)
-ORIEL_EMPTY_CLASS(QLThumbnailGenerationRequest)
-ORIEL_EMPTY_CLASS(QLThumbnailGenerator)
-ORIEL_EMPTY_CLASS(QLThumbnailRepresentation)
 
 #undef ORIEL_EMPTY_CLASS
 
