@@ -1,12 +1,6 @@
 /* SwiftUI and Swift overlay symbols referenced by current Word.
  * These keep optional paths bindable; executing them needs real support. */
 extern void AppIntentsCompatibilityStub(void);
-__asm__(".globl _$s7Combine10PublishersO3MapV3mapyAEy_xqd__Gqd__q_clF\n_$s7Combine10PublishersO3MapV3mapyAEy_xqd__Gqd__q_clF = _AppIntentsCompatibilityStub");
-__asm__(".globl _$s10Foundation17URLResourceValuesV22UniformTypeIdentifiersE07contentE0AD6UTTypeVSgvg\n_$s10Foundation17URLResourceValuesV22UniformTypeIdentifiersE07contentE0AD6UTTypeVSgvg = _AppIntentsCompatibilityStub");
-__asm__(".globl _$s2os6LoggerV9logObjectSo03OS_a1_C0Cvg\n_$s2os6LoggerV9logObjectSo03OS_a1_C0Cvg = _AppIntentsCompatibilityStub");
-__asm__(".globl _$s2os6LoggerVMa\n_$s2os6LoggerVMa = _AppIntentsCompatibilityStub");
-__asm__(".globl _$s2os6LoggerVMn\n_$s2os6LoggerVMn = _AppIntentsCompatibilityStub");
-__asm__(".globl _$s2os6LoggerVyACSo03OS_A4_logCcfC\n_$s2os6LoggerVyACSo03OS_A4_logCcfC = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s7SwiftUI010TabBarOnlyC9ViewStyleVAA0cfG0AAWP\n_$s7SwiftUI010TabBarOnlyC9ViewStyleVAA0cfG0AAWP = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s7SwiftUI010TabBarOnlyC9ViewStyleVACycfC\n_$s7SwiftUI010TabBarOnlyC9ViewStyleVACycfC = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s7SwiftUI010TabBarOnlyC9ViewStyleVMa\n_$s7SwiftUI010TabBarOnlyC9ViewStyleVMa = _AppIntentsCompatibilityStub");
@@ -35,7 +29,6 @@ __asm__(".globl _$s7SwiftUI6SliderVA2A9EmptyViewVRszAERs_rlE5value2in4step16onEd
 __asm__(".globl _$s7SwiftUI6SliderVyxq_GAA4ViewAAMc\n_$s7SwiftUI6SliderVyxq_GAA4ViewAAMc = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s7SwiftUI7SectionVA2A4TextVRszAA4ViewR_AA05EmptyE0VRs0_rlE_7contentACyAEq_AHGqd___q_yXEtcSyRd__lufC\n_$s7SwiftUI7SectionVA2A4TextVRszAA4ViewR_AA05EmptyE0VRs0_rlE_7contentACyAEq_AHGqd___q_yXEtcSyRd__lufC = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s7SwiftUI8GradientV10ColorSpaceV10perceptualAEvgZ\n_$s7SwiftUI8GradientV10ColorSpaceV10perceptualAEvgZ = _AppIntentsCompatibilityStub");
-__asm__(".globl _$sSo9OS_os_logC0B0E8disabledABvgZ\n_$sSo9OS_os_logC0B0E8disabledABvgZ = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s10Foundation15AttributeScopesO7SwiftUIE0D12UIAttributesV07KerningB0OAA19AttributedStringKeyADMc\n_$s10Foundation15AttributeScopesO7SwiftUIE0D12UIAttributesV07KerningB0OAA19AttributedStringKeyADMc = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s10Foundation15AttributeScopesO7SwiftUIE0D12UIAttributesV07KerningB0ON\n_$s10Foundation15AttributeScopesO7SwiftUIE0D12UIAttributesV07KerningB0ON = _AppIntentsCompatibilityStub");
 __asm__(".globl _$s5Value7SwiftUI06LayoutA3KeyPTl\n_$s5Value7SwiftUI06LayoutA3KeyPTl = _AppIntentsCompatibilityStub");
