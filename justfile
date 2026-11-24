@@ -46,6 +46,11 @@ release version build="build": (runtime-image build)
     @echo 'podman push localhost/oriel-runtime:latest docker://ghcr.io/pomlet/oriel-runtime:{{version}} --digestfile build/runtime.digest'
     @echo 'Then pin RELEASE_IMAGE in tools/oriel to ghcr.io/pomlet/oriel-runtime@<digest from build/runtime.digest>.'
 
+# Check offline that Word's load commands and imports resolve in a prefix volume (exit 1 lists what is missing).
+[group('word-dev')]
+word-closure volume="oriel-word-merge-prefix" executable="/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word":
+    podman unshare python3 tools/macho-closure "$(podman volume inspect -f '{{{{.Mountpoint}}' '{{volume}}')" '{{executable}}'
+
 # Inspect the current process, workspace and resource limits in one call.
 [group('word-dev')]
 word-status:

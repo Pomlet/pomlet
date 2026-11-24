@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+# Checks offline that dyld can load a Mach-O executable from a Darling prefix: every strongly loaded
+# image exists and every non-weak import binds in the image it names (or one that image re-exports).
+# Usage: macho-closure PREFIX EXECUTABLE [--arch x86_64] [--limit N]
+#   EXECUTABLE is a path inside the prefix, e.g. "/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word".
+# Needs llvm-objdump and llvm-nm on PATH (or LLVM_BIN). Read a podman volume prefix through `podman unshare`.
+import argparse
+import os
+import re
+import subprocess
+import sys
+from collections import defaultdict
+from functools import lru_cache
+
+LLVM_BIN = os.environ.get("LLVM_BIN", "")
+LOAD_KINDS = {"LC_LOAD_DYLIB": "strong", "LC_LOAD_WEAK_DYLIB": "weak", "LC_REEXPORT_DYLIB": "reexport",
+              "LC_LOAD_UPWARD_DYLIB": "strong"}
+
+
+def tool(name):
+    return os.path.join(LLVM_BIN, name) if LLVM_BIN else name
+
+
+def run(*args):
+    try:
+        result = subprocess.run(args, capture_output=True, text=True)
+    except FileNotFoundError:
+        sys.exit(f"macho-closure: {args[0]} not found; set LLVM_BIN or run in `nix shell nixpkgs#llvm`")
+    return result.stdout if result.returncode == 0 else None
+
+
+class Image:
+    def __init__(self, path, arch):
+        self.path = path
+        self.loads = []
+        self.rpaths = []
+        self.install_name = None
+        out = run(tool("llvm-objdump"), "--macho", f"--arch={arch}", "--private-headers", path) \
+            or run(tool("llvm-objdump"), "--macho", "--private-headers", path) or ""
+        cmd = None
+        for line in out.splitlines():
+            line = line.strip()
+            if line.startswith("cmd "):
+                cmd = line.split()[1]
+            elif cmd in LOAD_KINDS and line.startswith("name "):
+                self.loads.append((LOAD_KINDS[cmd], re.sub(r" \(offset \d+\)$", "", line[5:])))
+            elif cmd == "LC_RPATH" and line.startswith("path "):
+                self.rpaths.append(re.sub(r" \(offset \d+\)$", "", line[5:]))
+            elif cmd == "LC_ID_DYLIB" and line.startswith("name "):
+                self.install_name = re.sub(r" \(offset \d+\)$", "", line[5:])
+        self.imports = defaultdict(list)
+        for line in (run(tool("llvm-nm"), "-m", "-u", f"--arch={arch}", path) or "").splitlines():
+            m = re.match(r"\s*\(undefined\) (weak )?external (\S+) \(from (.+)\)$", line)
+            if m and not m.group(1):
+                self.imports[m.group(3)].append(m.group(2))
+        self.exports = set()
+        for line in (run(tool("llvm-nm"), "-g", "--defined-only", "-j", f"--arch={arch}", path) or "").splitlines():
+            self.exports.add(line.strip())
+
+
+def leaf(install_name):
+    name = os.path.basename(install_name)
+    return name[:-len(".dylib")] if name.endswith(".dylib") else name
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("prefix")
+    parser.add_argument("executable")
+    parser.add_argument("--arch", default="x86_64")
+    parser.add_argument("--limit", type=int, default=8, help="missing symbols listed per library")
+    args = parser.parse_args()
+    prefix = os.path.abspath(args.prefix)
+
+    @lru_cache(maxsize=None)
+    def image(path):
+        return Image(path, args.arch)
+
+    def host(path):
+        return prefix + path
+
+    def resolve(name, loader, executable_dir, rpaths):
+        candidates = []
+        if name.startswith("@rpath/"):
+            for rp in rpaths:
+                candidates.append(os.path.join(rp, name[len("@rpath/"):]))
+        else:
+            candidates.append(name)
+        for c in candidates:
+            c = c.replace("@executable_path", executable_dir).replace("@loader_path", os.path.dirname(loader))
+            c = os.path.normpath(c)
+            if os.path.exists(host(c)):
+                return c
+        return None
+
+    def expand_rpaths(img, loader, executable_dir, inherited):
+        own = [r.replace("@executable_path", executable_dir).replace("@loader_path", os.path.dirname(loader))
+               for r in img.rpaths]
+        return own + inherited
+
+    executable = os.path.normpath(args.executable)
+    executable_dir = os.path.dirname(executable)
+    if not os.path.exists(host(executable)):
+        sys.exit(f"macho-closure: {host(executable)} does not exist")
+
+    missing_images = []
+    visited = {}
+    queue = [(executable, [])]
+    while queue:
+        path, inherited = queue.pop()
+        if path in visited:
+            continue
+        img = image(host(path))
+        rpaths = expand_rpaths(img, path, executable_dir, inherited)
+        visited[path] = (img, rpaths)
+        for kind, name in img.loads:
+            target = resolve(name, path, executable_dir, rpaths)
+            if target is None:
+                if kind != "weak":
+                    missing_images.append((name, path))
+                continue
+            queue.append((target, rpaths))
+
+    def provider_exports(path, seen=None):
+        seen = seen or set()
+        if path in seen:
+            return set()
+        seen.add(path)
+        img, rpaths = visited.get(path) or (image(host(path)), [])
+        symbols = set(img.exports)
+        for kind, name in img.loads:
+            if kind == "reexport":
+                target = resolve(name, path, executable_dir, rpaths)
+                if target:
+                    symbols |= provider_exports(target, seen)
+        return symbols
+
+    missing_symbols = defaultdict(set)
+    for path, (img, rpaths) in visited.items():
+        by_leaf = {}
+        for kind, name in img.loads:
+            by_leaf[leaf(name)] = (kind, name)
+        for lib, symbols in img.imports.items():
+            kind, name = by_leaf.get(lib, (None, None))
+            if name is None or kind == "weak":
+                continue
+            target = resolve(name, path, executable_dir, rpaths)
+            if target is None:
+                continue
+            exported = provider_exports(target)
+            for s in symbols:
+                if s not in exported:
+                    missing_symbols[target].add(s)
+
+    print(f"{len(visited)} images loaded")
+    for name, loader in sorted(set(missing_images)):
+        print(f"missing image {name} (loaded by {loader})")
+    for target in sorted(missing_symbols):
+        symbols = sorted(missing_symbols[target])
+        print(f"missing {len(symbols)} symbols in {target}: " + " ".join(symbols[:args.limit]))
+    sys.exit(1 if missing_images or missing_symbols else 0)
+
+
+if __name__ == "__main__":
+    main()
