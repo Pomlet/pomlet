@@ -1,0 +1,283 @@
+diff --git a/crates/clipferry/src/app.rs b/crates/clipferry/src/app.rs
+index de099f3..5682f00 100644
+--- a/crates/clipferry/src/app.rs
++++ b/crates/clipferry/src/app.rs
+@@ -157,6 +157,7 @@ pub struct App {
+     ctx: [SelCtx; 2],
+     pub primary: bool,
+     pub skip_sensitive: bool,
++    pub text_only: bool,
+     pub sync_mode: SyncMode,
+     pub eager_max: Option<usize>,
+     pub transfer_timeout: Option<Duration>,
+@@ -192,6 +193,7 @@ impl App {
+             ctx: [SelCtx::default(), SelCtx::default()],
+             primary: options.primary,
+             skip_sensitive: options.skip_sensitive,
++            text_only: options.text_only,
+             sync_mode: options.sync_mode,
+             eager_max: options.eager_max_size,
+             transfer_timeout: (options.transfer_timeout > 0)
+@@ -289,6 +291,20 @@ impl App {
+         self.ctx[kind.idx()].wl_gen += 1;
+         if let Some(offer) = offer {
+             let mime_types = offer.mime_types();
++            let bridgeable = mime::filter_types(&mime_types, self.text_only);
++            if self.text_only && bridgeable.is_empty() {
++                // Supersede old captures and pending fills without requesting
++                // unsupported content or clearing/replacing the Wayland owner.
++                offer.destroy();
++                let ctx = &mut self.ctx[kind.idx()];
++                ctx.pending_fill = None;
++                ctx.pending_targets_epoch = None;
++                ctx.x11_owner = None;
++                ctx.proxy_targets.clear();
++                ctx.x2w_plans.clear();
++                self.dispatch_broker(kind, broker::Event::WaylandIgnored);
++                return;
++            }
+             // §10.1: another bridge's mirror of the X11 side is never a
+             // reason for us to act — its own copy event already ran (or
+             // will run) our gap logic. Track the change, touch nothing.
+@@ -323,7 +339,7 @@ impl App {
+             }
+             self.ctx[kind.idx()].current_offer = Some(offer);
+             // §7: bridge everything except X11 protocol machinery names.
+-            let bridgeable: Vec<String> = mime_types
++            let bridgeable: Vec<String> = bridgeable
+                 .into_iter()
+                 .filter(|m| !mime::PROTOCOL_TARGETS.contains(&m.as_str()))
+                 .collect();
+@@ -396,6 +412,9 @@ impl App {
+         mime: &str,
+         fd: std::os::fd::OwnedFd,
+     ) {
++        if self.text_only && !mime::is_plain_text(mime) {
++            return; // Never fetch an unadvertised non-text request.
++        }
+         let ctx = &self.ctx[kind.idx()];
+         let is_current = ctx
+             .our_source
+@@ -767,7 +786,8 @@ impl App {
+                         }
+                         info!("event=offer side=x11 sel={} sensitive=true", kind.key());
+                     }
+-                    let (advertised, plans) = mime::x2w_translate(&names);
++                    let filtered = mime::filter_types(&names, self.text_only);
++                    let (advertised, plans) = mime::x2w_translate(&filtered);
+                     self.ctx[kind.idx()].x2w_plans = plans
+                         .into_iter()
+                         .map(|(mime, target, transform)| (mime, (target, transform)))
+diff --git a/crates/clipferry/src/broker.rs b/crates/clipferry/src/broker.rs
+index 05a72e8..6cf58ba 100644
+--- a/crates/clipferry/src/broker.rs
++++ b/crates/clipferry/src/broker.rs
+@@ -11,6 +11,9 @@
+ pub enum State {
+     /// Neither side has a selection we care about.
+     Idle,
++    /// A real Wayland selection exists but is intentionally not bridged.
++    /// Retain this distinction so startup/clear cannot replay stale X11 text.
++    WaylandIgnored,
+     /// A real Wayland client owns the selection; we proxy it on the X11 side.
+     WaylandApp { mime_types: Vec<String> },
+     /// A real X11 client took the X11 selection; we are waiting for its
+@@ -24,6 +27,8 @@ pub enum State {
+ pub enum Event {
+     /// A real Wayland client took the selection, offering these MIME types.
+     WaylandSelection { mime_types: Vec<String> },
++    /// Unsupported content superseded the selection: invalidate without touching Wayland.
++    WaylandIgnored,
+     /// The Wayland selection was cleared (owner exited or set to null).
+     WaylandCleared,
+     /// A real X11 client took the X11 selection (XFIXES, owner ≠ us).
+@@ -93,6 +98,15 @@ impl Broker {
+                 self.state = State::WaylandApp { mime_types };
+                 vec![Command::ClaimX11 { epoch: self.epoch }]
+             }
++            Event::WaylandIgnored => {
++                self.epoch += 1;
++                let previous = std::mem::replace(&mut self.state, State::WaylandIgnored);
++                if matches!(previous, State::WaylandApp { .. }) {
++                    vec![Command::ReleaseX11]
++                } else {
++                    vec![]
++                }
++            }
+             Event::WaylandCleared => {
+                 self.epoch += 1;
+                 match std::mem::replace(&mut self.state, State::Idle) {
+@@ -113,7 +127,7 @@ impl Broker {
+                         self.state = State::X11AppPendingTargets;
+                         vec![]
+                     }
+-                    State::Idle => vec![],
++                    State::Idle | State::WaylandIgnored => vec![],
+                 }
+             }
+             Event::X11Selection => {
+@@ -151,6 +165,10 @@ impl Broker {
+                         self.state = State::WaylandApp { mime_types };
+                         vec![]
+                     }
++                    State::WaylandIgnored => {
++                        self.state = State::WaylandIgnored;
++                        vec![]
++                    }
+                     State::Idle => vec![],
+                 }
+             }
+@@ -180,6 +198,41 @@ mod tests {
+         Event::WaylandSelection { mime_types: text() }
+     }
+ 
++    #[test]
++    fn ignored_wayland_selection_never_replays_stale_x11_text() {
++        let mut b = Broker::new();
++        b.handle(Event::X11Selection);
++        b.handle(Event::X11Targets {
++            epoch: b.epoch(),
++            mime_types: text(),
++        });
++        let old_epoch = b.epoch();
++        assert!(b.handle(Event::WaylandIgnored).is_empty());
++        assert!(b.epoch() > old_epoch);
++        assert_eq!(b.state(), &State::WaylandIgnored);
++        assert!(
++            b.handle(Event::X11Targets {
++                epoch: old_epoch,
++                mime_types: text()
++            })
++            .is_empty()
++        );
++        assert!(b.handle(Event::X11Cleared).is_empty());
++        assert_eq!(b.state(), &State::WaylandIgnored);
++        assert!(b.handle(Event::WaylandCleared).is_empty());
++        assert_eq!(b.state(), &State::Idle);
++    }
++
++    #[test]
++    fn ignored_wayland_selection_only_releases_our_stale_x11_proxy() {
++        let mut b = Broker::new();
++        b.handle(wl_sel());
++        assert_eq!(b.handle(Event::WaylandIgnored), vec![Command::ReleaseX11]);
++        assert_eq!(b.state(), &State::WaylandIgnored);
++        assert!(b.handle(Event::WaylandIgnored).is_empty());
++        assert!(b.handle(Event::WaylandCleared).is_empty());
++    }
++
+     #[test]
+     fn w_to_x_claim_and_release() {
+         let mut b = Broker::new();
+diff --git a/crates/clipferry/src/cli.rs b/crates/clipferry/src/cli.rs
+index 879f6d4..f9c17eb 100644
+--- a/crates/clipferry/src/cli.rs
++++ b/crates/clipferry/src/cli.rs
+@@ -25,6 +25,8 @@ pub struct Options {
+     pub primary: bool,
+     /// Do not bridge offers carrying the KDE password-manager hint (§8).
+     pub skip_sensitive: bool,
++    /// Bridge only recognized plain-text formats, without requesting other payloads.
++    pub text_only: bool,
+     /// Debugging escape hatch (§8.2); logged loudly at WARN.
+     pub no_landlock: bool,
+     /// §10.1: backstop mode (default) claims only when the other side
+@@ -74,6 +76,7 @@ Options:
+                                0/unlimited = no cap)  [default: 10M]
+       --primary                Also bridge the PRIMARY selection
+       --skip-sensitive         Do not bridge password-manager-hinted offers
++      --text-only              Bridge plain text only; never request image/file payloads
+       --transfer-timeout SECS  Idle timeout for payload transfers; 0 = none  [default: 0]
+       --no-landlock            Disable the in-process Landlock sandbox
+       --aggressive-claims      Claim immediately instead of backstopping, and
+@@ -101,6 +104,7 @@ fn parse_from(mut parser: lexopt::Parser) -> anyhow::Result<Parsed> {
+         eager_max_size: Some(10 << 20),
+         primary: false,
+         skip_sensitive: false,
++        text_only: false,
+         no_landlock: false,
+         aggressive_claims: false,
+         sandbox_selftest: false,
+@@ -108,6 +112,7 @@ fn parse_from(mut parser: lexopt::Parser) -> anyhow::Result<Parsed> {
+     while let Some(arg) = parser.next()? {
+         match arg {
+             Long("oneshot-check") => options.oneshot_check = true,
++            Long("text-only") => options.text_only = true,
+             Long("no-landlock") => options.no_landlock = true,
+             Long("aggressive-claims") => options.aggressive_claims = true,
+             // Hidden diagnostic (§8.2); deliberately not in --help.
+@@ -211,6 +216,18 @@ mod tests {
+         assert!(!o.skip_sensitive);
+     }
+ 
++    #[test]
++    fn text_only_is_opt_in() {
++        let Parsed::Run(o) = run(&["--text-only"]).unwrap() else {
++            panic!("expected Run")
++        };
++        assert!(o.text_only);
++        let Parsed::Run(o) = run(&[]).unwrap() else {
++            panic!("expected Run")
++        };
++        assert!(!o.text_only);
++    }
++
+     #[test]
+     fn m4_flags_parse() {
+         let Parsed::Run(o) = run(&[
+diff --git a/crates/clipferry/src/mime.rs b/crates/clipferry/src/mime.rs
+index 85d9f0f..1e71008 100644
+--- a/crates/clipferry/src/mime.rs
++++ b/crates/clipferry/src/mime.rs
+@@ -8,6 +8,7 @@ pub const KDE_PASSWORD_HINT: &str = "x-kde-passwordManagerHint";
+ /// Preferred order for reading text from a Wayland offer.
+ const TEXT_MIMES: &[&str] = &[
+     "text/plain;charset=utf-8",
++    "text/plain;charset=UTF-8",
+     "UTF8_STRING",
+     "text/plain",
+     "TEXT",
+@@ -48,6 +49,15 @@ pub fn is_plain_text(name: &str) -> bool {
+     )
+ }
+ 
++/// Apply the positive plain-text allowlist before any receive or advertisement.
++pub fn filter_types(types: &[String], text_only: bool) -> Vec<String> {
++    types
++        .iter()
++        .filter(|name| !text_only || is_plain_text(name))
++        .cloned()
++        .collect()
++}
++
+ pub fn pick_text(mime_types: &[String]) -> Option<&'static str> {
+     TEXT_MIMES
+         .iter()
+@@ -184,6 +194,27 @@ mod tests {
+         list.iter().map(|s| (*s).to_owned()).collect()
+     }
+ 
++    #[test]
++    fn text_only_never_relabels_non_text() {
++        let types = owned(&[
++            "image/png",
++            "image/tiff",
++            "application/x-qt-image",
++            "text/html",
++            "text/uri-list",
++            "application/octet-stream",
++            "text/plain;charset=UTF-8",
++        ]);
++        let filtered = filter_types(&types, true);
++        assert_eq!(filtered, owned(&["text/plain;charset=UTF-8"]));
++        assert_eq!(pick_text(&filtered), Some("text/plain;charset=UTF-8"));
++        assert!(filter_types(&owned(&["image/png", "image/bmp"]), true).is_empty());
++        assert_eq!(filter_types(&types, false), types);
++        let (advertised, plans) = x2w_translate(&filtered);
++        assert!(advertised.iter().all(|name| is_plain_text(name)));
++        assert!(plans.is_empty());
++    }
++
+     #[test]
+     fn prefers_utf8_mime() {
+         let mimes = owned(&["image/png", "text/plain", "text/plain;charset=utf-8"]);
