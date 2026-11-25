@@ -6,7 +6,8 @@
 #ifndef DARLING_WEBVIEW_PROTOCOL_H
 #define DARLING_WEBVIEW_PROTOCOL_H
 
-#define DW_VERSION 9u
+#define DW_VERSION 10u
+#define DW_MAX_HANDLE 256u /* bytes of a DW_TRANSIENT_FOR handle */
 #define DW_MAX_PAYLOAD (16u * 1024u * 1024u)
 
 /* Stable error kinds are independent of host GError quark values. */
@@ -35,7 +36,9 @@ enum dw_website_data {
 
 enum dw_opcode {
     DW_CREATE = 1,       /* version, X11 parent, width, height, persistent (5 u32),
-                         * store identifier (u64; persistent=0, ephemeral nonzero). */
+                         * store identifier (u64; persistent=0, ephemeral nonzero).
+                         * Parent 0: the view gets a window of its own, hidden
+                         * until DW_VISIBLE (a Wayland client cannot embed it). */
     DW_LOAD_URI,         /* URI (GET); unsupported request methods need a later opcode */
     DW_LOAD_HTML,        /* base URI byte count (u32), base URI, HTML */
     DW_DECIDE,           /* WebKit action policy (u32): cancel=0, allow=1, download=2,
@@ -52,7 +55,11 @@ enum dw_opcode {
                          * Unix microseconds (u64; zero means all dates). */
     DW_APPLICATION_NAME, /* UTF-8 applicationNameForUserAgent, appended to the
                          * engine's default User-Agent; empty restores default. */
-    DW_READY = 101,      /* embedded native X11 child (u32) */
+    DW_TRANSIENT_FOR,    /* own window only: xdg-foreign v2 handle of the client's
+                         * toplevel (UTF-8, at most DW_MAX_HANDLE bytes); empty
+                         * when it has none. Ignored by an X11 helper. */
+    DW_VISIBLE,          /* own window only: shown (u32, 0 or 1) */
+    DW_READY = 101,      /* embedded native X11 child (u32; 0 for an own window) */
     DW_POLICY,           /* navigation type (u32; other=UINT32_MAX), URI byte count,
                          * HTTP method byte count (2 u32), URI, HTTP method.
                          * Bodies remain inside the engine; reply DW_DECIDE. */

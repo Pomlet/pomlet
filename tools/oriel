@@ -83,7 +83,8 @@ def ensure_container(session):
 
 def share_wayland(session):
     # The container path of the compositor socket, or None when Word uses X11: whenever an X11 display
-    # (Xwayland) is there, unless DARLING_APPKIT_BACKEND=wayland, as web views embed only in X11 windows.
+    # (Xwayland) is there, unless DARLING_APPKIT_BACKEND=wayland, as web views embed only in X11 windows
+    # (on Wayland they get windows of their own).
     name = os.environ.get('WAYLAND_DISPLAY')
     backend = os.environ.get('DARLING_APPKIT_BACKEND', '').lower()
     if not name or backend == 'x11' or os.environ.get('DISPLAY') and backend != 'wayland':
@@ -142,7 +143,8 @@ class Helpers:
         self.directory = None
 
     def start(self, display):
-        # Embedded web views are reparented into Word's X11 windows; without X11 they cannot be shown.
+        # With a display, web views are reparented into Word's X11 windows; on Wayland (display None)
+        # they get windows of their own.
         webview = native_tool('webview_helper', 'darling-native-webview', self.session)
         auth = native_tool('auth_helper', 'oriel-auth-session', self.session)
         environment = {}
@@ -267,7 +269,7 @@ def run(args):
     # The profile's document is a development default; `oriel open` opens only FILE.
     session.settings.pop('document', None)
     try:
-        environment.update(helpers.start(display))
+        environment.update(helpers.start(None if wayland else display))
         try:
             session.launch(document)
         except RuntimeError:

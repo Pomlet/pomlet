@@ -482,13 +482,19 @@ out:
     pending_unref(pending);
 }
 
-OrielPasskeyPortal *oriel_passkey_portal_new(WebKitWebView *view, guint32 parent_xid)
+OrielPasskeyPortal *oriel_passkey_portal_new(WebKitWebView *view, const char *parent_window)
 {
     OrielPasskeyPortal *portal = g_new0(OrielPasskeyPortal, 1);
     portal->references = 1;
     portal->view = g_object_ref(view);
-    portal->parent = g_strdup_printf("x11:%x", parent_xid);
+    portal->parent = g_strdup(parent_window);
     return portal;
+}
+
+void oriel_passkey_portal_set_parent(OrielPasskeyPortal *portal, const char *parent_window)
+{
+    g_free(portal->parent);
+    portal->parent = g_strdup(parent_window);
 }
 
 void oriel_passkey_portal_cancel(OrielPasskeyPortal *portal)

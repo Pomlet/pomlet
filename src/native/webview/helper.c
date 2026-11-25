@@ -5,6 +5,9 @@
 #include "passkey-portal.h"
 #include <gtk/gtk.h>
 #include <gdk/x11/gdkx.h>
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/wayland/gdkwayland.h>
+#endif
 #include <webkit/webkit.h>
 #include <X11/Xlib.h>
 #include <glib-unix.h>
@@ -35,6 +38,9 @@ typedef struct Client {
     GQueue output;
     gsize output_offset, output_bytes;
     GtkWidget *window;
+    /* The view has a window of its own instead of an embedding parent (DW_CREATE parent 0). */
+    gboolean own_window;
+    char *exported; /* xdg-foreign handle of the own window while it is mapped on Wayland */
     Display *embedded_display;
     Window embedded_child;
     WebKitWebView *view;
@@ -79,6 +85,8 @@ static gboolean load_failed_tls(WebKitWebView *, const char *, GTlsCertificate *
 static void web_process_terminated(WebKitWebView *, WebKitWebProcessTerminationReason, gpointer);
 static gboolean load_failed(WebKitWebView *, WebKitLoadEvent, const char *, GError *, gpointer);
 static void anchor_surface(GdkSurface *, int, int, gpointer);
+static void own_window_mapped(GtkWidget *, gpointer);
+static void own_window_unmapped(GtkWidget *, gpointer);
 
 static guint32 read_u32(const guint8 *p)
 {
@@ -196,7 +204,9 @@ static void client_close(Client *client, int status)
     if (client->window) {
         GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(client->window));
         if (surface) g_signal_handlers_disconnect_by_data(surface, client);
+        g_signal_handlers_disconnect_by_data(client->window, client);
     }
+    g_clear_pointer(&client->exported, g_free);
     g_hash_table_remove_all(client->policies);
     if (client->window) {
         GtkWidget *window = client->window;
@@ -764,11 +774,70 @@ static void initialize_passkey_extension(void)
     g_free(extension);
 }
 
+#ifdef GDK_WINDOWING_WAYLAND
+static void own_window_exported(GdkToplevel *toplevel, const char *handle, gpointer data)
+{
+    Client *client = data;
+    if (client->closed || !gtk_widget_get_mapped(client->window))
+        return;
+    g_free(client->exported);
+    client->exported = g_strdup(handle);
+    char *parent_window = g_strdup_printf("wayland:%s", handle);
+    oriel_passkey_portal_set_parent(client->passkeys, parent_window);
+    g_free(parent_window);
+}
+#endif
+
+/* The client closes the view; the window manager cannot. */
+static gboolean refuse_close(GtkWindow *window, gpointer data)
+{
+    return TRUE;
+}
+
+/* The portal places its dialogs over the own window by its xdg-foreign handle, which lasts as long
+ * as the window is mapped. */
+static void own_window_mapped(GtkWidget *window, gpointer data)
+{
+#ifdef GDK_WINDOWING_WAYLAND
+    Client *client = data;
+    GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(window));
+    if (!client->closed && GDK_IS_WAYLAND_TOPLEVEL(surface))
+        gdk_wayland_toplevel_export_handle(GDK_TOPLEVEL(surface), own_window_exported,
+            client_ref(client), (GDestroyNotify)client_unref);
+#endif
+}
+
+static void own_window_unmapped(GtkWidget *window, gpointer data)
+{
+#ifdef GDK_WINDOWING_WAYLAND
+    Client *client = data;
+    GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(window));
+    if (client->exported && GDK_IS_WAYLAND_TOPLEVEL(surface))
+        gdk_wayland_toplevel_drop_exported_handle(GDK_TOPLEVEL(surface), client->exported);
+    g_clear_pointer(&client->exported, g_free);
+    if (!client->closed)
+        oriel_passkey_portal_set_parent(client->passkeys, "");
+#endif
+}
+
+/* Keeps the own window over the client's toplevel, as a sheet or dialog of it would be. Only a
+ * Wayland helper can use the handle; the compositor may not support xdg-foreign. */
+static void set_transient_for(Client *client, const guint8 *data, gsize length)
+{
+#ifdef GDK_WINDOWING_WAYLAND
+    GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(client->window));
+    if (length && GDK_IS_WAYLAND_TOPLEVEL(surface)) {
+        char *handle = g_strndup((const char *)data, length);
+        gdk_wayland_toplevel_set_transient_for_exported(GDK_TOPLEVEL(surface), handle);
+        g_free(handle);
+    }
+#endif
+}
+
 static gboolean create_view(Client *client, const guint8 *data, gsize length)
 {
     if (client->store || length != 28 || read_u32(data) != DW_VERSION ||
-        !read_u32(data + 4) || !size_valid(read_u32(data + 8), read_u32(data + 12)) ||
-        read_u32(data + 16) > 1)
+        !size_valid(read_u32(data + 8), read_u32(data + 12)) || read_u32(data + 16) > 1)
         return FALSE;
 
     guint views = 0;
@@ -781,12 +850,29 @@ static gboolean create_view(Client *client, const guint8 *data, gsize length)
         ((guint64)read_u32(data + 20) << 32) | read_u32(data + 24));
     if (!client->store) return FALSE;
     record_engine_status(client, 14, read_u32(data + 8), read_u32(data + 12));
+    guint32 parent = read_u32(data + 4);
+    client->own_window = !parent;
     client->window = g_object_ref_sink(gtk_window_new());
-    gtk_window_set_decorated(GTK_WINDOW(client->window), FALSE);
-    gtk_window_set_default_size(GTK_WINDOW(client->window), read_u32(data + 8), read_u32(data + 12));
     client->view = g_object_ref_sink(g_object_new(WEBKIT_TYPE_WEB_VIEW,
         "network-session", client->store->session, NULL));
-    client->passkeys = oriel_passkey_portal_new(client->view, read_u32(data + 4));
+    if (client->own_window) {
+        /* A Wayland client cannot embed another client's surface, so the page gets a dialog-like
+         * window, sized by the client, titled by the page and shown with DW_VISIBLE. */
+        gtk_window_set_resizable(GTK_WINDOW(client->window), FALSE);
+        gtk_window_set_deletable(GTK_WINDOW(client->window), FALSE);
+        gtk_widget_set_size_request(GTK_WIDGET(client->view), read_u32(data + 8), read_u32(data + 12));
+        g_object_bind_property(client->view, "title", client->window, "title", G_BINDING_SYNC_CREATE);
+        g_signal_connect(client->window, "close-request", G_CALLBACK(refuse_close), NULL);
+        g_signal_connect(client->window, "map", G_CALLBACK(own_window_mapped), client);
+        g_signal_connect(client->window, "unmap", G_CALLBACK(own_window_unmapped), client);
+        client->passkeys = oriel_passkey_portal_new(client->view, "");
+    } else {
+        gtk_window_set_decorated(GTK_WINDOW(client->window), FALSE);
+        gtk_window_set_default_size(GTK_WINDOW(client->window), read_u32(data + 8), read_u32(data + 12));
+        char *parent_window = g_strdup_printf("x11:%x", parent);
+        client->passkeys = oriel_passkey_portal_new(client->view, parent_window);
+        g_free(parent_window);
+    }
     g_signal_connect(client->view, "user-message-received", G_CALLBACK(passkey_message), client);
     client->input_controller = gtk_event_controller_legacy_new();
     gtk_event_controller_set_propagation_phase(client->input_controller, GTK_PHASE_CAPTURE);
@@ -806,6 +892,18 @@ static gboolean create_view(Client *client, const guint8 *data, gsize length)
     gtk_widget_realize(client->window);
 
     GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(client->window));
+    if (client->own_window) {
+        if (GDK_IS_X11_SURFACE(surface)) {
+            G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+            char *parent_window = g_strdup_printf("x11:%lx", gdk_x11_surface_get_xid(surface));
+            G_GNUC_END_IGNORE_DEPRECATIONS
+            oriel_passkey_portal_set_parent(client->passkeys, parent_window);
+            g_free(parent_window);
+        }
+        record_engine_status(client, 17, 0, 0);
+        send_number(client, DW_READY, 0, 0);
+        return TRUE;
+    }
     if (!GDK_IS_X11_SURFACE(surface))
         return FALSE;
     /* GTK 4.18 deprecated X11 embedding; keep it isolated to this backend. */
@@ -817,7 +915,7 @@ static gboolean create_view(Client *client, const guint8 *data, gsize length)
      * toplevel. It must remain an ordinary child in the Cocoa X11 hierarchy. */
     client->embedded_display = display;
     client->embedded_child = child;
-    XReparentWindow(display, child, read_u32(data + 4), 0, 0);
+    XReparentWindow(display, child, parent, 0, 0);
     g_signal_connect_after(surface, "layout", G_CALLBACK(anchor_surface), client);
     gtk_window_present(GTK_WINDOW(client->window));
     anchor_surface_inner(client, surface, 0, 0, NULL);
@@ -1038,7 +1136,23 @@ static gboolean command(Client *client, guint32 opcode, guint32 id, const guint8
         if (length != 8 || !size_valid(read_u32(data), read_u32(data + 4)))
             return FALSE;
         record_engine_status(client, 15, read_u32(data), read_u32(data + 4));
-        gtk_window_set_default_size(GTK_WINDOW(client->window), read_u32(data), read_u32(data + 4));
+        if (client->own_window)
+            gtk_widget_set_size_request(GTK_WIDGET(client->view), read_u32(data), read_u32(data + 4));
+        else
+            gtk_window_set_default_size(GTK_WINDOW(client->window), read_u32(data), read_u32(data + 4));
+        return TRUE;
+    case DW_TRANSIENT_FOR:
+        if (!client->own_window || length > DW_MAX_HANDLE || !valid_text(data, length))
+            return FALSE;
+        set_transient_for(client, data, length);
+        return TRUE;
+    case DW_VISIBLE:
+        if (!client->own_window || length != 4 || read_u32(data) > 1)
+            return FALSE;
+        if (read_u32(data))
+            gtk_window_present(GTK_WINDOW(client->window));
+        else
+            gtk_widget_set_visible(client->window, FALSE);
         return TRUE;
     case DW_CLOSE:
         if (length)

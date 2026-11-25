@@ -17,6 +17,11 @@
 
 #if __LP64__
 
+// Wayland subwindows report their toplevel to a helper that shows its own window (WaylandSubWindow.h).
+@interface CGSubWindow (NativeToplevel)
+- (void)setToplevelHandler:(void (^)(NSString *handle, BOOL mapped))handler;
+@end
+
 @interface WKNavigationAction (NativeTransport)
 - (instancetype)_initWithRequest:(NSURLRequest *)request type:(WKNavigationType)type;
 @end
@@ -313,6 +318,10 @@ __attribute__((visibility("hidden")))
     _WKNativeBridge *_bridge;
     CGSubWindow *_subwindow;
     NSWindow *_window; // The window the subwindow is attached to.
+    // A subwindow that cannot host another process's surface (Wayland): the helper shows the page in a
+    // window of its own, transient for the subwindow's toplevel and shown while that toplevel is.
+    BOOL _ownWindow, _parentMapped, _sentVisible;
+    NSString *_parentHandle, *_sentHandle;
 
     NSData *_pendingLoad;
     uint32_t _pendingOpcode;
@@ -339,13 +348,22 @@ __attribute__((visibility("hidden")))
     return self;
 }
 
+- (void)_releaseSubwindow {
+    if (_ownWindow)
+        [_subwindow setToplevelHandler:nil];
+    [_subwindow release];
+    _subwindow = nil;
+    _ownWindow = _parentMapped = NO;
+    [_parentHandle release];
+    _parentHandle = nil;
+}
+
 - (void)_teardown {
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     [_bridge invalidate];
     [_bridge release];
     _bridge = nil;
-    [_subwindow release];
-    _subwindow = nil;
+    [self _releaseSubwindow];
     [_pendingLoad release];
     _pendingLoad = nil;
 }
@@ -359,6 +377,7 @@ __attribute__((visibility("hidden")))
     [self _teardown];
     [_navigation release];
     [_URL release];
+    [_sentHandle release];
     [_configuration release];
     [super dealloc];
 }
@@ -470,6 +489,9 @@ __attribute__((visibility("hidden")))
         OSSwapHostToBigInt32(identifier >> 32), OSSwapHostToBigInt32(identifier)};
     [_bridge send:DW_CREATE identifier:0 data:[NSData dataWithBytes:parameters length:sizeof(parameters)]];
     [_bridge send:DW_APPLICATION_NAME identifier:0 data:applicationName];
+    [_sentHandle release];
+    _sentHandle = nil;
+    _sentVisible = NO;
 
     uint32_t diagnostics = OSSwapHostToBigInt32(128 |
         (getenv("DARLING_WEBVIEW_DIAGNOSTICS") ? 1 : 0) |
@@ -495,6 +517,13 @@ __attribute__((visibility("hidden")))
             // Realize the native surface without ordering the window.
             (void)[window windowNumber];
             _subwindow = [[window _createSubWindowWithFrame:rect] retain];
+            if ([_subwindow respondsToSelector:@selector(setToplevelHandler:)]) {
+                _ownWindow = YES;
+                __block WKNativeWebViewBackend *backend = self; // not retained: the backend clears the handler
+                [_subwindow setToplevelHandler:^(NSString *handle, BOOL mapped) {
+                    [backend _parentToplevelChanged:handle mapped:mapped];
+                }];
+            }
         } else {
             [_subwindow setFrame:rect];
         }
@@ -505,12 +534,14 @@ __attribute__((visibility("hidden")))
     }
 
     if (!_bridge && _pendingLoad)
-        [self _connectWithParent:(uint32_t)(uintptr_t)[_subwindow nativeWindow] size:[view bounds].size];
+        [self _connectWithParent:_ownWindow ? 0 : (uint32_t)(uintptr_t)[_subwindow nativeWindow]
+            size:[view bounds].size];
 
     if (_bridge) {
         uint32_t size[] = {OSSwapHostToBigInt32(MAX(1, MIN(16384, rect.size.width))),
             OSSwapHostToBigInt32(MAX(1, MIN(16384, rect.size.height)))};
         [_bridge send:DW_RESIZE identifier:0 data:[NSData dataWithBytes:size length:sizeof(size)]];
+        [self _updateOwnWindow];
         if (_pendingLoad) {
             [_bridge send:_pendingOpcode identifier:_serial data:_pendingLoad];
             [_pendingLoad release];
@@ -519,6 +550,35 @@ __attribute__((visibility("hidden")))
     } else if (_pendingLoad) {
         [self performSelector:@selector(_nativeUnavailable) withObject:nil afterDelay:0
             inModes:@[NSRunLoopCommonModes]];
+    }
+}
+
+- (void)_parentToplevelChanged:(NSString *)handle mapped:(BOOL)mapped {
+    [_parentHandle release];
+    _parentHandle = [handle copy];
+    _parentMapped = mapped;
+    [self _updateOwnWindow];
+}
+
+- (void)_updateOwnWindow {
+    if (!_bridge || !_ownWindow)
+        return;
+
+    NSString *handle = _parentMapped ? _parentHandle : nil;
+    if (handle != _sentHandle && ![handle isEqualToString:_sentHandle]) {
+        NSData *bytes = handle ? [handle dataUsingEncoding:NSUTF8StringEncoding] : [NSData data];
+        if ([bytes length] <= DW_MAX_HANDLE) {
+            [_bridge send:DW_TRANSIENT_FOR identifier:0 data:bytes];
+            [_sentHandle release];
+            _sentHandle = [handle copy];
+        }
+    }
+
+    BOOL visible = _parentMapped && [_client window] && ![_client isHiddenOrHasHiddenAncestor];
+    if (visible != _sentVisible) {
+        uint32_t value = OSSwapHostToBigInt32(visible);
+        [_bridge send:DW_VISIBLE identifier:0 data:[NSData dataWithBytes:&value length:4]];
+        _sentVisible = visible;
     }
 }
 
@@ -538,8 +598,7 @@ __attribute__((visibility("hidden")))
             [_bridge invalidate];
             [_bridge release];
             _bridge = nil;
-            [_subwindow release];
-            _subwindow = nil;
+            [self _releaseSubwindow];
         }
         _window = window;
     }
