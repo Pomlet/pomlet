@@ -1,4 +1,0 @@
-module OrielUTTypeBackend {
-    header "OrielUTTypeBackend.h"
-    export *
-}

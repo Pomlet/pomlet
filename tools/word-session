@@ -479,7 +479,7 @@ class Session:
         prefix, objdump = self.prefix(), self.objdump()
         images = {}
         for path in sorted({r[3] for r in rows if r[3].startswith('/prefix/')}):
-            if Path(path).name not in PROFILE_IMAGES and not Path(path).name.startswith('libOriel'):
+            if Path(path).name not in PROFILE_IMAGES:
                 continue
             file = str(prefix / path.removeprefix('/prefix/'))
             symbols = output(objdump, '--macho', '--arch=x86_64', '--syms', file)

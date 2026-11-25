@@ -6,8 +6,6 @@ Product.products(for:) has the exact generic Collection<String>, async throws si
 
 Owned tests exercise typed product copies/backing equality, error payload copy/throw/catch/ARC and actual async unsupported lookup with a retained custom collection. Added Core/Records tests cover frozen verification cases and ownership, unsupported async operations, empty sequences and typed private transaction records. Private record construction is enabled only for Product/Records fixtures. SDK fixtures require genuine unsupported failure/catch and collection capture release in the Darling branch; native reference execution uses the branch without backend requests. Availability checks are disabled only for SDK fixtures referencing the case introduced in macOS15.4 while targeting macOS14.
 
-`tools/build-storekit-product-runtime` preserves its default library and Product fixture names. `ORIEL_SWIFT_MODE=build` compiles the provider only; `build-tests` also compiles owned Product/Core/Records and Darling SDK Product/Core fixtures without executing them. `verify` requires macOS, runs owned provider fixtures and compiles/runs separate SDK reference fixtures without `ORIEL_DARLING`. The Darling SDK binaries are compiled in verify mode for later compatibility testing and are never executed against native StoreKit.
-
 Linux crosscompiled owned and SDK Product/Core/Records gates pass in Darling, including detached generic async failure/catch and capture ARC. Generated compatibility aliases initially shadowed genuine libswift_Concurrency metadata and task creation APIs; verified export-trie intersection cleanup restores the genuine exports while preserving unrelated symbols. Completion assertions were unchanged.
 
 ## Transaction metadata during Word startup

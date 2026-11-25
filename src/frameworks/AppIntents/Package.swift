@@ -7,7 +7,6 @@ let package = Package(
     products: [
         .library(name: "OrielSwiftUIRuntime", type: .dynamic, targets: ["SwiftUI"]),
     ],
-    dependencies: [.package(path: "../FoundationAttributed")],
     targets: [
         .systemLibrary(name: "OrielOSLog", path: "SwiftPM/OrielOSLog"),
         // AppKit SDK 26.2 imports SwiftUICore without using its declarations.
@@ -15,7 +14,6 @@ let package = Package(
         .target(name: "SwiftUICore", path: "SwiftPM/SwiftUICore",
                 swiftSettings: [.unsafeFlags(["-enable-library-evolution"])]),
         .target(name: "SwiftUI", dependencies: [
-                    .product(name: "OrielFoundationAttributed", package: "foundationattributed"),
                     "OrielOSLog", "SwiftUICore",
                 ],
                 path: "src/SwiftUI",

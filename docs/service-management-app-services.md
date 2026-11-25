@@ -17,9 +17,6 @@ autostart state or host settings are created. Opening System Settings remains
 unsupported. These methods do not implement Apple's full service lifecycle.
 
 The framework CMake target includes the implementation and Foundation dependency.
-`tools/build-service-management-runtime` can also produce an additive provider,
-leaving the existing C framework intact. It defaults to Debug/build-only;
-`ORIEL_SWIFT_MODE=build-tests` additionally compiles the SDK consumer.
 
 `tests/servicemanagement-sdk/SMAppService.m` uses genuine Apple SDK declarations
 but asserts this Darling-specific unsupported-backend behavior. **Do not run it

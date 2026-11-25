@@ -1,13 +1,11 @@
 # SwiftPM debug builds
 
-The FoundationAttributed and AppIntents directories contain separate SwiftPM
-packages. Build product `OrielSwiftUIRuntime` in AppIntents; its target remains
-`SwiftUI`, preserving public Swift type and metadata names. It depends on the
-external dynamic product `OrielFoundationAttributed`, whose package also builds
-the existing C reflection source as `ReflectionC`. No remote package dependency is required. The provider entrypoints in `tools/`
-use this package graph; their output arguments remain supported.
+AppIntents contains a SwiftPM package for SwiftUI's owned tests. Build product
+`OrielSwiftUIRuntime`; its target remains `SwiftUI`, preserving public Swift type
+and metadata names. No remote package dependency is required.
+`tools/build-swiftui-runtime` uses this package graph.
 
-The reflection and OSLog C modules are internal imports: public interfaces expose
+The OSLog C module is an internal import: public interfaces expose
 Swift/SDK types rather than private C module dependencies. The OSLog system module
 references its existing header. The SDK ABI fixtures stay outside these packages
 and their build/module search directories so they continue importing Apple SDK
@@ -39,12 +37,6 @@ context. It has no product or runtime API and must not be installed as a framewo
 or put on genuine SDK clients' import paths. The macOS26.2 AppKit interface imports
 SwiftUICore without referring to its declarations; changing SDK versions requires
 reviewing that assumption again. Original SDK files are unchanged.
-
-FoundationAttributed retains joined whole-module compilation for its separate
-renamed-type deserialization issue. Its `-num-threads 2` setting emits the objects
-required by the Debug plan without enabling runtime optimization. The index store
-remains disabled. SwiftUI keeps joined module emission rather than the pinned
-compiler's separate skipped-body module job.
 
 On the constrained two-core/3GiB builder, a forced unchanged package run took
 0.34 seconds and compiled nothing. An equivalent body edit in Animation.swift
@@ -78,8 +70,11 @@ The pinned reparser rejects those aliases as conforming to our different
 unchanged. This configuration supports pinned binary-module validation; it does
 not establish a portable SwiftUI textual interface.
 
+SwiftUI keeps joined module emission rather than the pinned compiler's separate
+skipped-body module job.
+
 Before replacing a verified provider, compare the complete export names/flags
-against the existing SwiftUI and FoundationAttributed baselines, verify dynamic
+against the existing SwiftUI baseline, verify dynamic
 rather than embedded dependency linkage, and run unchanged genuine SDK controls.
 Debug testability adds internal exports; baseline public exports and their flags
 must remain intact.
@@ -128,8 +123,7 @@ SDK controls also passed against the providers built from this source layout.
 
 ## Normal provider and fixture commands
 
-`tools/build-swiftui-runtime` and `tools/build-foundation-attributed-runtime`
-default to building the Debug package product once, reusing SwiftPM outputs.
+`tools/build-swiftui-runtime` defaults to building the Debug package product once, reusing SwiftPM outputs.
 `ORIEL_SWIFT_CONFIGURATION=release` explicitly selects Release.
 `ORIEL_SWIFT_SCRATCH_PATH` chooses the native package cache; the container recipe
 sets it to its named cache mount. Its build uses the same normal entrypoint.

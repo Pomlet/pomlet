@@ -53,12 +53,9 @@ done
 mkdir -p "$(dirname "$runtime_output")"
 
 provider_output_dir=$(cd "$(dirname "$runtime_output")" && pwd)
-provider_output="$provider_output_dir/libOrielFoundationAttributed.dylib"
 oriel_swift_package_build "$repo_root/src/frameworks/AppIntents" OrielSwiftUIRuntime \
     "${ORIEL_SWIFT_SCRATCH_PATH:-$repo_root/debbuild/compat/.swiftpm/SwiftUI}"
 cp "$ORIEL_SWIFT_BIN_PATH/libOrielSwiftUIRuntime.dylib" "$runtime_output"
-cp "$ORIEL_SWIFT_BIN_PATH/libOrielFoundationAttributed.dylib" "$provider_output"
-oriel_swift_package_copy_module OrielFoundationAttributed "$provider_output_dir"
 oriel_swift_package_copy_module SwiftUI "$provider_output_dir"
 
 if [[ $ORIEL_SWIFT_MODE == build ]] && (( ${#requested_products[@]} == 0 )); then exit 0; fi
@@ -91,7 +88,6 @@ for runtime_test in "$repo_root"/tests/swiftui/*.swift "$repo_root"/tests/swiftu
     mkdir -p "$owned_output_dir"
     cp "$ORIEL_SWIFT_BIN_PATH/$product" "$owned_output_dir/"
     cp "$ORIEL_SWIFT_BIN_PATH/libOrielSwiftUIRuntime.dylib" "$owned_output_dir/"
-    cp "$ORIEL_SWIFT_BIN_PATH/libOrielFoundationAttributed.dylib" "$owned_output_dir/"
     oriel_verify_native "$owned_output_dir/$product"
 done
 

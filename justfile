@@ -197,10 +197,6 @@ notification-queue-modes-test:
 notification-queue-lifetime-test:
     @python3 tools/run-appkit-test NotificationQueueLifetime
 
-# Reuse static UTType fallback metadata while observing live registry changes.
-[group('test')]
-uttype-parent-lookup-test:
-    @python3 tools/run-appkit-test --clang-flag=-I/src/mnt/src/frameworks/UniformTypeIdentifiersRuntime/include --clang-flag=-framework --clang-flag=CoreServices --clang-flag=-framework --clang-flag=UniformTypeIdentifiers UTTypeParentLookup
 
 # Update active and disabled kqueue timers using combined change flags.
 [group('test')]
