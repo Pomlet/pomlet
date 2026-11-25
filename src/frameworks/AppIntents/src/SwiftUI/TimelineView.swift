@@ -209,7 +209,14 @@ private struct NativeTimelineContent<Schedule: TimelineSchedule, Content: View>:
         pendingDate = next
         let delay = next.timeIntervalSinceNow
         // Non-increasing schedules must not create an unbounded immediate timer loop.
-        let boundedDelay = delay > 0 && delay.isFinite ? delay : 1.0 / 120
+        var boundedDelay = delay > 0 && delay.isFinite ? delay : 1.0 / 120
+        // an animation timeline renders once per frame of its screen, as with a display
+        // link; the entries between frames are coalesced. Rendering every 1/120 s entry drew twice per frame
+        // of a 60 Hz screen. Test: tests/swiftui/Timeline.swift
+        if schedule is AnimationTimelineSchedule {
+            let screen = view.window?.screen ?? NSScreen.main
+            boundedDelay = max(boundedDelay, screen?.minimumRefreshInterval ?? 1.0 / 60)
+        }
         let version = generation
         let target = NativeTimelineTimerTarget()
         target.callback = { [weak self] in

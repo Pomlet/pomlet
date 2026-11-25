@@ -174,6 +174,24 @@ struct ReusedAnimationEntriesSchedule: TimelineSchedule {
         precondition(pausedDates.values.count == 1)
         pausedWindow.contentView = NSView(frame: .zero)
         pausedWindow.close()
+
+        // A mounted animation timeline renders once per frame of its screen, not for every 1/120 s entry.
+        var frames = 0
+        let frameHost = NSHostingController(rootView: TimelineView(.animation) { (_: TimelineView<AnimationTimelineSchedule, Text>.Context) in
+            frames += 1
+            return Text(verbatim: "frames")
+        })
+        let frameWindow = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 120, height: 40), styleMask: [], backing: .buffered, defer: false)
+        frameWindow.isReleasedWhenClosed = false
+        frameWindow.contentView = frameHost.view
+        let framesBefore = frames
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+        let frameRate = Double((frameWindow.screen ?? NSScreen.main)?.maximumFramesPerSecond ?? 60)
+        let rendered = Double(frames - framesBefore)
+        print("Timeline animation renders \(rendered) in 0.5 s at \(frameRate) frames per second")
+        precondition(rendered >= 5 && rendered <= 0.5 * frameRate + 2)
+        frameWindow.contentView = NSView(frame: .zero)
+        frameWindow.close()
         let controller = NativeTimelineController<AnimationTimelineSchedule, Text>()
         let reentrantWindow = NSWindow(contentRect: CGRect(x:0,y:0,width:120,height:40),styleMask:[],backing:.buffered,defer:false)
         reentrantWindow.isReleasedWhenClosed = false

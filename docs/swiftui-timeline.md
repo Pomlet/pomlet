@@ -6,7 +6,7 @@ The native controller renders initial content while detached and owns a real one
 
 Generation checks prevent a reentrant builder replacement or stop from publishing stale content or rearming obsolete callbacks. Updating an unchanged animation schedule preserves its pending scheduled date while installing the new builder. Timer targets hold the controller weakly; dismantling releases the builder and iterator.
 
-Native zero/negative animation intervals can hang a mounted runloop. This implementation preserves their exact sequence dates but bounds timer wakeups to 120Hz when an entry is already due or non-finite; this is a deliberate scheduling constraint rather than claimed native parity. Positive entries use their actual deadlines; no invented sequence dates are inserted.
+Native zero/negative animation intervals can hang a mounted runloop. This implementation preserves their exact sequence dates but bounds timer wakeups to 120Hz when an entry is already due or non-finite; this is a deliberate scheduling constraint rather than claimed native parity. A mounted animation timeline wakes at most once per refresh interval of its window's screen (main screen, else 60 Hz), like a display link; positive intervals coalesce the entries in between. Positive entries use their actual deadlines; no invented sequence dates are inserted.
 
 The SDK fixture verifies entries, layouts, legacy/default-context construction, hidden-window timed updates, detachment and paused behavior. The owned fixture additionally verifies the mounted text field changes to the latest scheduled date, reentrant replacement/stop, unchanged-builder deadline preservation, timer cancellation and builder/controller release after Cocoa autoreleases drain. Windows are never ordered front.
 
