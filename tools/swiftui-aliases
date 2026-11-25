@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+# Word-closure imports from SwiftUI that SwiftUI itself does not export (so they bind to AppIntents aliases).
+import collections, os, re, subprocess, sys
+from pathlib import Path
+
+objdump = os.environ.get('ORIEL_OBJDUMP', 'llvm-objdump')
+swiftui, closure = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
+
+
+def run(binary, *flags):
+    return subprocess.run([objdump, '--macho', '--arch=x86_64', *flags, str(binary)],
+                          capture_output=True, text=True).stdout.splitlines()[1:]
+
+
+export_line = re.compile(r'^0x[0-9A-F]+\s+(?:\[[^\]]*\]\s+)*(\S+)')
+own = {m.group(1) for m in (export_line.match(l.strip()) for l in run(swiftui, '--exports-trie')) if m}
+
+missing = collections.defaultdict(set)
+for binary in closure:
+    for row in (l.split() for l in run(binary, '--dyld-info')):
+        if len(row) >= 8 and row[4] == 'bind' and row[6] == 'SwiftUI' and row[7] not in own:
+            missing[row[7]].add(binary.name)
+
+kinds = collections.Counter(re.sub(r'.*?(Mn|Mp|MV|Ma|Mf|N|Wp|WP|MXX|Tq|Tj|fC|fc|vg|vs|Mc|Ms|Vs)?$', r'\1', s) or 'other' for s in missing)
+print(len(own), 'SwiftUI exports;', len(missing), 'Word imports only via AppIntents', dict(kinds.most_common(12)))
+for symbol in sorted(missing):
+    if symbol.endswith(('Mn', 'MV', 'Mp', 'N', 'Ma')):
+        print('  ', symbol, '<-', ', '.join(sorted(missing[symbol]))[:80])
