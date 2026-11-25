@@ -455,6 +455,8 @@ private struct NativeSymbolDocument {
     let outline: CGPath
     let hierarchy: NativeSymbolLayer?
     let multicolor: NativeSymbolLayer?
+    // Monochrome shape cleared after the outline fill; only the built-in stand-ins set it.
+    var cutout: CGPath? = nil
 
     // Validate every paint before touching a destination context.
     func preparedPaints(
@@ -482,6 +484,7 @@ private struct NativeSymbolDocument {
 
         if mode == .monochrome {
             paints = [try prepared(outline, colors.foreground, 1)]
+            if let cutout { paints.append(.erase(cutout)) }
         } else {
             guard let root = mode == .multicolor ? multicolor : hierarchy else {
                 throw NativeSymbolIssue.missingMode
@@ -873,12 +876,16 @@ private enum NativeSymbolResolution {
         let key = NativeSymbolKey(name: name, font: font, scale: .default, locale: "default")
         let document: NativeSymbolDocument
         switch resource ?? Self.resource {
-        case .unavailable: return .missingCatalog
+        case .unavailable:
+            guard let builtin = NativeSymbolBuiltins.document(key) else { return .missingCatalog }
+            document = builtin
         case .invalid(let issue): return .invalid(issue)
         case .available(let catalog):
             switch catalog.resolve(key) {
             case .found(let value): document = value
-            case .missingConfiguration: return .missingConfiguration(key)
+            case .missingConfiguration:
+                guard let builtin = NativeSymbolBuiltins.document(key) else { return .missingConfiguration(key) }
+                document = builtin
             case .invalidRecord(let issue): return .invalid(issue)
             }
         }
@@ -971,5 +978,106 @@ private enum NativeSymbolResolution {
         remaining -= 1
         print("SwiftUI symbol-geometry stage=\(stage) \(record)")
         fflush(nil)
+    }
+}
+
+// Oriel's own simple drawings for the system symbols Word's default views use,
+// for when no exported symbol catalog is configured. Coordinates are points at 13 pt, y down.
+private enum NativeSymbolBuiltins {
+    static func document(_ key: NativeSymbolKey) -> NativeSymbolDocument? {
+        let size: CGFloat, weight: CGFloat
+        switch key.font {
+        case .default: (size, weight) = (13, 0)
+        case .explicit(let pointSize, let fontWeight): (size, weight) = (CGFloat(pointSize), CGFloat(fontWeight))
+        }
+        guard size.isFinite, size > 0, size <= 512, weight.isFinite else { return nil }
+        let line = max(0.6, 1.25 * (1 + 0.6 * min(max(weight, -1), 1)))
+
+        func stroke(_ build: (CGMutablePath) -> Void) -> CGPath {
+            let path = CGMutablePath()
+            build(path)
+            return path.copy(strokingWithWidth: line, lineCap: .round, lineJoin: .round, miterLimit: 10)
+        }
+        func lines(_ runs: [[CGPoint]]) -> CGPath { stroke { path in runs.forEach { path.addLines(between: $0) } } }
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+        let canvas: CGSize, outline: CGPath
+        var cutout: CGPath?
+        switch key.name {
+        case "chevron.down":
+            canvas = CGSize(width: 12, height: 7.5)
+            outline = lines([[p(1.25, 1.25), p(6, 6), p(10.75, 1.25)]])
+        case "checkmark":
+            canvas = CGSize(width: 12, height: 10)
+            outline = lines([[p(1.25, 5.5), p(4.5, 8.75), p(10.75, 1.25)]])
+        case "xmark":
+            canvas = CGSize(width: 10, height: 10)
+            outline = lines([[p(1.25, 1.25), p(8.75, 8.75)], [p(8.75, 1.25), p(1.25, 8.75)]])
+        case "circle":
+            canvas = CGSize(width: 13, height: 13)
+            outline = stroke { $0.addEllipse(in: CGRect(x: 0.75, y: 0.75, width: 11.5, height: 11.5)) }
+        case "checkmark.circle.fill":
+            canvas = CGSize(width: 13, height: 13)
+            let disc = CGMutablePath()
+            disc.addEllipse(in: CGRect(x: 0, y: 0, width: 13, height: 13))
+            outline = disc
+            cutout = lines([[p(3.75, 6.75), p(5.75, 8.75), p(9.25, 4.25)]])
+        case "globe":
+            canvas = CGSize(width: 13, height: 13)
+            outline = stroke { path in
+                path.addEllipse(in: CGRect(x: 0.75, y: 0.75, width: 11.5, height: 11.5))
+                path.addEllipse(in: CGRect(x: 3.75, y: 0.75, width: 5.5, height: 11.5))
+                path.addLines(between: [p(0.75, 6.5), p(12.25, 6.5)])
+                path.addLines(between: [p(1.75, 3.75), p(11.25, 3.75)])
+                path.addLines(between: [p(1.75, 9.25), p(11.25, 9.25)])
+            }
+        case "person.3.fill":
+            canvas = CGSize(width: 22, height: 12)
+            let people = CGMutablePath()
+            for x: CGFloat in [4.5, 17.5] {
+                people.addEllipse(in: CGRect(x: x - 2, y: 1.5, width: 4, height: 4))
+                people.addRoundedRect(in: CGRect(x: x - 3.5, y: 6.5, width: 7, height: 4.5), cornerWidth: 2.25, cornerHeight: 2.25)
+            }
+            people.addEllipse(in: CGRect(x: 8.5, y: 0.5, width: 5, height: 5))
+            people.addRoundedRect(in: CGRect(x: 6.5, y: 6, width: 9, height: 5.5), cornerWidth: 2.75, cornerHeight: 2.75)
+            outline = people
+        case "desktopcomputer":
+            canvas = CGSize(width: 16, height: 13)
+            outline = stroke { path in
+                path.addRoundedRect(in: CGRect(x: 0.75, y: 0.75, width: 14.5, height: 9), cornerWidth: 1.5, cornerHeight: 1.5)
+                path.addLines(between: [p(8, 9.75), p(8, 12)])
+                path.addLines(between: [p(5, 12.25), p(11, 12.25)])
+            }
+        case "laptopcomputer":
+            canvas = CGSize(width: 18, height: 11)
+            outline = stroke { path in
+                path.addRoundedRect(in: CGRect(x: 2.75, y: 0.75, width: 12.5, height: 8), cornerWidth: 1.25, cornerHeight: 1.25)
+                path.addLines(between: [p(0.75, 10.25), p(17.25, 10.25)])
+            }
+        case "ipad.landscape":
+            canvas = CGSize(width: 16, height: 12)
+            outline = stroke { $0.addRoundedRect(in: CGRect(x: 0.75, y: 0.75, width: 14.5, height: 10.5), cornerWidth: 2, cornerHeight: 2) }
+        case "iphone":
+            canvas = CGSize(width: 9, height: 14)
+            outline = stroke { path in
+                path.addRoundedRect(in: CGRect(x: 0.75, y: 0.75, width: 7.5, height: 12.5), cornerWidth: 2, cornerHeight: 2)
+                path.addLines(between: [p(3.5, 2.5), p(5.5, 2.5)])
+            }
+        default:
+            return nil
+        }
+
+        let scale = size / 13
+        let rect = CGRect(x: 0, y: 0, width: canvas.width * scale, height: canvas.height * scale)
+        let eraser = cutout.map {
+            NativeSymbolLayer(path: $0, children: [], opacity: 1, index: 1, hierarchyLevel: nil, colorName: nil,
+                              color: nil, isEraser: true, participatesInVariableDraw: false)
+        }
+        let layer = NativeSymbolLayer(path: outline, children: eraser.map { [$0] } ?? [], opacity: 1, index: 0,
+                                      hierarchyLevel: 0, colorName: "tintColor", color: nil, isEraser: false,
+                                      participatesInVariableDraw: false)
+        return NativeSymbolDocument(
+            key: key, canvas: rect.size, alignment: rect, imageRect: rect, scale: scale, baseline: 0, capHeight: 9 * scale,
+            outline: outline, hierarchy: layer, multicolor: layer, cutout: cutout)
     }
 }
