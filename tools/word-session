@@ -541,6 +541,8 @@ def main():
         result = session.status()
     elif args.action == 'launch':
         result = session.launch(args.document)
+        print('word-session: Word runs without the WebKit and sign-in helpers; '
+              'sign in through the packaged `oriel run`', file=sys.stderr)
     elif args.action == 'restart':
         result = session.restart(args.document)
     elif args.action == 'trace':
