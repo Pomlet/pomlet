@@ -23,10 +23,11 @@
 // The documentation gives the symbol but not its string value; the symbol name is used.
 NSErrorDomain const CSIndexErrorDomain = @"CSIndexErrorDomain";
 
-// Darling has no Spotlight index. isIndexingAvailable is NO, and every index or delete request
-// completes asynchronously, exactly once, with CSIndexErrorCodeIndexingUnsupported. The request neither reads
-// its arguments nor retains the index. Test: tests/src/corespotlight_index_unavailable.m
-static void CSReportIndexingUnsupported(void (^completionHandler)(NSError *))
+// Darling has no Spotlight search, so the index keeps nothing: every index or delete request
+// completes asynchronously, exactly once, without an error, as on a Mac whose Spotlight never returns the
+// items. Failing them instead made clients retry at once and forever (Word's main indexing loop).
+// A request neither reads its arguments nor retains the index. Test: tests/src/corespotlight_index_requests.m
+static void CSCompleteRequest(void (^completionHandler)(NSError *))
 {
     if (completionHandler == nil) {
         return;
@@ -34,7 +35,7 @@ static void CSReportIndexingUnsupported(void (^completionHandler)(NSError *))
 
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
         @autoreleasepool {
-            completionHandler([NSError errorWithDomain:CSIndexErrorDomain code:CSIndexErrorCodeIndexingUnsupported userInfo:nil]);
+            completionHandler(nil);
         }
     });
 }
@@ -43,7 +44,7 @@ static void CSReportIndexingUnsupported(void (^completionHandler)(NSError *))
 
 + (BOOL)isIndexingAvailable
 {
-    return NO;
+    return YES;
 }
 
 + (instancetype)defaultSearchableIndex
@@ -90,22 +91,22 @@ static void CSReportIndexingUnsupported(void (^completionHandler)(NSError *))
 
 - (void)indexSearchableItems:(NSArray<CSSearchableItem *> *)items completionHandler:(void (^)(NSError *))completionHandler
 {
-    CSReportIndexingUnsupported(completionHandler);
+    CSCompleteRequest(completionHandler);
 }
 
 - (void)deleteSearchableItemsWithIdentifiers:(NSArray<NSString *> *)identifiers completionHandler:(void (^)(NSError *))completionHandler
 {
-    CSReportIndexingUnsupported(completionHandler);
+    CSCompleteRequest(completionHandler);
 }
 
 - (void)deleteSearchableItemsWithDomainIdentifiers:(NSArray<NSString *> *)domainIdentifiers completionHandler:(void (^)(NSError *))completionHandler
 {
-    CSReportIndexingUnsupported(completionHandler);
+    CSCompleteRequest(completionHandler);
 }
 
 - (void)deleteAllSearchableItemsWithCompletionHandler:(void (^)(NSError *))completionHandler
 {
-    CSReportIndexingUnsupported(completionHandler);
+    CSCompleteRequest(completionHandler);
 }
 
 @end
