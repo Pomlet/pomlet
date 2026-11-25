@@ -7,16 +7,17 @@ not affiliated with the Darling project.
 
 ## Status
 
-Not usable end to end yet. A runtime image built from this tree does not start
-Word: dyld stops at `/usr/lib/swift/libswiftCoreFoundation.dylib` because the
-Swift overlays are not built yet. Sign-in, licence activation, typing and saving
-are unverified. Tested only with Word for Mac 16.113.4 on x86_64.
+Not usable end to end yet. Word starts, opens documents and draws its windows,
+but typing does not reach the document, and sign-in, licence activation and
+saving are unverified. Tested only with Word for Mac 16.113.4 on x86_64.
 [docs/word-compatibility.md](docs/word-compatibility.md) has the current diagnosis.
 
 ## Requirements
 
 - x86_64 Linux with Podman
-- An X11 display (Xorg or Xwayland); `DISPLAY` must be set
+- A Wayland compositor or an X11 display (`WAYLAND_DISPLAY` or `DISPLAY`). With
+  Xwayland, Word uses X11, which embedded web views need; set
+  `DARLING_APPKIT_BACKEND=wayland` to use Wayland anyway
 - Nix, for the launcher and its sign-in helpers
 - The Word for Mac installer `.pkg`, downloaded from Microsoft
 - Until a runtime image is published: Just and a few hours to build Darling

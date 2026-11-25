@@ -289,6 +289,10 @@ class Session:
         pid, executable = word
         return pid, executable, identity(pid)
 
+    def wayland(self):
+        # Word's windows are Wayland surfaces, which X11 cannot list.
+        return not self.nested and 'WAYLAND_DISPLAY' in self.runtime['environment']
+
     def guard(self, target):
         if self.current() != target:
             raise RuntimeError('Word changed during the operation; retry')
@@ -309,7 +313,9 @@ class Session:
             result.update(pid=pid, executable=executable, starttime=started,
                           debugger=int(next(line.split()[1] for line in Path(f'/proc/{pid}/status').read_text().splitlines()
                                             if line.startswith('TracerPid:'))))
-            if not self.hyprland:
+            if self.wayland() and not self.hyprland:
+                result.update(desktop='wayland', windows=[])
+            elif not self.hyprland:
                 from word_x11 import list_windows
                 result.update(desktop='nested' if self.nested else 'x11', display=self.display)
                 try:
@@ -369,7 +375,7 @@ class Session:
                 if self.hyprland:
                     self.move_windows(target[0])
                 status = self.status()
-                if status['running'] and status['windows'] and (not self.hyprland or all(
+                if status['running'] and (status['windows'] or self.wayland() and not self.hyprland) and (not self.hyprland or all(
                         window['workspace'] == self.workspace
                         for window in status['windows'])):
                     return status

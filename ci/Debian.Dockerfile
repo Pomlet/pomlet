@@ -46,6 +46,10 @@ RUN apt-get install -y --only-upgrade clang cmake && apt clean -y
 
 COPY --from=swift /opt/ /opt/
 
+# the AppKit and CoreGraphics Wayland backends (cocotron's WaylandProtocols.cmake).
+# A layer of its own, so the compiler layers above stay cached and ccache keeps hitting.
+RUN apt-get -y update && apt-get -y install libwayland-dev libxkbcommon-dev wayland-protocols && apt clean -y
+
 ARG CI_UID=1111
 ARG CI_GID=1111
 RUN groupadd -g "${CI_GID}" ci || true

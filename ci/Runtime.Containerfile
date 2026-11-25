@@ -1,15 +1,17 @@
 # Oriel runtime image.
 # The build context is a `cmake --install` tree prepared by `tools/runtime-image`,
 # including the Ubuntu packages its native libraries link against. Mesa drivers,
-# fonts and xdg-user-dirs are loaded at run time, so they are listed here.
+# fonts, xdg-user-dirs and the Wayland backend's libraries are loaded at run time,
+# so they are listed here.
 FROM docker.io/library/ubuntu:24.04 AS base
 COPY oriel-packages.txt /tmp/
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/oriel-packages.txt apt-get install -y --no-install-recommends \
     libgl1-mesa-dri libegl-mesa0 libglx-mesa0 mesa-vulkan-drivers fonts-dejavu-core xdg-user-dirs \
+    libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 \
  && rm -rf /var/lib/apt/lists/* /tmp/oriel-packages.txt
 
-# Mesa's X11 EGL frontend, patched to present from Darling's separate IPC
+# Mesa's X11 and Wayland EGL frontend, patched to present from Darling's separate IPC
 # namespace (docs/mesa-egl-shm.md). It links the base layer's Gallium, so both match.
 FROM base AS mesa-egl
 RUN apt-get update \
@@ -19,7 +21,7 @@ RUN apt-get update \
     libdrm-dev libglvnd-dev libexpat1-dev zlib1g-dev libzstd-dev libx11-dev libx11-xcb-dev libxext-dev \
     libxfixes-dev libxrandr-dev libxshmfence-dev libxxf86vm-dev libxcb1-dev libxcb-dri2-0-dev \
     libxcb-dri3-dev libxcb-glx0-dev libxcb-present-dev libxcb-randr0-dev libxcb-shm0-dev libxcb-sync-dev \
-    libxcb-xfixes0-dev \
+    libxcb-xfixes0-dev libwayland-dev libwayland-egl-backend-dev wayland-protocols \
  && pip3 install --break-system-packages --no-cache-dir meson==1.5.2
 COPY mesa/ /src/
 RUN --mount=type=cache,target=/var/cache/oriel-mesa \

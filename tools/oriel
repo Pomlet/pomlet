@@ -26,6 +26,11 @@ SYSTEM_ROOT = SESSION['SYSTEM_ROOT']
 LIBEXEC = Path(os.environ.get('ORIEL_LIBEXEC', TOOLS.parent / 'libexec/oriel'))
 STATE = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel'
 DATA = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share'))
+RUNTIME_DIR = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}'))
+# The compositor socket reaches the container as a hard link in a directory of its own, so the
+# container sees neither the rest of the runtime directory nor the socket of an earlier session.
+WAYLAND_SHARE = RUNTIME_DIR / 'oriel-wayland'
+WAYLAND_MOUNT = '/run/oriel-wayland'
 IMAGE = 'localhost/oriel-runtime:latest'
 # Placeholder digest until the first published runtime image (`just release`).
 RELEASE_IMAGE = 'ghcr.io/pomlet/oriel-runtime@sha256:' + '0' * 64
@@ -72,7 +77,31 @@ def ensure_container(session):
     if running is None:
         fail(f'container {session.container} does not exist; run `oriel setup`')
     if not running:
+        WAYLAND_SHARE.mkdir(mode=0o700, exist_ok=True)
         podman('start', session.container, stdout=subprocess.DEVNULL)
+
+
+def share_wayland(session):
+    # The container path of the compositor socket, or None when Word uses X11: whenever an X11 display
+    # (Xwayland) is there, unless DARLING_APPKIT_BACKEND=wayland, as web views embed only in X11 windows.
+    name = os.environ.get('WAYLAND_DISPLAY')
+    backend = os.environ.get('DARLING_APPKIT_BACKEND', '').lower()
+    if not name or backend == 'x11' or os.environ.get('DISPLAY') and backend != 'wayland':
+        return None
+    if not any(mount['Destination'] == WAYLAND_MOUNT for mount in session.container_info()['Mounts']):
+        print('oriel: the container predates Wayland support, so Word uses X11; recreate it with '
+              '`oriel uninstall` and `oriel setup`', file=sys.stderr)
+        return None
+    link = WAYLAND_SHARE / 'wayland-0'
+    staged = WAYLAND_SHARE / f'.wayland-{os.getpid()}'
+    try:
+        os.link(RUNTIME_DIR / name, staged)
+        os.replace(staged, link)
+    except OSError as error:
+        staged.unlink(missing_ok=True)
+        print(f'oriel: cannot share the Wayland socket ({error.strerror}), so Word uses X11', file=sys.stderr)
+        return None
+    return f'{WAYLAND_MOUNT}/{link.name}'
 
 
 def native_tool(setting, name, session):
@@ -113,6 +142,7 @@ class Helpers:
         self.directory = None
 
     def start(self, display):
+        # Embedded web views are reparented into Word's X11 windows; without X11 they cannot be shown.
         webview = native_tool('webview_helper', 'darling-native-webview', self.session)
         auth = native_tool('auth_helper', 'oriel-auth-session', self.session)
         environment = {}
@@ -129,7 +159,11 @@ class Helpers:
         logs.mkdir(parents=True, exist_ok=True)
         native = {k: v for k, v in os.environ.items()
                   if k not in ('WAYLAND_DISPLAY', 'WAYLAND_SOCKET', 'DBUS_SESSION_BUS_ADDRESS')}
-        native.update(DISPLAY=display, GDK_BACKEND='x11', GTK_A11Y='none', GIO_USE_VFS='local')
+        native.update(GTK_A11Y='none', GIO_USE_VFS='local')
+        if display:
+            native.update(DISPLAY=display, GDK_BACKEND='x11')
+        else:
+            native.update(WAYLAND_DISPLAY=os.environ['WAYLAND_DISPLAY'], GDK_BACKEND='wayland')
         desktop_bus = os.environ.get('DBUS_SESSION_BUS_ADDRESS')
         runtime_bus = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')) / 'bus'
         if not desktop_bus and runtime_bus.is_socket():
@@ -209,10 +243,17 @@ def run(args):
             session.launch(None)
         return
 
-    display = os.environ.get('DISPLAY') or fail('DISPLAY is not set; Word needs an X11 display (Xwayland)')
+    display = os.environ.get('DISPLAY')
     environment = session.runtime['environment']
+    wayland = None if session.nested else share_wayland(session)
     if not session.nested:
-        environment['DISPLAY'] = display
+        if not display and not wayland:
+            fail('neither WAYLAND_DISPLAY nor DISPLAY is set; Word needs a Wayland compositor or an X11 display')
+        environment.pop('WAYLAND_DISPLAY', None)
+        if wayland:
+            environment['WAYLAND_DISPLAY'] = wayland
+        if display:
+            environment['DISPLAY'] = display
         session.display = display
     helpers = Helpers(session)
     stopping = False
@@ -298,10 +339,12 @@ def setup(args):
     if subprocess.run(['podman', 'volume', 'exists', args.volume]).returncode:
         podman('volume', 'create', args.volume, stdout=subprocess.DEVNULL)
     shares = [Path(share).expanduser().resolve(strict=True) for share in args.share]
+    WAYLAND_SHARE.mkdir(mode=0o700, exist_ok=True)
     podman('create', '--name', args.container, '--privileged', '--security-opt', 'unmask=all',
            '--cpus', str(args.cpus), '--memory', args.memory, '--memory-swap', args.memory,
            '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
            '-v', f'{args.volume}:/prefix', '-v', '/tmp/.X11-unix:/tmp/.X11-unix',
+           '-v', f'{WAYLAND_SHARE}:{WAYLAND_MOUNT}',
            *[f'-v={share}:{share}' for share in shares],
            '--stop-timeout', '5', args.image, '/bin/sh', '-ec', CONTAINER_INIT, stdout=subprocess.DEVNULL)
     podman('start', args.container, stdout=subprocess.DEVNULL)
@@ -458,7 +501,8 @@ def doctor(args):
 
     check('podman', bool(shutil.which('podman')), 'install podman')
     check('dbus-run-session', bool(shutil.which('dbus-run-session')), 'install dbus')
-    check('DISPLAY', bool(os.environ.get('DISPLAY')), 'run under X11 or Xwayland')
+    check('display', bool(os.environ.get('WAYLAND_DISPLAY') or os.environ.get('DISPLAY')),
+          'run under a Wayland compositor or X11')
     if not args.profile.exists():
         check('profile ' + str(args.profile), False, 'run `oriel setup`')
         return 1
@@ -467,9 +511,13 @@ def doctor(args):
     check(f'container {session.container}', state is not None, 'run `oriel setup`')
     if state is not None:
         info = session.container_info()
-        shares = [m['Source'] for m in info['Mounts'] if m['Destination'] not in ('/prefix', '/tmp/.X11-unix')]
+        shares = [m['Source'] for m in info['Mounts']
+                  if m['Destination'] not in ('/prefix', '/tmp/.X11-unix', WAYLAND_MOUNT)]
         check('home directory shared', any(Path.home().is_relative_to(s) for s in shares),
               'documents outside the prefix cannot be opened; recreate with `oriel uninstall` and `oriel setup`')
+        if os.environ.get('WAYLAND_DISPLAY'):
+            check('Wayland socket shared', any(m['Destination'] == WAYLAND_MOUNT for m in info['Mounts']),
+                  'Word uses X11 until you recreate it with `oriel uninstall` and `oriel setup`')
         try:
             word = session.executable()
         except RuntimeError:

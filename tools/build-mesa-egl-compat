@@ -77,7 +77,7 @@ patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25
 patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-x11-surface-size.patch"
 
 "$meson" setup "$output_dir/build" "$source_dir" --buildtype=release \
-    -Dplatforms=x11 -Dgallium-drivers=softpipe -Dvulkan-drivers= \
+    -Dplatforms=x11,wayland -Dgallium-drivers=softpipe -Dvulkan-drivers= \
     -Dllvm=disabled -Dglx=disabled -Dglvnd=enabled -Degl=enabled \
     -Dgbm=disabled -Dgles1=disabled -Dgles2=enabled \
     -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dvalgrind=disabled \
@@ -102,7 +102,7 @@ gallium = Path(sys.argv[2])
     'package_version': sys.argv[3],
     'provider_sha256': hashlib.sha256(provider.read_bytes()).hexdigest(),
     'gallium_sha256': hashlib.sha256(gallium.read_bytes()).hexdigest(),
-    'scope': 'X11 EGL frontend; existing Gallium renderer retained',
+    'scope': 'X11 and Wayland EGL frontend; existing Gallium renderer retained',
 }, indent=2) + '\n')
 PY
 
