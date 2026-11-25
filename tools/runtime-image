@@ -51,7 +51,13 @@ def main():
     subprocess.run(container + [f'DESTDIR=/out/root cmake --install {build_mount} >/out/install.log'], check=True)
     subprocess.run(container + [f'ELFDEP={build_mount}/src/buildtools/elfdep\nPREFIX={prefix}\n{SCAN}'], check=True)
     shutil.copy(REPO / 'ci/Runtime.Containerfile', output / 'Containerfile')
-    subprocess.run(['podman', 'build', '--tag', args.tag, '--file', output / 'Containerfile', output], check=True)
+    (output / 'mesa/tools/patches').mkdir(parents=True)
+    shutil.copy(REPO / 'tools/build-mesa-egl-compat', output / 'mesa/tools')
+    for patch in (REPO / 'tools/patches').glob('mesa-*.patch'):
+        shutil.copy(patch, output / 'mesa/tools/patches')
+    quota = str(int(float(args.cpus) * 100000))
+    subprocess.run(['podman', 'build', '--cpu-period', '100000', '--cpu-quota', quota, '--tag', args.tag,
+                    '--file', output / 'Containerfile', output], check=True)
     print(args.tag)
 
 
