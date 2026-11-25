@@ -2,6 +2,7 @@
 import AppKit
 import Combine
 import Observation
+@_spi(Reflection) import Swift
 
 @MainActor @frozen @propertyWrapper public struct ObservedObject<ObjectType: ObservableObject> {
     @MainActor @frozen @dynamicMemberLookup public struct Wrapper {
@@ -200,7 +201,7 @@ private enum OrielNamespaceIdentity {
 
 @MainActor internal func nativeNamespaceFields<Value>(_ type: Value.Type) -> [Int] {
     var offsets: [Int] = []
-    let valid = orielForEachStoredField(of: type) { fieldType, offset in
+    let valid = _forEachField(of: type) { _, offset, fieldType, _ in
         if fieldType == Namespace.self,
            offset >= 0,
            offset % MemoryLayout<Namespace>.alignment == 0,

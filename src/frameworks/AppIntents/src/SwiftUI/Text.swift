@@ -142,7 +142,7 @@ private final class AttributedTextStorage: AnyTextStorage {
 
     init(_ content: Foundation.AttributedString) {
         attributedContent = content
-        super.init(orielAttributedDisplayString(content))
+        super.init(String(content.characters))
     }
 }
 
