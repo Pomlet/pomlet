@@ -98,11 +98,11 @@ process_stat = Path(f'/proc/{inferior.pid}/stat')
 start_cpu = cpu(process_stat)
 start = time.monotonic()
 try:
-    for _ in range(config['seconds'] * 2):
+    for _ in range(config['seconds'] * config['rate']):
         before = threads_cpu()
         reason = None
         # A process-directed SIGINT can reach the timer thread and reenter GDB there.
-        timer = threading.Timer(.5, lambda: signal.pthread_kill(threading.main_thread().ident, signal.SIGINT))
+        timer = threading.Timer(1 / config['rate'], lambda: signal.pthread_kill(threading.main_thread().ident, signal.SIGINT))
         timer.daemon = True
         timer.start()
         try:

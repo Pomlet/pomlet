@@ -470,7 +470,7 @@ class Session:
         self.guard(target)
         return json.loads(result.read_text())
 
-    def profile_cpu(self, seconds):
+    def profile_cpu(self, seconds, rate=2):
         target = self.current()
         if self.status()['debugger']:
             raise RuntimeError('Word already has a debugger attached')
@@ -498,7 +498,7 @@ class Session:
         self.guard(target)
         with tempfile.TemporaryDirectory(prefix='oriel-word-profile-') as scratch:
             config = Path(scratch) / 'config.json'
-            config.write_text(json.dumps(dict(pid=pid, starttime=target[2], seconds=seconds, maps=rows,
+            config.write_text(json.dumps(dict(pid=pid, starttime=target[2], seconds=seconds, rate=rate, maps=rows,
                 images=images, executable=executable, result=str(result), detail=str(detail))))
             source = Path(scratch) / 'profile.py'
             source.write_text(f'CONFIG_PATH={str(config)!r}\n' +
@@ -526,6 +526,8 @@ def main():
     trace.add_argument('--licensing', action='store_true', help='observe only licensing/keychain statuses and HTTP activity')
     profile = commands.add_parser('profile')
     profile.add_argument('--seconds', type=int, choices=range(1, 31), default=6, metavar='1..30')
+    profile.add_argument('--rate', type=int, choices=range(1, 51), default=2, metavar='1..50',
+                         help='samples per second; higher rates slow Word down more')
     commands.add_parser('handoff')
     args = parser.parse_args()
     session = Session(args.config)
@@ -538,7 +540,7 @@ def main():
     elif args.action == 'trace':
         result = session.trace(args.seconds, licensing=args.licensing)
     elif args.action == 'profile':
-        result = session.profile_cpu(args.seconds)
+        result = session.profile_cpu(args.seconds, args.rate)
     elif args.action == 'capture':
         from word_x11 import capture_windows
         target = session.current()

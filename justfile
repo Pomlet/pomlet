@@ -93,8 +93,8 @@ word-licensing-trace $seconds="60":
 
 # Measure CPU and sample hot stacks without recording arguments or payloads.
 [group('word-dev')]
-word-profile $seconds="6":
-    @python3 tools/word-session profile --seconds "$seconds"
+word-profile $seconds="6" $rate="2":
+    @python3 tools/word-session profile --seconds "$seconds" --rate "$rate"
 
 # Print the concise investigation handoff and freshly verified runtime state.
 [group('word-dev')]
