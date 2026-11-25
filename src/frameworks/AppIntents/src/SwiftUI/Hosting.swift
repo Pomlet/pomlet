@@ -404,6 +404,9 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
 @MainActor private final class NativeHostingContainer: NSView {
     var sizingOptions: NSHostingSizingOptions = .standardBounds
     var idealSize: (() -> CGSize)?
+    // The ideal size layout last read as the intrinsic content size, so that an update of the
+    // root that keeps it (an animation frame) does not lay the window out again.
+    private var reportedSize: NSSize?
 
     override var isFlipped: Bool { true }
 
@@ -416,7 +419,19 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
         guard sizingOptions.contains(.intrinsicContentSize) else {
             return NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
         }
-        return idealSize?() ?? .zero
+        let size = idealSize?() ?? .zero
+        reportedSize = size
+        return size
+    }
+
+    override func invalidateIntrinsicContentSize() {
+        reportedSize = nil
+        super.invalidateIntrinsicContentSize()
+    }
+
+    // The root view changed: the intrinsic content size is invalid if it is no longer the one layout read.
+    func rootDidUpdate() {
+        if let reported = reportedSize, (idealSize?() ?? .zero) != reported { invalidateIntrinsicContentSize() }
     }
 }
 
@@ -497,7 +512,7 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
     }
 
     private func updateRoot(in container: NSView) {
-        defer { container.invalidateIntrinsicContentSize() }
+        defer { (container as? NativeHostingContainer)?.rootDidUpdate() }
 
         guard let native = nativeControllerContent(rootView, bounds: container.bounds, useImplicitRootLayout: true) else {
             removeRoot()
