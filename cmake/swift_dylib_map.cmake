@@ -18,9 +18,9 @@
 #    since ld64 only opens the file when a link refers to it.
 # 3. Framework bundles (Combine.framework, CryptoKit.framework).
 #
-# The Foundation, CoreGraphics and CoreText overlays are mapped to the placeholders that
-# Foundation, CoreGraphics and CoreText re-export, because the overlays link those
-# frameworks and cannot be their dependencies (see below).
+# The Foundation, CoreGraphics, CoreText and AppKit overlays are mapped to the placeholders that
+# those frameworks re-export, because the overlays link those frameworks and cannot be their
+# dependencies (see below).
 
 set(DARLING_SWIFT_SOURCE_DIR "${CMAKE_SOURCE_DIR}/src/external/swift")
 
@@ -33,7 +33,6 @@ set(DARLING_SWIFT_GENERATED_DYLIBS
 	libswiftDispatch.dylib
 	libswiftos.dylib
 	libswiftXPC.dylib
-	libswiftAppKit.dylib
 	libswiftUniformTypeIdentifiers.dylib
 	libswiftIOKit.dylib
 	libswiftCoreAudio.dylib
@@ -101,6 +100,10 @@ function(_darling_swift_dylib_map_compute out)
 	# dependency of it.
 	set(ct_placeholder "${CMAKE_BINARY_DIR}/src/external/cocotron/CoreText/libswiftCoreText_placeholder.dylib")
 	string(APPEND map " -Wl,-dylib_file,/usr/lib/swift/libswiftCoreText.dylib:${ct_placeholder} -Wl,-dylib_file,@rpath/libswiftCoreText.dylib:${ct_placeholder}")
+
+	# AppKit re-exports the AppKit overlay in the same way (see the AppKit CMakeLists.txt).
+	set(appkit_placeholder "${CMAKE_BINARY_DIR}/src/external/cocotron/AppKit/libswiftAppKit_placeholder.dylib")
+	string(APPEND map " -Wl,-dylib_file,/usr/lib/swift/libswiftAppKit.dylib:${appkit_placeholder} -Wl,-dylib_file,@rpath/libswiftAppKit.dylib:${appkit_placeholder}")
 
 	foreach(fw_name ${DARLING_SWIFT_FRAMEWORKS})
 		set(fw_binary "${DARLING_SWIFT_SOURCE_DIR}/${fw_name}.framework/Versions/A/${fw_name}")
