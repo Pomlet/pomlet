@@ -50,6 +50,14 @@ static size_t g_handlerCount, g_handlerCapacity;
 
 static void startReceiver(void);
 
+// Received events wait here for the main run loop. A run loop source delivers them, one per
+// firing, like the port Apple events arrive on: a handler that runs the loop again, for example
+// for a modal panel, lets later events and the run loop's other work through.
+static pthread_mutex_t g_incomingLock = PTHREAD_MUTEX_INITIALIZER;
+static xpc_object_t* g_incoming;
+static size_t g_incomingCount, g_incomingCapacity;
+static CFRunLoopSourceRef g_incomingSource;
+
 static AEHandlerEntry* findExact(AEEventClass eventClass, AEEventID eventID, Boolean system)
 {
 	for (size_t i = 0; i < g_handlerCount; i++) {
@@ -265,6 +273,44 @@ static void announceToLaunchServices(void)
 		xpc_release(reply);
 }
 
+static void deliverIncoming(void* info)
+{
+	pthread_mutex_lock(&g_incomingLock);
+	if (g_incomingCount == 0) {
+		pthread_mutex_unlock(&g_incomingLock);
+		return;
+	}
+
+	xpc_object_t message = g_incoming[0];
+	memmove(g_incoming, g_incoming + 1, --g_incomingCount * sizeof(*g_incoming));
+	if (g_incomingCount > 0)
+		CFRunLoopSourceSignal(g_incomingSource);
+	pthread_mutex_unlock(&g_incomingLock);
+
+	handleIncoming(message);
+	xpc_release(message);
+}
+
+static void enqueueIncoming(xpc_object_t message)
+{
+	pthread_mutex_lock(&g_incomingLock);
+	if (g_incomingCount == g_incomingCapacity) {
+		size_t capacity = g_incomingCapacity ? g_incomingCapacity * 2 : 8;
+		xpc_object_t* grown = realloc(g_incoming, capacity * sizeof(*g_incoming));
+		if (grown == NULL) {
+			pthread_mutex_unlock(&g_incomingLock);
+			return;
+		}
+		g_incoming = grown;
+		g_incomingCapacity = capacity;
+	}
+
+	g_incoming[g_incomingCount++] = xpc_retain(message);
+	CFRunLoopSourceSignal(g_incomingSource);
+	pthread_mutex_unlock(&g_incomingLock);
+	CFRunLoopWakeUp(CFRunLoopGetMain());
+}
+
 static void startReceiver(void)
 {
 	static dispatch_once_t once;
@@ -277,19 +323,17 @@ static void startReceiver(void)
 		g_listener = xpc_connection_create(NULL, dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0));
 		if (g_listener == NULL)
 			return;
+
+		CFRunLoopSourceContext context = { .perform = deliverIncoming };
+		g_incomingSource = CFRunLoopSourceCreate(kCFAllocatorDefault, 0, &context);
+		CFRunLoopAddSource(CFRunLoopGetMain(), g_incomingSource, kCFRunLoopCommonModes);
 		xpc_connection_set_event_handler(g_listener, ^(xpc_object_t peer) {
 			if (xpc_get_type(peer) != XPC_TYPE_CONNECTION)
 				return;
 			xpc_connection_set_event_handler((xpc_connection_t) peer, ^(xpc_object_t message) {
 				if (xpc_get_type(message) != XPC_TYPE_DICTIONARY)
 					return;
-				xpc_retain(message);
-				CFRunLoopRef main = CFRunLoopGetMain();
-				CFRunLoopPerformBlock(main, kCFRunLoopCommonModes, ^{
-					handleIncoming(message);
-					xpc_release(message);
-				});
-				CFRunLoopWakeUp(main);
+				enqueueIncoming(message);
 			});
 			xpc_connection_resume((xpc_connection_t) peer);
 		});
