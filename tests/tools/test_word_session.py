@@ -129,6 +129,16 @@ class WordSessionTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Multiple Word'):
                 session.find_word(proc)
 
+    def test_word_in_another_container_is_not_a_candidate(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            proc = Path(scratch)
+            for pid, cgroup in {11: b'0::/machine/libpod-mine\n', 12: b'0::/machine/libpod-theirs\n'}.items():
+                (proc / str(pid)).mkdir()
+                (proc / str(pid) / 'cmdline').write_bytes(b'/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word\0')
+                (proc / str(pid) / 'cgroup').write_bytes(cgroup)
+            self.assertEqual(session.find_word(proc, '0::/machine/libpod-mine\n')[0], 11)
+            self.assertIsNone(session.find_word(proc, '0::/machine/libpod-other\n'))
+
     def test_fat_slice_file_offsets_are_not_runtime_offsets(self):
         rows = [(0x70000000, 0x70001000, 0x4000, '/prefix/Library/Test'),
                 (0x70001000, 0x70003000, 0x5000, '/prefix/Library/Test'),

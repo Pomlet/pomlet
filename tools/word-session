@@ -119,7 +119,7 @@ def output(*args):
     return subprocess.check_output(args, text=True)
 
 
-def find_word(proc=Path('/proc')):
+def find_word(proc=Path('/proc'), cgroup=None):
     matches = []
     for entry in proc.glob('[0-9]*'):
         try:
@@ -132,7 +132,8 @@ def find_word(proc=Path('/proc')):
                         break
                     executable.extend(char)
             executable = executable.decode()
-            if WORD_EXECUTABLE.fullmatch(executable):
+            # With a cgroup, only Word in that container counts.
+            if WORD_EXECUTABLE.fullmatch(executable) and (cgroup is None or (entry / 'cgroup').read_text() == cgroup):
                 matches.append((int(entry.name), executable))
         except (OSError, UnicodeError):
             continue
@@ -270,19 +271,22 @@ class Session:
         return int(real)
 
     def current(self, required=True):
-        word = find_word()
+        # Darling adds its own PID namespace inside the container. Cgroups
+        # identify container membership without assuming identical PID scopes,
+        # so Word in another container is not this profile's.
+        info = self.container_info()
+        container_pid = info['State']['Pid']
+        word = None
+        if container_pid:
+            cgroup = Path(f'/proc/{container_pid}/cgroup').read_text()
+            if info['Id'] not in cgroup:
+                raise RuntimeError('The container has no cgroup of its own')
+            word = find_word(cgroup=cgroup)
         if word is None:
             if required:
                 raise RuntimeError('Word is not running; use just word-launch')
             return None
         pid, executable = word
-        # Darling adds its own PID namespace inside the container. Cgroups
-        # identify container membership without assuming identical PID scopes.
-        info = self.container_info()
-        container_pid = info['State']['Pid']
-        cgroup = Path(f'/proc/{pid}/cgroup').read_text()
-        if not container_pid or info['Id'] not in cgroup or cgroup != Path(f'/proc/{container_pid}/cgroup').read_text():
-            raise RuntimeError('Word belongs to a different container')
         return pid, executable, identity(pid)
 
     def guard(self, target):
