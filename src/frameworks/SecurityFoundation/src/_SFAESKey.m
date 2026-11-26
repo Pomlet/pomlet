@@ -18,24 +18,47 @@
 */
 
 #import <SecurityFoundation/_SFAESKey.h>
-#import <darling-stub-forwarding.h>
+#import "OrielSFCrypto.h"
 
-@implementation _SFAESKey
-
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+// an immutable AES key.
+@implementation _SFAESKey {
+	NSData* _keyData;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (instancetype)initRandomKeyWithSpecifier:(SFAESKeySpecifier*)specifier error:(NSError**)error
+{
+	NSMutableData* data = [NSMutableData dataWithLength:ORIEL_SF_AES256_KEY_LENGTH];
+	int status = oriel_sf_random(data.mutableBytes, data.length);
+	if (status != OrielSFCryptoOK) {
+		OrielSFSetError(error, status);
+		return nil;
+	}
+
+	return [self initWithData:data specifier:specifier error:error];
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+- (instancetype)initWithData:(NSData*)data specifier:(SFAESKeySpecifier*)specifier error:(NSError**)error
+{
+	if (![specifier isKindOfClass:[SFAESKeySpecifier class]] || data.length != ORIEL_SF_AES256_KEY_LENGTH) {
+		OrielSFSetError(error, OrielSFCryptoBadArgument);
+		return nil;
+	}
+
+	self = [super init];
+	if (self) {
+		_keyData = [data copy];
+	}
+	return self;
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (NSData*)keyData
+{
+	return _keyData;
+}
+
+- (id)copyWithZone:(NSZone*)zone
+{
+	return self;
 }
 
 @end

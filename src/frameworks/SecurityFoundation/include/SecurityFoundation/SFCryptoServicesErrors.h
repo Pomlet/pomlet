@@ -17,4 +17,13 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// nothing here for now
+#include <Foundation/Foundation.h>
+
+// the domain and codes are Oriel's; Apple's values are not public.
+extern NSString* const SFCryptoServicesErrorDomain;
+
+typedef NS_ENUM(NSInteger, SFCryptoServicesErrorCode) {
+	SFCryptoServicesErrorInvalidArgument = 1,
+	SFCryptoServicesErrorAuthenticationFailed = 2,
+	SFCryptoServicesErrorFailed = 3,
+};

@@ -18,24 +18,46 @@
 */
 
 #import <SecurityFoundation/_SFAuthenticatedCiphertext.h>
-#import <darling-stub-forwarding.h>
 
+// 
 @implementation _SFAuthenticatedCiphertext
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
++ (BOOL)supportsSecureCoding
+{
+	return YES;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (instancetype)initWithCiphertext:(NSData*)ciphertext authenticationCode:(NSData*)authenticationCode initializationVector:(NSData*)initializationVector
+{
+	if (!authenticationCode) {
+		return nil;
+	}
+
+	self = [super initWithCiphertext:ciphertext initializationVector:initializationVector];
+	if (self) {
+		_authenticationCode = [authenticationCode copy];
+	}
+	return self;
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+- (instancetype)initWithCoder:(NSCoder*)coder
+{
+	NSData* authenticationCode = [coder decodeObjectOfClass:[NSData class] forKey:@"authenticationCode"];
+	if (!authenticationCode) {
+		return nil;
+	}
+
+	self = [super initWithCoder:coder];
+	if (self) {
+		_authenticationCode = authenticationCode;
+	}
+	return self;
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (void)encodeWithCoder:(NSCoder*)coder
+{
+	[super encodeWithCoder:coder];
+	[coder encodeObject:_authenticationCode forKey:@"authenticationCode"];
 }
 
 @end

@@ -18,24 +18,36 @@
 */
 
 #import <SecurityFoundation/_SFAESKeySpecifier.h>
-#import <darling-stub-forwarding.h>
 
+// 
 @implementation _SFAESKeySpecifier
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+- (instancetype)initWithBitSize:(SFAESKeyBitSize)bitSize
+{
+	if (bitSize != SFAESKeyBitSize256) {
+		return nil;
+	}
+
+	self = [super init];
+	if (self) {
+		_bitSize = bitSize;
+	}
+	return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (id)copyWithZone:(NSZone*)zone
+{
+	return self;
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+- (BOOL)isEqual:(id)other
+{
+	return [other isKindOfClass:[_SFAESKeySpecifier class]] && ((_SFAESKeySpecifier*)other).bitSize == _bitSize;
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (NSUInteger)hash
+{
+	return _bitSize;
 }
 
 @end

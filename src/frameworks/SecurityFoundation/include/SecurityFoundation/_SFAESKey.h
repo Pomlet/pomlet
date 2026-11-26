@@ -24,7 +24,7 @@
 
 #define SFAESKey _SFAESKey
 
-@interface SFAESKey : SFKey
+@interface SFAESKey : SFKey <NSCopying>
 
 - (instancetype)initRandomKeyWithSpecifier:(SFAESKeySpecifier*)specifier error:(NSError**)error;
 - (instancetype)initWithData:(NSData*)data specifier:(SFAESKeySpecifier*)specifier error:(NSError**)error;

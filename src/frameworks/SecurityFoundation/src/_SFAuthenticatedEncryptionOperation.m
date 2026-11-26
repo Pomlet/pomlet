@@ -18,24 +18,108 @@
 */
 
 #import <SecurityFoundation/_SFAuthenticatedEncryptionOperation.h>
-#import <darling-stub-forwarding.h>
+#import <SecurityFoundation/SFCryptoServicesErrors.h>
+#import "OrielSFCrypto.h"
 
-@implementation _SFAuthenticatedEncryptionOperation
+NSString* const SFCryptoServicesErrorDomain = @"SFCryptoServicesErrorDomain";
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+void OrielSFSetError(NSError** error, int status)
+{
+	if (!error) {
+		return;
+	}
+
+	NSString* description;
+	switch (status) {
+	case OrielSFCryptoBadArgument:
+		description = @"Invalid key, data or ciphertext";
+		break;
+	case OrielSFCryptoNotAuthentic:
+		description = @"The ciphertext failed authentication";
+		break;
+	default:
+		description = @"The cryptographic operation failed";
+		status = OrielSFCryptoFailed;
+		break;
+	}
+	*error = [NSError errorWithDomain:SFCryptoServicesErrorDomain code:status userInfo:@{NSLocalizedDescriptionKey: description}];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+// AES-GCM with a random 96-bit IV and a 128-bit tag, in the Rust core.
+@implementation _SFAuthenticatedEncryptionOperation {
+	SFAESKeySpecifier* _keySpecifier;
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+- (instancetype)init
+{
+	return [self initWithKeySpecifier:[[SFAESKeySpecifier alloc] initWithBitSize:SFAESKeyBitSize256]];
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (instancetype)initWithKeySpecifier:(SFAESKeySpecifier*)keySpecifier
+{
+	if (![keySpecifier isKindOfClass:[SFAESKeySpecifier class]]) {
+		return nil;
+	}
+
+	self = [super init];
+	if (self) {
+		_keySpecifier = keySpecifier;
+	}
+	return self;
+}
+
+- (SFAuthenticatedCiphertext*)encrypt:(NSData*)data withKey:(SFAESKey*)key error:(NSError**)error
+{
+	return [self encrypt:data withKey:key additionalAuthenticatedData:nil error:error];
+}
+
+- (SFAuthenticatedCiphertext*)encrypt:(NSData*)data withKey:(SFAESKey*)key additionalAuthenticatedData:(NSData*)aad error:(NSError**)error
+{
+	NSData* keyData = key.keyData;
+	if (!data || keyData.length != ORIEL_SF_AES256_KEY_LENGTH) {
+		OrielSFSetError(error, OrielSFCryptoBadArgument);
+		return nil;
+	}
+
+	NSMutableData* ciphertext = [NSMutableData dataWithLength:data.length];
+	NSMutableData* initializationVector = [NSMutableData dataWithLength:ORIEL_SF_IV_LENGTH];
+	NSMutableData* authenticationCode = [NSMutableData dataWithLength:ORIEL_SF_TAG_LENGTH];
+	int status = oriel_sf_gcm_seal(keyData.bytes, keyData.length, aad.bytes, aad.length, data.bytes, data.length,
+		ciphertext.mutableBytes, initializationVector.mutableBytes, authenticationCode.mutableBytes);
+	if (status != OrielSFCryptoOK) {
+		OrielSFSetError(error, status);
+		return nil;
+	}
+
+	return [[SFAuthenticatedCiphertext alloc] initWithCiphertext:ciphertext authenticationCode:authenticationCode initializationVector:initializationVector];
+}
+
+- (NSData*)decrypt:(SFAuthenticatedCiphertext*)ciphertext withKey:(SFAESKey*)key error:(NSError**)error
+{
+	return [self decrypt:ciphertext withKey:key additionalAuthenticatedData:nil error:error];
+}
+
+- (NSData*)decrypt:(SFAuthenticatedCiphertext*)ciphertext withKey:(SFAESKey*)key additionalAuthenticatedData:(NSData*)aad error:(NSError**)error
+{
+	NSData* keyData = key.keyData;
+	if (![ciphertext isKindOfClass:[SFAuthenticatedCiphertext class]] || keyData.length != ORIEL_SF_AES256_KEY_LENGTH) {
+		OrielSFSetError(error, OrielSFCryptoBadArgument);
+		return nil;
+	}
+
+	NSData* body = ciphertext.ciphertext;
+	NSData* initializationVector = ciphertext.initializationVector;
+	NSData* authenticationCode = ciphertext.authenticationCode;
+	NSMutableData* plaintext = [NSMutableData dataWithLength:body.length];
+	int status = oriel_sf_gcm_open(keyData.bytes, keyData.length, aad.bytes, aad.length,
+		initializationVector.bytes, initializationVector.length, body.bytes, body.length,
+		authenticationCode.bytes, authenticationCode.length, plaintext.mutableBytes);
+	if (status != OrielSFCryptoOK) {
+		OrielSFSetError(error, status);
+		return nil;
+	}
+
+	return plaintext;
 }
 
 @end

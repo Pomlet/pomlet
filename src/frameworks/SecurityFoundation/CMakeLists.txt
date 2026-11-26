@@ -186,3 +186,14 @@ add_framework(SecurityFoundation
         Foundation
         Security
 )
+
+# the AES-GCM classes are ARC, with their cryptography in Rust (crypto/).
+set_source_files_properties(
+	src/_SFAESKeySpecifier.m
+	src/_SFAESKey.m
+	src/_SFCiphertext.m
+	src/_SFAuthenticatedCiphertext.m
+	src/_SFAuthenticatedEncryptionOperation.m
+	PROPERTIES COMPILE_FLAGS "-fobjc-arc"
+)
+darling_link_cargo_staticlib(SecurityFoundation crypto oriel_sf_crypto)

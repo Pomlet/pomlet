@@ -24,5 +24,8 @@
 #define SFAuthenticatedCiphertext _SFAuthenticatedCiphertext
 
 @interface SFAuthenticatedCiphertext : SFCiphertext
+@property (readonly, nonatomic) NSData* authenticationCode;
+- (instancetype)initWithCiphertext:(NSData*)ciphertext authenticationCode:(NSData*)authenticationCode initializationVector:(NSData*)initializationVector;
+- (instancetype)initWithCiphertext:(NSData*)ciphertext initializationVector:(NSData*)initializationVector NS_UNAVAILABLE;
 
 @end

@@ -18,24 +18,54 @@
 */
 
 #import <SecurityFoundation/_SFCiphertext.h>
-#import <darling-stub-forwarding.h>
 
+// 
 @implementation _SFCiphertext
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
++ (BOOL)supportsSecureCoding
+{
+	return YES;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (instancetype)initWithCiphertext:(NSData*)ciphertext initializationVector:(NSData*)initializationVector
+{
+	if (!ciphertext || !initializationVector) {
+		return nil;
+	}
+
+	self = [super init];
+	if (self) {
+		_ciphertext = [ciphertext copy];
+		_initializationVector = [initializationVector copy];
+	}
+	return self;
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+- (instancetype)initWithCoder:(NSCoder*)coder
+{
+	NSData* ciphertext = [coder decodeObjectOfClass:[NSData class] forKey:@"ciphertext"];
+	NSData* initializationVector = [coder decodeObjectOfClass:[NSData class] forKey:@"initializationVector"];
+	if (!ciphertext || !initializationVector) {
+		return nil;
+	}
+
+	self = [super init];
+	if (self) {
+		_ciphertext = ciphertext;
+		_initializationVector = initializationVector;
+	}
+	return self;
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+- (void)encodeWithCoder:(NSCoder*)coder
+{
+	[coder encodeObject:_ciphertext forKey:@"ciphertext"];
+	[coder encodeObject:_initializationVector forKey:@"initializationVector"];
+}
+
+- (id)copyWithZone:(NSZone*)zone
+{
+	return self;
 }
 
 @end
