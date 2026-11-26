@@ -23,4 +23,3 @@ endfunction()
 
 file(GLOB swift_lfs_objects "${CMAKE_SOURCE_DIR}/src/external/swift/*.dylib")
 darling_require_lfs_objects(swift ${swift_lfs_objects})
-darling_require_lfs_objects(icu "${CMAKE_SOURCE_DIR}/src/external/icu/icuSources/data/out/icudt78l.dat.xz")
