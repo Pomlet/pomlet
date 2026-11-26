@@ -20,6 +20,8 @@ pub struct Bundle {
     /// MIME types of the documents the application opens.
     pub mime_types: BTreeSet<String>,
     pub extensions: BTreeSet<String>,
+    /// LSBackgroundOnly: the application never shows a user interface.
+    pub background_only: bool,
 }
 
 /// Bundle identifiers are reverse-DNS names; anything else is not used in file names or commands.
@@ -59,6 +61,7 @@ impl Bundle {
             category: string("LSApplicationCategoryType"),
             mime_types,
             extensions,
+            background_only: info.get("LSBackgroundOnly").is_some_and(truthy),
         })
     }
 
@@ -106,6 +109,16 @@ fn document_types(info: &Dictionary) -> (BTreeSet<String>, BTreeSet<String>) {
     }
     mime_types.retain(|mime| mime.contains('/') && !mime.contains(';') && mime != "application/octet-stream");
     (mime_types, extensions)
+}
+
+/// Info.plist Booleans also appear as strings and integers.
+fn truthy(value: &Value) -> bool {
+    match value {
+        Value::Boolean(flag) => *flag,
+        Value::Integer(number) => number.as_signed().is_some_and(|n| n != 0),
+        Value::String(text) => ["1", "yes", "true"].iter().any(|t| text.eq_ignore_ascii_case(t)),
+        _ => false,
+    }
 }
 
 fn strings(value: &Value) -> Vec<String> {

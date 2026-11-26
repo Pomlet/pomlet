@@ -159,6 +159,9 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
             ("Categories", category(&bundle).to_owned()),
             (BUNDLE_KEY, bundle.identifier.clone()),
         ];
+        if bundle.background_only {
+            fields.push(("NoDisplay", "true".to_owned()));
+        }
         let mime_types: Vec<&str> = bundle.mime_types.iter().map(String::as_str).filter(|m| m.chars().all(|c| c.is_ascii_graphic())).collect();
         if !mime_types.is_empty() {
             fields.push(("MimeType", mime_types.join(";") + ";"));

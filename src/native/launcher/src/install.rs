@@ -109,17 +109,23 @@ fn run(profile: &Path, package: &Path) -> Result<Vec<String>> {
     let prefix = session.prefix()?;
     let before = installed_versions(&prefix);
     let extension = package.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-    match extension.as_str() {
-        "pkg" | "mpkg" => staged(&prefix, package, |path| install_package(&session.container, path))?,
-        "dmg" => staged(&prefix, package, |path| install_image(&session.container, path))?,
+    let installed = match extension.as_str() {
+        "pkg" | "mpkg" => staged(&prefix, package, |path| install_package(&session.container, path)),
+        "dmg" => staged(&prefix, package, |path| install_image(&session.container, path)),
         _ => bail!("{} is neither a .pkg nor a .dmg", package.display()),
-    }
+    };
+    // A failing package script can still leave applications behind; they get their entries too.
     desktop::sync(&prefix)?;
-    Ok(apps::installed(&prefix)
+    let changed: Vec<String> = apps::installed(&prefix)
         .into_iter()
         .filter(|bundle| !bundle.is_runtime() && !before.contains(&(bundle.identifier.clone(), bundle.version.clone())))
         .map(|bundle| format!("{} {}", bundle.name, bundle.version))
-        .collect())
+        .collect();
+    match installed {
+        Ok(()) => Ok(changed),
+        Err(error) if changed.is_empty() => Err(error),
+        Err(error) => Err(error.context(format!("the package installed {} but failed afterwards", changed.join(", ")))),
+    }
 }
 
 pub fn install(profile: &Path, package: &Path, notify: bool) -> Result<ExitCode> {
