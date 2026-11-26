@@ -16,6 +16,7 @@
         inherit (packages) oriel webview auth-session keystore;
         default = packages.oriel;
       };
+      nixosModules.default = import ./nix/module.nix self;
       apps.${system}.default = {
         type = "app";
         program = "${packages.oriel}/bin/oriel";
