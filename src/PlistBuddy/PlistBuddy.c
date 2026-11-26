@@ -18,6 +18,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include <stdlib.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdbool.h>
@@ -46,6 +47,17 @@ void importFile(const char* entry, const char* path);
 bool forceXML = false;
 CFPropertyListRef plist = NULL;
 const char* outputFile = NULL;
+// Set when a command fails; a -c command then exits with status 1.
+bool commandFailed = false;
+
+static void commandError(const char* format, ...)
+{
+	va_list args;
+	va_start(args, format);
+	vprintf(format, args);
+	va_end(args);
+	commandFailed = true;
+}
 
 int main(int argc, const char **argv)
 {
@@ -65,7 +77,7 @@ int main(int argc, const char **argv)
 	if (command != NULL)
 	{
 		runCommand(command);
-		if (!saveToFile())
+		if (!saveToFile() || commandFailed)
 			return 1;
 	}
 	else
@@ -612,7 +624,7 @@ void addEntry(const char* entry, enum PropertyType type, const char* value)
 
 	if (parent == NULL)
 	{
-		printf("Add: Entry, \"%s\", Does Not Exist\n", entry);
+		commandError("Add: Entry, \"%s\", Does Not Exist\n", entry);
 		free(leafName);
 		return;
 	}
@@ -622,7 +634,7 @@ void addEntry(const char* entry, enum PropertyType type, const char* value)
 	// in case of arrays, we just insert at given position
 	if (existing != NULL && parentType != CFArrayGetTypeID())
 	{
-		printf("Add: \"%s\" Entry Already Exists\n", entry);
+		commandError("Add: \"%s\" Entry Already Exists\n", entry);
 		goto out;
 	}
 
@@ -647,7 +659,7 @@ void addEntry(const char* entry, enum PropertyType type, const char* value)
 	}
 	else
 	{
-		printf("Add: Can't Add Entry, \"%s\", to Parent\n", entry);
+		commandError("Add: Can't Add Entry, \"%s\", to Parent\n", entry);
 	}
 
 out:
@@ -807,7 +819,7 @@ void setEntry(const char* entry, const char* entryValue)
 	if (existing == NULL)
 	{
 		free(leafName);
-		printf("Set: Entry, \"%s\", Does Not Exist\n", entry);
+		commandError("Set: Entry, \"%s\", Does Not Exist\n", entry);
 		return;
 	}
 
@@ -1065,7 +1077,7 @@ void doPrint(const char* whatStr)
 		resolvePlistEntry(whatStr, &what, &entry, NULL, false);
 		if (entry == NULL)
 		{
-			printf("Print: Entry, \"%s\", Does Not Exist\n", whatStr);
+			commandError("Print: Entry, \"%s\", Does Not Exist\n", whatStr);
 			return;
 		}
 	}
@@ -1097,7 +1109,7 @@ void deleteEntry(const char* entry)
 	resolvePlistEntry(entry, &parent, &existing, &leafName, false);
 	if (existing == NULL)
 	{
-		printf("Delete: Entry, \"%s\", Does Not Exist\n", entry);
+		commandError("Delete: Entry, \"%s\", Does Not Exist\n", entry);
 		goto out;
 	}
 
@@ -1128,12 +1140,12 @@ void copyEntry(const char* src, const char* dst)
 
 	if (entry == NULL)
 	{
-		printf("Copy: Entry, \"%s\", Does Not Exist\n", src);
+		commandError("Copy: Entry, \"%s\", Does Not Exist\n", src);
 		goto out;
 	}
 	if (existing != NULL)
 	{
-		printf("Copy: \"%s\" Entry Already Exists\n", dst);
+		commandError("Copy: \"%s\" Entry Already Exists\n", dst);
 		goto out;
 	}
 
@@ -1170,7 +1182,7 @@ void mergeFile(const char* path, const char* entry)
 		resolvePlistEntry(entry, NULL, &dest, NULL, true);
 		if (dest == NULL)
 		{
-			printf("Merge: Entry, \"%s\", Does Not Exist\n", entry);
+			commandError("Merge: Entry, \"%s\", Does Not Exist\n", entry);
 			CFRelease(fileContents);
 			return;
 		}
@@ -1247,7 +1259,7 @@ void importFile(const char* entry, const char* path)
 	resolvePlistEntry(entry, &dest, NULL, &leafName, true);
 	if (dest == NULL)
 	{
-		printf("Import: Entry, \"%s\", Does Not Exist\n", entry);
+		commandError("Import: Entry, \"%s\", Does Not Exist\n", entry);
 		CFRelease(fileContents);
 		return;
 	}
