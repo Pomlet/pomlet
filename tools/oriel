@@ -82,12 +82,11 @@ def ensure_container(session):
 
 
 def share_wayland(session):
-    # The container path of the compositor socket, or None when Word uses X11: whenever an X11 display
-    # (Xwayland) is there, unless DARLING_APPKIT_BACKEND=wayland, as web views embed only in X11 windows
-    # (on Wayland they get windows of their own).
+    # The container path of the compositor socket, or None when Word uses X11: without a compositor or
+    # with DARLING_APPKIT_BACKEND=x11 (web views embed in Word's window only on X11; on Wayland they get
+    # windows of their own).
     name = os.environ.get('WAYLAND_DISPLAY')
-    backend = os.environ.get('DARLING_APPKIT_BACKEND', '').lower()
-    if not name or backend == 'x11' or os.environ.get('DISPLAY') and backend != 'wayland':
+    if not name or os.environ.get('DARLING_APPKIT_BACKEND', '').lower() == 'x11':
         return None
     if not any(mount['Destination'] == WAYLAND_MOUNT for mount in session.container_info()['Mounts']):
         print('oriel: the container predates Wayland support, so Word uses X11; recreate it with '

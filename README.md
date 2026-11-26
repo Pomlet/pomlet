@@ -15,9 +15,9 @@ saving are unverified. Tested only with Word for Mac 16.113.4 on x86_64.
 ## Requirements
 
 - x86_64 Linux with Podman
-- A Wayland compositor or an X11 display (`WAYLAND_DISPLAY` or `DISPLAY`). With
-  Xwayland, Word uses X11, which embedded web views need; set
-  `DARLING_APPKIT_BACKEND=wayland` to use Wayland anyway
+- A Wayland compositor or an X11 display (`WAYLAND_DISPLAY` or `DISPLAY`). Word
+  uses Wayland when it can; set `DARLING_APPKIT_BACKEND=x11` to use Xwayland,
+  where sign-in pages embed in Word's window instead of opening their own
 - Nix, for the launcher and its sign-in helpers
 - The Word for Mac installer `.pkg`, downloaded from Microsoft
 - Until a runtime image is published: Just and a few hours to build Darling
