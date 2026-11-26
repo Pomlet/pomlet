@@ -214,10 +214,22 @@ private struct NativeShapeContent<S: Shape, Style: ShapeStyle>: NSViewController
         view.reusableMask = ownedShape && (ownedPaint || view.paint.isSystemSolid)
         view.maskReuseKind = "\(S.self)/\(Style.self)"
 
+        // a shape keeps its pixels while its geometry and solid colour are as last drawn;
+        // a timeline updates its whole content every frame. Owned shapes compare paths. An app's shape may
+        // draw a different path on each call, so it is compared by value, like SwiftUI compares plain views,
+        // and only when its bytes are its whole value.
+        let geometry: NativeShapeGeometry?
+        if ownedShape {
+            geometry = .path(shape.path(in: view.bounds))
+        } else if _isPOD(S.self) {
+            geometry = .value(ObjectIdentifier(S.self), withUnsafeBytes(of: shape) { Array($0) })
+        } else {
+            geometry = nil
+        }
         let displayState: NativeShapeDisplayState?
-        if ownedShape, reusableSources, let color = view.paint.solidColor?.cgColor,
+        if let geometry, reusableSources, let color = view.paint.solidColor?.cgColor,
            color.colorSpace?.model != .pattern, color.pattern == nil {
-            displayState = NativeShapeDisplayState(path: shape.path(in: view.bounds), bounds: view.bounds,
+            displayState = NativeShapeDisplayState(geometry: geometry, bounds: view.bounds,
                                                    color: color, fillStyle: fillStyle)
         } else {
             displayState = nil
@@ -233,14 +245,19 @@ private struct NativeShapeContent<S: Shape, Style: ShapeStyle>: NSViewController
     override func loadView() { view = NativeShapeView(frame: CGRect(x: 0, y: 0, width: 640, height: 480)) }
 }
 
+private enum NativeShapeGeometry: Equatable {
+    case path(Path)
+    case value(ObjectIdentifier, [UInt8])
+}
+
 private struct NativeShapeDisplayState: Equatable {
-    let path: Path
+    let geometry: NativeShapeGeometry
     let bounds: CGRect
     let color: CGColor
     let fillStyle: FillStyle
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.path == rhs.path && lhs.bounds == rhs.bounds && lhs.fillStyle == rhs.fillStyle
+        lhs.geometry == rhs.geometry && lhs.bounds == rhs.bounds && lhs.fillStyle == rhs.fillStyle
             && nativeShapeColorsEqual(lhs.color, rhs.color)
     }
 }

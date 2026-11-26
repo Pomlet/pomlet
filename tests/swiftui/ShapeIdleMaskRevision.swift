@@ -35,6 +35,35 @@ import AppKit
         precondition(CFEqual(first.dataProvider!.data!, restored.dataProvider!.data!))
 
         mount.dismantle()
+
+        // an app's own shape keeps its pixels too while its path stays the same.
+        let wedge = NativeShapeContent(shape: Wedge(end: 0.25), style: Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 1),
+                                       fillStyle: FillStyle())
+        let wedgeMount = HostedControllerMount(wedge)
+        let wedgeView = wedgeMount.controller.view as! NativeShapeView
+        wedgeView.frame = CGRect(x: 0, y: 0, width: 30, height: 30)
+        wedgeMount.update(wedge)
+        wedgeView.needsDisplay = false
+        wedgeMount.update(wedge)
+        precondition(!wedgeView.needsDisplay, "An unchanged custom shape should not request a display")
+        wedgeMount.update(NativeShapeContent(shape: Wedge(end: 0.5), style: wedge.style, fillStyle: FillStyle()))
+        precondition(wedgeView.needsDisplay, "A custom shape whose path changed must request a display")
+        wedgeMount.dismantle()
         print("ShapeIdleMaskRevision conservative same-pass mask invalidation PASS")
+    }
+}
+
+private struct Wedge: Shape {
+    typealias AnimatableData = EmptyAnimatableData
+    var end: Double
+    var body: _ShapeView<Self, ForegroundStyle> { _ShapeView(shape: self, style: ForegroundStyle()) }
+    func path(in rect: CGRect) -> Path {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.midX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.midX + rect.width / 2 * cos(end * 2 * .pi),
+                                 y: rect.midY + rect.height / 2 * sin(end * 2 * .pi)))
+        path.closeSubpath()
+        return Path(path)
     }
 }
