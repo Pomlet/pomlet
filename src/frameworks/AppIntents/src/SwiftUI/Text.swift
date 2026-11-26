@@ -246,28 +246,43 @@ private struct NativeTextContent: NSViewControllerRepresentable {
             let field = controller.view as! NSTextField
             guard let font = field.font else { return nil }
 
-            let storage = NSTextStorage()
-            storage.setAttributedString(field.attributedStringValue)
-            if storage.length > 0 {
-                storage.addAttribute(.font, value: font, range: NSRange(location: 0, length: storage.length))
+            let value = field.attributedStringValue
+            if controller.measuredFont?.isEqual(font) != true || controller.measuredValue?.isEqual(to: value) != true {
+                controller.measuredFont = font
+                controller.measuredValue = value
+                controller.measurements.removeAll(keepingCapacity: true)
             }
-            let manager = NSLayoutManager()
-            let lineHeight = manager.defaultLineHeight(for: font)
-            if storage.length == 0 { return CGSize(width: 0, height: ceil(lineHeight)) }
-
-            let ideal = storage.size()
-            let proposedWidth = proposal.width.flatMap { Double($0).isFinite ? max(0, $0) : nil }
-            let width = proposedWidth ?? ideal.width
-            let height = proposal.height.flatMap { Double($0).isFinite ? max(lineHeight, $0) : nil } ?? CGFloat(Double.greatestFiniteMagnitude)
-            let container = NSTextContainer(containerSize: CGSize(width: width, height: height))
-            container.lineFragmentPadding = 0
-            manager.addTextContainer(container)
-            storage.addLayoutManager(manager)
-            _ = manager.glyphRange(for: container)
-            let used = manager.usedRect(for: container).size
-            withExtendedLifetime(storage) {}
-            return CGSize(width: proposedWidth.map { min($0, ceil(used.width)) } ?? ceil(used.width), height: ceil(used.height))
+            let key = NativeTextController.MeasurementKey(proposal)
+            if let size = controller.measurements[key] { return size }
+            let size = Self.measure(value, font: font, proposal: proposal)
+            if controller.measurements.count >= 16 { controller.measurements.removeAll(keepingCapacity: true) }
+            controller.measurements[key] = size
+            return size
         }
+    }
+
+    private static func measure(_ value: NSAttributedString, font: NSFont, proposal: ProposedViewSize) -> CGSize {
+        let storage = NSTextStorage()
+        storage.setAttributedString(value)
+        if storage.length > 0 {
+            storage.addAttribute(.font, value: font, range: NSRange(location: 0, length: storage.length))
+        }
+        let manager = NSLayoutManager()
+        let lineHeight = manager.defaultLineHeight(for: font)
+        if storage.length == 0 { return CGSize(width: 0, height: ceil(lineHeight)) }
+
+        let ideal = storage.size()
+        let proposedWidth = proposal.width.flatMap { Double($0).isFinite ? max(0, $0) : nil }
+        let width = proposedWidth ?? ideal.width
+        let height = proposal.height.flatMap { Double($0).isFinite ? max(lineHeight, $0) : nil } ?? CGFloat(Double.greatestFiniteMagnitude)
+        let container = NSTextContainer(containerSize: CGSize(width: width, height: height))
+        container.lineFragmentPadding = 0
+        manager.addTextContainer(container)
+        storage.addLayoutManager(manager)
+        _ = manager.glyphRange(for: container)
+        let used = manager.usedRect(for: container).size
+        withExtendedLifetime(storage) {}
+        return CGSize(width: proposedWidth.map { min($0, ceil(used.width)) } ?? ceil(used.width), height: ceil(used.height))
     }
 
     func updateNSViewController(_ controller: NativeTextController, context: Context) {
@@ -325,6 +340,23 @@ private struct NativeTextContent: NSViewControllerRepresentable {
 }
 
 @MainActor private final class NativeTextController: NSViewController {
+    struct MeasurementKey: Hashable {
+        let width: UInt64?
+        let height: UInt64?
+
+        init(_ proposal: ProposedViewSize) {
+            width = proposal.width.map { Double($0).bitPattern }
+            height = proposal.height.map { Double($0).bitPattern }
+        }
+    }
+
+    // the sizes of the field's text by proposal, while its text and font stay the same.
+    // A timeline renders its content again on every frame, and laying the same text out each time was most
+    // of the cost of an animated view.
+    var measuredValue: NSAttributedString?
+    var measuredFont: NSFont?
+    var measurements: [MeasurementKey: CGSize] = [:]
+
     override func loadView() {
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
         field.isEditable = false
