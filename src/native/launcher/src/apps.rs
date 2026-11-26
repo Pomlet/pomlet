@@ -1,7 +1,7 @@
 //! Application bundles installed in the prefix's /Applications.
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -19,7 +19,8 @@ pub struct Bundle {
     pub category: Option<String>,
     /// MIME types of the documents the application opens.
     pub mime_types: BTreeSet<String>,
-    pub extensions: BTreeSet<String>,
+    /// Document extensions with the best LSHandlerRank the application claims for each.
+    pub extensions: BTreeMap<String, Rank>,
     /// LSBackgroundOnly: the application never shows a user interface.
     pub background_only: bool,
 }
@@ -75,9 +76,29 @@ impl Bundle {
     }
 }
 
+/// LSHandlerRank, lowest first; types ranked None are never opened by default.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Rank {
+    Alternate,
+    Default,
+    Owner,
+}
+
+impl Rank {
+    /// Launch Services treats a missing rank as Default.
+    fn parse(value: Option<&str>) -> Option<Rank> {
+        match value {
+            Some("Owner") => Some(Rank::Owner),
+            Some("Alternate") => Some(Rank::Alternate),
+            Some("None") => None,
+            _ => Some(Rank::Default),
+        }
+    }
+}
+
 /// The MIME types and extensions of CFBundleDocumentTypes, using the bundle's type declarations
 /// first and the shared extension table second.
-fn document_types(info: &Dictionary) -> (BTreeSet<String>, BTreeSet<String>) {
+fn document_types(info: &Dictionary) -> (BTreeSet<String>, BTreeMap<String, Rank>) {
     let mut declared = Vec::new();
     for key in ["UTExportedTypeDeclarations", "UTImportedTypeDeclarations"] {
         for declaration in info.get(key).and_then(Value::as_array).into_iter().flatten() {
@@ -91,9 +112,10 @@ fn document_types(info: &Dictionary) -> (BTreeSet<String>, BTreeSet<String>) {
     }
 
     let mut mime_types = BTreeSet::new();
-    let mut extensions = BTreeSet::new();
+    let mut extensions = BTreeMap::new();
     for kind in info.get("CFBundleDocumentTypes").and_then(Value::as_array).into_iter().flatten() {
         let Some(kind) = kind.as_dictionary() else { continue };
+        let Some(rank) = Rank::parse(kind.get("LSHandlerRank").and_then(Value::as_string)) else { continue };
         mime_types.extend(kind.get("CFBundleTypeMIMETypes").map(strings).unwrap_or_default());
         for content in kind.get("LSItemContentTypes").map(strings).unwrap_or_default() {
             mime_types.extend(declared.iter().filter(|(id, _)| *id == content).map(|(_, mime)| mime.clone()));
@@ -104,7 +126,8 @@ fn document_types(info: &Dictionary) -> (BTreeSet<String>, BTreeSet<String>) {
                 continue;
             }
             mime_types.extend(mime_guess::from_ext(&extension).iter().map(|mime| mime.essence_str().to_owned()));
-            extensions.insert(extension);
+            let best = extensions.entry(extension).or_insert(rank);
+            *best = rank.max(*best);
         }
     }
     mime_types.retain(|mime| mime.contains('/') && !mime.contains(';') && mime != "application/octet-stream");
@@ -161,23 +184,42 @@ pub fn find(prefix: &Path, query: &str) -> Result<Bundle> {
         .with_context(|| format!("no installed application matches {query:?}; see `oriel status`"))
 }
 
-/// The application for a document: one that declares its extension, preferring Microsoft's own.
+/// The application for a document: the one with the highest LSHandlerRank for its extension, as
+/// Launch Services picks it; ties go to the first identifier.
 pub fn for_document(prefix: &Path, document: &Path) -> Result<Bundle> {
     let extension = document.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-    let mut candidates: Vec<Bundle> =
-        installed(prefix).into_iter().filter(|bundle| !bundle.is_runtime() && bundle.extensions.contains(&extension)).collect();
-    // Office applications declare each other's formats for import; the format's owner wins.
-    let owner = match extension.as_str() {
-        "doc" | "docx" | "docm" | "dot" | "dotx" | "dotm" | "rtf" => Some("com.microsoft.Word"),
-        "xls" | "xlsx" | "xlsm" | "xlsb" | "xlt" | "xltx" | "xltm" | "csv" => Some("com.microsoft.Excel"),
-        "ppt" | "pptx" | "pptm" | "pot" | "potx" | "potm" | "pps" | "ppsx" => Some("com.microsoft.Powerpoint"),
-        _ => None,
-    };
-    if let Some(position) = owner.and_then(|id| candidates.iter().position(|b| b.identifier.eq_ignore_ascii_case(id))) {
-        return Ok(candidates.swap_remove(position));
+    let mut best: Option<(Rank, Bundle)> = None;
+    for bundle in installed(prefix).into_iter().filter(|bundle| !bundle.is_runtime()) {
+        let Some(&rank) = bundle.extensions.get(&extension) else { continue };
+        if best.as_ref().is_none_or(|(current, _)| rank > *current) {
+            best = Some((rank, bundle));
+        }
     }
-    match candidates.len() {
-        0 => bail!("no installed application opens .{extension} files; pass --app"),
-        _ => Ok(candidates.swap_remove(0)),
+    best.map(|(_, bundle)| bundle).with_context(|| format!("no installed application opens .{extension} files; pass --app"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kind(rank: Option<&str>, extension: &str) -> Value {
+        let mut kind = Dictionary::new();
+        kind.insert("CFBundleTypeExtensions".into(), Value::Array(vec![Value::String(extension.into())]));
+        if let Some(rank) = rank {
+            kind.insert("LSHandlerRank".into(), Value::String(rank.into()));
+        }
+        Value::Dictionary(kind)
+    }
+
+    #[test]
+    fn extensions_keep_their_best_rank_and_skip_none() {
+        let mut info = Dictionary::new();
+        let kinds = vec![kind(Some("Alternate"), "rtf"), kind(Some("Owner"), "RTF"), kind(None, "txt"), kind(Some("None"), "csv")];
+        info.insert("CFBundleDocumentTypes".into(), Value::Array(kinds));
+        let (mime_types, extensions) = document_types(&info);
+        assert_eq!(extensions.get("rtf"), Some(&Rank::Owner));
+        assert_eq!(extensions.get("txt"), Some(&Rank::Default));
+        assert_eq!(extensions.get("csv"), None);
+        assert!(!mime_types.contains("text/csv"));
     }
 }

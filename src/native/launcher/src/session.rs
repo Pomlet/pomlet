@@ -213,7 +213,15 @@ fn choose(session: &Session, app: Option<&str>, document: Option<&Path>) -> Resu
     match (app, document) {
         (Some(app), _) => apps::find(&prefix, app),
         (None, Some(document)) => apps::for_document(&prefix, document),
-        (None, None) => apps::find(&prefix, "com.microsoft.Word"),
+        (None, None) => {
+            let mut bundles: Vec<Bundle> = apps::installed(&prefix).into_iter().filter(|bundle| !bundle.is_runtime()).collect();
+            bundles.dedup_by(|a, b| a.identifier == b.identifier);
+            match bundles.len() {
+                1 => Ok(bundles.remove(0)),
+                0 => bail!("no application is installed; run `oriel install PKG`"),
+                _ => bail!("pass --app with one of: {}", bundles.iter().map(|bundle| bundle.name.as_str()).collect::<Vec<_>>().join(", ")),
+            }
+        }
     }
 }
 

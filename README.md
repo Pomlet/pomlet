@@ -51,10 +51,12 @@ to the application menu and the file associations for Word documents. Use
 limits. Without `--pkg`, run `oriel install PKG` and `oriel desktop` later.
 `oriel doctor` checks each part.
 
-Start Word, optionally with a document:
+Start an application from the application menu, or open a document in the
+application that owns its type; `--app` picks one by name:
 
 ```nu
 oriel open ~/report.docx
+oriel open --app Word
 ```
 
 The first launch can take over a minute. Sign in from Word itself; the page
