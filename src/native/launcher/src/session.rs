@@ -1,0 +1,343 @@
+//! Starting, finding and stopping applications in the container.
+
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::io::Read;
+use std::os::unix::process::CommandExt;
+use std::os::fd::{AsFd, OwnedFd};
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use anyhow::{bail, Context, Result};
+use rustix::event::{poll, PollFd, PollFlags, Timespec};
+use rustix::process::{pidfd_open, pidfd_send_signal, Pid, PidfdFlags, Signal};
+use serde_json::json;
+
+use crate::apps::{self, Bundle};
+use crate::container::{self, Container};
+use crate::helpers::Helpers;
+use crate::keychain;
+use crate::paths;
+use crate::profile::Profile;
+
+/// Only loader messages go here; application output may contain account data.
+const LAUNCH_ERRORS: &str = "/private/tmp/oriel-launch.log";
+
+pub struct Session {
+    pub profile: Profile,
+    pub container: Container,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Target {
+    pub pid: i32,
+    /// The start time from /proc, so a reused PID is not mistaken for the application.
+    pub started: u64,
+}
+
+impl Session {
+    pub fn load(path: &Path) -> Result<Session> {
+        let profile = Profile::load(path)?;
+        let container = Container { name: profile.runtime.container.clone() };
+        Ok(Session { profile, container })
+    }
+
+    pub fn prefix(&self) -> Result<PathBuf> {
+        self.container.prefix()
+    }
+
+    /// Keychain and launch state, shared with the diagnostics in tools/word-session.
+    pub fn state(&self) -> PathBuf {
+        paths::state().join("word")
+    }
+
+    /// The application process in this container, found by its executable path in argv[0].
+    pub fn current(&self, bundle: &Bundle) -> Result<Option<Target>> {
+        let info = self.container.info()?;
+        if info.state.pid == 0 {
+            return Ok(None);
+        }
+        // Darling adds its own PID namespace, so container membership comes from the cgroup.
+        let cgroup = fs::read_to_string(format!("/proc/{}/cgroup", info.state.pid))?;
+        if !cgroup.contains(&info.id) {
+            bail!("the container has no cgroup of its own");
+        }
+        let executable = bundle.executable_path();
+        let mut found = None;
+        for entry in fs::read_dir("/proc")?.flatten() {
+            let Ok(pid) = entry.file_name().to_string_lossy().parse::<i32>() else { continue };
+            if argv0(pid).as_deref() != Some(executable.as_str())
+                || fs::read_to_string(entry.path().join("cgroup")).ok().as_deref() != Some(cgroup.as_str())
+            {
+                continue;
+            }
+            if found.is_some() {
+                bail!("several {} processes are running; refusing an ambiguous target", bundle.name);
+            }
+            found = Some(Target { pid, started: start_time(pid)? });
+        }
+        Ok(found)
+    }
+
+    fn user_bootstrap_uid(&self) -> Result<Option<u32>> {
+        if !self.profile.word.user_bootstrap {
+            return Ok(None);
+        }
+        let id = |flag: &str| container::output(self.container.darling(["/usr/bin/id", flag]).stdin(Stdio::null()));
+        let effective = id("-u")?.trim().to_owned();
+        if effective != "0" || id("-ru")?.trim() != effective {
+            bail!("user bootstrap requires the root-owned Darling prefix");
+        }
+        Ok(Some(0))
+    }
+
+    pub fn launch(&self, bundle: &Bundle, document: Option<&str>, environment: &BTreeMap<String, String>) -> Result<Target> {
+        let bootstrap = self.user_bootstrap_uid()?;
+        let mut arguments: Vec<String> = Vec::new();
+        if let Some(uid) = bootstrap {
+            arguments.extend(["/bin/launchctl".into(), "asuser".into(), uid.to_string()]);
+        }
+        arguments.extend([
+            "/bin/bash".into(),
+            "-c".into(),
+            format!("ulimit -c 0 || exit; : > {LAUNCH_ERRORS}; exec \"$@\""),
+            "oriel-launch".into(),
+            "/usr/bin/env".into(),
+            format!("DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}"),
+        ]);
+        arguments.extend(environment.iter().map(|(key, value)| format!("{key}={value}")));
+        arguments.push(bundle.executable_path());
+        arguments.extend(document.map(str::to_owned));
+
+        if self.state().join("keychain.enabled").is_file() {
+            keychain::ensure(self, environment, bootstrap)?;
+        }
+        let mut process = self
+            .container
+            .darling(&arguments)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn()?;
+        let deadline = Instant::now() + Duration::from_secs(45);
+        while Instant::now() < deadline {
+            if let Some(target) = self.current(bundle)? {
+                return Ok(target);
+            }
+            if let Some(status) = process.try_wait()? {
+                sleep(Duration::from_millis(500));
+                if let Some(target) = self.current(bundle)? {
+                    return Ok(target);
+                }
+                let log = self.prefix()?.join(LAUNCH_ERRORS.trim_start_matches('/'));
+                let errors = fs::read_to_string(log).unwrap_or_default();
+                bail!("{} exited at launch with {status}{}", bundle.name, if errors.trim().is_empty() { String::new() } else { format!(":\n{}", errors.trim()) });
+            }
+            sleep(Duration::from_millis(250));
+        }
+        bail!("{} did not start within 45 seconds", bundle.name)
+    }
+
+    /// Hand a document to the running application through Launch Services.
+    fn open_document(&self, bundle: &Bundle, document: &str) -> Result<()> {
+        container::run(self.container.darling(["/usr/bin/open", "-a", &bundle.path, document]).stdout(Stdio::null()))
+    }
+
+    /// The container path of the compositor socket, or None when the application uses X11.
+    fn share_wayland(&self) -> Result<Option<String>> {
+        let Some(name) = env::var_os("WAYLAND_DISPLAY") else { return Ok(None) };
+        if env::var("DARLING_APPKIT_BACKEND").is_ok_and(|backend| backend.eq_ignore_ascii_case("x11")) {
+            return Ok(None);
+        }
+        if !self.container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::WAYLAND_MOUNT)) {
+            eprintln!("oriel: the container predates Wayland support, so applications use X11; recreate it with `oriel uninstall` and `oriel setup`");
+            return Ok(None);
+        }
+        let socket = Path::new(&name);
+        let socket = if socket.is_absolute() { socket.to_owned() } else { paths::runtime().join(socket) };
+        let share = paths::wayland_share();
+        let staged = share.join(format!(".wayland-{}", std::process::id()));
+        let _ = fs::remove_file(&staged);
+        if let Err(error) = fs::hard_link(&socket, &staged).and_then(|()| fs::rename(&staged, share.join("wayland-0"))) {
+            let _ = fs::remove_file(&staged);
+            eprintln!("oriel: cannot share the Wayland socket ({error}), so applications use X11");
+            return Ok(None);
+        }
+        Ok(Some(format!("{}/wayland-0", paths::WAYLAND_MOUNT)))
+    }
+}
+
+fn argv0(pid: i32) -> Option<String> {
+    // Only argv[0] is read, never document names or other arguments.
+    let mut file = fs::File::open(format!("/proc/{pid}/cmdline")).ok()?;
+    let mut buffer = [0u8; 4096];
+    let length = file.read(&mut buffer).ok()?;
+    let first = buffer[..length].split(|&b| b == 0).next()?;
+    String::from_utf8(first.to_vec()).ok()
+}
+
+fn start_time(pid: i32) -> Result<u64> {
+    // starttime is field 22; comm may contain spaces and parentheses.
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat"))?;
+    let fields = stat.rsplit_once(')').context("malformed /proc stat")?.1;
+    Ok(fields.split_whitespace().nth(19).context("malformed /proc stat")?.parse()?)
+}
+
+fn pidfd(target: Target) -> Result<OwnedFd> {
+    let fd = pidfd_open(Pid::from_raw(target.pid).context("invalid pid")?, PidfdFlags::empty())?;
+    if start_time(target.pid).ok() != Some(target.started) {
+        bail!("the application exited during the operation");
+    }
+    Ok(fd)
+}
+
+/// Waits until the process exits or the timeout passes; true if it exited.
+fn wait_exit(fd: &OwnedFd, timeout: Duration) -> Result<bool> {
+    let mut fds = [PollFd::new(fd, PollFlags::IN)];
+    let timeout = Timespec { tv_sec: timeout.as_secs() as i64, tv_nsec: timeout.subsec_nanos() as i64 };
+    match poll(&mut fds, Some(&timeout)) {
+        Ok(ready) => Ok(ready > 0),
+        Err(rustix::io::Errno::INTR) => Ok(false),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn choose(session: &Session, app: Option<&str>, document: Option<&Path>) -> Result<Bundle> {
+    let prefix = session.prefix()?;
+    match (app, document) {
+        (Some(app), _) => apps::find(&prefix, app),
+        (None, Some(document)) => apps::for_document(&prefix, document),
+        (None, None) => apps::find(&prefix, "com.microsoft.Word"),
+    }
+}
+
+pub fn open(profile: &Path, app: Option<&str>, file: Option<&Path>) -> Result<ExitCode> {
+    let session = Session::load(profile)?;
+    session.container.start()?;
+    let bundle = choose(&session, app, file)?;
+    let document = file.map(|file| session.container.darling_path(file)).transpose()?;
+    if session.current(&bundle)?.is_some() {
+        match &document {
+            Some(document) => session.open_document(&bundle, document)?,
+            None => container::run(session.container.darling(["/usr/bin/open", "-a", &bundle.path]).stdout(Stdio::null()))?,
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    let mut environment = session.profile.runtime.environment.clone();
+    environment.remove("WAYLAND_DISPLAY");
+    environment.remove("DISPLAY");
+    let display = env::var("DISPLAY").ok().filter(|d| !d.is_empty());
+    let wayland = session.share_wayland()?;
+    if display.is_none() && wayland.is_none() {
+        bail!("neither WAYLAND_DISPLAY nor DISPLAY is set; applications need a Wayland compositor or an X11 display");
+    }
+    if let Some(wayland) = &wayland {
+        environment.insert("WAYLAND_DISPLAY".into(), wayland.clone());
+    }
+    if let Some(display) = &display {
+        environment.insert("DISPLAY".into(), display.clone());
+    }
+
+    let stopping = Arc::new(AtomicBool::new(false));
+    for signal in [signal_hook::consts::SIGTERM, signal_hook::consts::SIGINT, signal_hook::consts::SIGHUP] {
+        signal_hook::flag::register(signal, Arc::clone(&stopping))?;
+    }
+    let mut helpers = Helpers::new(&session);
+    let result = (|| -> Result<()> {
+        environment.extend(helpers.start(if wayland.is_some() { None } else { display.as_deref() })?);
+        let target = session.launch(&bundle, document.as_deref(), &environment)?;
+        println!("oriel: {} is running (pid {})", bundle.name, target.pid);
+        let process = pidfd(target)?;
+        let mut warned = false;
+        while !stopping.load(Ordering::Relaxed) && !wait_exit(&process, Duration::from_secs(1))? {
+            if !warned && !helpers.alive() {
+                eprintln!("oriel: a native helper exited; sign-in is unavailable until {} restarts", bundle.name);
+                warned = true;
+            }
+        }
+        if stopping.load(Ordering::Relaxed) && session.current(&bundle)? == Some(target) {
+            pidfd_send_signal(process.as_fd(), Signal::TERM)?;
+            wait_exit(&process, Duration::from_secs(10))?;
+        }
+        Ok(())
+    })();
+    helpers.stop();
+    result.map(|()| ExitCode::SUCCESS)
+}
+
+pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
+    let session = Session::load(profile)?;
+    let prefix = session.prefix()?;
+    let bundles = match app {
+        Some(app) => vec![apps::find(&prefix, app)?],
+        None => apps::installed(&prefix),
+    };
+    let mut stopped = false;
+    for bundle in bundles {
+        let Some(target) = session.current(&bundle)? else { continue };
+        let process = pidfd(target)?;
+        pidfd_send_signal(process.as_fd(), Signal::TERM)?;
+        if !wait_exit(&process, Duration::from_secs(15))? {
+            bail!("{} did not exit within 15 seconds", bundle.name);
+        }
+        println!("oriel: {} stopped", bundle.name);
+        stopped = true;
+    }
+    if !stopped {
+        println!("oriel: no application is running");
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+pub fn status(profile: &Path) -> Result<ExitCode> {
+    let session = Session::load(profile)?;
+    let info = session.container.info()?;
+    let prefix = session.prefix()?;
+    let mut applications = Vec::new();
+    for bundle in apps::installed(&prefix) {
+        let target = if info.state.running { session.current(&bundle)? } else { None };
+        applications.push(json!({
+            "identifier": bundle.identifier,
+            "name": bundle.name,
+            "version": bundle.version,
+            "path": bundle.path,
+            "pid": target.map(|t| t.pid),
+        }));
+    }
+    let report = json!({
+        "container": session.container.name,
+        "container_running": info.state.running,
+        "cpu_limit": info.host_config.nano_cpus as f64 / 1e9,
+        "memory_gib": info.host_config.memory as f64 / (1u64 << 30) as f64,
+        "applications": applications,
+    });
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(ExitCode::SUCCESS)
+}
+
+pub fn native_tool(profile: &Profile, setting: &str, name: &str) -> Option<PathBuf> {
+    let configured = env::var_os(format!("ORIEL_{}", setting.to_ascii_uppercase())).map(PathBuf::from).or_else(|| {
+        match setting {
+            "webview_helper" => profile.native.webview_helper.clone(),
+            "auth_helper" => profile.native.auth_helper.clone(),
+            "keystore_helper" => profile.native.keystore_helper.clone(),
+            _ => None,
+        }
+    });
+    Some(configured.unwrap_or_else(|| paths::libexec().join(name))).filter(|path| path.exists())
+}
+
+pub fn command_exists(name: &str) -> bool {
+    env::var_os("PATH").is_some_and(|path| env::split_paths(&path).any(|directory| directory.join(name).is_file()))
+}
+
+pub fn quiet(command: &mut Command) -> &mut Command {
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+}

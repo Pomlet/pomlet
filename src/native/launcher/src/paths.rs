@@ -1,0 +1,69 @@
+//! XDG and installation directories.
+
+use std::env;
+use std::path::{Path, PathBuf};
+
+fn home() -> PathBuf {
+    env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+}
+
+fn xdg(variable: &str, fallback: &str) -> PathBuf {
+    env::var_os(variable)
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| home().join(fallback))
+}
+
+pub fn profile() -> PathBuf {
+    xdg("XDG_CONFIG_HOME", ".config").join("oriel/word.json")
+}
+
+pub fn state() -> PathBuf {
+    xdg("XDG_STATE_HOME", ".local/state").join("oriel")
+}
+
+pub fn data() -> PathBuf {
+    xdg("XDG_DATA_HOME", ".local/share")
+}
+
+pub fn runtime() -> PathBuf {
+    env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", rustix::process::getuid().as_raw())))
+}
+
+/// The compositor socket reaches the container as a hard link in a directory of its own, so the
+/// container sees neither the rest of the runtime directory nor the socket of an earlier session.
+pub fn wayland_share() -> PathBuf {
+    runtime().join("oriel-wayland")
+}
+
+pub const WAYLAND_MOUNT: &str = "/run/oriel-wayland";
+
+/// Native helpers live in `libexec/oriel` next to the `bin` directory of this program.
+pub fn libexec() -> PathBuf {
+    if let Some(directory) = env::var_os("ORIEL_LIBEXEC") {
+        return PathBuf::from(directory);
+    }
+    env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().and_then(Path::parent).map(|root| root.join("libexec/oriel")))
+        .unwrap_or_else(|| PathBuf::from("/usr/libexec/oriel"))
+}
+
+/// The command desktop entries run: this program, or the wrapper that names itself in
+/// ORIEL_COMMAND (Nix), by the PATH entry that reaches it, so an entry survives upgrades that move
+/// the real binary.
+pub fn command() -> PathBuf {
+    let program = env::var_os("ORIEL_COMMAND")
+        .map(PathBuf::from)
+        .or_else(|| env::current_exe().ok())
+        .unwrap_or_else(|| PathBuf::from("oriel"));
+    let real = program.canonicalize().unwrap_or_else(|_| program.clone());
+    env::var_os("PATH")
+        .into_iter()
+        .flat_map(|path| env::split_paths(&path).collect::<Vec<_>>())
+        .map(|directory| directory.join("oriel"))
+        .find(|candidate| candidate.canonicalize().is_ok_and(|resolved| resolved == real))
+        .unwrap_or(program)
+}

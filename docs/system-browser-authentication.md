@@ -7,7 +7,7 @@ manager or import vault data. This route uses the stable OpenURI portal, not
 the experimental Credential portal adapter used by the embedded WebKit helper.
 
 The Cocoa session uses a private Unix socket selected by
-DARLING_AUTH_SESSION_SOCKET. tools/auth-session-broker starts the native helper
+DARLING_AUTH_SESSION_SOCKET. The `oriel` launcher starts the native helper
 inside the caller's resource budget. The helper owns org.oriel.Authentication;
 the desktop's D-Bus-activated URI handler delivers callbacks to it without URL
 arguments. The application SDK validates OAuth state/PKCE and the response.

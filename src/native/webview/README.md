@@ -1,7 +1,7 @@
 # Native WebKit transport
 
 This Linux helper reuses WebKitGTK 6.0 outside the Mach-O process. `WKWebView`
-connects to the host launcher through a private Unix socket. The broker passes its listener as descriptor 3 to one native host; that host
+connects to the host launcher through a private Unix socket. The `oriel` launcher passes its listener as descriptor 3 to one native host; that host
 accepts view and data-store lease connections. `protocol.h` defines
 version-10 bounded big-endian frames; never log their contents or put navigation data on
 command lines.
@@ -49,7 +49,7 @@ denied after 30 seconds. Download policy is currently cancelled. Disconnect
 tears down the view and outstanding decisions. The Cocoa bridge uses weak
 delegates and socket callbacks in common run-loop modes, without idle polling.
 
-The broker requires a socket directory owned by the caller with mode 0700 and
+The launcher creates a socket directory owned by the caller with mode 0700 and
 accepts only that user's connections. Start it inside the Word runtime cgroup so
 its children share the aggregate budget. Create its socket after Darling startup
 or outside `/var/run` and `/var/tmp`: Darling clears those directories on boot.
@@ -77,7 +77,7 @@ an ordinary desktop portal package alone does not supply one. This experimental
 API is documented at
 https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.experimental.Credential.html.
 No provider is installed or desktop configuration changed by building Oriel.
-When a private D-Bus session wraps the broker, pass its desktop bus address via
+When a private D-Bus session wraps the host, pass its desktop bus address via
 `--credential-bus-address`; this sets `ORIEL_WEBVIEW_CREDENTIAL_BUS_ADDRESS` for
 the helper's portal client without moving WebKit onto the desktop bus.
 
@@ -108,7 +108,7 @@ Cocoa maps cancellation to NSURLErrorDomain/NSURLErrorCancelled; other native
 errors preserve their code and kind. The current interactive profile selects a
 matching v8 host/framework, including native click focus and Cocoa reattachment.
 
-The broker requires --data-directory, private and owned by the caller, and
+The host requires --data-directory, private and owned by the caller, and
 locks it against concurrent hosts. Each store identity shares one network session;
 lease connections preserve ephemeral sessions between views. Default persistent
 storage uses private data/cache directories and an SQLite cookie database.

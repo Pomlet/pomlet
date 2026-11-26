@@ -1,0 +1,84 @@
+//! The launcher profile, `~/.config/oriel/word.json`.
+//!
+//! Development settings that the diagnostics in `tools/word-session` use (a pinned executable, a
+//! test document, nested displays and workspace placement) are kept but ignored here.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{bail, Context, Result};
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize)]
+pub struct Profile {
+    pub runtime: Runtime,
+    #[serde(default)]
+    pub word: Applications,
+    #[serde(default)]
+    pub native: Native,
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct Runtime {
+    pub container: String,
+    #[serde(default)]
+    pub environment: BTreeMap<String, String>,
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+pub struct Applications {
+    /// Run applications in the user's launchd bootstrap of the root-owned prefix.
+    #[serde(default)]
+    pub user_bootstrap: bool,
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+pub struct Native {
+    pub webview_helper: Option<PathBuf>,
+    pub auth_helper: Option<PathBuf>,
+    pub keystore_helper: Option<PathBuf>,
+    pub gio_modules: Option<PathBuf>,
+}
+
+impl Profile {
+    pub fn new(container: &str) -> Profile {
+        Profile {
+            runtime: Runtime { container: container.into(), environment: BTreeMap::new(), other: Default::default() },
+            word: Applications { user_bootstrap: true, other: Default::default() },
+            native: Native::default(),
+            other: Default::default(),
+        }
+    }
+
+    pub fn load(path: &Path) -> Result<Profile> {
+        let text = fs::read_to_string(path)
+            .with_context(|| format!("cannot read the profile {}; run `oriel setup`", path.display()))?;
+        let profile: Profile =
+            serde_json::from_str(&text).with_context(|| format!("invalid profile {}", path.display()))?;
+        if let Some(key) = profile.runtime.environment.keys().find(|key| !valid_variable(key)) {
+            bail!("invalid environment variable {key:?} in the profile");
+        }
+        Ok(profile)
+    }
+
+    pub fn save(&self, path: &Path) -> Result<()> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(path, serde_json::to_string_pretty(self)? + "\n")?;
+        Ok(())
+    }
+}
+
+pub fn valid_variable(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}

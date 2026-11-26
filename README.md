@@ -98,7 +98,8 @@ nix profile remove NAME
 
 - `just --list` groups recipes into launcher, build, word-dev and test.
 - `just release VERSION` builds the runtime image and prints the push command;
-  pin the pushed digest as `RELEASE_IMAGE` in `tools/oriel`. `oriel setup
+  pin the pushed digest as `RELEASE_IMAGE` in
+  `src/native/launcher/src/setup.rs`. `oriel setup
   --remote-image REF` pulls another image.
 - [docs/word-compatibility.md](docs/word-compatibility.md) is the Word
   investigation checkpoint; `just word-handoff` prints it with live state.

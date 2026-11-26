@@ -1,0 +1,227 @@
+//! Desktop entries and icons for the installed applications, and the package installer handler.
+//!
+//! Each application gets `<bundle identifier>.desktop`, the name Wayland compositors derive from
+//! its app_id. Entries carry `X-Oriel-Bundle`, so entries of removed applications are found again.
+
+use std::collections::BTreeSet;
+use std::fs::{self, File};
+use std::io::{BufReader, BufWriter};
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+
+use anyhow::{bail, Context, Result};
+use freedesktop_desktop_entry::DesktopEntry;
+
+use crate::apps::{self, Bundle};
+use crate::paths;
+use crate::session::{self, Session};
+
+const BUNDLE_KEY: &str = "X-Oriel-Bundle";
+const INSTALLER_KEY: &str = "X-Oriel-Installer";
+const INSTALLER_ENTRY: &str = "oriel-installer.desktop";
+pub const INSTALLER_TYPES: [&str; 3] = ["application/x-xar", "application/vnd.apple.installer+xml", "application/x-apple-diskimage"];
+const ICON_SIZES: [u32; 7] = [16, 32, 48, 64, 128, 256, 512];
+
+fn applications() -> PathBuf {
+    paths::data().join("applications")
+}
+
+fn icons() -> PathBuf {
+    paths::data().join("icons/hicolor")
+}
+
+/// Desktop entry values are written unescaped, so values that would need escaping are refused.
+fn plain(value: &str) -> Result<&str> {
+    if value.chars().any(|c| c.is_control() || c == '\\') {
+        bail!("{value:?} cannot be written to a desktop entry");
+    }
+    Ok(value)
+}
+
+/// The command as an Exec argument; it must need no quoting.
+fn exec_command() -> Result<String> {
+    let command = paths::command();
+    let text = command.to_string_lossy();
+    if !text.chars().all(|c| c.is_ascii_alphanumeric() || "/._+-".contains(c)) {
+        bail!("the oriel command {text:?} needs quoting in desktop entries; install it under a plain path");
+    }
+    Ok(text.into_owned())
+}
+
+fn category(bundle: &Bundle) -> &'static str {
+    match bundle.category.as_deref().and_then(|c| c.strip_prefix("public.app-category.")) {
+        Some("productivity" | "business" | "finance") => "Office;",
+        Some("developer-tools") => "Development;",
+        Some("graphics-design" | "photography") => "Graphics;",
+        Some("education" | "reference") => "Education;",
+        Some("social-networking") => "Network;",
+        Some("music" | "video") => "AudioVideo;",
+        Some(game) if game.ends_with("games") => "Game;",
+        _ => "Utility;",
+    }
+}
+
+fn write_entry(path: &Path, appid: &str, fields: &[(&str, String)]) -> Result<()> {
+    let mut entry = DesktopEntry::from_appid(appid.to_owned());
+    for (key, value) in fields {
+        entry.add_desktop_entry((*key).to_owned(), plain(value)?.to_owned());
+    }
+    let staged = path.with_extension("desktop.tmp");
+    fs::write(&staged, entry.to_string())?;
+    fs::rename(staged, path)?;
+    Ok(())
+}
+
+/// Writes PNG icons from the bundle's .icns at the sizes it contains; returns whether any exist.
+fn write_icons(bundle: &Bundle) -> bool {
+    let Some(path) = &bundle.icon else { return false };
+    let Ok(family) = File::open(path).and_then(|file| icns::IconFamily::read(BufReader::new(file))) else { return false };
+    let available = family.available_icons();
+    let mut written = false;
+    for size in ICON_SIZES {
+        let Some(kind) = available
+            .iter()
+            .filter(|kind| !kind.is_mask() && kind.pixel_width() == size)
+            .min_by_key(|kind| kind.pixel_density())
+        else {
+            continue;
+        };
+        let Ok(image) = family.get_icon_with_type(*kind) else { continue };
+        let target = icons().join(format!("{size}x{size}/apps/{}.png", bundle.identifier));
+        let result = fs::create_dir_all(target.parent().unwrap())
+            .and_then(|()| File::create(&target))
+            .and_then(|file| image.write_png(BufWriter::new(file)));
+        written |= result.is_ok();
+    }
+    written
+}
+
+fn remove_icons(identifier: &str) {
+    for entry in fs::read_dir(icons()).into_iter().flatten().flatten() {
+        let _ = fs::remove_file(entry.path().join("apps").join(format!("{identifier}.png")));
+    }
+}
+
+/// Entries written by Oriel: (path, bundle identifier or None for the installer).
+fn managed() -> Vec<(PathBuf, Option<String>)> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(applications()).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.extension().is_none_or(|e| e != "desktop") {
+            continue;
+        }
+        let Ok(desktop) = DesktopEntry::from_path(&path, None::<&[&str]>) else { continue };
+        if let Some(bundle) = desktop.desktop_entry(BUNDLE_KEY) {
+            found.push((path.clone(), Some(bundle.to_owned())));
+        } else if desktop.desktop_entry(INSTALLER_KEY).is_some() {
+            found.push((path.clone(), None));
+        }
+    }
+    found
+}
+
+/// The entry of the launcher before per-application entries.
+fn remove_legacy() {
+    let _ = fs::remove_file(applications().join("oriel-word.desktop"));
+    remove_icons("oriel-word");
+}
+
+fn refresh() {
+    if session::command_exists("update-desktop-database") {
+        let _ = session::quiet(Command::new("update-desktop-database").arg(applications())).status();
+    }
+    if session::command_exists("gtk-update-icon-cache") && icons().join("index.theme").is_file() {
+        let _ = session::quiet(Command::new("gtk-update-icon-cache").args(["-q", "-t"]).arg(icons())).status();
+    }
+}
+
+/// Writes the entries of the installed applications and the installer, removes stale ones and
+/// returns the applications' names.
+pub fn sync(prefix: &Path) -> Result<Vec<String>> {
+    let command = exec_command()?;
+    fs::create_dir_all(applications())?;
+    let mut current = BTreeSet::new();
+    let mut names = Vec::new();
+    for bundle in apps::installed(prefix) {
+        // The newest version of an identifier comes first; runtime demos stay off the desktop.
+        if bundle.is_runtime() || !current.insert(bundle.identifier.clone()) {
+            continue;
+        }
+        let icon = if write_icons(&bundle) { bundle.identifier.clone() } else { "application-x-executable".into() };
+        let mut fields = vec![
+            ("Type", "Application".to_owned()),
+            ("Name", bundle.name.clone()),
+            ("Comment", format!("{} for Mac through Oriel", bundle.name)),
+            ("Exec", format!("{command} open --app {} %f", bundle.identifier)),
+            ("Icon", icon),
+            ("Terminal", "false".to_owned()),
+            ("StartupWMClass", bundle.identifier.clone()),
+            ("Categories", category(&bundle).to_owned()),
+            (BUNDLE_KEY, bundle.identifier.clone()),
+        ];
+        let mime_types: Vec<&str> = bundle.mime_types.iter().map(String::as_str).filter(|m| m.chars().all(|c| c.is_ascii_graphic())).collect();
+        if !mime_types.is_empty() {
+            fields.push(("MimeType", mime_types.join(";") + ";"));
+        }
+        write_entry(&applications().join(format!("{}.desktop", bundle.identifier)), &bundle.identifier, &fields)?;
+        names.push(bundle.name);
+    }
+    write_entry(
+        &applications().join(INSTALLER_ENTRY),
+        "oriel-installer",
+        &[
+            ("Type", "Application".to_owned()),
+            ("Name", "macOS Package Installer".to_owned()),
+            ("Comment", "Install macOS applications through Oriel".to_owned()),
+            ("Exec", format!("{command} install --notify %f")),
+            ("Icon", "system-software-install".to_owned()),
+            ("Terminal", "false".to_owned()),
+            ("NoDisplay", "true".to_owned()),
+            ("MimeType", INSTALLER_TYPES.join(";") + ";"),
+            (INSTALLER_KEY, "true".to_owned()),
+        ],
+    )?;
+    for (path, bundle) in managed() {
+        if let Some(bundle) = bundle.filter(|bundle| !current.contains(bundle)) {
+            fs::remove_file(path)?;
+            if apps::valid_identifier(&bundle) {
+                remove_icons(&bundle);
+            }
+        }
+    }
+    remove_legacy();
+    refresh();
+    // Double-clicking a package opens the installer; document types keep the user's defaults.
+    if session::command_exists("xdg-mime") {
+        let _ = session::quiet(Command::new("xdg-mime").args(["default", INSTALLER_ENTRY]).args(INSTALLER_TYPES)).status();
+    }
+    Ok(names)
+}
+
+pub fn remove() -> Result<()> {
+    for (path, bundle) in managed() {
+        fs::remove_file(&path)?;
+        if let Some(bundle) = bundle.filter(|b| apps::valid_identifier(b)) {
+            remove_icons(&bundle);
+        }
+    }
+    remove_legacy();
+    refresh();
+    Ok(())
+}
+
+pub fn command(profile: &Path, remove_entries: bool) -> Result<ExitCode> {
+    if remove_entries {
+        remove()?;
+        println!("oriel: removed the desktop entries");
+        return Ok(ExitCode::SUCCESS);
+    }
+    let session = Session::load(profile)?;
+    let names = sync(&session.prefix().context("the container is missing; run `oriel setup`")?)?;
+    println!("oriel: desktop entries for {}", if names.is_empty() { "no applications".into() } else { names.join(", ") });
+    Ok(ExitCode::SUCCESS)
+}
+
+pub fn entries_exist() -> bool {
+    managed().iter().any(|(_, bundle)| bundle.is_some())
+}

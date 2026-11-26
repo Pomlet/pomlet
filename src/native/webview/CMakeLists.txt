@@ -71,4 +71,3 @@ include(GNUInstallDirs)
 # The helper loads extensions from a directory beside its own executable.
 install(TARGETS darling-native-webview RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/oriel)
 install(TARGETS oriel-passkey-extension LIBRARY DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/oriel/web-process-extensions)
-install(PROGRAMS broker.py DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/oriel RENAME webview-broker)

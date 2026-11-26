@@ -3,7 +3,7 @@
 [group('launcher')]
 [positional-arguments]
 oriel *args:
-    @python3 tools/oriel "$@"
+    @cargo run --quiet --release --manifest-path src/native/launcher/Cargo.toml -- "$@"
 
 # Build the launcher and native sign-in helpers with Nix.
 [group('launcher')]
@@ -44,7 +44,7 @@ runtime-image build="build" output="build/runtime" tag="localhost/oriel-runtime:
 [group('build')]
 release version repository build="build": (runtime-image build)
     @echo 'podman push localhost/oriel-runtime:latest docker://{{repository}}:{{version}} --digestfile {{build}}/runtime.digest'
-    @echo 'Then pin RELEASE_IMAGE in tools/oriel to {{repository}}@<digest from {{build}}/runtime.digest>.'
+    @echo 'Then pin RELEASE_IMAGE in src/native/launcher/src/setup.rs to {{repository}}@<digest from {{build}}/runtime.digest>.'
 
 # Check offline that Word's load commands and imports resolve in a prefix volume (exit 1 lists what is missing).
 [group('word-dev')]
