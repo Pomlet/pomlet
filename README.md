@@ -58,9 +58,9 @@ oriel open ~/report.docx
 ```
 
 The first launch can take over a minute. Sign in from Word itself; the page
-appears in a native WebKit window or, for the system-browser flow, in your
-default browser. You enter your credentials there; Oriel does not read or log
-them. `oriel stop` quits Word.
+opens in a separate web-view window. You enter your credentials there; Oriel
+does not read or log them, and the keychain keeps the sign-in
+([docs/sign-in.md](docs/sign-in.md)). `oriel stop` quits Word.
 
 In a checkout, `just oriel-package` builds the same launcher as `./result`, and
 `just oriel <command>` runs it from the source without the sign-in helpers.
