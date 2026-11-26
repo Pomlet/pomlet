@@ -43,3 +43,12 @@ add_framework(ProtocolBuffer
         objc
         Foundation
 )
+
+# the reader, writer and codable base are ARC, with the wire format in Rust (wire/).
+set_source_files_properties(
+	src/PBCodable.m
+	src/PBDataReader.m
+	src/PBDataWriter.m
+	PROPERTIES COMPILE_FLAGS "-fobjc-arc"
+)
+darling_link_cargo_staticlib(ProtocolBuffer wire oriel_pb_wire)

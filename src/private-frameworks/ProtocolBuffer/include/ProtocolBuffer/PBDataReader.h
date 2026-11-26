@@ -19,42 +19,32 @@
 
 #include <Foundation/Foundation.h>
 
-// not sure what this type is
-typedef int PBDataReaderMark;
+// the reader's outer limit while PBReaderPlaceMark narrows it to a submessage, or
+// the start of a submessage's value in a writer.
+typedef struct {
+	NSUInteger offset;
+} PBDataReaderMark;
 
-@interface PBDataReader : NSObject
+@interface PBDataReader : NSObject {
+@public
+	NSData* _data;
+	struct OrielPBReader* _state;
+}
+
+- (instancetype)initWithData:(NSData*)data;
 
 @end
 
-// seems to be either a macro or an inline function
-// (probably the latter)
-static inline BOOL PBReaderHasMoreData(PBDataReader* reader) {
-	return FALSE; // stubbed
-};
-
-static inline void PBReaderReadTag32AndType(PBDataReader* reader, uint32_t* tag, uint8_t* type) {
-	return;
-};
-
-static inline BOOL PBReaderHasError(PBDataReader* reader) {
-	return FALSE;
-};
-
-static inline BOOL PBReaderReadBOOL(PBDataReader* reader) {
-	return FALSE;
-};
-
-static inline uint32_t PBReaderReadUint32(PBDataReader *reader) {
-	return 0;
-}
-
-static inline int32_t PBReaderReadInt32(PBDataReader* reader) {
-	return 0;
-}
-
-static inline uint64_t PBReaderReadUint64(PBDataReader* reader) {
-	return 0;
-};
+// reads stop at the first malformed value; after it, reads return 0 or nil.
+BOOL PBReaderHasMoreData(PBDataReader* reader);
+BOOL PBReaderHasError(PBDataReader* reader);
+void PBReaderReadTag32AndType(PBDataReader* reader, uint32_t* tag, uint8_t* type);
+BOOL PBReaderReadBOOL(PBDataReader* reader);
+uint32_t PBReaderReadUint32(PBDataReader* reader);
+int32_t PBReaderReadInt32(PBDataReader* reader);
+uint64_t PBReaderReadUint64(PBDataReader* reader);
+int64_t PBReaderReadInt64(PBDataReader* reader);
+double PBReaderReadDouble(PBDataReader* reader);
 
 NSString* PBReaderReadString(PBDataReader* reader);
 NSData* PBReaderReadData(PBDataReader* reader);

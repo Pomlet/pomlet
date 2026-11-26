@@ -25,7 +25,10 @@
 
 @interface PBCodable : NSObject
 
+// nil when data is malformed. Subclasses implement readFrom: and writeTo:.
 - (id)initWithData:(NSData*)data;
+- (BOOL)readFrom:(PBDataReader*)reader;
+- (void)writeTo:(PBDataWriter*)writer;
 
 @property (readonly) NSDictionary* dictionaryRepresentation;
 @property (readonly) NSData* data;

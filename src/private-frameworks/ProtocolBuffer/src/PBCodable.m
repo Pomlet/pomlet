@@ -22,6 +22,24 @@
 
 @implementation PBCodable
 
+- (id)initWithData:(NSData*)data
+{
+	if (!(self = [self init])) {
+		return nil;
+	}
+
+	PBDataReader* reader = [[PBDataReader alloc] initWithData:data];
+	return reader && [self readFrom:reader] ? self : nil;
+}
+
+- (NSData*)data
+{
+	PBDataWriter* writer = [PBDataWriter new];
+
+	[self writeTo:writer];
+	return [writer immutableData];
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);

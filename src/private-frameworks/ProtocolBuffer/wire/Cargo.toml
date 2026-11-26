@@ -1,0 +1,12 @@
+[package]
+name = "oriel-pb-wire"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The protobuf wire format for Darling's ProtocolBuffer framework"
+
+[lib]
+crate-type = ["staticlib"]
+
+[profile.release]
+panic = "abort"

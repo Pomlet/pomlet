@@ -18,12 +18,16 @@
 */
 
 #include <Foundation/Foundation.h>
-
-typedef int PBDataReaderMark;
+#import <ProtocolBuffer/PBDataReader.h>
 
 @class PBCodable;
 
-@interface PBDataWriter : NSObject
+@interface PBDataWriter : NSObject {
+@public
+	struct OrielPBWriter* _state;
+}
+
+- (NSData*)immutableData;
 
 @end
 
@@ -45,8 +49,7 @@ void PBDataWriterWriteSfixed32Field(PBDataWriter* writer, int32_t value, uint32_
 void PBDataWriterWriteSfixed64Field(PBDataWriter* writer, int64_t value, uint32_t tag);
 void PBDataWriterWriteSint32Field(PBDataWriter* writer, int32_t value, uint32_t tag);
 void PBDataWriterWriteSint64Field(PBDataWriter* writer, int64_t value, uint32_t tag);
-// also unsure here
-void PBDataWriterWriteSubgroup(PBDataWriter* writer, void* group, uint32_t tag);
+void PBDataWriterWriteSubgroup(PBDataWriter* writer, PBCodable* group, uint32_t tag);
 void PBDataWriterWriteUint32Field(PBDataWriter* writer, uint32_t value, uint32_t tag);
 void PBDataWriterWriteUint64Field(PBDataWriter* writer, uint64_t value, uint32_t tag);
 
