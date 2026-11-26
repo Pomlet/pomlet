@@ -23,7 +23,8 @@ resizable or closable by the user, sized by `DW_RESIZE`, titled by the page and
 shown only while `DW_VISIBLE` is 1 (the Cocoa view is in a shown, mapped window).
 `DW_TRANSIENT_FOR` passes the Cocoa toplevel's xdg-foreign v2 handle so the
 compositor keeps the view over it; compositors without xdg-foreign (Hyprland)
-show it as an ordinary window. The passkey portal gets the own window's handle.
+show it as an ordinary window; its app ID (X11 class) `oriel-webview` allows
+window rules. The passkey portal gets the own window's handle.
 `tests/native/webview.py` covers the mode under X11; the Wayland path needs a
 compositor.
 

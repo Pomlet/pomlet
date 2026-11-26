@@ -1321,6 +1321,8 @@ int main(int argc, char **argv)
     GSocket *socket = g_socket_new_from_fd(3, NULL);
     if (!socket || g_socket_get_family(socket) != G_SOCKET_FAMILY_UNIX) return 2;
     g_socket_set_blocking(socket, FALSE);
+    /* the Wayland app ID and X11 class of own windows, for window manager rules. */
+    g_set_prgname("oriel-webview");
     gtk_init();
     initialize_passkey_extension();
     loop = g_main_loop_new(NULL, FALSE);
