@@ -1,5 +1,5 @@
 { lib, stdenvNoCC, makeWrapper, python3, dbus, podman, glib-networking, libX11, libXcomposite
-, webview, auth-session }:
+, webview, auth-session, keystore }:
 
 stdenvNoCC.mkDerivation {
   pname = "oriel";
@@ -25,6 +25,7 @@ stdenvNoCC.mkDerivation {
       --set-default ORIEL_LIBEXEC ${webview}/libexec/oriel \
       --set-default ORIEL_WEBVIEW_HELPER ${webview}/libexec/oriel/darling-native-webview \
       --set-default ORIEL_AUTH_HELPER ${auth-session}/bin/oriel-auth-session \
+      --set-default ORIEL_KEYSTORE_HELPER ${keystore}/bin/oriel-keystore \
       --set-default ORIEL_GIO_MODULES ${glib-networking}/lib/gio/modules \
       --set-default ORIEL_X11_LIBRARY ${libX11}/lib/libX11.so.6 \
       --set-default ORIEL_XCOMPOSITE_LIBRARY ${libXcomposite}/lib/libXcomposite.so.1

@@ -3,6 +3,12 @@
 #include "libaks.h"
 #include "libaks_smartcard.h"
 
+// the Rust device keybag (client/) mirrors these values.
+_Static_assert(kAKSReturnError == 5 && kAKSReturnNoPermission == 7 && kAKSReturnBadArgument == 10
+               && kAKSReturnNotFound == 12 && kAKSReturnDecodeError == 13, "client/src/lib.rs");
+_Static_assert(keybag_state_locked == 1 && keybag_state_been_unlocked == 4 && generation_noop == 0
+               && device_keybag_handle == 0 && APPLE_KEYSTORE_MAX_KEY_LEN == 512, "client/src/lib.rs");
+
 const CFStringRef kAKSKeyAcl                     = CFSTR("AKSKeyAcl");
 const CFStringRef kAKSKeyAclParamRequirePasscode = CFSTR("AKSKeyAclParamRequirePasscode");
 const CFStringRef kAKSKeyOpDefaultAcl            = CFSTR("AKSKeyOpDefaultAcl");
@@ -49,6 +55,12 @@ int aks_smartcard_get_ec_pub(void *a, int b, const void **c, size_t *d)
 	return 0;
 }
 
+#ifndef __x86_64__ // x86_64 has these in Rust (client/)
+kern_return_t aks_get_lock_state(keybag_handle_t handle, keybag_state_t *state) {
+	if (state) *state = keybag_state_no_pin & keybag_state_been_unlocked;
+	return kIOReturnSuccess;
+}
+
 kern_return_t aks_assert_hold(keybag_handle_t keybagHandle, AKSAssertionType_t lockAssertType, uint64_t timeout)
 {
     printf("STUB %s\n", __PRETTY_FUNCTION__);
@@ -60,6 +72,7 @@ kern_return_t aks_assert_drop(keybag_handle_t keybagHandle, AKSAssertionType_t l
 	printf("STUB %s\n", __PRETTY_FUNCTION__);
 	return KERN_FAILURE;
 }
+#endif
 
 kern_return_t aks_create_bag(uint8_t* secret, int secret_size, int bag_type, keybag_handle_t* handle) {
     printf("STUB %s\n", __PRETTY_FUNCTION__);
@@ -96,6 +109,7 @@ const uint8_t * aks_ref_key_get_external_data(aks_ref_key_t refkey, size_t *out_
 	return NULL;
 }
 
+#ifndef __x86_64__ // x86_64 has these in Rust (client/)
 kern_return_t aks_generation(keybag_handle_t handle, generation_option_t option, uint32_t* current) {
 	printf("STUB %s\n", __PRETTY_FUNCTION__);
 	return kAKSReturnError;
@@ -105,6 +119,7 @@ kern_return_t aks_get_bag_uuid(keybag_handle_t handle, uuid_t uuid) {
 	printf("STUB %s\n", __PRETTY_FUNCTION__);
 	return kAKSReturnError;
 }
+#endif
 
 kern_return_t aks_lock_bag(keybag_handle_t handle) {
 	printf("STUB %s\n", __PRETTY_FUNCTION__);
@@ -151,6 +166,7 @@ const uint8_t * aks_ref_key_get_public_key(aks_ref_key_t refkey, size_t* out_pub
 	return NULL;
 }
 
+#ifndef __x86_64__ // x86_64 has these in Rust (client/)
 kern_return_t aks_wrap_key(const uint8_t *source, uint32_t textLength, keyclass_t keyclass, keybag_handle_t keybag, uint8_t *data, int *dest_len, keyclass_t *actual_class) {
 	printf("STUB %s\n", __PRETTY_FUNCTION__);
 	return kAKSReturnError;
@@ -160,6 +176,7 @@ kern_return_t aks_unwrap_key(const uint8_t *source, uint32_t textLength, keyclas
 	printf("STUB %s\n", __PRETTY_FUNCTION__);
 	return kAKSReturnError;
 }
+#endif
 
 bool hwaes_key_available(void) {
 	printf("STUB %s\n", __PRETTY_FUNCTION__);

@@ -30,10 +30,7 @@ enum keybag_state {
 #define kAKSAssertTypeOther 2
 typedef int32_t AKSAssertionType_t;
 
-static kern_return_t aks_get_lock_state(keybag_handle_t handle, keybag_state_t *state) {
-    if (state) *state = keybag_state_no_pin & keybag_state_been_unlocked;
-    return kIOReturnSuccess;
-}
+extern kern_return_t aks_get_lock_state(keybag_handle_t handle, keybag_state_t *state);
 
 extern kern_return_t aks_get_bag_uuid(keybag_handle_t handle, uuid_t uuid);
 

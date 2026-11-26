@@ -13,7 +13,7 @@
     in
     {
       packages.${system} = {
-        inherit (packages) oriel webview auth-session;
+        inherit (packages) oriel webview auth-session keystore;
         default = packages.oriel;
       };
       apps.${system}.default = {

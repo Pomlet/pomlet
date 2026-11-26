@@ -1,0 +1,6 @@
+[package]
+name = "oriel-keystore-protocol"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Socket frames between Darling's libaks and oriel-keystore"

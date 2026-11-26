@@ -105,8 +105,8 @@ def share_wayland(session):
     return f'{WAYLAND_MOUNT}/{link.name}'
 
 
-def native_tool(setting, name, session):
-    configured = os.environ.get('ORIEL_' + setting.upper()) or session.profile.get('native', {}).get(setting)
+def native_tool(setting, name, profile):
+    configured = os.environ.get('ORIEL_' + setting.upper()) or profile.get('native', {}).get(setting)
     candidate = Path(configured) if configured else LIBEXEC / name
     return candidate if candidate.exists() else None
 
@@ -118,6 +118,13 @@ def container_cgroup(session):
                  if row.startswith('0::'))
     procs = Path('/sys/fs/cgroup') / group.lstrip('/') / 'cgroup.procs'
     return procs if os.access(procs, os.W_OK) else None
+
+
+def keybag_arguments(session):
+    # The keychain database lives in the prefix, so its keybag follows the prefix volume.
+    mounts = session.container_info()['Mounts']
+    keybag = next((m.get('Name') for m in mounts if m['Destination'] == '/prefix' and m.get('Name')), session.container)
+    return ['--keybag', keybag, '--state-directory', str(STATE / 'keystore')]
 
 
 def host_document(session, path):
@@ -135,7 +142,7 @@ def host_document(session, path):
 
 
 class Helpers:
-    """Native WebKit and sign-in brokers whose sockets live inside the prefix."""
+    """Native WebKit, sign-in and keychain-key brokers whose sockets live inside the prefix."""
 
     def __init__(self, session):
         self.session = session
@@ -145,16 +152,19 @@ class Helpers:
     def start(self, display):
         # With a display, web views are reparented into Word's X11 windows; on Wayland (display None)
         # they get windows of their own.
-        webview = native_tool('webview_helper', 'darling-native-webview', self.session)
-        auth = native_tool('auth_helper', 'oriel-auth-session', self.session)
+        webview = native_tool('webview_helper', 'darling-native-webview', self.session.profile)
+        auth = native_tool('auth_helper', 'oriel-auth-session', self.session.profile)
+        keystore = native_tool('keystore_helper', 'oriel-keystore', self.session.profile)
         environment = {}
-        if not webview and not auth:
+        if not webview and not auth and not keystore:
             print('oriel: native helpers are not installed; Word sign-in is unavailable', file=sys.stderr)
             return environment
 
+        sockets = self.session.prefix() / 'private/var/run/oriel'
         virtual = Path('/private/var/run/oriel') / str(os.getpid())
-        self.directory = self.session.prefix() / str(virtual).lstrip('/')
+        self.directory = sockets / str(os.getpid())
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(sockets, 0o700)
         os.chmod(self.directory, 0o700)
         procs = container_cgroup(self.session)
         logs = STATE / 'logs'
@@ -175,6 +185,13 @@ class Helpers:
             if procs:
                 procs.write_text('0')
 
+        if keystore:
+            # secd is started by launchd, so libaks finds this socket at a fixed path.
+            command = [str(keystore), '--socket', str(sockets / 'keystore.sock'), *keybag_arguments(self.session)]
+            bus = {'DBUS_SESSION_BUS_ADDRESS': desktop_bus} if desktop_bus else {}
+            self.wait_ready(command, dict(native, **bus), join, logs / 'keystore.log', 'ORIEL_KEYSTORE_READY')
+        else:
+            print('oriel: the keychain-key helper is not installed; Word cannot keep its sign-in', file=sys.stderr)
         if webview:
             command = ['dbus-run-session', '--config-file=' + str(TOOLS / 'oriel-bus.conf'), '--',
                        sys.executable, str(LIBEXEC / 'webview-broker' if (LIBEXEC / 'webview-broker').exists()
@@ -489,6 +506,10 @@ def uninstall(args):
         refresh_desktop(f'removed {entry}')
     if volume:
         podman('volume', 'rm', volume, stdout=subprocess.DEVNULL)
+        keystore = native_tool('keystore_helper', 'oriel-keystore', profile)
+        if keystore and subprocess.run([str(keystore), '--forget', '--keybag', volume,
+                                        '--state-directory', str(STATE / 'keystore')]).returncode:
+            print('oriel: could not remove the keychain key from the Secret Service', file=sys.stderr)
     if state:
         # Removes the keychain unlock files without opening them.
         shutil.rmtree(state)
@@ -527,15 +548,23 @@ def doctor(args):
         check('Word installed', bool(word), 'run `oriel install PKG`')
         check('resource limits', info['HostConfig']['NanoCpus'] > 0 and info['HostConfig']['Memory'] > 0,
               'recreate with `oriel uninstall` and `oriel setup`')
-    webview = native_tool('webview_helper', 'darling-native-webview', session)
+    webview = native_tool('webview_helper', 'darling-native-webview', session.profile)
     check('native WebKit helper', bool(webview), 'install Oriel through its Nix package (Word sign-in needs it)')
     if webview:
         modules = os.environ.get('ORIEL_GIO_MODULES') or session.profile.get('native', {}).get('gio_modules')
         environment = dict(os.environ, **({'GIO_EXTRA_MODULES': modules} if modules else {}))
         tls = subprocess.run([str(webview), '--check-runtime'], env=environment, capture_output=True).returncode == 0
         check('GLib TLS provider', tls, 'install glib-networking')
-    check('system-browser sign-in helper', bool(native_tool('auth_helper', 'oriel-auth-session', session)),
+    check('system-browser sign-in helper', bool(native_tool('auth_helper', 'oriel-auth-session', session.profile)),
           'install Oriel through its Nix package')
+    keystore = native_tool('keystore_helper', 'oriel-keystore', session.profile)
+    check('keychain-key helper', bool(keystore), 'install Oriel through its Nix package (Word needs it to stay signed in)')
+    if keystore and state is not None:
+        backend = subprocess.run([str(keystore), '--backend', *keybag_arguments(session)],
+                                 capture_output=True, text=True).stdout.strip()
+        print('info  keychain key in ' + {'secret-service': 'the Secret Service (desktop keyring)',
+                                          'file': str(STATE / 'keystore') + ' (no Secret Service answered)'}
+              .get(backend, 'neither yet; it is created on first use'))
     overrides = [k for k in session.runtime['environment'] if k.startswith('DYLD_')]
     if overrides:
         check('no DYLD overrides', False, 'profile still injects ' + ', '.join(overrides))
