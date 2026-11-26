@@ -316,6 +316,7 @@ endif()
 
 include(darling_lib)
 include(darling_static_lib)
+include(darling_cargo)
 include(darling_bundle)
 include(darling_prefpane)
 

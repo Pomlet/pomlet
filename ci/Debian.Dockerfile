@@ -15,6 +15,22 @@ RUN curl -fsSLo linux.tar.gz "https://download.swift.org/swift-$SWIFT_VERSION-re
  && echo "$SWIFT_LINUX_SHA256  linux.tar.gz" | sha256sum -c \
  && mkdir -p "/opt/swift-$SWIFT_VERSION" && tar -xzf linux.tar.gz -C "/opt/swift-$SWIFT_VERSION" --strip-components 1 && rm -rf /tmp/swift
 
+# Rust components built for the Darling target (src/libaks/client) need cargo and
+# Rust's prebuilt x86_64-apple-darwin std, SHA-pinned in a cached stage of their own.
+FROM $BASE_IMAGE AS rust
+ARG RUST_VERSION=1.100.0
+ARG RUST_DATE=2026-11-12
+ARG RUST_LINUX_SHA256=98ee6bec240e1cfe944f17e7092412dc5ef6e008484bb668c6936d35a7d15acd
+ARG RUST_STD_DARWIN_SHA256=1cc179e8e58af18b6fcfc095065a75fb6ed9afb9e33dc7fd596551cf755efe9f
+RUN apt-get -y update && DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends ca-certificates curl xz-utils
+WORKDIR /tmp/rust
+RUN curl -fsSLo rust.tar.xz "https://static.rust-lang.org/dist/$RUST_DATE/rust-$RUST_VERSION-x86_64-unknown-linux-gnu.tar.xz" \
+ && curl -fsSLo std.tar.xz "https://static.rust-lang.org/dist/$RUST_DATE/rust-std-$RUST_VERSION-x86_64-apple-darwin.tar.xz" \
+ && printf '%s  rust.tar.xz\n%s  std.tar.xz\n' "$RUST_LINUX_SHA256" "$RUST_STD_DARWIN_SHA256" | sha256sum -c \
+ && mkdir rust std && tar -xJf rust.tar.xz -C rust --strip-components 1 && tar -xJf std.tar.xz -C std --strip-components 1 \
+ && rust/install.sh --prefix=/opt/rust --components=rustc,cargo,rust-std-x86_64-unknown-linux-gnu --disable-ldconfig \
+ && std/install.sh --prefix=/opt/rust --disable-ldconfig && rm -rf /tmp/rust
+
 FROM $BASE_IMAGE
 LABEL name=darling-build-image version=0.1.0
 ARG DEBIAN_FRONTEND="noninteractive"
@@ -49,6 +65,9 @@ COPY --from=swift /opt/ /opt/
 # the AppKit and CoreGraphics Wayland backends (cocotron's WaylandProtocols.cmake).
 # A layer of its own, so the compiler layers above stay cached and ccache keeps hitting.
 RUN apt-get -y update && apt-get -y install libwayland-dev libxkbcommon-dev wayland-protocols && apt clean -y
+
+COPY --from=rust /opt/rust /opt/rust
+ENV PATH=/opt/rust/bin:$PATH
 
 ARG CI_UID=1111
 ARG CI_GID=1111
