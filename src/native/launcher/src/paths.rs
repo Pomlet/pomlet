@@ -40,11 +40,17 @@ pub fn wayland_share() -> PathBuf {
 
 pub const WAYLAND_MOUNT: &str = "/run/oriel-wayland";
 
-/// Native helpers live in `libexec/oriel` next to the `bin` directory of this program.
+/// Native helpers live in ORIEL_LIBEXEC, in the directory a package built the launcher with
+/// (ORIEL_LIBEXEC_DIR), or in `libexec/oriel` next to the `bin` directory of this program.
 pub fn libexec() -> PathBuf {
     if let Some(directory) = env::var_os("ORIEL_LIBEXEC") {
         return PathBuf::from(directory);
     }
+
+    if let Some(directory) = option_env!("ORIEL_LIBEXEC_DIR") {
+        return PathBuf::from(directory);
+    }
+
     env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().and_then(Path::parent).map(|root| root.join("libexec/oriel")))
