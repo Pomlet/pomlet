@@ -195,7 +195,11 @@ pub fn compare_versions(a: &str, b: &str) -> Ordering {
 /// The newest bundle whose identifier or name matches, ignoring case.
 pub fn find(prefix: &Path, query: &str) -> Result<Bundle> {
     let matches = |bundle: &Bundle| {
-        bundle.identifier.eq_ignore_ascii_case(query)
+        let file = bundle.path.rsplit('/').next().unwrap_or_default();
+        bundle.path == query
+            || file.eq_ignore_ascii_case(query)
+            || file.strip_suffix(".app").is_some_and(|stem| stem.eq_ignore_ascii_case(query))
+            || bundle.identifier.eq_ignore_ascii_case(query)
             || bundle.name.eq_ignore_ascii_case(query)
             || bundle.identifier.rsplit('.').next().is_some_and(|last| last.eq_ignore_ascii_case(query))
     };
