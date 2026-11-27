@@ -19,6 +19,7 @@ stdenv.mkDerivation {
 
   meta = {
     description = "Oriel system-browser authentication and D-Bus callback broker";
+    license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "oriel-auth-session";
   };

@@ -13,6 +13,7 @@ stdenv.mkDerivation {
 
   meta = {
     description = "Native WebKitGTK views for Oriel's Darling WebKit bridge";
+    license = lib.licenses.mit;
     platforms = lib.platforms.linux;
   };
 }
