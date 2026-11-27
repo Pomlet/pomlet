@@ -17,16 +17,17 @@ DIR=$(cd "$2" 2>/dev/null && pwd) || { echo "usage: $0 build|run DIR [installer]
 LONG=$(head -c 300 /dev/zero | tr '\0' 'a')
 
 # ---- build (host) ---------------------------------------------------------
-# pkgxar NAME ID [SCRIPTS-DIR]: wraps ./payload.gz (and the scripts) into DIR/NAME.pkg
+# pkgxar NAME ID [SCRIPTS-DIR [SCRIPTS-XML]]: wraps ./payload.gz (and the scripts) into DIR/NAME.pkg
 pkgxar() {
 	local name=$1 id=$2 scripts=$3 w
+	local declared=${4:-'<postinstall file="./postinstall"/><postupgrade file="./postinstall"/>'}
 	w=$(mktemp -d "$DIR/work.XXXXXX") || exit 2
 	cp payload.gz "$w/Payload"
 	cat > "$w/PackageInfo" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <pkg-info format-version="2" identifier="$id" version="1.0" install-location="/" auth="root">
 <payload installKBytes="1" numberOfFiles="1"/>
-$([ -n "$scripts" ] && echo '<scripts><postinstall file="./postinstall"/><postupgrade file="./postinstall"/></scripts>')
+$([ -n "$scripts" ] && echo "<scripts>$declared</scripts>")
 </pkg-info>
 EOF
 	if [ -n "$scripts" ]; then
@@ -69,6 +70,12 @@ if [ "$MODE" = build ]; then
 	chmod 644 scripts-src/postinstall
 	bsdtar --format odc -cf - -C root . | gzip > payload.gz
 	pkgxar badscript org.darling.test.badscript scripts-src
+
+	# a flat package with only a postinstall script, as pkgbuild makes them
+	mkdir rerun-src
+	printf '#!/bin/sh\necho run >> "$3/rerun.log"\n' > rerun-src/postinstall
+	chmod 755 rerun-src/postinstall
+	pkgxar rerun org.darling.test.rerun rerun-src '<postinstall file="./postinstall"/>'
 
 	# a product archive: choices with literal-boolean and JavaScript conditions
 	mkdir product && cd product || exit 2
@@ -196,6 +203,11 @@ if [ ! -e "$DIR/victim" ]; then pass "a regular file replaces an earlier link in
 
 mkdir dst4
 nt "a script that cannot be executed fails the install" "$INSTALLER" -pkg "$DIR/badscript.pkg" -target "$T/dst4"
+
+mkdir dst4b
+"$INSTALLER" -pkg "$DIR/rerun.pkg" -target "$T/dst4b" >/dev/null 2>&1
+"$INSTALLER" -pkg "$DIR/rerun.pkg" -target "$T/dst4b" >/dev/null 2>&1
+eq "reinstalling a flat package runs its postinstall again" "$(cat dst4b/rerun.log 2>/dev/null | wc -l | tr -d ' ')" 2
 
 # ---- information queries and command-line errors ----------------------
 # Expectations were observed on macOS 26 (x86_64) and also hold there.
