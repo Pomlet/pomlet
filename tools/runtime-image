@@ -32,6 +32,7 @@ def main():
     parser.add_argument('--tag', default='localhost/oriel-runtime:latest')
     parser.add_argument('--builder', default='localhost/oriel-darling-build:latest')
     parser.add_argument('--cpus', default='2')
+    parser.add_argument('--install-only', action='store_true', help='stop after installing into OUTPUT/root, e.g. for nix/runtime-image.nix')
     args = parser.parse_args()
     build = args.build.resolve(strict=True)
     # Mount the trees where CMake configured them; install scripts use absolute paths.
@@ -49,6 +50,9 @@ def main():
                  '-v', f'{REPO}:{source_mount}:ro', '-v', f'{build}:{build_mount}', '-v', f'{output}:/out',
                  args.builder, 'sh', '-ec']
     subprocess.run(container + [f'DESTDIR=/out/root cmake --install {build_mount} >/out/install.log'], check=True)
+    if args.install_only:
+        print(output / 'root')
+        return
     subprocess.run(container + [f'ELFDEP={build_mount}/src/buildtools/elfdep\nPREFIX={prefix}\n{SCAN}'], check=True)
     shutil.copy(REPO / 'ci/Runtime.Containerfile', output / 'Containerfile')
     (output / 'mesa/tools/patches').mkdir(parents=True)

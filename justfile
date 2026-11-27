@@ -58,6 +58,19 @@ runtime-image build="build" output="build/runtime" tag="localhost/oriel-runtime:
     rm -rf "{{output}}"
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --tag "{{tag}}"
 
+# Install a built Darling tree with Nix so it runs on the host, for `oriel setup --host --darling OUTPUT/darling/bin/darling`.
+[group('build')]
+darling-nix build="build" output="build/runtime-nix":
+    rm -rf "{{output}}"
+    python3 tools/runtime-image "{{build}}" --output "{{output}}" --install-only
+    nix-build nix -A darling -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/darling"
+
+# Package a built Darling tree as a Nix-built runtime image, loaded as localhost/oriel-runtime:nix.
+[group('build')]
+runtime-image-nix build="build" output="build/runtime-nix": (darling-nix build output)
+    nix-build nix -A runtime-image -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/image"
+    podman load -i "{{output}}/image"
+
 # Build the runtime image and print, not run, the commands that publish it to a repository like ghcr.io/owner/oriel-runtime.
 [group('build')]
 release version repository build="build": (runtime-image build)
