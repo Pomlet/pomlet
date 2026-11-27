@@ -203,15 +203,57 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
 }
 
 pub fn remove() -> Result<()> {
+    let mut names = BTreeSet::from([INSTALLER_ENTRY.to_owned()]);
     for (path, bundle) in managed() {
+        names.extend(path.file_name().map(|name| name.to_string_lossy().into_owned()));
         fs::remove_file(&path)?;
         if let Some(bundle) = bundle.filter(|b| apps::valid_identifier(b)) {
             remove_icons(&bundle);
         }
     }
     remove_legacy();
+    forget_associations(&names)?;
     refresh();
     Ok(())
+}
+
+fn association_lists() -> [PathBuf; 2] {
+    [paths::config().join("mimeapps.list"), applications().join("mimeapps.list")]
+}
+
+/// Drops removed entries from the user's MIME associations; xdg-mime can set a default but not unset one.
+fn forget_associations(names: &BTreeSet<String>) -> Result<()> {
+    for path in association_lists() {
+        let Ok(text) = fs::read_to_string(&path) else { continue };
+        let kept = without_entries(&text, names);
+        if kept != text {
+            fs::write(&path, kept).with_context(|| format!("cannot update {}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+fn without_entries(text: &str, names: &BTreeSet<String>) -> String {
+    let mut kept = String::new();
+    for line in text.lines() {
+        let association = line.split_once('=').filter(|_| !line.starts_with(['#', '[']));
+        if let Some((key, value)) = association {
+            let all: Vec<&str> = value.split(';').filter(|v| !v.is_empty()).collect();
+            let others: Vec<&str> = all.iter().copied().filter(|v| !names.contains(v.trim())).collect();
+            if others.is_empty() {
+                continue;
+            }
+
+            if others.len() != all.len() {
+                let end = if value.ends_with(';') { ";" } else { "" };
+                kept += &format!("{key}={}{end}\n", others.join(";"));
+                continue;
+            }
+        }
+        kept += line;
+        kept.push('\n');
+    }
+    kept
 }
 
 pub fn command(profile: &Path, remove_entries: bool) -> Result<ExitCode> {
@@ -227,5 +269,23 @@ pub fn command(profile: &Path, remove_entries: bool) -> Result<ExitCode> {
 }
 
 pub fn entries_exist() -> bool {
-    managed().iter().any(|(_, bundle)| bundle.is_some())
+    let installer = BTreeSet::from([INSTALLER_ENTRY.to_owned()]);
+    let associated = association_lists()
+        .iter()
+        .filter_map(|path| fs::read_to_string(path).ok())
+        .any(|text| without_entries(&text, &installer) != text);
+    associated || managed().iter().any(|(_, bundle)| bundle.is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removed_entries_leave_the_associations() {
+        let names = BTreeSet::from(["oriel-installer.desktop".to_owned(), "com.example.Editor.desktop".to_owned()]);
+        let text = "[Default Applications]\napplication/x-xar=oriel-installer.desktop\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=com.example.Editor.desktop;org.gnome.TextEditor.desktop;\n";
+        let expected = "[Default Applications]\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=org.gnome.TextEditor.desktop;\n";
+        assert_eq!(without_entries(text, &names), expected);
+    }
 }

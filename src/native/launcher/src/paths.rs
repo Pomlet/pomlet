@@ -14,8 +14,12 @@ fn xdg(variable: &str, fallback: &str) -> PathBuf {
         .unwrap_or_else(|| home().join(fallback))
 }
 
+pub fn config() -> PathBuf {
+    xdg("XDG_CONFIG_HOME", ".config")
+}
+
 pub fn profile() -> PathBuf {
-    xdg("XDG_CONFIG_HOME", ".config").join("oriel/word.json")
+    config().join("oriel/word.json")
 }
 
 pub fn state() -> PathBuf {
