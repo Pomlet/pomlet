@@ -7,12 +7,17 @@ rustPlatform.buildRustPackage {
 
   src = lib.fileset.toSource {
     root = ../src/native/launcher;
-    fileset = lib.fileset.unions [ ../src/native/launcher/Cargo.toml ../src/native/launcher/Cargo.lock ../src/native/launcher/src ];
+    fileset = lib.fileset.unions [ ../src/native/launcher/Cargo.toml ../src/native/launcher/Cargo.lock ../src/native/launcher/src ../src/native/launcher/data ];
   };
   cargoLock.lockFile = ../src/native/launcher/Cargo.lock;
   nativeBuildInputs = [ makeWrapper ];
 
   postInstall = ''
+    install -Dm644 data/oriel-installer.desktop -t $out/share/applications
+    substituteInPlace $out/share/applications/oriel-installer.desktop --replace-fail "Exec=oriel " "Exec=$out/bin/oriel "
+    # Distribution defaults, below any choice the user makes: packages open in the installer.
+    { echo "[Default Applications]"; printf "%s\n" ${lib.concatMapStringsSep " " (type: "${type}=oriel-installer.desktop") [ "application/x-xar" "application/vnd.apple.installer+xml" "application/x-apple-diskimage" ]}; } > $out/share/applications/mimeapps.list
+
     wrapProgram $out/bin/oriel \
       --prefix PATH : ${lib.makeBinPath [ dbus ]} \
       --suffix PATH : ${lib.makeBinPath [ podman xdg-utils desktop-file-utils ]} \

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=macOS Package Installer
+Comment=Install macOS applications through Oriel
+Exec=oriel install --notify %f
+Icon=system-software-install
+Terminal=false
+NoDisplay=true
+MimeType=application/x-xar;application/vnd.apple.installer+xml;application/x-apple-diskimage;

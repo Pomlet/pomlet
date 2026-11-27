@@ -47,6 +47,7 @@ done
 
 %install
 install -Dm755 target/release/oriel target/release/oriel-keystore -t %{buildroot}%{_bindir}
+install -Dm644 launcher/data/oriel-installer.desktop -t %{buildroot}%{_datadir}/applications
 
 for component in webview auth-session; do
     DESTDIR=%{buildroot} cmake --install build-$component
@@ -64,6 +65,7 @@ CARGO_TARGET_DIR=target cargo test --frozen --release --manifest-path launcher/C
 %{_bindir}/oriel-auth-session
 %{_bindir}/oriel-keystore
 %{_libexecdir}/oriel/
+%{_datadir}/applications/oriel-installer.desktop
 %{_datadir}/applications/org.oriel.Authentication.desktop
 %{_datadir}/dbus-1/services/org.oriel.Authentication.service
 

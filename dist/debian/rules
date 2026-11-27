@@ -27,6 +27,7 @@ endif
 
 override_dh_auto_install:
 	install -Dm755 target/release/oriel target/release/oriel-keystore -t debian/oriel/usr/bin
+	install -Dm644 launcher/data/oriel-installer.desktop -t debian/oriel/usr/share/applications
 	for component in $(COMPONENTS); do dh_auto_install --builddirectory=build-$$component --destdir=debian/oriel || exit 1; done
 
 override_dh_auto_clean:

@@ -34,6 +34,7 @@ check() {
 package() {
   cd "oriel-native-$pkgver"
   install -Dm755 target/release/oriel target/release/oriel-keystore -t "$pkgdir/usr/bin"
+  install -Dm644 launcher/data/oriel-installer.desktop -t "$pkgdir/usr/share/applications"
 
   for component in webview auth-session; do
     DESTDIR="$pkgdir" cmake --install "build-$component"

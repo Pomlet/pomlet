@@ -5,7 +5,7 @@ EAPI=8
 
 RUST_MIN_VER="1.89.0"
 
-inherit cargo cmake
+inherit cargo cmake xdg
 
 DESCRIPTION="Install and run macOS applications on Linux in a Darling runtime container"
 HOMEPAGE="https://github.com/pomlet/pomlet.git"
@@ -77,6 +77,7 @@ src_test() {
 src_install() {
 	# Each crate builds in its own target directory.
 	dobin "launcher/$(cargo_target_dir)/oriel" "keystore/$(cargo_target_dir)/oriel-keystore"
+	domenu launcher/data/oriel-installer.desktop
 
 	local component
 	for component in "${COMPONENTS[@]}"; do

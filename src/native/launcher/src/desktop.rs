@@ -126,6 +126,33 @@ fn remove_legacy() {
     remove_icons("oriel-word");
 }
 
+/// Whether a package installed the installer entry in one of the system data directories.
+fn packaged_installer() -> bool {
+    let dirs = std::env::var("XDG_DATA_DIRS").ok().filter(|dirs| !dirs.is_empty());
+    let dirs = dirs.as_deref().unwrap_or("/usr/local/share:/usr/share");
+    dirs.split(':')
+        .filter(|dir| Path::new(dir).is_absolute())
+        .any(|dir| Path::new(dir).join("applications").join(INSTALLER_ENTRY).is_file())
+}
+
+fn write_installer(path: &Path, command: &str) -> Result<()> {
+    write_entry(
+        path,
+        "oriel-installer",
+        &[
+            ("Type", "Application".to_owned()),
+            ("Name", "macOS Package Installer".to_owned()),
+            ("Comment", "Install macOS applications through Oriel".to_owned()),
+            ("Exec", format!("{command} install --notify %f")),
+            ("Icon", "system-software-install".to_owned()),
+            ("Terminal", "false".to_owned()),
+            ("NoDisplay", "true".to_owned()),
+            ("MimeType", INSTALLER_TYPES.join(";") + ";"),
+            (INSTALLER_KEY, "true".to_owned()),
+        ],
+    )
+}
+
 fn refresh() {
     if session::command_exists("update-desktop-database") {
         let _ = session::quiet(Command::new("update-desktop-database").arg(applications())).status();
@@ -170,21 +197,15 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
         write_entry(&applications().join(format!("{}.desktop", bundle.identifier)), &bundle.identifier, &fields)?;
         names.push(bundle.name);
     }
-    write_entry(
-        &applications().join(INSTALLER_ENTRY),
-        "oriel-installer",
-        &[
-            ("Type", "Application".to_owned()),
-            ("Name", "macOS Package Installer".to_owned()),
-            ("Comment", "Install macOS applications through Oriel".to_owned()),
-            ("Exec", format!("{command} install --notify %f")),
-            ("Icon", "system-software-install".to_owned()),
-            ("Terminal", "false".to_owned()),
-            ("NoDisplay", "true".to_owned()),
-            ("MimeType", INSTALLER_TYPES.join(";") + ";"),
-            (INSTALLER_KEY, "true".to_owned()),
-        ],
-    )?;
+    // Distribution packages ship data/oriel-installer.desktop; a user copy would shadow it.
+    let installer = applications().join(INSTALLER_ENTRY);
+    if packaged_installer() {
+        if managed().iter().any(|(path, bundle)| bundle.is_none() && *path == installer) {
+            fs::remove_file(&installer)?;
+        }
+    } else {
+        write_installer(&installer, &command)?;
+    }
     for (path, bundle) in managed() {
         if let Some(bundle) = bundle.filter(|bundle| !current.contains(bundle)) {
             fs::remove_file(path)?;
