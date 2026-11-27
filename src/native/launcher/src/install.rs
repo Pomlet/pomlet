@@ -119,7 +119,7 @@ fn run(profile: &Path, package: &Path) -> Result<Vec<String>> {
     let changed: Vec<String> = apps::installed(&prefix)
         .into_iter()
         .filter(|bundle| !bundle.is_runtime() && !before.contains(&(bundle.identifier.clone(), bundle.version.clone())))
-        .map(|bundle| format!("{} {}", bundle.name, bundle.version))
+        .map(|bundle| if bundle.version.is_empty() { bundle.name } else { format!("{} {}", bundle.name, bundle.version) })
         .collect();
     match installed {
         Ok(()) => Ok(changed),
