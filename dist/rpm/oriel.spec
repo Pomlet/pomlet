@@ -68,5 +68,5 @@ CARGO_TARGET_DIR=target cargo test --frozen --release --manifest-path launcher/C
 %{_datadir}/dbus-1/services/org.oriel.Authentication.service
 
 %changelog
-* Fri Nov 27 2026 Oriel contributors - 0.1.0-1
+* Fri Nov 27 2026 DaniD3v <sch220233@spengergasse.at> - 0.1.0-1
 - First package

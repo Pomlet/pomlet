@@ -1,0 +1,37 @@
+#!/usr/bin/make -f
+# Oriel launcher and native helpers.
+export CARGO_TARGET_DIR = target
+export ORIEL_LIBEXEC_DIR = /usr/libexec/oriel
+# dh_strip moves the debug info into oriel-dbgsym.
+export CARGO_PROFILE_RELEASE_DEBUG = true
+COMPONENTS = webview auth-session
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	for component in $(COMPONENTS); do \
+		dh_auto_configure --sourcedirectory=$$component --builddirectory=build-$$component -- \
+			-DCMAKE_INSTALL_LIBEXECDIR=libexec -DBUILD_TESTING=OFF || exit 1; \
+	done
+
+override_dh_auto_build:
+	cargo build --frozen --release --manifest-path launcher/Cargo.toml
+	cargo build --frozen --release --manifest-path keystore/Cargo.toml
+	for component in $(COMPONENTS); do dh_auto_build --builddirectory=build-$$component || exit 1; done
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	cargo test --frozen --release --manifest-path launcher/Cargo.toml
+endif
+
+override_dh_auto_install:
+	install -Dm755 target/release/oriel target/release/oriel-keystore -t debian/oriel/usr/bin
+	for component in $(COMPONENTS); do dh_auto_install --builddirectory=build-$$component --destdir=debian/oriel || exit 1; done
+
+override_dh_auto_clean:
+	rm -rf target $(addprefix build-,$(COMPONENTS))
+
+# Vendored crates keep their Cargo.toml.orig, which their checksums cover.
+override_dh_clean:
+	dh_clean -XCargo.toml.orig
