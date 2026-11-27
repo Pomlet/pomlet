@@ -90,6 +90,40 @@ public extension Bindable where Value: AnyObject {
     }
 }
 
+// The storage Xcode 27's `@State` macro generates (`__name: LazyState<Value>`): the initial value is
+// evaluated once, when first needed. Apple publishes no declaration; these are the members apps import. Like State
+// here it has no graph storage, so copies share one value. See docs/swiftui-lazy-state.md.
+public struct LazyState<Value> {
+    public enum Storage {
+        case value(Value)
+        case initialValue(() -> Value)
+    }
+    private final class Box {
+        var storage: Storage
+        init(_ storage: Storage) { self.storage = storage }
+    }
+    private let box: Box
+    public init(wrappedValue: @autoclosure @escaping () -> Value) {
+        box = Box(.initialValue(wrappedValue))
+    }
+    public var wrappedValue: Value {
+        get {
+            switch box.storage {
+            case .value(let value):
+                return value
+            case .initialValue(let makeValue):
+                let value = makeValue()
+                box.storage = .value(value)
+                return value
+            }
+        }
+        nonmutating set { box.storage = .value(newValue) }
+    }
+    public var projectedValue: Binding<Value> {
+        Binding(get: { wrappedValue }, set: { wrappedValue = $0 })
+    }
+}
+
 @frozen public struct IDView<Content: View, ID: Hashable>: View {
     public var content: Content
     public var id: ID
