@@ -106,7 +106,7 @@ STATUS_APIS = {
 
 def default_profile():
     config_home = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
-    word = config_home / 'oriel/word.json'
+    word = config_home / 'oriel-dev/word.json'
     fallback = word if word.is_file() else config_home / 'oriel/appkit-test.json'
     return Path(os.environ.get('ORIEL_TEST_PROFILE', fallback))
 
@@ -217,7 +217,7 @@ class Session:
         # are observed through X11 and placed by the desktop.
         self.hyprland = bool(self.workspace) and not self.nested and bool(
             os.environ.get('HYPRLAND_INSTANCE_SIGNATURE') and shutil.which('hyprctl'))
-        self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel/word'
+        self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel-dev/word'
 
     def container_info(self):
         # Do not retrieve the container environment, which may contain secrets.
