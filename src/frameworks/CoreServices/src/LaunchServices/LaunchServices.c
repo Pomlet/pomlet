@@ -32,6 +32,7 @@
 #include <dispatch/dispatch.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <libproc.h>
 #include <uuid/uuid.h>
 #include "LSDProtocol.h"
 #include "LSDeliver.h"
@@ -381,7 +382,9 @@ static OSStatus send_documents_event(pid_t pid, CFArrayRef urls, Boolean print, 
  * kAEPrintDocuments, with print), every other URL as its own kAEGetURL event. A running instance
  * receives them. Otherwise the application is launched (always, with kLSLaunchNewInstance) and the
  * events are queued in launchservicesd without waiting: the new process gets them as its first events
- * when it checks in, and a process that never does is simply launched.
+ * when it checks in, and a process that never does is simply launched. A process running the
+ * application's executable that has not checked in yet, such as one started outside LaunchServices
+ * a moment ago, is a running instance too; its events are queued the same way.
  */
 static OSStatus deliver_items(CFURLRef appURL, CFArrayRef urls, Boolean newInstance, Boolean print,
 	const struct launch_parameters *params, CFURLRef *outLaunchedURL);
@@ -423,6 +426,37 @@ static OSStatus deliver_urls(CFURLRef appURL, CFArrayRef itemURLs, Boolean newIn
 	return result;
 }
 
+/* A process other than this one running the bundle's executable, or 0. */
+static pid_t find_unannounced_instance(CFBundleRef bundle)
+{
+	CFURLRef executableURL = CFBundleCopyExecutableURL(bundle);
+	char executable[PATH_MAX], resolved[PATH_MAX], path[PROC_PIDPATHINFO_MAXSIZE];
+	pid_t found = 0;
+
+	if (executableURL == NULL)
+		return 0;
+	Boolean have = CFURLGetFileSystemRepresentation(executableURL, true, (UInt8 *) executable, sizeof(executable));
+	CFRelease(executableURL);
+	if (!have || realpath(executable, resolved) == NULL)
+		return 0;
+
+	int count = proc_listallpids(NULL, 0);
+	pid_t *pids = count > 0 ? calloc(count + 16, sizeof(pid_t)) : NULL;
+	if (pids == NULL)
+		return 0;
+	count = proc_listallpids(pids, (count + 16) * sizeof(pid_t));
+
+	for (int i = 0; i < count && found == 0; i++)
+	{
+		if (pids[i] <= 0 || pids[i] == getpid() || proc_pidpath(pids[i], path, sizeof(path)) <= 0)
+			continue;
+		if (strcmp(path, resolved) == 0 || (realpath(path, executable) != NULL && strcmp(executable, resolved) == 0))
+			found = pids[i];
+	}
+	free(pids);
+	return found;
+}
+
 static OSStatus deliver_items(CFURLRef appURL, CFArrayRef urls, Boolean newInstance, Boolean print,
 	const struct launch_parameters *params, CFURLRef *outLaunchedURL)
 {
@@ -430,22 +464,27 @@ static OSStatus deliver_items(CFURLRef appURL, CFArrayRef urls, Boolean newInsta
 	CFStringRef identifier = bundle != NULL ? CFBundleGetIdentifier(bundle) : NULL;
 	char bundleID[512] = "";
 	pid_t pid = 0;
-	Boolean started = false;
+	Boolean started = false, queue = false;
 	OSStatus status;
 
 	if (identifier != NULL)
 		CFStringGetCString(identifier, bundleID, sizeof(bundleID), kCFStringEncodingUTF8);
-	if (bundle != NULL)
-		CFRelease(bundle);
 
 	if (!newInstance && bundleID[0] != 0)
 		pid = find_running_instance(bundleID);
+	if (!newInstance && pid == 0 && bundle != NULL)
+	{
+		pid = find_unannounced_instance(bundle);
+		queue = pid != 0;
+	}
+	if (bundle != NULL)
+		CFRelease(bundle);
 	if (pid == 0)
 	{
 		status = launch_application_pid(appURL, params, &pid);
 		if (status != noErr)
 			return status;
-		started = true;
+		started = queue = true;
 	}
 
 	CFMutableArrayRef files = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
@@ -464,13 +503,13 @@ static OSStatus deliver_items(CFURLRef appURL, CFArrayRef urls, Boolean newInsta
 			CFArrayAppendValue(files, item);
 			continue;
 		}
-		status = string != NULL ? send_get_url_event(pid, string, started) : paramErr;
+		status = string != NULL ? send_get_url_event(pid, string, queue) : paramErr;
 		if (status != noErr)
 			os_log_error(OS_LOG_DEFAULT, "LaunchServices: could not deliver a URL to process %d: %d", (int) pid, (int) status);
 	}
 	if (CFArrayGetCount(files) > 0)
 	{
-		status = send_documents_event(pid, files, print, started);
+		status = send_documents_event(pid, files, print, queue);
 		if (status != noErr)
 			os_log_error(OS_LOG_DEFAULT, "LaunchServices: could not deliver documents to process %d: %d", (int) pid, (int) status);
 	}

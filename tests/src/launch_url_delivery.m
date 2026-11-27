@@ -4,7 +4,8 @@
 // CFBundleURLTypes launches the app and delivers the URL after
 // applicationWillFinishLaunching:, through the kAEGetURL Apple Event handler
 // when the app installed one and through application:openURLs: otherwise. A URL
-// opened while the app is already running is delivered to the running instance.
+// opened while the app is already running is delivered to the running instance,
+// also to one started outside LaunchServices that has not installed its handler yet.
 //
 // The program builds two throw-away app bundles from its own executable, one
 // per delivery path, registers them with LSRegisterURL, drives "open", and the
@@ -84,6 +85,10 @@ static int RunApp(NSString *bundleID)
 {
 	@autoreleasepool {
 		AppendLog(bundleID, [NSString stringWithFormat:@"pid %d", (int) getpid()]);
+		// A slow start: the handler is installed seconds after the process exists.
+		const char *delay = getenv("URLTEST_DELAY");
+		if (delay)
+			sleep(atoi(delay));
 		NSApplication *app = [NSApplication sharedApplication];
 		[app setActivationPolicy:NSApplicationActivationPolicyAccessory];
 		URLApp *delegate = [[URLApp alloc] init];
@@ -205,6 +210,45 @@ static void Scenario(NSString *root, NSString *exe, NSString *bundleID, NSString
 	[[NSFileManager defaultManager] removeItemAtPath:app error:NULL];
 }
 
+// The app's executable started directly, not through LaunchServices: open finds it before it
+// checks in, and the URL waits for it instead of launching a second instance.
+static void StartedDirectly(NSString *root, NSString *exe)
+{
+	NSString *bundleID = ID_AEGET, *scheme = @"darlingurltestb";
+	unlink([LogPath(bundleID) fileSystemRepresentation]);
+	NSString *app = MakeBundle(root, bundleID, scheme, exe);
+	CHECK(LSRegisterURL((__bridge CFURLRef) [NSURL fileURLWithPath:app], true) == noErr);
+
+	NSString *executable = [app stringByAppendingPathComponent:@"Contents/MacOS/urlapp"];
+	char *argv[] = { (char *) [executable fileSystemRepresentation], NULL };
+	NSMutableArray *environment = [NSMutableArray arrayWithObject:@"URLTEST_DELAY=3"];
+	for (char **e = environ; *e; e++)
+		[environment addObject:[NSString stringWithUTF8String:*e]];
+	char **envp = calloc([environment count] + 1, sizeof(char *));
+	for (NSUInteger i = 0; i < [environment count]; i++)
+		envp[i] = (char *) [[environment objectAtIndex:i] UTF8String];
+	pid_t started;
+	int spawned = posix_spawn(&started, argv[0], NULL, NULL, argv, envp);
+	free(envp);
+	CHECK(spawned == 0);
+	CHECK(WaitForLog(bundleID, @"pid ", 20));
+
+	NSString *url = [NSString stringWithFormat:@"%@://while-starting", scheme];
+	CHECK(Open(url) == 0);
+	CHECK(WaitForLog(bundleID, url, 20));
+	NSString *log = ReadLog(bundleID);
+	printf("started directly: log:\n%s", [log UTF8String]);
+	CHECK(pid_of(bundleID) == started);
+	CHECK([[log componentsSeparatedByString:@"pid "] count] == 2);
+
+	if (spawned == 0) {
+		kill(started, SIGTERM);
+		waitpid(started, NULL, 0);
+	}
+	unlink([LogPath(bundleID) fileSystemRepresentation]);
+	[[NSFileManager defaultManager] removeItemAtPath:app error:NULL];
+}
+
 int main(int argc, char **argv)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
@@ -225,6 +269,7 @@ int main(int argc, char **argv)
 		NSString *root = [NSString stringWithUTF8String:mkdtemp(tmpl)];
 		Scenario(root, exe, ID_OPENURLS, @"darlingurltesta", @"openurls");
 		Scenario(root, exe, ID_AEGET, @"darlingurltestb", @"aeget");
+		StartedDirectly(root, exe);
 		rmdir(tmpl);
 		printf(g_failures ? "FAILED (%d)\n" : "PASSED\n", g_failures);
 	}
