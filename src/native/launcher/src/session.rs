@@ -391,7 +391,13 @@ pub fn native_tool(profile: &Profile, setting: &str, name: &str) -> Option<PathB
             _ => None,
         }
     });
-    Some(configured.unwrap_or_else(|| paths::libexec().join(name))).filter(|path| path.exists())
+    if let Some(path) = configured {
+        return Some(path).filter(|path| path.exists());
+    }
+
+    // Packages install helpers that other programs start as well, such as D-Bus services, beside this program.
+    let beside = env::current_exe().ok().and_then(|exe| exe.parent().map(|bin| bin.join(name)));
+    [Some(paths::libexec().join(name)), beside].into_iter().flatten().find(|path| path.exists())
 }
 
 pub fn command_exists(name: &str) -> bool {
