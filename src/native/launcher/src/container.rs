@@ -1,5 +1,9 @@
-//! The Podman container that holds the Darling runtime and its prefix volume.
+//! Where the Darling runtime runs: the Podman container that holds it and its prefix volume, or the
+//! host, with Darling installed there and a prefix directory.
 
+use std::env;
+use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -78,6 +82,150 @@ pub struct Container {
     pub name: String,
 }
 
+/// Darling installed on the host, running a prefix directory.
+pub struct Host {
+    pub darling: PathBuf,
+    pub prefix: PathBuf,
+}
+
+impl Host {
+    /// `darling` for this prefix. Darling installed setuid root runs in namespaces of its own; any
+    /// other install runs in a user namespace of this user's.
+    pub fn command(&self) -> Command {
+        let mut command = Command::new(&self.darling);
+        command.env("DPREFIX", &self.prefix);
+        if !self.setuid_root() && env::var_os("DARLING_NONROOT").is_none() {
+            command.env("DARLING_ROOTLESS", "1");
+        }
+        command
+    }
+
+    fn setuid_root(&self) -> bool {
+        let program = if self.darling.components().count() > 1 { Some(self.darling.clone()) } else { crate::session::find_command(&self.darling.to_string_lossy()) };
+        program.and_then(|program| fs::metadata(program).ok()).is_some_and(|metadata| metadata.uid() == 0 && metadata.mode() & 0o4000 != 0)
+    }
+}
+
+pub enum Runtime {
+    Container(Container),
+    Host(Host),
+}
+
+/// The processes of one running runtime.
+#[derive(PartialEq)]
+pub enum Group {
+    /// Darling adds its own PID namespace inside the container, so membership comes from the cgroup.
+    Cgroup(String),
+    /// On the host, Darling's processes share the mount namespace of its server.
+    MountNamespace(PathBuf),
+}
+
+impl Group {
+    pub fn contains(&self, pid: i32) -> bool {
+        match self {
+            Group::Cgroup(cgroup) => fs::read_to_string(format!("/proc/{pid}/cgroup")).is_ok_and(|own| own == *cgroup),
+            Group::MountNamespace(namespace) => fs::read_link(format!("/proc/{pid}/ns/mnt")).is_ok_and(|own| own == *namespace),
+        }
+    }
+}
+
+impl Runtime {
+    /// The container name, or the prefix directory: what tells this runtime's keychain apart.
+    pub fn name(&self) -> String {
+        match self {
+            Runtime::Container(container) => container.name.clone(),
+            Runtime::Host(host) => host.prefix.display().to_string(),
+        }
+    }
+
+    pub fn prefix(&self) -> Result<PathBuf> {
+        match self {
+            Runtime::Container(container) => container.prefix(),
+            Runtime::Host(host) => Ok(host.prefix.clone()),
+        }
+    }
+
+    /// Darling on the host starts with the first command.
+    pub fn start(&self) -> Result<()> {
+        match self {
+            Runtime::Container(container) => container.start(),
+            Runtime::Host(_) => Ok(()),
+        }
+    }
+
+    pub fn running(&self) -> Result<bool> {
+        Ok(self.group()?.is_some())
+    }
+
+    pub fn group(&self) -> Result<Option<Group>> {
+        match self {
+            Runtime::Container(container) => {
+                let info = container.info()?;
+                if info.state.pid == 0 {
+                    return Ok(None);
+                }
+                let cgroup = fs::read_to_string(format!("/proc/{}/cgroup", info.state.pid))?;
+                if !cgroup.contains(&info.id) {
+                    bail!("the container has no cgroup of its own");
+                }
+                Ok(Some(Group::Cgroup(cgroup)))
+            }
+            Runtime::Host(host) => {
+                // Darling removes a stale file itself; a missing process means the runtime is stopped.
+                let Ok(text) = fs::read_to_string(host.prefix.join(".init.pid")) else { return Ok(None) };
+                let Ok(pid) = text.trim().parse::<i32>() else { return Ok(None) };
+                match fs::read_link(format!("/proc/{pid}/ns/mnt")) {
+                    Ok(namespace) => Ok(Some(Group::MountNamespace(namespace))),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+                    Err(error) => Err(error).context("cannot inspect the Darling server; Oriel supports a rootless host Darling only"),
+                }
+            }
+        }
+    }
+
+    /// `darling shell`, followed by the arguments.
+    pub fn darling<I, S>(&self, arguments: I) -> Command
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<std::ffi::OsStr>,
+    {
+        self.darling_with_input(false, arguments)
+    }
+
+    /// `darling shell`, forwarding standard input when INPUT is set.
+    pub fn darling_with_input<I, S>(&self, input: bool, arguments: I) -> Command
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<std::ffi::OsStr>,
+    {
+        match self {
+            Runtime::Container(container) => container.darling_with_input(input, arguments),
+            Runtime::Host(host) => {
+                let mut command = host.command();
+                command.arg("shell").args(arguments);
+                command
+            }
+        }
+    }
+
+    /// The Darling path of a host file.
+    pub fn darling_path(&self, host_path: &Path) -> Result<String> {
+        match self {
+            Runtime::Container(container) => container.darling_path(host_path),
+            Runtime::Host(host) => {
+                let file = host_path.canonicalize().with_context(|| format!("cannot open {}", host_path.display()))?;
+                if !file.is_file() {
+                    bail!("{} is not a file", file.display());
+                }
+                Ok(match file.strip_prefix(host.prefix.canonicalize()?) {
+                    Ok(relative) => format!("/{}", relative.display()),
+                    Err(_) => format!("{SYSTEM_ROOT}{}", file.display()),
+                })
+            }
+        }
+    }
+}
+
 impl Container {
     pub fn info(&self) -> Result<Info> {
         // The container environment may contain secrets, so only these fields are retrieved.
@@ -104,16 +252,7 @@ impl Container {
         Ok(())
     }
 
-    /// `darling shell` inside the container, followed by the arguments.
-    pub fn darling<I, S>(&self, arguments: I) -> Command
-    where
-        I: IntoIterator<Item = S>,
-        S: AsRef<std::ffi::OsStr>,
-    {
-        self.darling_with_input(false, arguments)
-    }
-
-    /// `darling shell`, forwarding standard input when INPUT is set.
+    /// `darling shell` inside the container, forwarding standard input when INPUT is set.
     pub fn darling_with_input<I, S>(&self, input: bool, arguments: I) -> Command
     where
         I: IntoIterator<Item = S>,

@@ -9,7 +9,7 @@ use anyhow::{bail, Context, Result};
 use notify_rust::{Notification, NotificationHandle, Timeout};
 
 use crate::apps;
-use crate::container::{self, Container};
+use crate::container::{self, Runtime};
 use crate::desktop;
 use crate::session::Session;
 use crate::setup;
@@ -64,12 +64,12 @@ fn staged<T>(prefix: &Path, file: &Path, action: impl FnOnce(&str) -> Result<T>)
     result
 }
 
-fn install_package(container: &Container, package: &str) -> Result<()> {
+fn install_package(container: &Runtime, package: &str) -> Result<()> {
     container::run(container.darling(["/usr/sbin/installer", "-pkg", package, "-target", "/"]).stdin(Stdio::null()))
 }
 
 /// Attaches the image, copies its applications to /Applications and installs its packages.
-fn install_image(container: &Container, image: &str) -> Result<()> {
+fn install_image(container: &Runtime, image: &str) -> Result<()> {
     let mount = format!("/private/tmp/oriel-mount-{}", std::process::id());
     container::run(
         container
@@ -105,13 +105,13 @@ fn run(profile: &Path, package: &Path) -> Result<Vec<String>> {
         let _ = setup::setup(profile, &setup::SetupArgs::defaults())?;
     }
     let session = Session::load(profile)?;
-    session.container.start()?;
+    session.runtime.start()?;
     let prefix = session.prefix()?;
     let before = installed_versions(&prefix);
     let extension = package.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     let installed = match extension.as_str() {
-        "pkg" | "mpkg" => staged(&prefix, package, |path| install_package(&session.container, path)),
-        "dmg" => staged(&prefix, package, |path| install_image(&session.container, path)),
+        "pkg" | "mpkg" => staged(&prefix, package, |path| install_package(&session.runtime, path)),
+        "dmg" => staged(&prefix, package, |path| install_image(&session.runtime, path)),
         _ => bail!("{} is neither a .pkg nor a .dmg", package.display()),
     };
     // A failing package script can still leave applications behind; they get their entries too.

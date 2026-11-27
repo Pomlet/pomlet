@@ -51,6 +51,19 @@ to the application menu and the file associations for Word documents. Use
 limits. Without `--pkg`, run `oriel install PKG` and `oriel desktop` later.
 `oriel doctor` checks each part.
 
+To run without Podman, set up a Darling installed on the host instead:
+
+```nu
+just build
+just darling-nix
+oriel setup --host --darling build/runtime-nix/darling/bin/darling --pkg ~/Downloads/Microsoft_Word_Installer.pkg
+```
+
+The prefix is `~/.local/share/oriel/prefix` unless `--prefix DIR` names
+another, and applications see the host's files directly. A `darling` that is
+not setuid root runs in a user namespace of yours, so the host needs
+unprivileged user namespaces. There are no resource limits.
+
 Start an application from the application menu, or open a document in the
 application that owns its type; `--app` picks one by name:
 
@@ -91,7 +104,8 @@ This removes the container, the desktop entry and the profile after asking.
 It keeps the `oriel-prefix` volume, which holds Word, its account data and
 documents saved inside the prefix, and `~/.local/state/oriel`, which holds the
 keychain unlock state, so a later `oriel setup` reuses them. `--purge` removes
-both as well; `--yes` skips the question. The image and the launcher stay:
+both as well (with `--host`, the prefix directory instead of the volume);
+`--yes` skips the question. The image and the launcher stay:
 
 ```nu
 podman rmi localhost/oriel-runtime:latest

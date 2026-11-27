@@ -1,15 +1,16 @@
-//! Creating, checking and removing the runtime container.
+//! Creating, checking and removing the runtime: a container, or a prefix of the host's Darling.
 
 use std::env;
 use std::fs;
 use std::io::{BufRead, IsTerminal, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, Parser};
 
-use crate::container::{self, podman, Container};
+use crate::container::{self, podman, Container, Host, Runtime};
 use crate::desktop;
 use crate::helpers::keybag_arguments;
 use crate::keychain;
@@ -57,6 +58,15 @@ pub struct SetupArgs {
     /// Also install this .pkg or .dmg.
     #[arg(long, value_name = "PATH")]
     pkg: Option<PathBuf>,
+    /// Run the host's Darling instead of a container, with a prefix directory (default: ~/.local/share/oriel/prefix).
+    #[arg(long)]
+    host: bool,
+    /// The host Darling prefix.
+    #[arg(long, requires = "host")]
+    prefix: Option<PathBuf>,
+    /// The host's `darling` program (default: from PATH).
+    #[arg(long, requires = "host")]
+    darling: Option<PathBuf>,
 }
 
 impl SetupArgs {
@@ -97,10 +107,59 @@ fn setup_keychain(session: &Session) {
 }
 
 pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
+    let package = args.pkg.as_deref().map(Path::canonicalize).transpose()?;
+    let prefix = if args.host { Some(setup_host(args)?) } else { setup_container(args).map(|()| None)? };
+    let ready = match &prefix {
+        Some(prefix) => format!("the Darling prefix {}", prefix.display()),
+        None => format!("container {}", args.container),
+    };
+
+    // An existing profile keeps its other settings and only changes its runtime.
+    let mut profile = Profile::load(profile_path).unwrap_or_else(|_| Profile::new("", None, None));
+    profile.runtime.container = if args.host { String::new() } else { args.container.clone() };
+    profile.runtime.prefix = prefix;
+    profile.runtime.darling = if args.host { args.darling.as_deref().map(absolute).transpose()? } else { None };
+    profile.save(profile_path)?;
+
+    let session = Session::load(profile_path)?;
+    setup_keychain(&session);
+    match package {
+        Some(package) => crate::install::install(profile_path, &package, false),
+        None => {
+            desktop::sync(&session.prefix()?)?;
+            println!("oriel: {ready} is ready; install applications with `oriel install PKG`");
+            Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+/// Creates or checks the host Darling prefix, and returns it.
+fn setup_host(args: &SetupArgs) -> Result<PathBuf> {
+    let prefix = absolute(&args.prefix.clone().unwrap_or_else(|| paths::data().join("oriel/prefix")))?;
+    let darling = match &args.darling {
+        Some(darling) => absolute(darling)?,
+        None => session::find_command("darling").context("Darling is not installed on this host; install it or set up the container runtime")?,
+    };
+    if let Some(parent) = prefix.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    // The first shell creates the prefix, or checks an existing one.
+    let runtime = Runtime::Host(Host { darling, prefix: prefix.clone() });
+    container::run(runtime.darling(["/usr/bin/true"]).stdin(Stdio::null()))?;
+    Ok(prefix)
+}
+
+/// Later commands run elsewhere, so relative paths are made absolute; symbolic links stay, such as
+/// a Nix result link that follows rebuilds.
+fn absolute(path: &Path) -> Result<PathBuf> {
+    Ok(if path.is_absolute() { path.to_owned() } else { env::current_dir()?.join(path) })
+}
+
+fn setup_container(args: &SetupArgs) -> Result<()> {
     if container::exists(&args.container) {
         bail!("container {} already exists; use `oriel install PKG` or `oriel uninstall`", args.container);
     }
-    let package = args.pkg.as_deref().map(Path::canonicalize).transpose()?;
     ensure_image(&args.image, &args.remote_image)?;
     if !session::quiet(podman().args(["volume", "exists", &args.volume])).status()?.success() {
         container::run(podman().args(["volume", "create", &args.volume]).stdout(Stdio::null()))?;
@@ -124,36 +183,26 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
         .stdout(Stdio::null());
     container::run(&mut create)?;
     container::run(podman().args(["start", &args.container]).stdout(Stdio::null()))?;
-    let runtime = Container { name: args.container.clone() };
+    let runtime = Runtime::Container(Container { name: args.container.clone() });
     // The first shell populates the prefix from the image's Darling tree.
     container::run(runtime.darling(["/usr/bin/true"]).stdin(Stdio::null()))?;
     container::run(podman().args(["exec", &args.container, "/bin/sh", "-ec", PERSIST_MACHINE_ID]))?;
-    if !profile_path.exists() {
-        Profile::new(&args.container).save(profile_path)?;
-    }
-    let session = Session::load(profile_path)?;
-    setup_keychain(&session);
-    match package {
-        Some(package) => crate::install::install(profile_path, &package, false),
-        None => {
-            desktop::sync(&session.prefix()?)?;
-            println!("oriel: container {} is ready; install applications with `oriel install PKG`", args.container);
-            Ok(ExitCode::SUCCESS)
-        }
-    }
+    Ok(())
 }
 
 pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode> {
     let profile = Profile::load(profile_path).ok();
     let name = profile.as_ref().map(|p| p.runtime.container.clone()).unwrap_or_else(|| "oriel".into());
+    let host_prefix = profile.as_ref().and_then(|p| p.runtime.prefix.clone());
     let mut container_name = None;
-    let mut volume = Some("oriel-prefix".to_owned());
-    if container::exists(&name) {
+    let mut volume = host_prefix.is_none().then(|| "oriel-prefix".to_owned());
+    if host_prefix.is_none() && container::exists(&name) {
         let runtime = Container { name: name.clone() };
         volume = runtime.info()?.mounts.into_iter().find(|m| m.destination == Path::new("/prefix")).and_then(|m| m.name);
         container_name = Some(name);
     }
     let volume = volume.filter(|volume| purge && session::quiet(podman().args(["volume", "exists", volume])).status().is_ok_and(|s| s.success()));
+    let host_prefix = host_prefix.filter(|prefix| purge && prefix.exists());
     let state = paths::state();
     let state = (purge && state.exists()).then_some(state);
     let entries = desktop::entries_exist();
@@ -168,6 +217,7 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
         targets.push(profile_path.display().to_string());
     }
     targets.extend(volume.iter().map(|v| format!("volume {v} (the applications and their sign-in)")));
+    targets.extend(host_prefix.iter().map(|p| format!("{} (the applications and their sign-in)", p.display())));
     targets.extend(state.iter().map(|s| format!("{} (keychain, logs and web sign-in data)", s.display())));
     if targets.is_empty() {
         println!("oriel: nothing to remove");
@@ -175,7 +225,7 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
     }
     println!("oriel: removing\n  {}", targets.join("\n  "));
     if !purge {
-        println!("oriel: keeping the prefix volume and keychain state; --purge removes them");
+        println!("oriel: keeping the prefix and keychain state; --purge removes them");
     }
     if !yes {
         if !std::io::stdin().is_terminal() {
@@ -199,17 +249,27 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
     if profile_exists {
         fs::remove_file(profile_path)?;
     }
-    if let Some(volume) = &volume {
+    let keybag = if let Some(volume) = &volume {
         container::run(podman().args(["volume", "rm", volume]).stdout(Stdio::null()))?;
-        let keystore = profile.as_ref().and_then(|p| session::native_tool(p, "keystore_helper", "oriel-keystore"));
-        if let Some(keystore) = keystore {
-            let forgot = Command::new(keystore)
-                .args(["--forget", "--keybag", volume, "--state-directory"])
-                .arg(paths::state().join("keystore"))
-                .status()?;
-            if !forgot.success() {
-                eprintln!("oriel: could not remove the keychain key from the Secret Service");
-            }
+        Some(volume.clone())
+    } else if let Some(prefix) = &host_prefix {
+        if let Some(profile) = &profile {
+            let host = Host { darling: session::host_darling(profile), prefix: prefix.clone() };
+            let _ = session::quiet(host.command().arg("shutdown")).status();
+        }
+        remove_prefix(prefix)?;
+        Some(prefix.display().to_string())
+    } else {
+        None
+    };
+    let keystore = profile.as_ref().and_then(|p| session::native_tool(p, "keystore_helper", "oriel-keystore"));
+    if let (Some(keybag), Some(keystore)) = (keybag, keystore) {
+        let forgot = Command::new(keystore)
+            .args(["--forget", "--keybag", &keybag, "--state-directory"])
+            .arg(paths::state().join("keystore"))
+            .status()?;
+        if !forgot.success() {
+            eprintln!("oriel: could not remove the keychain key from the Secret Service");
         }
     }
     if let Some(state) = state {
@@ -219,6 +279,30 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
     Ok(ExitCode::SUCCESS)
 }
 
+/// Removes a host Darling prefix, whose system directories are read-only, and Darling's overlay work
+/// directory beside it.
+fn remove_prefix(prefix: &Path) -> Result<()> {
+    let mut workdir = prefix.as_os_str().to_owned();
+    workdir.push(".workdir");
+    for tree in [prefix, Path::new(&workdir)] {
+        if tree.symlink_metadata().is_ok() {
+            make_writable(tree).and_then(|()| Ok(fs::remove_dir_all(tree)?)).with_context(|| format!("cannot remove {}", tree.display()))?;
+        }
+    }
+    Ok(())
+}
+
+fn make_writable(directory: &Path) -> Result<()> {
+    fs::set_permissions(directory, fs::Permissions::from_mode(0o700))?;
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            make_writable(&entry.path())?;
+        }
+    }
+    Ok(())
+}
+
 pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     let mut healthy = true;
     let mut check = |name: &str, ok: bool, hint: &str| {
@@ -226,15 +310,42 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
         let hint = if ok || hint.is_empty() { String::new() } else { format!(" — {hint}") };
         println!("{} {name}{hint}", if ok { "ok   " } else { "FAIL " });
     };
-    check("podman", session::command_exists("podman"), "install podman");
+    let session = Session::load(profile_path);
+    match session.as_ref().map(|session| &session.runtime) {
+        Ok(Runtime::Host(host)) => {
+            let darling = host.darling.is_absolute().then(|| host.darling.clone()).or_else(|| session::find_command("darling"));
+            check("darling", darling.is_some_and(|darling| darling.is_file()), "install Darling, or set up the container runtime");
+        }
+        _ => check("podman", session::command_exists("podman"), "install podman"),
+    }
     check("dbus-daemon", session::command_exists("dbus-daemon"), "install dbus");
     check("display", env::var_os("WAYLAND_DISPLAY").is_some() || env::var_os("DISPLAY").is_some(), "run under a Wayland compositor or X11");
-    let Ok(session) = Session::load(profile_path) else {
+    let Ok(session) = session else {
         check(&format!("profile {}", profile_path.display()), false, "run `oriel setup`");
         return Ok(ExitCode::FAILURE);
     };
-    let info = session.container.info().ok();
-    check(&format!("container {}", session.container.name), info.is_some(), "run `oriel setup`");
+    let (info, ready) = match &session.runtime {
+        Runtime::Container(container) => {
+            let info = container.info().ok();
+            check(&format!("container {}", container.name), info.is_some(), "run `oriel setup`");
+            let ready = info.is_some();
+            (info, ready)
+        }
+        Runtime::Host(host) => {
+            let ready = host.prefix.is_dir();
+            check(&format!("Darling prefix {}", host.prefix.display()), ready, "run `oriel setup --host`");
+            (None, ready)
+        }
+    };
+    if ready {
+        let installed = session.prefix().map(|prefix| crate::apps::installed(&prefix)).unwrap_or_default();
+        let names: Vec<_> = installed.iter().filter(|b| !b.is_runtime()).map(|b| format!("{} {}", b.name, b.version)).collect();
+        check(
+            &format!("applications: {}", if names.is_empty() { "none".into() } else { names.join(", ") }),
+            !names.is_empty(),
+            "install one with `oriel install PKG`",
+        );
+    }
     if let Some(info) = &info {
         let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
         let shared = info.mounts.iter().any(|m| {
@@ -248,13 +359,6 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
                 "applications use X11 until you recreate the container with `oriel uninstall` and `oriel setup`",
             );
         }
-        let installed = session.prefix().map(|prefix| crate::apps::installed(&prefix)).unwrap_or_default();
-        let names: Vec<_> = installed.iter().filter(|b| !b.is_runtime()).map(|b| format!("{} {}", b.name, b.version)).collect();
-        check(
-            &format!("applications: {}", if names.is_empty() { "none".into() } else { names.join(", ") }),
-            !names.is_empty(),
-            "install one with `oriel install PKG`",
-        );
         check("resource limits", info.host_config.nano_cpus > 0 && info.host_config.memory > 0, "recreate with `oriel uninstall` and `oriel setup`");
     }
     let profile = &session.profile;
@@ -271,7 +375,7 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     check("system-browser sign-in helper", session::native_tool(profile, "auth_helper", "oriel-auth-session").is_some(), "install Oriel with its native helpers");
     let keystore = session::native_tool(profile, "keystore_helper", "oriel-keystore");
     check("keychain-key helper", keystore.is_some(), "install Oriel with its native helpers (applications need it to stay signed in)");
-    if let (Some(keystore), Some(_)) = (keystore, &info) {
+    if let (Some(keystore), true) = (keystore, ready) {
         let backend = Command::new(keystore).arg("--backend").args(keybag_arguments(&session)?).stderr(Stdio::null()).output()?;
         let backend = String::from_utf8_lossy(&backend.stdout).trim().to_owned();
         let place = match backend.as_str() {

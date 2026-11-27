@@ -23,7 +23,15 @@ pub struct Profile {
 
 #[derive(Serialize, Deserialize)]
 pub struct Runtime {
+    /// The Podman container that runs Darling, unless `prefix` is set.
+    #[serde(default)]
     pub container: String,
+    /// Run the host's Darling with this prefix directory instead of a container.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<PathBuf>,
+    /// The host's `darling` program; by default the one on PATH.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub darling: Option<PathBuf>,
     #[serde(default)]
     pub environment: BTreeMap<String, String>,
     #[serde(flatten)]
@@ -48,9 +56,10 @@ pub struct Native {
 }
 
 impl Profile {
-    pub fn new(container: &str) -> Profile {
+    /// A profile for the container CONTAINER, or for the host's Darling with the prefix PREFIX.
+    pub fn new(container: &str, prefix: Option<PathBuf>, darling: Option<PathBuf>) -> Profile {
         Profile {
-            runtime: Runtime { container: container.into(), environment: BTreeMap::new(), other: Default::default() },
+            runtime: Runtime { container: container.into(), prefix, darling, environment: BTreeMap::new(), other: Default::default() },
             word: Applications { user_bootstrap: true, other: Default::default() },
             native: Native::default(),
             other: Default::default(),

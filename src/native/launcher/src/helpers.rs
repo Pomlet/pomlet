@@ -21,6 +21,7 @@ use anyhow::{bail, Context, Result};
 use rustix::event::{poll, PollFd, PollFlags, Timespec};
 use rustix::fs::{flock, FlockOperation, Mode};
 
+use crate::container::Runtime;
 use crate::paths;
 use crate::session::{self, Session};
 
@@ -210,7 +211,8 @@ impl<'a> Helpers<'a> {
 
     /// The container's cgroup.procs, when this user may move processes into it.
     fn container_procs(&self) -> Result<Option<File>> {
-        let pid = self.session.container.info()?.state.pid;
+        let Runtime::Container(container) = &self.session.runtime else { return Ok(None) };
+        let pid = container.info()?.state.pid;
         let cgroup = fs::read_to_string(format!("/proc/{pid}/cgroup"))?;
         let Some(group) = cgroup.lines().find_map(|line| line.strip_prefix("0::")) else { return Ok(None) };
         let procs = Path::new("/sys/fs/cgroup").join(group.trim_start_matches('/')).join("cgroup.procs");
@@ -324,13 +326,16 @@ impl<'a> Helpers<'a> {
 
 /// The keychain database lives in the prefix, so its keybag follows the prefix volume.
 pub fn keybag_arguments(session: &Session) -> Result<Vec<String>> {
-    let info = session.container.info()?;
-    let keybag = info
-        .mounts
-        .into_iter()
-        .find(|mount| mount.destination == Path::new("/prefix"))
-        .and_then(|mount| mount.name)
-        .unwrap_or_else(|| session.container.name.clone());
+    let keybag = match &session.runtime {
+        Runtime::Container(container) => container
+            .info()?
+            .mounts
+            .into_iter()
+            .find(|mount| mount.destination == Path::new("/prefix"))
+            .and_then(|mount| mount.name)
+            .unwrap_or_else(|| container.name.clone()),
+        Runtime::Host(host) => host.prefix.display().to_string(),
+    };
     Ok(vec![
         "--keybag".into(),
         keybag,

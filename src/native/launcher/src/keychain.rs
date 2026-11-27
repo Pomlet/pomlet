@@ -50,7 +50,7 @@ fn invoke(session: &Session, environment: &BTreeMap<String, String>, action: &st
     arguments.push("/usr/bin/env".into());
     arguments.extend(environment.iter().map(|(key, value)| format!("{key}={value}")));
     arguments.extend([HELPER.into(), action.into()]);
-    let mut command = session.container.darling_with_input(secret.is_some(), &arguments);
+    let mut command = session.runtime.darling_with_input(secret.is_some(), &arguments);
     command
         .stdin(secret.map(Stdio::from).unwrap_or_else(Stdio::null))
         .stdout(Stdio::piped())
@@ -98,7 +98,7 @@ pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstr
     if !metadata.is_dir() || metadata.uid() != rustix::process::getuid().as_raw() || metadata.mode() & 0o7777 != 0o700 {
         bail!("the managed keychain state directory must be private");
     }
-    let identity = identity(&session.container.name);
+    let identity = identity(&session.runtime.name());
     let secret = state.join(format!("{identity}.unlock"));
     let lock = OpenOptions::new()
         .read(true)

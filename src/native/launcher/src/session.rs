@@ -21,7 +21,7 @@ use serde_json::json;
 use url::Url;
 
 use crate::apps::{self, Bundle};
-use crate::container::{self, Container};
+use crate::container::{self, Container, Host, Runtime};
 use crate::helpers::Helpers;
 use crate::keychain;
 use crate::paths;
@@ -32,7 +32,7 @@ const LAUNCH_ERRORS: &str = "/private/tmp/oriel-launch.log";
 
 pub struct Session {
     pub profile: Profile,
-    pub container: Container,
+    pub runtime: Runtime,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -45,12 +45,15 @@ pub struct Target {
 impl Session {
     pub fn load(path: &Path) -> Result<Session> {
         let profile = Profile::load(path)?;
-        let container = Container { name: profile.runtime.container.clone() };
-        Ok(Session { profile, container })
+        let runtime = match &profile.runtime.prefix {
+            Some(prefix) => Runtime::Host(Host { darling: host_darling(&profile), prefix: prefix.clone() }),
+            None => Runtime::Container(Container { name: profile.runtime.container.clone() }),
+        };
+        Ok(Session { profile, runtime })
     }
 
     pub fn prefix(&self) -> Result<PathBuf> {
-        self.container.prefix()
+        self.runtime.prefix()
     }
 
     /// Keychain and launch state, shared with the diagnostics in tools/word-session.
@@ -58,24 +61,14 @@ impl Session {
         paths::state().join("word")
     }
 
-    /// The application process in this container, found by its executable path in argv[0].
+    /// The application process in this runtime, found by its executable path in argv[0].
     pub fn current(&self, bundle: &Bundle) -> Result<Option<Target>> {
-        let info = self.container.info()?;
-        if info.state.pid == 0 {
-            return Ok(None);
-        }
-        // Darling adds its own PID namespace, so container membership comes from the cgroup.
-        let cgroup = fs::read_to_string(format!("/proc/{}/cgroup", info.state.pid))?;
-        if !cgroup.contains(&info.id) {
-            bail!("the container has no cgroup of its own");
-        }
+        let Some(group) = self.runtime.group()? else { return Ok(None) };
         let executable = bundle.executable_path();
         let mut found = None;
         for entry in fs::read_dir("/proc")?.flatten() {
             let Ok(pid) = entry.file_name().to_string_lossy().parse::<i32>() else { continue };
-            if argv0(pid).as_deref() != Some(executable.as_str())
-                || fs::read_to_string(entry.path().join("cgroup")).ok().as_deref() != Some(cgroup.as_str())
-            {
+            if argv0(pid).as_deref() != Some(executable.as_str()) || !group.contains(pid) {
                 continue;
             }
             if found.is_some() {
@@ -90,7 +83,7 @@ impl Session {
         if !self.profile.word.user_bootstrap {
             return Ok(None);
         }
-        let id = |flag: &str| container::output(self.container.darling(["/usr/bin/id", flag]).stdin(Stdio::null()));
+        let id = |flag: &str| container::output(self.runtime.darling(["/usr/bin/id", flag]).stdin(Stdio::null()));
         let effective = id("-u")?.trim().to_owned();
         if effective != "0" || id("-ru")?.trim() != effective {
             bail!("user bootstrap requires the root-owned Darling prefix");
@@ -120,7 +113,7 @@ impl Session {
             keychain::ensure(self, environment, bootstrap)?;
         }
         let mut process = self
-            .container
+            .runtime
             .darling(&arguments)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -148,7 +141,7 @@ impl Session {
 
     /// Hand a document to the running application through Launch Services.
     fn open_document(&self, bundle: &Bundle, document: &str) -> Result<()> {
-        container::run(self.container.darling(["/usr/bin/open", "-a", &bundle.path, document]).stdout(Stdio::null()))
+        container::run(self.runtime.darling(["/usr/bin/open", "-a", &bundle.path, document]).stdout(Stdio::null()))
     }
 
     /// The container path of the compositor socket, or None when the application uses X11.
@@ -157,12 +150,16 @@ impl Session {
         if env::var("DARLING_APPKIT_BACKEND").is_ok_and(|backend| backend.eq_ignore_ascii_case("x11")) {
             return Ok(None);
         }
-        if !self.container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::WAYLAND_MOUNT)) {
+        let socket = Path::new(&name);
+        let socket = if socket.is_absolute() { socket.to_owned() } else { paths::runtime().join(socket) };
+        let container = match &self.runtime {
+            Runtime::Host(_) => return Ok(Some(socket.to_string_lossy().into_owned())),
+            Runtime::Container(container) => container,
+        };
+        if !container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::WAYLAND_MOUNT)) {
             eprintln!("oriel: the container predates Wayland support, so applications use X11; recreate it with `oriel uninstall` and `oriel setup`");
             return Ok(None);
         }
-        let socket = Path::new(&name);
-        let socket = if socket.is_absolute() { socket.to_owned() } else { paths::runtime().join(socket) };
         let share = paths::wayland_share();
         let staged = share.join(format!(".wayland-{}", std::process::id()));
         let _ = fs::remove_file(&staged);
@@ -268,17 +265,17 @@ fn choose(session: &Session, app: Option<&str>, target: Option<&Opened>) -> Resu
 
 pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Result<ExitCode> {
     let session = Session::load(profile)?;
-    session.container.start()?;
+    session.runtime.start()?;
     let bundle = choose(&session, app, opened)?;
     let (document, url) = match opened {
-        Some(Opened::File(file)) => (Some(session.container.darling_path(file)?), None),
+        Some(Opened::File(file)) => (Some(session.runtime.darling_path(file)?), None),
         Some(Opened::Url(url, _)) => (None, Some(url.as_str())),
         None => (None, None),
     };
     if session.current(&bundle)?.is_some() {
         match document.as_deref().or(url) {
             Some(item) => session.open_document(&bundle, item)?,
-            None => container::run(session.container.darling(["/usr/bin/open", "-a", &bundle.path]).stdout(Stdio::null()))?,
+            None => container::run(session.runtime.darling(["/usr/bin/open", "-a", &bundle.path]).stdout(Stdio::null()))?,
         }
         return Ok(ExitCode::SUCCESS);
     }
@@ -358,11 +355,11 @@ pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
 
 pub fn status(profile: &Path) -> Result<ExitCode> {
     let session = Session::load(profile)?;
-    let info = session.container.info()?;
     let prefix = session.prefix()?;
+    let running = session.runtime.running()?;
     let mut applications = Vec::new();
     for bundle in apps::installed(&prefix) {
-        let target = if info.state.running { session.current(&bundle)? } else { None };
+        let target = if running { session.current(&bundle)? } else { None };
         applications.push(json!({
             "identifier": bundle.identifier,
             "name": bundle.name,
@@ -371,13 +368,23 @@ pub fn status(profile: &Path) -> Result<ExitCode> {
             "pid": target.map(|t| t.pid),
         }));
     }
-    let report = json!({
-        "container": session.container.name,
-        "container_running": info.state.running,
-        "cpu_limit": info.host_config.nano_cpus as f64 / 1e9,
-        "memory_gib": info.host_config.memory as f64 / (1u64 << 30) as f64,
-        "applications": applications,
-    });
+    let report = match &session.runtime {
+        Runtime::Container(container) => {
+            let info = container.info()?;
+            json!({
+                "container": container.name,
+                "container_running": running,
+                "cpu_limit": info.host_config.nano_cpus as f64 / 1e9,
+                "memory_gib": info.host_config.memory as f64 / (1u64 << 30) as f64,
+                "applications": applications,
+            })
+        }
+        Runtime::Host(host) => json!({
+            "prefix": host.prefix,
+            "darling_running": running,
+            "applications": applications,
+        }),
+    };
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(ExitCode::SUCCESS)
 }
@@ -400,8 +407,17 @@ pub fn native_tool(profile: &Profile, setting: &str, name: &str) -> Option<PathB
     [Some(paths::libexec().join(name)), beside].into_iter().flatten().find(|path| path.exists())
 }
 
+pub fn find_command(name: &str) -> Option<PathBuf> {
+    env::split_paths(&env::var_os("PATH")?).map(|directory| directory.join(name)).find(|path| path.is_file())
+}
+
 pub fn command_exists(name: &str) -> bool {
-    env::var_os("PATH").is_some_and(|path| env::split_paths(&path).any(|directory| directory.join(name).is_file()))
+    find_command(name).is_some()
+}
+
+/// The host's `darling`: the profile's, or the one on PATH.
+pub fn host_darling(profile: &Profile) -> PathBuf {
+    profile.runtime.darling.clone().unwrap_or_else(|| PathBuf::from("darling"))
 }
 
 pub fn quiet(command: &mut Command) -> &mut Command {
