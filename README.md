@@ -59,6 +59,9 @@ oriel open ~/report.docx
 oriel open --app Word
 ```
 
+Links for the URL schemes an application declares, such as `ms-word:`, open in
+it as well.
+
 The first launch can take over a minute. Sign in from Word itself; the page
 opens in a separate web-view window. You enter your credentials there; Oriel
 does not read or log them, and the keychain keeps the sign-in

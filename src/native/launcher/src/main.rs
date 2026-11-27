@@ -15,10 +15,13 @@ mod profile;
 mod session;
 mod setup;
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+
+use session::Opened;
 
 #[derive(Parser)]
 #[command(name = "oriel", version, about)]
@@ -33,13 +36,14 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Start an application, optionally opening FILE in it.
+    /// Start an application, optionally opening a file or a URL of its schemes in it.
     #[command(alias = "run")]
     Open {
         /// Bundle identifier or name, such as com.microsoft.Word or Word.
         #[arg(long)]
         app: Option<String>,
-        file: Option<PathBuf>,
+        #[arg(value_name = "FILE|URL")]
+        item: Option<OsString>,
     },
     /// Quit a running application, or all of them.
     Stop {
@@ -83,7 +87,7 @@ fn main() -> ExitCode {
     );
     let profile = cli.profile.unwrap_or_else(paths::profile);
     let result = match cli.command {
-        Command::Open { app, file } => session::open(&profile, app.as_deref(), file.as_deref()),
+        Command::Open { app, item } => session::open(&profile, app.as_deref(), item.as_deref().map(Opened::parse).as_ref()),
         Command::Stop { app } => session::stop(&profile, app.as_deref()),
         Command::Status => session::status(&profile),
         Command::Doctor => setup::doctor(&profile),

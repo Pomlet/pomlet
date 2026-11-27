@@ -21,6 +21,8 @@ pub struct Bundle {
     pub mime_types: BTreeSet<String>,
     /// Document extensions with the best LSHandlerRank the application claims for each.
     pub extensions: BTreeMap<String, Rank>,
+    /// URL schemes of CFBundleURLTypes, lowercase; never `file`.
+    pub url_schemes: BTreeSet<String>,
     /// LSBackgroundOnly: the application never shows a user interface.
     pub background_only: bool,
 }
@@ -62,6 +64,7 @@ impl Bundle {
             category: string("LSApplicationCategoryType"),
             mime_types,
             extensions,
+            url_schemes: url_schemes(info),
             background_only: info.get("LSBackgroundOnly").is_some_and(truthy),
         })
     }
@@ -74,6 +77,24 @@ impl Bundle {
     pub fn is_runtime(&self) -> bool {
         self.identifier.starts_with("org.darlinghq.")
     }
+}
+
+/// A scheme as RFC 3986 defines it: a letter, then letters, digits, "+", "-" and ".".
+fn valid_scheme(scheme: &str) -> bool {
+    scheme.starts_with(|c: char| c.is_ascii_alphabetic()) && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+}
+
+fn url_schemes(info: &Dictionary) -> BTreeSet<String> {
+    info.get("CFBundleURLTypes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_dictionary)
+        .flat_map(|kind| kind.get("CFBundleURLSchemes").and_then(Value::as_array).into_iter().flatten())
+        .filter_map(Value::as_string)
+        .map(str::to_ascii_lowercase)
+        .filter(|scheme| valid_scheme(scheme) && scheme != "file")
+        .collect()
 }
 
 /// LSHandlerRank, lowest first; types ranked None are never opened by default.
@@ -184,6 +205,14 @@ pub fn find(prefix: &Path, query: &str) -> Result<Bundle> {
         .with_context(|| format!("no installed application matches {query:?}; see `oriel status`"))
 }
 
+/// The application for a URL: the first one that declares its scheme.
+pub fn for_scheme(prefix: &Path, scheme: &str) -> Result<Bundle> {
+    installed(prefix)
+        .into_iter()
+        .find(|bundle| !bundle.is_runtime() && bundle.url_schemes.contains(scheme))
+        .with_context(|| format!("no installed application opens {scheme}: URLs; pass --app"))
+}
+
 /// The application for a document: the one with the highest LSHandlerRank for its extension, as
 /// Launch Services picks it; ties go to the first identifier.
 pub fn for_document(prefix: &Path, document: &Path) -> Result<Bundle> {
@@ -221,5 +250,15 @@ mod tests {
         assert_eq!(extensions.get("txt"), Some(&Rank::Default));
         assert_eq!(extensions.get("csv"), None);
         assert!(!mime_types.contains("text/csv"));
+    }
+
+    #[test]
+    fn url_schemes_are_lowercase_valid_and_never_file() {
+        let schemes = ["MS-Word", "file", "1bad", "x-a+b.c"].map(|scheme| Value::String(scheme.into()));
+        let mut kind = Dictionary::new();
+        kind.insert("CFBundleURLSchemes".into(), Value::Array(schemes.to_vec()));
+        let mut info = Dictionary::new();
+        info.insert("CFBundleURLTypes".into(), Value::Array(vec![Value::Dictionary(kind)]));
+        assert_eq!(url_schemes(&info), BTreeSet::from(["ms-word".to_owned(), "x-a+b.c".to_owned()]));
     }
 }

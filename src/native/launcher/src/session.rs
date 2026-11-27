@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
 use std::io::Read;
 use std::os::unix::process::CommandExt;
@@ -17,6 +18,7 @@ use anyhow::{bail, Context, Result};
 use rustix::event::{poll, PollFd, PollFlags, Timespec};
 use rustix::process::{pidfd_open, pidfd_send_signal, Pid, PidfdFlags, Signal};
 use serde_json::json;
+use url::Url;
 
 use crate::apps::{self, Bundle};
 use crate::container::{self, Container};
@@ -208,11 +210,34 @@ fn wait_exit(fd: &OwnedFd, timeout: Duration) -> Result<bool> {
     }
 }
 
-fn choose(session: &Session, app: Option<&str>, document: Option<&Path>) -> Result<Bundle> {
+/// What `oriel open` opens: a host file, or a URL for an application's scheme.
+pub enum Opened {
+    File(PathBuf),
+    /// The URL as given, since applications parse their own schemes; and its scheme, lowercase.
+    Url(String, String),
+}
+
+impl Opened {
+    /// Existing paths and file: URLs are files; other absolute URLs are URLs.
+    pub fn parse(argument: &OsStr) -> Opened {
+        let path = Path::new(argument);
+        if path.exists() {
+            return Opened::File(path.to_owned());
+        }
+        match argument.to_str().map(|text| (text, Url::parse(text))) {
+            Some((_, Ok(url))) if url.scheme() == "file" => Opened::File(url.to_file_path().unwrap_or_else(|()| path.to_owned())),
+            Some((text, Ok(url))) => Opened::Url(text.to_owned(), url.scheme().to_owned()),
+            _ => Opened::File(path.to_owned()),
+        }
+    }
+}
+
+fn choose(session: &Session, app: Option<&str>, target: Option<&Opened>) -> Result<Bundle> {
     let prefix = session.prefix()?;
-    match (app, document) {
+    match (app, target) {
         (Some(app), _) => apps::find(&prefix, app),
-        (None, Some(document)) => apps::for_document(&prefix, document),
+        (None, Some(Opened::File(document))) => apps::for_document(&prefix, document),
+        (None, Some(Opened::Url(_, scheme))) => apps::for_scheme(&prefix, scheme),
         (None, None) => {
             let mut bundles: Vec<Bundle> = apps::installed(&prefix).into_iter().filter(|bundle| !bundle.is_runtime()).collect();
             bundles.dedup_by(|a, b| a.identifier == b.identifier);
@@ -225,14 +250,18 @@ fn choose(session: &Session, app: Option<&str>, document: Option<&Path>) -> Resu
     }
 }
 
-pub fn open(profile: &Path, app: Option<&str>, file: Option<&Path>) -> Result<ExitCode> {
+pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Result<ExitCode> {
     let session = Session::load(profile)?;
     session.container.start()?;
-    let bundle = choose(&session, app, file)?;
-    let document = file.map(|file| session.container.darling_path(file)).transpose()?;
+    let bundle = choose(&session, app, opened)?;
+    let (document, url) = match opened {
+        Some(Opened::File(file)) => (Some(session.container.darling_path(file)?), None),
+        Some(Opened::Url(url, _)) => (None, Some(url.as_str())),
+        None => (None, None),
+    };
     if session.current(&bundle)?.is_some() {
-        match &document {
-            Some(document) => session.open_document(&bundle, document)?,
+        match document.as_deref().or(url) {
+            Some(item) => session.open_document(&bundle, item)?,
             None => container::run(session.container.darling(["/usr/bin/open", "-a", &bundle.path]).stdout(Stdio::null()))?,
         }
         return Ok(ExitCode::SUCCESS);
@@ -262,6 +291,12 @@ pub fn open(profile: &Path, app: Option<&str>, file: Option<&Path>) -> Result<Ex
         environment.extend(helpers.start(if wayland.is_some() { None } else { display.as_deref() })?);
         let target = session.launch(&bundle, document.as_deref(), &environment)?;
         println!("oriel: {} is running (pid {})", bundle.name, target.pid);
+        // URLs reach a running application as kAEGetURL events, not as arguments.
+        if let Some(url) = url {
+            if let Err(error) = session.open_document(&bundle, url) {
+                eprintln!("oriel: {} did not get the URL: {error:#}", bundle.name);
+            }
+        }
         let process = pidfd(target)?;
         let mut warned = false;
         while !stopping.load(Ordering::Relaxed) && !wait_exit(&process, Duration::from_secs(1))? {
@@ -348,4 +383,18 @@ pub fn command_exists(name: &str) -> bool {
 
 pub fn quiet(command: &mut Command) -> &mut Command {
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn files_and_urls_are_told_apart() {
+        let parse = |text: &str| Opened::parse(OsStr::new(text));
+        assert!(matches!(parse("ms-word:ofe|u|x"), Opened::Url(url, scheme) if url == "ms-word:ofe|u|x" && scheme == "ms-word"));
+        assert!(matches!(parse("file:///tmp/a%20b.docx"), Opened::File(path) if path == Path::new("/tmp/a b.docx")));
+        assert!(matches!(parse("missing.docx"), Opened::File(path) if path == Path::new("missing.docx")));
+        assert!(matches!(parse("/"), Opened::File(_)));
+    }
 }

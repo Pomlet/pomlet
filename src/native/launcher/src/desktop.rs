@@ -152,7 +152,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
             ("Type", "Application".to_owned()),
             ("Name", bundle.name.clone()),
             ("Comment", format!("{} for Mac through Oriel", bundle.name)),
-            ("Exec", format!("{command} open --app {} %f", bundle.identifier)),
+            ("Exec", format!("{command} open --app {} %u", bundle.identifier)),
             ("Icon", icon),
             ("Terminal", "false".to_owned()),
             ("StartupWMClass", bundle.identifier.clone()),
@@ -162,7 +162,8 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
         if bundle.background_only {
             fields.push(("NoDisplay", "true".to_owned()));
         }
-        let mime_types: Vec<&str> = bundle.mime_types.iter().map(String::as_str).filter(|m| m.chars().all(|c| c.is_ascii_graphic())).collect();
+        let mut mime_types: Vec<String> = bundle.mime_types.iter().filter(|m| m.chars().all(|c| c.is_ascii_graphic())).cloned().collect();
+        mime_types.extend(bundle.url_schemes.iter().map(|scheme| format!("x-scheme-handler/{scheme}")));
         if !mime_types.is_empty() {
             fields.push(("MimeType", mime_types.join(";") + ";"));
         }
