@@ -171,6 +171,9 @@ impl Session {
             eprintln!("oriel: cannot share the Wayland socket ({error}), so applications use X11");
             return Ok(None);
         }
+
+        // Renaming onto another link of the same socket succeeds without removing the staged link.
+        let _ = fs::remove_file(&staged);
         Ok(Some(format!("{}/wayland-0", paths::WAYLAND_MOUNT)))
     }
 }
