@@ -26,6 +26,11 @@ build() {
   done
 }
 
+check() {
+  cd "oriel-native-$pkgver"
+  CARGO_TARGET_DIR=target cargo test --frozen --release --manifest-path launcher/Cargo.toml
+}
+
 package() {
   cd "oriel-native-$pkgver"
   install -Dm755 target/release/oriel target/release/oriel-keystore -t "$pkgdir/usr/bin"
@@ -34,7 +39,5 @@ package() {
     DESTDIR="$pkgdir" cmake --install "build-$component"
   done
 
-  for component in launcher webview auth-session; do
-    install -Dm644 "$component/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-$component"
-  done
+  install -Dm644 launcher/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
 }
