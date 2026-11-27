@@ -10,6 +10,24 @@ oriel *args:
 oriel-package:
     nix-build nix -A oriel
 
+# Pack the launcher and native helpers of a commit, with vendored crates, as the source of the distribution packages.
+[group('launcher')]
+[script('bash')]
+native-source rev="HEAD" output="build/dist":
+    set -euo pipefail
+    version=$(git show '{{rev}}:src/native/launcher/Cargo.toml' | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    tree="$work/oriel-native-$version"
+    mkdir -p "$tree/.cargo" '{{output}}'
+    git archive '{{rev}}' src/native/launcher src/native/webview src/native/auth-session src/native/keystore | tar -x --strip-components=2 -C "$tree"
+    git show '{{rev}}:LICENSE' > "$tree/keystore/COPYING"
+    cargo vendor --locked --versioned-dirs --manifest-path "$tree/launcher/Cargo.toml" --sync "$tree/keystore/Cargo.toml" "$tree/vendor" \
+        | sed "s|$tree/||" > "$tree/.cargo/config.toml"
+    archive="$(realpath '{{output}}')/oriel-native-$version.tar.gz"
+    tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct '{{rev}}')" -C "$work" -c "oriel-native-$version" | gzip -n > "$archive"
+    sha256sum "$archive"
+
 # Build the Ubuntu 24.04 image that compiles Darling.
 [group('build')]
 build-image:
