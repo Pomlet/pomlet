@@ -210,6 +210,19 @@ fn wait_exit(fd: &OwnedFd, timeout: Duration) -> Result<bool> {
     }
 }
 
+/// Asks the process to quit and kills it if it is still running after GRACE, as a hung
+/// application ignores SIGTERM; true if it had to be killed.
+fn terminate(fd: &OwnedFd, grace: Duration) -> Result<bool> {
+    pidfd_send_signal(fd.as_fd(), Signal::TERM)?;
+    if wait_exit(fd, grace)? {
+        return Ok(false);
+    }
+
+    pidfd_send_signal(fd.as_fd(), Signal::KILL)?;
+    wait_exit(fd, Duration::from_secs(5))?;
+    Ok(true)
+}
+
 /// What `oriel open` opens: a host file, or a URL for an application's scheme.
 pub enum Opened {
     File(PathBuf),
@@ -306,8 +319,9 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
             }
         }
         if stopping.load(Ordering::Relaxed) && session.current(&bundle)? == Some(target) {
-            pidfd_send_signal(process.as_fd(), Signal::TERM)?;
-            wait_exit(&process, Duration::from_secs(10))?;
+            if terminate(&process, Duration::from_secs(10))? {
+                eprintln!("oriel: {} did not quit and was killed", bundle.name);
+            }
         }
         Ok(())
     })();
@@ -326,11 +340,11 @@ pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
     for bundle in bundles {
         let Some(target) = session.current(&bundle)? else { continue };
         let process = pidfd(target)?;
-        pidfd_send_signal(process.as_fd(), Signal::TERM)?;
-        if !wait_exit(&process, Duration::from_secs(15))? {
-            bail!("{} did not exit within 15 seconds", bundle.name);
+        if terminate(&process, Duration::from_secs(15))? {
+            println!("oriel: {} did not quit within 15 seconds and was killed", bundle.name);
+        } else {
+            println!("oriel: {} stopped", bundle.name);
         }
-        println!("oriel: {} stopped", bundle.name);
         stopped = true;
     }
     if !stopped {
