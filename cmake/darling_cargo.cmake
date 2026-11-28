@@ -54,6 +54,6 @@ function(darling_link_cargo_staticlib target crate library)
 		return()
 	endif ()
 
-	cargo_staticlib(${library} ${crate} ${library} TARGET x86_64-apple-darwin ${ARGN})
-	target_link_libraries(${target} PRIVATE ${library})
+	cargo_staticlib(cargo_${library} ${crate} ${library} TARGET x86_64-apple-darwin ${ARGN})
+	target_link_libraries(${target} PRIVATE cargo_${library})
 endfunction()
