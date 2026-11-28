@@ -325,6 +325,68 @@ private struct NativeTextContent: NSViewControllerRepresentable {
             // A plain assignment also removes attributes from previous tracking.
             field.stringValue = text.content
         }
+
+        if let field = field as? NativeTextField {
+            field.links = Self.links(in: text)
+            field.openURL = field.links.isEmpty ? nil : context.environment.openURL
+        }
+    }
+
+    // Link runs of attributed text, as UTF-16 ranges of the characters the field displays.
+    private static func links(in text: Text) -> [NativeTextField.Link] {
+        guard case .anyTextStorage(let storage as AttributedTextStorage) = text.storage else { return [] }
+
+        let content = storage.attributedContent
+        return content.runs.compactMap { run in
+            guard let url = run.link else { return nil }
+
+            let start = String(content.characters[content.startIndex..<run.range.lowerBound]).utf16.count
+            let length = String(content.characters[run.range]).utf16.count
+            return NativeTextField.Link(range: NSRange(location: start, length: length), url: url)
+        }
+    }
+}
+
+// opens a link of attributed text through the environment's OpenURLAction when a click
+// presses and releases on it, as SwiftUI's Text does.
+@MainActor private final class NativeTextField: NSTextField {
+    struct Link {
+        let range: NSRange
+        let url: URL
+    }
+
+    var links: [Link] = []
+    var openURL: OpenURLAction?
+
+    override func mouseDown(with event: NSEvent) {
+        guard let openURL, let pressed = link(at: event) else { return super.mouseDown(with: event) }
+
+        guard let release = window?.nextEvent(matchingMask: Int(NSEvent.EventTypeMask.leftMouseUp.rawValue)),
+              link(at: release)?.range == pressed.range else { return }
+        openURL(pressed.url)
+    }
+
+    private func link(at event: NSEvent) -> Link? {
+        guard let cell = cell as? NSCell else { return nil }
+
+        // The cell lays its text out from the top of its title rect without line padding.
+        let rect = cell.titleRect(forBounds: bounds)
+        let point = convert(event.locationInWindow, from: nil)
+        let local = NSPoint(x: point.x - rect.minX, y: point.y - rect.minY)
+
+        let storage = NSTextStorage(attributedString: attributedStringValue)
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(containerSize: NSSize(width: rect.width, height: 100_000))
+        container.lineFragmentPadding = 0
+        layout.addTextContainer(container)
+        storage.addLayoutManager(layout)
+
+        let glyph = layout.glyphIndex(for: local, in: container)
+        guard glyph < layout.numberOfGlyphs(),
+              layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container).contains(local) else { return nil }
+
+        let index = layout.characterIndexForGlyph(at: glyph)
+        return links.first { NSLocationInRange(index, $0.range) }
     }
 }
 
@@ -347,7 +409,7 @@ private struct NativeTextContent: NSViewControllerRepresentable {
     var measurements: [MeasurementKey: CGSize] = [:]
 
     override func loadView() {
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
+        let field = NativeTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
         field.isEditable = false
         field.isSelectable = false
         field.isBordered = false
