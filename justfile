@@ -47,16 +47,16 @@ lfs-fetch:
 # applies when DIR is configured: release (-O2 -g) or dev (-O1, line tables only: smaller
 # objects and quicker links, backtraces still show functions and lines).
 [group('build')]
-build $dir="build" $jobs=num_cpus() $memory="8g" $profile="release": lfs-fetch
+build $dir="build" $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/oriel-darling-build:latest": lfs-fetch
     mkdir -p "$dir" "$HOME/.cache/oriel-ccache"
     podman run --rm --network none --cpus "$jobs" --memory "$memory" --userns keep-id -u "$(id -u):$(id -g)" \
         -v "$PWD:/src/mnt" -v "$(realpath "$dir"):/build/cmake" -v "$HOME/.cache/oriel-ccache:/ccache" \
         -e JOBS="$jobs" -e PROFILE="$profile" -e CCACHE_DIR=/ccache -e CCACHE_MAXSIZE=40G -e CCACHE_COMPILERCHECK=content \
         -e CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime -w /src/mnt \
-        localhost/oriel-darling-build:latest sh -ec ' \
+        "$image" sh -ec ' \
         case "$PROFILE" in release) flags="-O2 -g";; dev) flags="-O1 -gline-tables-only";; \
             *) echo "unknown profile $PROFILE (release or dev)" >&2; exit 2;; esac; \
-        test -f /build/cmake/CMakeCache.txt || cmake -G Ninja -S /src/mnt -B /build/cmake -DCOMPONENTS=stock,jsc \
+        test -f /build/cmake/build.ninja || cmake -G Ninja -S /src/mnt -B /build/cmake -DCOMPONENTS=stock,jsc \
             -DTARGET_i386=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_TESTS=OFF -DDARLING_SWIFT_JOBS="$JOBS" \
             -DCMAKE_C_FLAGS_RELWITHDEBINFO="$flags -DNDEBUG" -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="$flags -DNDEBUG" \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
