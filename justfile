@@ -98,6 +98,11 @@ sync-lost-hunks repo upstream +refs:
 word-closure volume="oriel-word-merge-prefix" executable="/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word":
     podman unshare python3 tools/macho-closure "$(podman volume inspect -f '{{{{.Mountpoint}}' '{{volume}}')" '{{executable}}'
 
+# Start the private Weston and Xwayland display that UI tests and agents use, off the current workspace.
+[group('word-dev')]
+private-display weston="weston" workspace="name:oriel" display=":97":
+    @tools/private-display "{{weston}}" "{{workspace}}" "{{display}}"
+
 # Inspect the current process, workspace and resource limits in one call.
 [group('word-dev')]
 word-status:

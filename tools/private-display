@@ -1,0 +1,29 @@
+#!/bin/sh
+# Start the private Weston (socket oriel-weston) and an Xwayland display inside it, keeping both off the
+# user's current workspace. Parts already running are left alone.
+set -eu
+weston=$1 workspace=$2 display=$3
+runtime=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/oriel-dev/private-display
+config=$(cd "$(dirname "$0")" && pwd)/word-weston.ini
+mkdir -p "$state"
+
+if [ ! -S "$runtime/oriel-weston" ]; then
+    command="$weston --backend=wayland --config=$config --socket=oriel-weston --width=1600 --height=1000 --idle-time=0"
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        hyprctl dispatch "hl.dsp.exec_cmd(\"sh -c '$command > $state/weston.log 2>&1'\", { workspace = \"$workspace silent\" })" > /dev/null
+    else
+        setsid $command > "$state/weston.log" 2>&1 &
+    fi
+
+    tries=0
+    until [ -S "$runtime/oriel-weston" ]; do
+        tries=$((tries + 1))
+        [ "$tries" -le 50 ] || { echo "Weston did not start; see $state/weston.log" >&2; exit 1; }
+        sleep 0.2
+    done
+fi
+
+if [ ! -e "/tmp/.X11-unix/X${display#:}" ]; then
+    WAYLAND_DISPLAY=oriel-weston setsid Xwayland "$display" -noreset > "$state/xwayland.log" 2>&1 &
+fi
