@@ -79,3 +79,10 @@ darling-swift.
   distributions to include its notice; the full text is quoted in `overlays/CryptoKit/NOTICE.md`.
 - Use: linked into the built `CryptoKit.framework`. Whether the licence texts and `NOTICE.txt` are installed with
   the framework, as the Helvetica Neue entry above does, is an open question for the maintainers.
+
+## Rust crates, `src/private-frameworks/CoreUI/AssetCatalog/vendor`
+
+- zerocopy and zerocopy-derive 0.8.63 (BSD-2-Clause OR Apache-2.0 OR MIT), with the build-time
+  proc-macro dependencies proc-macro2, quote and syn (MIT OR Apache-2.0) and unicode-ident
+  ((MIT OR Apache-2.0) AND Unicode-3.0), as published on crates.io and vendored by `cargo vendor`.
+- Licence texts are in each crate's directory. Only zerocopy is linked into CoreUI.

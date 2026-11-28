@@ -1,0 +1,6 @@
+# Builds run offline from the vendored crates.
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor"
