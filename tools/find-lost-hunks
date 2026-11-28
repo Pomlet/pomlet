@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# Oriel hunks from historical branch tips whose added lines no longer exist in the current tree.
+# For each REF, the net diff merge-base(REF, UP)..REF is split into hunks; a hunk is lost when under half of its
+# significant added lines survive anywhere in the current tree (checkout and HEAD). For lost hunks, the commits
+# whose own (non-merge) patch adds or removes the first lines are listed: no non-merge remover means a sync, merge
+# or replay dropped it. Usage: find-lost-hunks REPO UP REF... > tsv
+import re, subprocess, sys
+from collections import defaultdict
+from pathlib import Path
+
+repo, up, *refs = sys.argv[1:]
+SRC = (".m", ".mm", ".h", ".c", ".cpp", ".swift", ".txt", ".cmake")
+TRIVIAL = re.compile(r"^(\}|\{|\};|return (nil|NO|YES|0|self|NULL);|else|break;|@end|\*/|/\*|//.*|#endif.*|#else|\]\;)$")
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, errors="replace").stdout
+
+
+def norm(line):
+    return re.sub(r"\s+", " ", line).strip()
+
+
+def significant(line):
+    n = norm(line)
+    return len(n) >= 12 and not TRIVIAL.match(n)
+
+
+current_lines = set()
+current_files = {}
+for p in set(git("ls-files").split()) | set(git("ls-tree", "-r", "--name-only", "HEAD").split()):
+    if not p.endswith(SRC):
+        continue
+    texts = [git("show", f"HEAD:{p}")]
+    f = Path(repo) / p
+    if f.is_file():
+        texts.append(f.read_text(errors="replace"))
+    lines = {norm(l) for t in texts for l in t.split("\n")}
+    current_files[p] = lines
+    current_lines |= lines
+
+seen = set()
+for ref in refs:
+    base = git("merge-base", ref, up).strip()
+    path, hunk = None, None
+    hunks = []
+    for line in git("diff", "-U0", "--no-renames", base, ref, "--", *[f"*{s}" for s in SRC]).split("\n"):
+        if line.startswith("+++ "):
+            path = line[6:] if line != "+++ /dev/null" else None
+        elif line.startswith("@@") and path:
+            hunk = {"path": path, "at": line.split("@@")[1].strip(), "add": [], "del": []}
+            hunks.append(hunk)
+        elif hunk and line.startswith("+") and not line.startswith("+++"):
+            hunk["add"].append(line[1:])
+        elif hunk and line.startswith("-") and not line.startswith("---"):
+            hunk["del"].append(line[1:])
+    for h in hunks:
+        if "/tests/" in "/" + h["path"] or h["path"].startswith("tests/"):
+            continue
+        sig = [norm(l) for l in h["add"] if significant(l)]
+        key = (h["path"], tuple(sig))
+        if len(sig) < 2 or key in seen:
+            continue
+        seen.add(key)
+        in_file = current_files.get(h["path"], set())
+        alive = sum(1 for s in sig if s in in_file or s in current_lines)
+        if alive * 2 >= len(sig):
+            continue
+        probe = max(sig[:3], key=len)
+        adders, removers = [], []
+        for c in git("log", "--all", "--no-merges", "--format=%h", "-S", probe.split(" //")[0][:80], "--", h["path"]).split()[:8]:
+            patch = git("show", "--format=", c, "--", h["path"])
+            plus = any(norm(l[1:]) == probe for l in patch.split("\n") if l.startswith("+"))
+            minus = any(norm(l[1:]) == probe for l in patch.split("\n") if l.startswith("-"))
+            if plus and not minus:
+                adders.append(c)
+            elif minus and not plus:
+                removers.append(c)
+        upstream_has_file = bool(git("cat-file", "-t", f"{up}:{h['path']}").strip())
+        print("\t".join([h["path"], ref, f"{alive}/{len(sig)}", ",".join(adders[-2:]) or "-", ",".join(removers[:3]) or "-",
+                         "upfile" if upstream_has_file else "orielfile", probe[:140]]))
+        sys.stdout.flush()

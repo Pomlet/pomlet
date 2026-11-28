@@ -88,6 +88,11 @@ release version repository build="build": (runtime-image build)
     @echo 'podman push localhost/oriel-runtime:latest docker://{{repository}}:{{version}} --digestfile {{build}}/runtime.digest'
     @echo 'Then pin RELEASE_IMAGE in src/native/launcher/src/setup.rs to {{repository}}@<digest from {{build}}/runtime.digest>.'
 
+# After an upstream sync of a submodule, list the Oriel hunks of the old tips that no longer exist (TSV).
+[group('build')]
+sync-lost-hunks repo upstream +refs:
+    python3 tools/find-lost-hunks {{quote(repo)}} {{quote(upstream)}} {{refs}}
+
 # Check offline that Word's load commands and imports resolve in a prefix volume (exit 1 lists what is missing).
 [group('word-dev')]
 word-closure volume="oriel-word-merge-prefix" executable="/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word":
