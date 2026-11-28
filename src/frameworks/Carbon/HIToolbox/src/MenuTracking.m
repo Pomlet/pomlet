@@ -179,7 +179,7 @@ static struct MenuWindow* createMenuWindow(CGRect frame, CGWindowLevel level)
 	}
 
 	win->glWindow = CGLGetWindow(win->native);
-	if (!win->glWindow || CGLCreateContextForWindow(win->glWindow, &win->gl) != kCGLNoError)
+	if (!win->glWindow || CGLCreateContextForWindow(win->glWindow, NULL, &win->gl) != kCGLNoError)
 	{
 		destroyMenuWindow(win);
 		return NULL;
