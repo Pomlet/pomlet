@@ -1,6 +1,7 @@
 #!/bin/sh
 # Start the private Weston (socket oriel-weston) and an Xwayland display inside it, keeping both off the
 # user's current workspace. Parts already running are left alone.
+# Xwayland runs rootful; without -geometry its root is 640x480 and clamps the pointer.
 set -eu
 weston=$1 workspace=$2 display=$3
 runtime=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}
@@ -25,5 +26,5 @@ if [ ! -S "$runtime/oriel-weston" ]; then
 fi
 
 if [ ! -e "/tmp/.X11-unix/X${display#:}" ]; then
-    WAYLAND_DISPLAY=oriel-weston setsid Xwayland "$display" -noreset > "$state/xwayland.log" 2>&1 &
+    WAYLAND_DISPLAY=oriel-weston setsid Xwayland "$display" -geometry 1600x1000 -noreset > "$state/xwayland.log" 2>&1 &
 fi
