@@ -254,35 +254,24 @@ private struct NativeTextContent: NSViewControllerRepresentable {
             }
             let key = NativeTextController.MeasurementKey(proposal)
             if let size = controller.measurements[key] { return size }
-            let size = Self.measure(value, font: font, proposal: proposal)
+            let size = Self.measure(field, proposal: proposal)
             if controller.measurements.count >= 16 { controller.measurements.removeAll(keepingCapacity: true) }
             controller.measurements[key] = size
             return size
         }
     }
 
-    private static func measure(_ value: NSAttributedString, font: NSFont, proposal: ProposedViewSize) -> CGSize {
-        let storage = NSTextStorage()
-        storage.setAttributedString(value)
-        if storage.length > 0 {
-            storage.addAttribute(.font, value: font, range: NSRange(location: 0, length: storage.length))
-        }
-        let manager = NSLayoutManager()
-        let lineHeight = manager.defaultLineHeight(for: font)
-        if storage.length == 0 { return CGSize(width: 0, height: ceil(lineHeight)) }
+    // The field draws its text inset within its bounds, so the cell measures it: measuring the bare text gave a width
+    // the inset made too narrow, and the last word wrapped onto a line the frame had no room for.
+    private static func measure(_ field: NSTextField, proposal: ProposedViewSize) -> CGSize {
+        guard let cell = field.cell as? NSCell else { return .zero }
 
-        let ideal = storage.size()
+        let unbounded: CGFloat = 100_000
         let proposedWidth = proposal.width.flatMap { Double($0).isFinite ? max(0, $0) : nil }
-        let width = proposedWidth ?? ideal.width
-        let height = proposal.height.flatMap { Double($0).isFinite ? max(lineHeight, $0) : nil } ?? CGFloat(Double.greatestFiniteMagnitude)
-        let container = NSTextContainer(containerSize: CGSize(width: width, height: height))
-        container.lineFragmentPadding = 0
-        manager.addTextContainer(container)
-        storage.addLayoutManager(manager)
-        _ = manager.glyphRange(for: container)
-        let used = manager.usedRect(for: container).size
-        withExtendedLifetime(storage) {}
-        return CGSize(width: proposedWidth.map { min($0, ceil(used.width)) } ?? ceil(used.width), height: ceil(used.height))
+        let size = cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: proposedWidth ?? unbounded, height: unbounded))
+        if field.attributedStringValue.length == 0 { return CGSize(width: 0, height: ceil(size.height)) }
+
+        return CGSize(width: proposedWidth.map { min($0, ceil(size.width)) } ?? ceil(size.width), height: ceil(size.height))
     }
 
     func updateNSViewController(_ controller: NativeTextController, context: Context) {
@@ -363,6 +352,7 @@ private struct NativeTextContent: NSViewControllerRepresentable {
         field.isSelectable = false
         field.isBordered = false
         field.drawsBackground = false
+        (field.cell as? NSCell)?.wraps = true
         view = field
     }
 }
