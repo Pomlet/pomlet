@@ -485,7 +485,7 @@ class Session:
         script = (REPO / 'tools/word_trace_gdb.py').read_text()
         with tempfile.TemporaryDirectory(prefix='oriel-word-trace-') as scratch:
             source = Path(scratch) / 'trace.py'
-            source.write_text(f'PROBES={probes!r}\nSECONDS={seconds!r}\nRESULT={str(result)!r}\nPID={pid!r}\n'
+            source.write_text(f'PROBES={probes!r}\nEXTRA={set(symbols)!r}\nSECONDS={seconds!r}\nRESULT={str(result)!r}\nPID={pid!r}\n'
                               f'STARTTIME={target[2]!r}\nSTATUS_APIS={STATUS_APIS!r}\nEXECUTABLE={executable!r}\n' + script)
             # Retain bounded diagnostics on disk, including a crash stop. Do not
             # print GDB's default register/stack output into model context.
@@ -499,6 +499,7 @@ class Session:
         traced = json.loads(result.read_text())
         traced['receivers'] = {name: {classes.get(isa, isa): count for isa, count in found.items()}
                                for name, found in traced.get('receivers', {}).items()}
+        traced['sequence'] = [[name, classes.get(isa, isa), *rest] for name, isa, *rest in traced.get('sequence', [])]
         return traced
 
     def profile_cpu(self, seconds, rate=2):

@@ -13,6 +13,7 @@ assert inferior.pid == PID
 assert Path(f'/proc/{PID}/stat').read_text().rsplit(')', 1)[1].split()[19] == STARTTIME
 counts = {}
 receivers = {}
+sequence = []
 statuses = {}
 status_callers = {}
 status_skipped = {}
@@ -88,6 +89,12 @@ class Counter(gdb.Breakpoint):
             classes = receivers.setdefault(self.name, {})
             isa = receiver_class()
             classes[isa] = classes.get(isa, 0) + 1
+            if len(sequence) < 64 and self.name in EXTRA:
+                entry = [self.name, isa]
+                if self.name.endswith(' hitTest:]'):
+                    # An NSPoint argument arrives in xmm0 and xmm1.
+                    entry.append([float(gdb.parse_and_eval(f'$xmm{i}.v2_double[0]')) for i in (0, 1)])
+                sequence.append(entry)
         if self.name in STATUS_APIS:
             try:
                 if len(pending) >= 64:
@@ -119,7 +126,7 @@ finally:
     if timer is not None:
         timer.cancel()
     result = dict(pid=PID, seconds=SECONDS, stop=stop_reason, probes=sorted(PROBES),
-                  counts=counts, receivers=receivers, statuses=statuses, status_callers=status_callers,
+                  counts=counts, receivers=receivers, sequence=sequence, statuses=statuses, status_callers=status_callers,
                   status_skipped=status_skipped,
                   status_pending=len(pending))
     Path(RESULT).write_text(json.dumps(result, indent=2) + '\n')
