@@ -217,3 +217,32 @@ private struct NativeScrollContent<Content: View>: NSViewControllerRepresentable
 extension ScrollView: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
 }
+
+// macOS 26 scroll edge effects blur or fade content under bars. Oriel's scroll views draw none, so the
+// modifier keeps the view as it is.
+public struct ScrollEdgeEffectStyle: Hashable, Sendable {
+    private enum Kind: Hashable, Sendable { case automatic, hard, soft }
+
+    private let kind: Kind
+
+    public static let automatic = ScrollEdgeEffectStyle(kind: .automatic)
+    public static let hard = ScrollEdgeEffectStyle(kind: .hard)
+    public static let soft = ScrollEdgeEffectStyle(kind: .soft)
+}
+
+// How a search field in a toolbar collapses. Oriel puts no search fields in toolbars, so the modifier
+// keeps the view as it is.
+public struct SearchToolbarBehavior: Hashable, Sendable {
+    private enum Kind: Hashable, Sendable { case automatic, minimize }
+
+    private let kind: Kind
+
+    public static let automatic = SearchToolbarBehavior(kind: .automatic)
+    public static let minimize = SearchToolbarBehavior(kind: .minimize)
+}
+
+public extension View {
+    func scrollEdgeEffectStyle(_ style: ScrollEdgeEffectStyle?, for edges: Edge.Set) -> some View { self }
+
+    func searchToolbarBehavior(_ behavior: SearchToolbarBehavior) -> some View { self }
+}

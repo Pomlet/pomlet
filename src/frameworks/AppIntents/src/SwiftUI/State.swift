@@ -180,12 +180,16 @@ public struct _DynamicPropertyBuffer {}
 public protocol DynamicProperty {
     static func _makeProperty<V>(in buffer: inout _DynamicPropertyBuffer, container: _GraphValue<V>, fieldOffset: Int, inputs: inout _GraphInputs)
     static var _propertyBehaviors: UInt32 { get }
+    // A macOS 26 requirement with no published contract; nil leaves the storage size to the runtime, which
+    // this one does not track.
+    static var _propertyStorageSize: Int? { get }
     mutating func update()
 }
 
 public extension DynamicProperty {
     static func _makeProperty<V>(in buffer: inout _DynamicPropertyBuffer, container: _GraphValue<V>, fieldOffset: Int, inputs: inout _GraphInputs) {}
     static var _propertyBehaviors: UInt32 { 0 }
+    static var _propertyStorageSize: Int? { nil }
     mutating func update() {}
 }
 

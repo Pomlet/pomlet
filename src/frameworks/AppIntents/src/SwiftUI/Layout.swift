@@ -27,6 +27,11 @@ import AppKit
         self.vertical = vertical
     }
     public static let center = Self(horizontal: .center, vertical: .center)
+    public static let leading = Self(horizontal: .leading, vertical: .center)
+    public static let trailing = Self(horizontal: .trailing, vertical: .center)
+    public static let top = Self(horizontal: .center, vertical: .top)
+    public static let bottom = Self(horizontal: .center, vertical: .bottom)
+    public static let bottomLeading = Self(horizontal: .leading, vertical: .bottom)
     public static let topLeading = Self(horizontal: .leading, vertical: .top)
     public static let topTrailing = Self(horizontal: .trailing, vertical: .top)
     public static let bottomTrailing = Self(horizontal: .trailing, vertical: .bottom)
@@ -58,6 +63,24 @@ import AppKit
         public static let bottom = Self(rawValue: 4)
         public static let trailing = Self(rawValue: 8)
         public static let all: Self = [.top, .leading, .bottom, .trailing]
+        public static let horizontal: Self = [.leading, .trailing]
+        public static let vertical: Self = [.top, .bottom]
+
+        public init(_ edge: Edge) { self.init(rawValue: 1 << edge.rawValue) }
+    }
+}
+
+@frozen public enum VerticalEdge: Int8, CaseIterable, Sendable {
+    case top, bottom
+
+    @frozen public struct Set: OptionSet, Sendable {
+        public let rawValue: Int8
+        public init(rawValue: Int8) { self.rawValue = rawValue }
+        public static let top = Self(rawValue: 1)
+        public static let bottom = Self(rawValue: 2)
+        public static let all: Self = [.top, .bottom]
+
+        public init(_ edge: VerticalEdge) { self.init(rawValue: 1 << edge.rawValue) }
     }
 }
 
@@ -564,9 +587,29 @@ private struct NativeAspectRatioContent<Content: View>: NSViewControllerRepresen
 
 public struct GeometryProxy {
     private let bounds: CGRect
+    private weak var view: NSView?
     public var size: CGSize { bounds.size }
     public var safeAreaInsets: EdgeInsets { EdgeInsets(_all: 0) }
-    fileprivate init(bounds: CGRect) { self.bounds = bounds }
+    init(bounds: CGRect, view: NSView? = nil) {
+        self.bounds = bounds
+        self.view = view
+    }
+
+    // Oriel has no coordinateSpace(name:) modifier, so a name resolves to the global space, as an unknown name does
+    // in SwiftUI. The global space is the window's content view with a top-left origin.
+    public func frame(in coordinateSpace: CoordinateSpace) -> CGRect {
+        let local = CGRect(origin: .zero, size: bounds.size)
+        if coordinateSpace.isLocal { return local }
+        guard let view, let root = view.window?.contentView else { return local }
+
+        var frame = root.convert(bounds, from: view)
+        if !root.isFlipped { frame.origin.y = root.bounds.height - frame.maxY }
+        return frame
+    }
+
+    public func frame(in coordinateSpace: some CoordinateSpaceProtocol) -> CGRect {
+        frame(in: coordinateSpace.coordinateSpace)
+    }
 }
 
 @frozen public struct GeometryReader<Content: View>: View {
@@ -704,7 +747,7 @@ private struct NativeGeometryContent<Content: View>: NSViewControllerRepresentab
         }
 
         NativeEnvironmentScope.withController(self) {
-            let value = content(GeometryProxy(bounds: bounds))
+            let value = content(GeometryProxy(bounds: bounds, view: view))
             guard generation == version, view.bounds == bounds else { renderPending = true; return }
             guard let native = nativeControllerContent(value, bounds: bounds) else {
                 removeContent()

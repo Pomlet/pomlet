@@ -459,6 +459,11 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
 
     required public init?(coder: NSCoder) { return nil }
 
+    public init?(coder: NSCoder, rootView: Content) {
+        self.rootView = rootView
+        super.init(coder: coder)
+    }
+
     deinit {
         let cleanup = nativeMount?.dismantle
         if Thread.isMainThread {

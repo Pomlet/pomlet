@@ -15,6 +15,75 @@ public struct ButtonRole: Equatable, Sendable {
     public static let close = ButtonRole(value: 3)
 }
 
+// The shape of a bordered button's bezel. Oriel's bordered buttons are native NSButtons, which keep
+// AppKit's bezel, so the environment value only reaches views that read it.
+public struct ButtonBorderShape: Equatable, Sendable {
+    private enum Kind: Equatable, Sendable {
+        case automatic, capsule, circle, roundedRectangle(CGFloat?)
+    }
+
+    private let kind: Kind
+
+    public static let automatic = ButtonBorderShape(kind: .automatic)
+    public static let capsule = ButtonBorderShape(kind: .capsule)
+    public static let circle = ButtonBorderShape(kind: .circle)
+    public static let roundedRectangle = ButtonBorderShape(kind: .roundedRectangle(nil))
+
+    public static func roundedRectangle(radius: CGFloat) -> ButtonBorderShape {
+        ButtonBorderShape(kind: .roundedRectangle(radius))
+    }
+}
+
+extension ButtonBorderShape: InsettableShape {
+    public typealias AnimatableData = EmptyAnimatableData
+    public var body: _ShapeView<Self, ForegroundStyle> { _ShapeView(shape: self, style: ForegroundStyle()) }
+
+    // AppKit's rounded bezel has a 6 point radius, which automatic and the radius-less rounded rectangle use.
+    public func path(in rect: CGRect) -> Path {
+        switch kind {
+        case .capsule:
+            return Capsule(style: .circular).path(in: rect)
+        case .circle:
+            let side = min(rect.width, rect.height)
+            return Path(ellipseIn: CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side))
+        case .automatic, .roundedRectangle(nil):
+            return RoundedRectangle(cornerRadius: 6).path(in: rect)
+        case .roundedRectangle(let radius?):
+            return RoundedRectangle(cornerRadius: radius).path(in: rect)
+        }
+    }
+
+    public func inset(by amount: CGFloat) -> some InsettableShape { NativeInsetBorderShape(shape: self, amount: amount) }
+}
+
+private struct NativeInsetBorderShape: InsettableShape {
+    let shape: ButtonBorderShape
+    var amount: CGFloat
+
+    typealias AnimatableData = CGFloat
+    var animatableData: CGFloat {
+        get { amount }
+        set { amount = newValue }
+    }
+    var body: _ShapeView<Self, ForegroundStyle> { _ShapeView(shape: self, style: ForegroundStyle()) }
+
+    func path(in rect: CGRect) -> Path { shape.path(in: rect.insetBy(dx: amount, dy: amount)) }
+    func inset(by amount: CGFloat) -> Self { Self(shape: shape, amount: self.amount + amount) }
+}
+
+extension EnvironmentValues {
+    public var buttonBorderShape: ButtonBorderShape {
+        get { _buttonBorderShape }
+        set { _buttonBorderShape = newValue }
+    }
+}
+
+public extension View {
+    nonisolated func buttonBorderShape(_ shape: ButtonBorderShape) -> some View {
+        environment(\._buttonBorderShape, shape)
+    }
+}
+
 public struct PrimitiveButtonStyleConfiguration {
     public struct Label: View {
         fileprivate let content: AnyView
@@ -37,6 +106,23 @@ public struct PrimitiveButtonStyleConfiguration {
 
 extension PrimitiveButtonStyleConfiguration.Label: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [content] }
+}
+
+// macOS 26's Liquid Glass styles. Oriel has no glass material, so they draw AppKit's bordered bezel.
+public struct GlassButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
+        NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label, isBordered: true)
+    }
+}
+
+public struct GlassProminentButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
+        NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label, isBordered: true)
+    }
 }
 
 public struct PlainButtonStyle: PrimitiveButtonStyle {

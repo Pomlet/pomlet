@@ -70,7 +70,9 @@ if (SWIFT_TOOLCHAIN_FOUND)
 			-Xcc -fmodule-map-file=${CMAKE_CURRENT_SOURCE_DIR}/SwiftPM/OrielOSLog/module.modulemap
 			-Xcc -I${CMAKE_SOURCE_DIR}/src/frameworks/CoreServices/include
 		LIBRARIES AppKit Foundation
-		LINK_FLAGS "-Wl,-reexport_library,${CMAKE_CURRENT_BINARY_DIR}/AppIntents")
+		# Apple declares ForEach in SwiftUICore, so its unconstrained SwiftUI extensions mangle with an extension
+		# context. Here both live in one module; the list gives those functions Apple's names too.
+		LINK_FLAGS "-Wl,-reexport_library,${CMAKE_CURRENT_BINARY_DIR}/AppIntents -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/swiftui-aliases.txt")
 	# AppIntents keeps the generated aliases for SwiftUI symbols this runtime does not define yet.
 	add_dependencies(swiftSwiftUI AppIntents)
 endif()

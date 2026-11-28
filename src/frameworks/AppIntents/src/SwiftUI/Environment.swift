@@ -56,6 +56,12 @@ public struct EnvironmentValues {
     public var horizontalSizeClass: UserInterfaceSizeClass? = .regular
     public var verticalSizeClass: UserInterfaceSizeClass? = .regular
 
+    public var _buttonBorderShape: ButtonBorderShape = .automatic
+
+    // Oriel does not feed window key state into the environment, so views see the key state unless a
+    // modifier sets another.
+    public var controlActiveState: ControlActiveState = .key
+
     private var storage: AnyObject? = nil
     private var seed: UInt64 = 0
     public init() {}
@@ -71,6 +77,11 @@ public struct EnvironmentValues {
         get { false }
         set {}
     }
+}
+
+// Whether the window holding a control is key, active but not key, or inactive.
+public enum ControlActiveState: Equatable, CaseIterable, Sendable {
+    case key, active, inactive
 }
 
 public enum UserInterfaceSizeClass: Hashable, Sendable {

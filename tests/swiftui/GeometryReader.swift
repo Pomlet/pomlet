@@ -95,6 +95,14 @@ private struct ProbeContent: NSViewControllerRepresentable {
         precondition(owner.created == 1 && owner.dismantled == 0 && owner.values.last == 7, "initial update must adopt new mount before deferred refresh")
         controller.dismantle()
         precondition(owner.dismantled == 1)
-        fputs("GEOMETRY READER PROPOSALS, RESIZE, IDENTITY, ENVIRONMENT, REENTRANCY AND ARC PASS\n", stderr)
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 200, height: 100), styleMask: [], backing: .buffered, defer: true)
+        let placed = NSView(frame: CGRect(x: 20, y: 10, width: 50, height: 30))
+        window.contentView!.addSubview(placed)
+        let proxy = GeometryProxy(bounds: placed.bounds, view: placed)
+        precondition(proxy.frame(in: .local) == CGRect(x: 0, y: 0, width: 50, height: 30))
+        precondition(proxy.frame(in: .global) == CGRect(x: 20, y: 60, width: 50, height: 30), "global frames have a top-left origin")
+        precondition(proxy.frame(in: .named("missing")) == proxy.frame(in: .global))
+        precondition(Alignment.bottom == Alignment(horizontal: .center, vertical: .bottom))
+        fputs("GEOMETRY READER PROPOSALS, RESIZE, IDENTITY, ENVIRONMENT, REENTRANCY, FRAMES AND ARC PASS\n", stderr)
     }
 }

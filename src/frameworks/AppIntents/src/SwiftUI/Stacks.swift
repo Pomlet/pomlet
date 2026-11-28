@@ -133,6 +133,26 @@ public extension ForEach where Data == Range<Int>, ID == Int, Content: View {
     }
 }
 
+// Static constructors that code built with the macOS 27 SDK calls instead of the initializers. Apple
+// publishes no declaration; the mangled signatures show the same parameters, so they build the same value.
+public extension ForEach {
+    static func create(_ data: Data, id: KeyPath<Data.Element, ID>, content: @escaping (Data.Element) -> Content) -> ForEach {
+        ForEach(data: data, content: content, identifier: { $0[keyPath: id] })
+    }
+}
+
+public extension ForEach where ID == Data.Element.ID, Data.Element: Identifiable {
+    static func create(_ data: Data, content: @escaping (Data.Element) -> Content) -> ForEach {
+        ForEach(data: data, content: content, identifier: { $0.id })
+    }
+}
+
+public extension ForEach where Data == Range<Int>, ID == Int {
+    static func create(_ data: Range<Int>, content: @escaping (Int) -> Content) -> ForEach {
+        ForEach(data: data, content: content, identifier: { $0 })
+    }
+}
+
 extension ForEach: View where Content: View {
     public var body: Never { fatalError() }
 }
@@ -277,6 +297,19 @@ public struct Section<Parent, Content, Footer> {
     public var header: Parent
     public var content: Content
     public var footer: Footer
+
+    // A collapsed section shows its header and footer only.
+    var isExpanded: Binding<Bool>? = nil
+}
+
+public extension Section {
+    // The macOS 27 SDK's counterpart of `init(isExpanded:content:header:)`, inferred from its mangled
+    // signature.
+    static func create(isExpanded: Binding<Bool>?, content: Content, header: Parent, footer: Footer) -> Section {
+        var section = Section(header: header, content: content, footer: footer)
+        section.isExpanded = isExpanded
+        return section
+    }
 }
 
 extension Section: View where Parent: View, Content: View, Footer: View {
@@ -311,7 +344,9 @@ public extension Section where Parent == EmptyView, Content: View, Footer == Emp
 
 extension Section: NativeStackChildren where Parent: View, Content: View, Footer: View {
     internal func stackChildren() -> [(StackChildKey, any View)] {
-        [(.section(.header), header), (.section(.content), content), (.section(.footer), footer)]
+        if isExpanded?.wrappedValue == false { return [(.section(.header), header), (.section(.footer), footer)] }
+
+        return [(.section(.header), header), (.section(.content), content), (.section(.footer), footer)]
     }
 }
 
