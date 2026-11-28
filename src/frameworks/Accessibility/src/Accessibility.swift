@@ -7,6 +7,8 @@ extension AttributeScopes {
 
     public struct AccessibilityAttributes: AttributeScope {
         public let accessibilityHeadingLevel: HeadingLevelAttribute
+        @available(macOS 14, iOS 17, tvOS 17, watchOS 10, *)
+        public let accessibilitySpeechAnnouncementPriority: AnnouncementPriorityAttribute
     }
 }
 
@@ -49,6 +51,36 @@ extension AttributeScopes.AccessibilityAttributes {
 
         public enum HeadingLevel: Int, Codable, Sendable, Hashable {
             case unspecified, h1, h2, h3, h4, h5, h6
+        }
+    }
+
+    // The SDK does not publish this key's name or the priorities' raw values. Like AXHeadingLevel, the name is
+    // chosen here, so archived attributed strings carry the priority only between Darling processes.
+    @available(macOS 14, iOS 17, tvOS 17, watchOS 10, *)
+    @frozen public enum AnnouncementPriorityAttribute: CodableAttributedStringKey, MarkdownDecodableAttributedStringKey,
+        ObjectiveCConvertibleAttributedStringKey, Sendable
+    {
+        public typealias Value = AnnouncementPriority
+        public typealias ObjectiveCValue = NSString
+
+        public static var name: String { "AXAnnouncementPriority" }
+        public static let markdownName = "announcementPriority"
+
+        public static func objectiveCValue(for value: AnnouncementPriority) throws -> NSString {
+            value.rawValue as NSString
+        }
+
+        public static func value(for object: NSString) throws -> AnnouncementPriority {
+            guard let value = AnnouncementPriority(rawValue: object as String) else {
+                throw CocoaError(.coderInvalidValue)
+            }
+            return value
+        }
+
+        public enum AnnouncementPriority: String, Codable, Sendable {
+            case low
+            case `default`
+            case high
         }
     }
 }

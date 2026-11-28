@@ -277,6 +277,7 @@ private struct TransactionRecord: Sendable {
     let appBundleID: String
     let subscriptionGroupID: String?
     let purchaseDate: Date
+    let originalPurchaseDate: Date
     let expirationDate: Date?
     let revocationDate: Date?
     let environment: AppStore.Environment
@@ -311,6 +312,7 @@ public struct Transaction: Identifiable, Hashable, CustomDebugStringConvertible,
     public var appBundleID: String { record.appBundleID }
     public var subscriptionGroupID: String? { record.subscriptionGroupID }
     public var purchaseDate: Date { record.purchaseDate }
+    public var originalPurchaseDate: Date { record.originalPurchaseDate }
     public var expirationDate: Date? { record.expirationDate }
     public var revocationDate: Date? { record.revocationDate }
     public var environment: AppStore.Environment { record.environment }
