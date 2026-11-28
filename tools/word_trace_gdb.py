@@ -1,4 +1,4 @@
-"""Count APIs and selected 32-bit status returns; never collect arguments."""
+"""Count APIs, selected 32-bit status returns and Objective-C receiver classes; never collect argument values."""
 
 import gdb
 import json
@@ -12,6 +12,7 @@ inferior = gdb.selected_inferior()
 assert inferior.pid == PID
 assert Path(f'/proc/{PID}/stat').read_text().rsplit(')', 1)[1].split()[19] == STARTTIME
 counts = {}
+receivers = {}
 statuses = {}
 status_callers = {}
 status_skipped = {}
@@ -64,6 +65,18 @@ class StatusReturn(gdb.FinishBreakpoint):
         status_skipped[self.name] = status_skipped.get(self.name, 0) + 1
 
 
+def receiver_class():
+    # Read only the receiver's isa word; x86-64 tagged pointers set the low bit.
+    try:
+        receiver = int(gdb.parse_and_eval('$rdi'))
+        if not receiver or receiver & 1:
+            return 'tagged-or-nil'
+        isa, = struct.unpack('<Q', bytes(inferior.read_memory(receiver, 8)))
+        return hex(isa & 0x00007ffffffffff8)
+    except gdb.error:
+        return 'unreadable'
+
+
 class Counter(gdb.Breakpoint):
     def __init__(self, address, name):
         super().__init__('*' + hex(address), internal=True)
@@ -71,6 +84,10 @@ class Counter(gdb.Breakpoint):
 
     def stop(self):
         counts[self.name] = counts.get(self.name, 0) + 1
+        if self.name.startswith(('-[', '+[')):
+            classes = receivers.setdefault(self.name, {})
+            isa = receiver_class()
+            classes[isa] = classes.get(isa, 0) + 1
         if self.name in STATUS_APIS:
             try:
                 if len(pending) >= 64:
@@ -102,7 +119,7 @@ finally:
     if timer is not None:
         timer.cancel()
     result = dict(pid=PID, seconds=SECONDS, stop=stop_reason, probes=sorted(PROBES),
-                  counts=counts, statuses=statuses, status_callers=status_callers,
+                  counts=counts, receivers=receivers, statuses=statuses, status_callers=status_callers,
                   status_skipped=status_skipped,
                   status_pending=len(pending))
     Path(RESULT).write_text(json.dumps(result, indent=2) + '\n')

@@ -181,6 +181,20 @@ def resolve_probes(symbols, base, names=TRACE_APIS):
     return probes
 
 
+def class_symbols(symbols, base):
+    # Objective-C class objects, including Swift class metadata address points.
+    classes = {}
+    for line in symbols.splitlines():
+        fields = line.split()
+        name = fields[-1] if fields else ''
+        if name.startswith('_OBJC_CLASS_$_') or (name.startswith('_$s') and name.endswith('CN')):
+            try:
+                classes[hex(base + int(fields[0], 16))] = name.removeprefix('_OBJC_CLASS_$_')
+            except ValueError:
+                continue
+    return classes
+
+
 def profile_symbols(symbols, headers, base):
     segment = re.search(r'segname __TEXT\s.*?vmaddr\s+(0x[0-9a-fA-F]+)', headers, re.S)
     if not segment:
@@ -443,6 +457,7 @@ class Session:
             raise RuntimeError('Word already has a debugger attached')
         rows = mappings(pid)
         probes = {}
+        classes = {}
         prefix = self.prefix()
         objdump = self.objdump(prefix)
         for path in sorted({row[3] for row in rows if row[3].startswith('/prefix/')}):
@@ -451,6 +466,7 @@ class Session:
             table = output(*objdump, '--macho', '--arch=x86_64', '--syms', str(prefix / path.removeprefix('/prefix/')))
             base = image_base(rows, path)
             probes.update(resolve_probes(table, base, TRACE_APIS | set(symbols)))
+            classes.update(class_symbols(table, base))
         if licensing:
             selected = STATUS_APIS | RESTORE_APIS | {
                 '_CFURLConnectionStart', '-[NSURLSessionTask resume]', '-[NSHTTPURLResponse statusCode]',
@@ -480,7 +496,10 @@ class Session:
                     '-ex', 'set print frame-arguments none',
                     '-ex', 'source ' + str(source), stdout=log, stderr=subprocess.STDOUT)
         self.guard(target)
-        return json.loads(result.read_text())
+        traced = json.loads(result.read_text())
+        traced['receivers'] = {name: {classes.get(isa, isa): count for isa, count in found.items()}
+                               for name, found in traced.get('receivers', {}).items()}
+        return traced
 
     def profile_cpu(self, seconds, rate=2):
         target = self.current()
