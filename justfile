@@ -28,10 +28,10 @@ native-source rev="HEAD" output="build/dist":
     tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct '{{rev}}')" -C "$work" -c "oriel-native-$version" | gzip -n > "$archive"
     sha256sum "$archive"
 
-# Build the Ubuntu 24.04 image that compiles Darling.
+# Build the Ubuntu 26.04 image (clang 21, which upstream's WebKit port needs) that compiles Darling.
 [group('build')]
 build-image:
-    podman build --build-arg BASE_IMAGE=docker.io/library/ubuntu:noble --tag localhost/oriel-darling-build:latest --file ci/Debian.Dockerfile debian
+    podman build --build-arg BASE_IMAGE=docker.io/library/ubuntu:26.04 --tag localhost/oriel-darling-build:latest --file ci/Debian.Dockerfile debian
 
 # Fetch the Git LFS files of the swift and icu submodules: the prebuilt swift.org runtime and the ICU data.
 [group('build')]
