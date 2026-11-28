@@ -542,3 +542,59 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
         container.addSubview(childView)
     }
 }
+
+// A view that hosts a SwiftUI root: the container of an NSHostingController fills it, so both share
+// one measuring and update path.
+@MainActor open class NSHostingView<Content: View>: NSView {
+    private let controller: NSHostingController<Content>
+
+    public var rootView: Content {
+        get { controller.rootView }
+        set {
+            controller.rootView = newValue
+            invalidateIntrinsicContentSize()
+        }
+    }
+
+    public var sizingOptions: NSHostingSizingOptions {
+        get { controller.sizingOptions }
+        set {
+            controller.sizingOptions = newValue
+            invalidateIntrinsicContentSize()
+        }
+    }
+
+    public var safeAreaRegions: SafeAreaRegions = .all
+
+    required public init(rootView: Content) {
+        controller = NSHostingController(rootView: rootView)
+        super.init(frame: .zero)
+        mountContent()
+    }
+
+    public init?(coder: NSCoder, rootView: Content) {
+        controller = NSHostingController(rootView: rootView)
+        super.init(coder: coder)
+        mountContent()
+    }
+
+    required public init?(coder: NSCoder) { return nil }
+
+    private func mountContent() {
+        let content = controller.view
+        content.frame = bounds
+        content.autoresizingMask = [.width, .height]
+        addSubview(content)
+    }
+
+    override open var isFlipped: Bool { true }
+
+    override open var intrinsicContentSize: NSSize { controller.view.intrinsicContentSize }
+
+    override open var fittingSize: NSSize { controller.view.fittingSize }
+
+    override open func invalidateIntrinsicContentSize() {
+        controller.view.invalidateIntrinsicContentSize()
+        super.invalidateIntrinsicContentSize()
+    }
+}
