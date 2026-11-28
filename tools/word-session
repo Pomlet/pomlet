@@ -21,6 +21,7 @@ WORD_EXECUTABLE = re.compile(
 # Darling exposes the container's root filesystem here.
 SYSTEM_ROOT = '/Volumes/SystemRoot'
 LAUNCH_ERRORS = '/private/tmp/oriel-word-launch.log'
+STUB_LOG = '/private/var/log/oriel-word-stubs.log'
 REPO = Path(__file__).resolve().parent.parent
 # Restore APIs are count-only: their arguments and returned objects can contain
 # account data. They must never enter the scalar status-return allowlist.
@@ -341,7 +342,7 @@ class Session:
                                       'size': c['size']} for c in self.clients(pid)]
         return result
 
-    def launch(self, document):
+    def launch(self, document, stubs=False):
         # Apply placement before mapping, including dialogs opened much later.
         # This named rule is confined to the test application's X11 class.
         if self.hyprland:
@@ -370,10 +371,13 @@ class Session:
         context = [] if bootstrap_uid is None else ['/bin/launchctl', 'asuser', str(bootstrap_uid)]
         command = ['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
                    self.container, 'darling', 'shell', *context, '/bin/bash', '-c',
-                   f'ulimit -c 0 || exit; : > {LAUNCH_ERRORS}; exec "$@"', 'oriel-word', '/usr/bin/env',
+                   # Stub logging keeps only the stub lines; the rest of stderr may contain account data.
+                   f'ulimit -c 0 || exit; : > {LAUNCH_ERRORS}; '
+                   + (f'exec "$@" 2> >(exec /usr/bin/grep --line-buffered "^STUB: " > {STUB_LOG})' if stubs else 'exec "$@"'),
+                   'oriel-word', '/usr/bin/env',
                    # Only loader messages go here; application output may contain account data.
                    f'DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}',
-                   *(f'{k}={v}' for k, v in environment.items()), executable]
+                   *(f'{k}={v}' for k, v in environment.items()), *(['STUB_VERBOSE=1'] if stubs else []), executable]
         if document:
             command.append(document)
         if (self.state / 'keychain.enabled').is_file():
@@ -416,7 +420,7 @@ class Session:
     def workspace_selector(self):
         return self.workspace if self.workspace.startswith('special:') else 'name:' + self.workspace
 
-    def restart(self, document):
+    def restart(self, document, stubs=False):
         target = self.current(required=False)
         if target:
             if self.status()['debugger']:
@@ -429,7 +433,7 @@ class Session:
                     raise RuntimeError('Word has not exited; refusing a second launch')
             finally:
                 os.close(descriptor)
-        return self.launch(document)
+        return self.launch(document, stubs)
 
     def objdump(self, prefix):
         build = self.profile.get('build')
@@ -551,7 +555,9 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     commands.add_parser('status')
     for name in ('launch', 'restart'):
-        commands.add_parser(name).add_argument('--document')
+        command = commands.add_parser(name)
+        command.add_argument('--document')
+        command.add_argument('--stubs', action='store_true', help='log called compatibility stubs to the prefix\'s ' + STUB_LOG)
     capture = commands.add_parser('capture')
     capture.add_argument('--output', type=Path)
     trace = commands.add_parser('trace')
@@ -568,11 +574,11 @@ def main():
     if args.action == 'status':
         result = session.status()
     elif args.action == 'launch':
-        result = session.launch(args.document)
+        result = session.launch(args.document, args.stubs)
         print('word-session: Word runs without the WebKit and sign-in helpers; '
               'sign in through the packaged `oriel run`', file=sys.stderr)
     elif args.action == 'restart':
-        result = session.restart(args.document)
+        result = session.restart(args.document, args.stubs)
     elif args.action == 'trace':
         result = session.trace(args.seconds, licensing=args.licensing, symbols=args.symbol)
     elif args.action == 'profile':
