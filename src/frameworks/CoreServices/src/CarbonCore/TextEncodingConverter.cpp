@@ -21,6 +21,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <unicode/ucnv.h>
 #include <unicode/normalizer2.h>
 #include <CarbonCore/MacErrors.h>
+#include <CoreFoundation/CFString.h>
+#include <CoreFoundation/CFStringEncodingExt.h>
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -322,6 +324,26 @@ OSStatus TECGetTextEncodingInternetName(TextEncoding textEncoding, Str255 encodi
 	size_t length = std::min<size_t>(strlen(name), 255);
 	encodingName[0] = static_cast<unsigned char>(length);
 	memcpy(encodingName + 1, name, length);
+	return noErr;
+}
+
+// CFStringEncoding values are TextEncodings, so CoreFoundation's case-insensitive IANA
+// table (names and aliases) gives the encoding.
+OSStatus TECGetTextEncodingFromInternetName(TextEncoding *encoding, ConstStr255Param internetName)
+{
+	if (!encoding || !internetName)
+		return paramErr;
+
+	CFStringRef name = CFStringCreateWithPascalString(kCFAllocatorDefault, internetName, kCFStringEncodingASCII);
+	if (!name)
+		return kTextUnsupportedEncodingErr;
+
+	CFStringEncoding found = CFStringConvertIANACharSetNameToEncoding(name);
+	CFRelease(name);
+	if (found == kCFStringEncodingInvalidId)
+		return kTextUnsupportedEncodingErr;
+
+	*encoding = found;
 	return noErr;
 }
 
