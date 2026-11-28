@@ -114,6 +114,9 @@ pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstr
         if !current.managed || !secret.exists() {
             return Ok(Outcome { managed: false });
         }
+    } else if current.status == NO_DEFAULT && current.managed_exists && secret.exists() {
+        // The prefix lost its default keychain setting; unlocking with the secret makes the managed keychain the
+        // default again.
     } else if current.status == NO_DEFAULT {
         if current.managed_exists || secret.exists() {
             bail!("managed keychain state already exists; refusing to replace it");

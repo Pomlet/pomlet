@@ -104,7 +104,10 @@ int main(int argc, const char **argv) {
                 }
             }
         } else if (!strcmp(argv[1], "unlock")) {
-            if (status != errSecSuccess || !managed) {
+            // A prefix that lost its default keychain setting (a new prefix given the managed keychain back)
+            // adopts the managed keychain again, but only once its secret has unlocked it.
+            BOOL adopt = status == errSecNoDefaultKeychain && occupied;
+            if ((status != errSecSuccess || !managed) && !adopt) {
                 status = errSecNoDefaultKeychain;
             } else if (!readPassword(password)) {
                 status = errSecParam;
@@ -112,6 +115,8 @@ int main(int argc, const char **argv) {
                 status = SecKeychainOpen(managedPath().fileSystemRepresentation, &keychain);
                 if (status == errSecSuccess)
                     status = SecKeychainUnlock(keychain, sizeof(password), password, true);
+                if (status == errSecSuccess && adopt)
+                    status = SecKeychainSetDefault(keychain);
             }
         }
         memset_s(password, sizeof(password), 0, sizeof(password));
