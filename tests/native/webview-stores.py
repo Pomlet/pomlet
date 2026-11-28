@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify session sharing/isolation and persistence using disposable cookies."""
 import ctypes as C
+import fcntl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -98,7 +99,6 @@ class Client:
     def close(self):
         self.socket.close()
 
-broker_path = Path(__file__).parents[2] / 'src/native/webview/broker.py'
 clients = []
 with tempfile.TemporaryDirectory(prefix='oriel-store-fixture-') as temporary:
     temporary = Path(temporary)
@@ -106,12 +106,21 @@ with tempfile.TemporaryDirectory(prefix='oriel-store-fixture-') as temporary:
     data.mkdir(mode=0o700)
     broker = None
     def start():
-        command = [sys.executable, str(broker_path), '--socket', str(endpoint), '--helper', helper]
-        command += ['--data-directory', str(data)]
-        child = subprocess.Popen(command, stdout=subprocess.PIPE,
+        # Like the launcher: the helper serves the listening socket on fd 3 and holds the profile lock on fd 4.
+        endpoint.unlink(missing_ok=True)
+        listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        listener.bind(str(endpoint)); listener.listen()
+        lock = os.open(data / 'host.lock', os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        def prepare():
+            os.dup2(listener.fileno(), 3)
+            os.dup2(lock, 4)
+        child = subprocess.Popen([helper, '--serve', str(data)], preexec_fn=prepare, close_fds=False,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=(output / 'broker.log').open('ab'), text=True)
-        assert select.select([child.stdout], [], [], 10)[0], 'Broker readiness expired'
-        assert child.stdout.readline().strip() == 'NATIVE_WEBVIEW_READY', 'Broker failed to start'
+        listener.close(); os.close(lock)
+        assert select.select([child.stdout], [], [], 10)[0], 'Helper readiness expired'
+        assert child.stdout.readline().strip() == 'NATIVE_WEBVIEW_ENGINE_READY', 'Helper failed to start'
         return child
     def stop():
         if broker is not None:
