@@ -165,7 +165,7 @@ def image_base(rows, path):
     return min(start for start, _, _, mapped in rows if mapped == path)
 
 
-def resolve_probes(symbols, base):
+def resolve_probes(symbols, base, names=TRACE_APIS):
     probes = {}
     for line in symbols.splitlines():
         fields = line.split()
@@ -175,7 +175,7 @@ def resolve_probes(symbols, base):
             value = int(fields[0], 16)
         except ValueError:
             continue
-        for name in TRACE_APIS:
+        for name in names:
             if value and line.endswith(' ' + name):
                 probes[name] = base + value
     return probes
@@ -417,20 +417,25 @@ class Session:
                 os.close(descriptor)
         return self.launch(document)
 
-    def objdump(self):
-        build = self.profile['build']
-        compiler = Path(build['environment']['ORIEL_SWIFTC'])
-        for destination, source in build['mounts'].items():
-            if compiler.is_relative_to(destination):
-                candidate = (Path(source) / compiler.relative_to(destination)).with_name('llvm-objdump')
-                if candidate.is_file():
-                    return str(candidate)
-        found = shutil.which('llvm-objdump')
-        if not found:
-            raise RuntimeError('llvm-objdump is missing from the configured toolchain')
-        return found
+    def objdump(self, prefix):
+        build = self.profile.get('build')
+        if build:
+            compiler = Path(build['environment']['ORIEL_SWIFTC'])
+            for destination, source in build['mounts'].items():
+                if compiler.is_relative_to(destination):
+                    candidate = (Path(source) / compiler.relative_to(destination)).with_name('llvm-objdump')
+                    if candidate.is_file():
+                        return [str(candidate)]
 
-    def trace(self, seconds, *, licensing=False):
+        found = shutil.which('llvm-objdump')
+        if found:
+            return [found]
+
+        # Profiles from `oriel setup` name no toolchain; the build image carries one.
+        return ['podman', 'run', '--rm', '--network', 'none', '--user', '0', '-v', f'{prefix}:{prefix}:ro',
+                'localhost/oriel-darling-build:latest', 'llvm-objdump']
+
+    def trace(self, seconds, *, licensing=False, symbols=()):
         target = self.current()
         pid = target[0]
         if int(next(line.split()[1] for line in Path(f'/proc/{pid}/status').read_text().splitlines()
@@ -438,13 +443,14 @@ class Session:
             raise RuntimeError('Word already has a debugger attached')
         rows = mappings(pid)
         probes = {}
-        objdump, prefix = self.objdump(), self.prefix()
+        prefix = self.prefix()
+        objdump = self.objdump(prefix)
         for path in sorted({row[3] for row in rows if row[3].startswith('/prefix/')}):
-            if not any(path.endswith('/' + name) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'mso30')):
+            if not any(path.endswith('/' + name) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'mso30')):
                 continue
-            symbols = output(objdump, '--macho', '--arch=x86_64', '--syms', str(prefix / path.removeprefix('/prefix/')))
+            table = output(*objdump, '--macho', '--arch=x86_64', '--syms', str(prefix / path.removeprefix('/prefix/')))
             base = image_base(rows, path)
-            probes.update(resolve_probes(symbols, base))
+            probes.update(resolve_probes(table, base, TRACE_APIS | set(symbols)))
         if licensing:
             selected = STATUS_APIS | RESTORE_APIS | {
                 '_CFURLConnectionStart', '-[NSURLSessionTask resume]', '-[NSHTTPURLResponse statusCode]',
@@ -482,14 +488,15 @@ class Session:
             raise RuntimeError('Word already has a debugger attached')
         pid = target[0]
         rows = mappings(pid)
-        prefix, objdump = self.prefix(), self.objdump()
+        prefix = self.prefix()
+        objdump = self.objdump(prefix)
         images = {}
         for path in sorted({r[3] for r in rows if r[3].startswith('/prefix/')}):
             if Path(path).name not in PROFILE_IMAGES:
                 continue
             file = str(prefix / path.removeprefix('/prefix/'))
-            symbols = output(objdump, '--macho', '--arch=x86_64', '--syms', file)
-            headers = output(objdump, '--macho', '--arch=x86_64', '--private-headers', file)
+            symbols = output(*objdump, '--macho', '--arch=x86_64', '--syms', file)
+            headers = output(*objdump, '--macho', '--arch=x86_64', '--private-headers', file)
             images[path] = profile_symbols(symbols, headers, image_base(rows, path))
         executable = []
         for line in Path(f'/proc/{pid}/maps').read_text().splitlines():
@@ -530,6 +537,7 @@ def main():
     trace = commands.add_parser('trace')
     trace.add_argument('--seconds', type=int, choices=range(1, 61), default=10, metavar='1..60')
     trace.add_argument('--licensing', action='store_true', help='observe only licensing/keychain statuses and HTTP activity')
+    trace.add_argument('--symbol', action='append', default=[], help='also count this raw symbol name, e.g. a mangled Swift function')
     profile = commands.add_parser('profile')
     profile.add_argument('--seconds', type=int, choices=range(1, 31), default=6, metavar='1..30')
     profile.add_argument('--rate', type=int, choices=range(1, 51), default=2, metavar='1..50',
@@ -546,7 +554,7 @@ def main():
     elif args.action == 'restart':
         result = session.restart(args.document)
     elif args.action == 'trace':
-        result = session.trace(args.seconds, licensing=args.licensing)
+        result = session.trace(args.seconds, licensing=args.licensing, symbols=args.symbol)
     elif args.action == 'profile':
         result = session.profile_cpu(args.seconds, args.rate)
     elif args.action == 'capture':
