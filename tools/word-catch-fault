@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Launch Word from a profile and attach GDB at once. Faults Word survives pass through; the run stops on a main-thread
+# fault or a fault with a NULL first argument and writes registers, the faulting instructions and the mappings to
+# OUTPUT/gdb.log. Word's MERP handler otherwise exits 0 without a trace.
+# Usage: word-catch-fault CONFIG OUTPUT
+set -u
+config=$1 out=$2
+cd "$(dirname "$0")/.."
+mkdir -p "$out"
+python3 tools/word-session --config "$config" launch > "$out/launch.out" 2>&1 &
+for _ in $(seq 400); do
+    pid=$(pgrep -f '^/Applications/Microsoft Word.*\.app/Contents/MacOS/Microsoft Word' | head -1)
+    [ -n "$pid" ] && break
+    timeout 0.05 tail -f /dev/null
+done
+[ -n "$pid" ] || { echo "Word did not start" >&2; exit 1; }
+timeout 90 gdb -nx -q -batch -p "$pid" -x tools/word_catch_fault.gdb > "$out/gdb.log" 2>&1
+kill -9 "$pid" 2>/dev/null
+wait
