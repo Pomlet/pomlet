@@ -5,6 +5,9 @@
 #include <cstdint>
 #include <vector>
 
+// CoreUI exports the codec to AppKit's NSAssetCatalog.
+#define ORIEL_CAR_EXPORT __attribute__((visibility("default")))
+
 namespace car {
 
 enum class LosslessError {
@@ -34,16 +37,16 @@ struct DecodedBitmap {
 
 // Consumes only the CELM body, excluding its outer 16-byte MLEC header.
 // Failure leaves output unchanged. Successful pixels own top-first rows.
-bool DecodeLosslessDmp2(const uint8_t* bytes, size_t byteCount,
+ORIEL_CAR_EXPORT bool DecodeLosslessDmp2(const uint8_t* bytes, size_t byteCount,
     BitmapGeometry expectedGeometry, RasterFormat expectedFormat,
     DecodedBitmap* output, LosslessError* error);
 
 // Checked single-stream methods 2 (predictor), 3 (lossless) and 4 (BGRA palette).
-bool DecodeDmp2(const uint8_t* bytes, size_t byteCount,
+ORIEL_CAR_EXPORT bool DecodeDmp2(const uint8_t* bytes, size_t byteCount,
     BitmapGeometry expectedGeometry, RasterFormat expectedFormat,
     DecodedBitmap* output, LosslessError* error);
 
-bool CropBottomOrigin(const DecodedBitmap& atlas, BottomOriginRect rectangle,
+ORIEL_CAR_EXPORT bool CropBottomOrigin(const DecodedBitmap& atlas, BottomOriginRect rectangle,
     DecodedBitmap* output, LosslessError* error);
 
 }
