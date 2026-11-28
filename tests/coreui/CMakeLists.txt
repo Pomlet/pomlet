@@ -3,6 +3,9 @@ project(OrielAssetCodecTests C CXX)
 
 get_filename_component(repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(codec "${repo_root}/src/external/lzfse/src")
+set(asset_catalog "${repo_root}/src/private-frameworks/CoreUI/AssetCatalog")
+include("${repo_root}/cmake/darling_cargo.cmake")
+cargo_staticlib(asset_catalog_rust "${asset_catalog}" oriel_asset_catalog)
 
 add_library(owned_lzfse STATIC
     "${codec}/lzfse_decode.c"
@@ -12,16 +15,14 @@ add_library(owned_lzfse STATIC
     "${codec}/lzfse_fse.c"
     "${codec}/lzvn_decode_base.c"
     "${codec}/lzvn_encode_base.c"
+    "${asset_catalog}/lzfse_exact.c"
 )
 target_include_directories(owned_lzfse PUBLIC "${codec}")
+set_property(TARGET asset_catalog_rust PROPERTY INTERFACE_LINK_LIBRARIES owned_lzfse)
 
-add_library(owned_asset_codec STATIC
-    "${repo_root}/src/private-frameworks/CoreUI/AssetCatalog/LosslessBitmap.cpp"
-)
-target_include_directories(owned_asset_codec PUBLIC
-    "${repo_root}/src/private-frameworks/CoreUI/AssetCatalog"
-)
-target_link_libraries(owned_asset_codec PRIVATE owned_lzfse)
+add_library(owned_asset_codec STATIC "${asset_catalog}/LosslessBitmap.cpp")
+target_include_directories(owned_asset_codec PUBLIC "${asset_catalog}")
+target_link_libraries(owned_asset_codec PUBLIC asset_catalog_rust owned_lzfse)
 target_compile_features(owned_asset_codec PUBLIC cxx_std_11)
 target_compile_options(owned_asset_codec PRIVATE -fno-rtti -fno-exceptions)
 
@@ -45,20 +46,18 @@ set_tests_properties(lossless-bitmap PROPERTIES
 set(bom_sources "${repo_root}/src/external/xcbuild/Libraries/libbom")
 set(car_headers "${repo_root}/src/external/xcbuild/Libraries/libcar/Headers")
 set(util_headers "${repo_root}/src/external/xcbuild/Libraries/libutil/Headers")
-add_library(owned_asset_catalog STATIC
-    "${repo_root}/src/private-frameworks/CoreUI/AssetCatalog/CheckedCatalog.cpp"
-    "${bom_sources}/Sources/bom.c"
-    "${bom_sources}/Sources/bom_tree.c"
-)
-target_include_directories(owned_asset_catalog PRIVATE
-    "${bom_sources}/Headers" "${car_headers}" "${util_headers}"
-)
+add_library(owned_asset_catalog STATIC "${asset_catalog}/CheckedCatalog.cpp")
 target_link_libraries(owned_asset_catalog PUBLIC owned_asset_codec)
 target_compile_options(owned_asset_catalog PRIVATE
     -O1 -g -fsanitize=address -fno-omit-frame-pointer
 )
 
-add_executable(Catalog-test Catalog.cpp "${bom_sources}/Sources/bom_memory.c")
+# libbom only writes the test fixtures; the reader under test does not use it.
+add_executable(Catalog-test Catalog.cpp
+    "${bom_sources}/Sources/bom.c"
+    "${bom_sources}/Sources/bom_tree.c"
+    "${bom_sources}/Sources/bom_memory.c"
+)
 target_include_directories(Catalog-test PRIVATE
     "${bom_sources}/Headers" "${car_headers}" "${util_headers}"
 )

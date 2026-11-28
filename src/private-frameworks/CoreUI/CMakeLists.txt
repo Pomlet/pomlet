@@ -188,6 +188,11 @@ add_framework(CoreUI
         cxx
 )
 
+darling_link_cargo_staticlib(CoreUI AssetCatalog oriel_asset_catalog)
+# The Rust reader's C ABI and internals stay private to CoreUI.
+set_property(TARGET CoreUI APPEND_STRING PROPERTY LINK_FLAGS
+    " -Wl,-unexported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/AssetCatalog/rust-unexported.txt")
+
 # The facade owns the checked C++ catalog through a private Objective-C++ boundary.
 target_compile_options(CoreUI PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-std=c++11>
