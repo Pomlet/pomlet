@@ -85,4 +85,8 @@ darling-swift.
 - zerocopy and zerocopy-derive 0.8.63 (BSD-2-Clause OR Apache-2.0 OR MIT), with the build-time
   proc-macro dependencies proc-macro2, quote and syn (MIT OR Apache-2.0) and unicode-ident
   ((MIT OR Apache-2.0) AND Unicode-3.0), as published on crates.io and vendored by `cargo vendor`.
-- Licence texts are in each crate's directory. Only zerocopy is linked into CoreUI.
+- ferrosys-lzfse 0.8.0 (BSD-3-Clause, derived from Apple's lzfse reference decoder) and its
+  dependency thiserror 2.0.21 with thiserror-impl (MIT OR Apache-2.0); syn 3 is a second
+  build-time copy for thiserror-impl.
+- Licence texts are in each crate's directory. Only zerocopy, ferrosys-lzfse and thiserror are
+  linked into CoreUI.

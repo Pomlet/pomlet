@@ -6,7 +6,7 @@ CoreUI owns the private `oriel_asset_catalog` object library, a C++ facade over 
 
 `representationNamed(name, scaleHundredths, out, error)` selects exactly default1x/2x. `representationsNamed` is strict: an unsupported selected variant fails the whole request. Neither operation modifies caller output on failure. A color lookup on an image family, or a raster lookup on a color, returns Unsupported. Nondefault traits are not selected. Outputs own their pixels and remain valid after catalog teardown.
 
-Internal atlas links use checked compact attribute tuples, with an optional final zero pair, and bounded visited-key resolution. Only observed linked GA8/BGRA8 lossless atlases are supported. MLEC flags0/2 have native byte controls; other bits are unsupported. No template or alpha semantics are inferred from those flags. The dmp2 decoder validates stream and crop sizes; LZFSE streams go through the bundled C decoder via `lzfse_exact.c`, which requires an exact decoded length. Unknown methods return Unsupported.
+Internal atlas links use checked compact attribute tuples, with an optional final zero pair, and bounded visited-key resolution. Only observed linked GA8/BGRA8 lossless atlases are supported. MLEC flags0/2 have native byte controls; other bits are unsupported. No template or alpha semantics are inferred from those flags. The dmp2 decoder validates stream and crop sizes; LZFSE streams are decoded by the safe-Rust `ferrosys-lzfse` crate and must yield exactly the expected length and end exactly at their end block. Unknown methods return Unsupported.
 
 The reader uses one local decoded-atlas cache:16MiB and64 entries, cleared on budget pressure. Caller access is serialized; there is no global cache or shared mutable NSImage.
 

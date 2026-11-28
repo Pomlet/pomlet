@@ -3,9 +3,6 @@
 //! docs/coreui-catalog-families.md, the xcbuild `car_format.h` layout and
 //! observed catalogs.
 
-use alloc::vec;
-use alloc::vec::Vec;
-
 use zerocopy::little_endian::{F64, U16, U32};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -456,7 +453,7 @@ impl Archive {
         let mut seen = vec![false; self.attributes.len()];
         for pair in pairs {
             let at = self.position(pair.attribute.get()).ok_or(Error::Malformed)?;
-            if core::mem::replace(&mut seen[at], true) {
+            if std::mem::replace(&mut seen[at], true) {
                 return Err(Error::Malformed);
             }
             key[at] = pair.value;
@@ -548,7 +545,7 @@ fn key_format(block: &[u8]) -> Result<Vec<u16>, Error> {
 
 /// The tag and body of each TLV record.
 fn tlvs(mut info: &[u8]) -> impl Iterator<Item = Result<(u32, &[u8]), Error>> {
-    core::iter::from_fn(move || {
+    std::iter::from_fn(move || {
         if info.is_empty() {
             return None;
         }

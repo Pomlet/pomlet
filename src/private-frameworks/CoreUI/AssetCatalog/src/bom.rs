@@ -1,8 +1,6 @@
 //! Checked BOM store: block table, named variables and B+ trees.
 //! Written from the xcbuild `bom_format.h` layout and observed catalogs.
 
-use alloc::vec::Vec;
-
 use zerocopy::big_endian::{U16, U32};
 use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 

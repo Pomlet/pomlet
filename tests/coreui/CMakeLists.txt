@@ -15,14 +15,12 @@ add_library(owned_lzfse STATIC
     "${codec}/lzfse_fse.c"
     "${codec}/lzvn_decode_base.c"
     "${codec}/lzvn_encode_base.c"
-    "${asset_catalog}/lzfse_exact.c"
 )
 target_include_directories(owned_lzfse PUBLIC "${codec}")
-set_property(TARGET asset_catalog_rust PROPERTY INTERFACE_LINK_LIBRARIES owned_lzfse)
 
 add_library(owned_asset_codec STATIC "${asset_catalog}/LosslessBitmap.cpp")
 target_include_directories(owned_asset_codec PUBLIC "${asset_catalog}")
-target_link_libraries(owned_asset_codec PUBLIC asset_catalog_rust owned_lzfse)
+target_link_libraries(owned_asset_codec PUBLIC asset_catalog_rust)
 target_compile_features(owned_asset_codec PUBLIC cxx_std_11)
 target_compile_options(owned_asset_codec PRIVATE -fno-rtti -fno-exceptions)
 

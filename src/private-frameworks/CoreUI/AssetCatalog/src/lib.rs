@@ -5,15 +5,10 @@
 //! headers and statistics of observed catalogs. Every structure is bounds-
 //! and consistency-checked before use; anything unexpected is an error.
 
-#![no_std]
-
-extern crate alloc;
-
 mod bitmap;
 mod bom;
 mod catalog;
 mod ffi;
-mod runtime;
 
 /// Catalog failures; the values match `car::CatalogError`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -10,6 +10,7 @@ crate-type = ["staticlib"]
 test = false
 
 [dependencies]
+ferrosys-lzfse = "0.8.0"
 zerocopy = { version = "0.8", features = ["derive"] }
 
 [profile.dev]

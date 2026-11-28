@@ -2,8 +2,7 @@
 //!
 //! Functions return 0 or an error code and write outputs only on success.
 
-use alloc::boxed::Box;
-use core::{ptr, slice};
+use std::{ptr, slice};
 
 use crate::Error;
 use crate::bitmap::{self, Bitmap, BottomOriginRect, Format, Methods};

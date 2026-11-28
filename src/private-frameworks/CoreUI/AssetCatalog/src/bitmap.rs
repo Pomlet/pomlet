@@ -2,9 +2,6 @@
 //! Written from docs/coreui-lossless-bitmaps.md and
 //! docs/coreui-method2-predictors.md.
 
-use alloc::vec;
-use alloc::vec::Vec;
-
 use zerocopy::little_endian::{U16, U32};
 use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
@@ -174,20 +171,16 @@ fn palette(header: &Header, stream: &[u8], output: usize, format: Format) -> Res
     Ok(bytes)
 }
 
-unsafe extern "C" {
-    /// Decodes one complete LZFSE stream into `destination`, which has room
-    /// for `expected + 1` bytes; true only when it yields exactly `expected`.
-    fn oriel_asset_lzfse_decode_exact(destination: *mut u8, expected: usize, source: *const u8, length: usize) -> bool;
-}
-
+/// Decodes one LZFSE stream that yields exactly `expected` bytes and ends
+/// exactly at its end block.
 fn lzfse(source: &[u8], expected: usize) -> Result<Vec<u8>, Error> {
-    let mut output = vec![0; expected + 1];
-    // SAFETY: both buffers are valid for the lengths passed.
-    let exact = unsafe { oriel_asset_lzfse_decode_exact(output.as_mut_ptr(), expected, source.as_ptr(), source.len()) };
-    if !exact {
+    let [rest @ .., _] = source else { return Err(Error::DecodeFailed) };
+    let mut output = vec![0; expected];
+    let exact = ferrosys_lzfse::decompress_lzfse(source, &mut output) == Ok(expected);
+    // Trailing bytes go unread, so without its last byte the stream must lose its end block.
+    if !exact || ferrosys_lzfse::decompress_lzfse(rest, &mut vec![0; expected]).is_ok() {
         return Err(Error::DecodeFailed);
     }
-    output.truncate(expected);
     Ok(output)
 }
 
@@ -253,7 +246,7 @@ impl Planes {
                 }
                 pixel[channels - 1] = alpha;
             }
-            core::mem::swap(&mut above, &mut row);
+            std::mem::swap(&mut above, &mut row);
         }
         Some(output)
     }
