@@ -128,8 +128,9 @@ reexport(Network libnetwork ${CMAKE_BINARY_DIR}/src/external/libnetwork/libnetwo
 # in Network.
 if (TARGET swiftNetwork)
     reexport(Network_firstpass libnetwork ${CMAKE_BINARY_DIR}/src/external/libnetwork/libnetwork.dylib)
-    # The flat-namespace firstpass loads libnetwork's dependencies, including LibreSSL's libtls.
-    add_dependencies(Network_firstpass tls18)
+    # The flat-namespace firstpass loads libnetwork's dependencies, including LibreSSL's libtls and
+    # coretls_cfhelpers, which Security loads; Security links it circularly, so wait for it explicitly.
+    add_dependencies(Network_firstpass tls18 coretls_cfhelpers)
     target_link_options(Network_firstpass PRIVATE "-Wl,-dylib_file,/usr/lib/libtls.18.dylib:$<TARGET_FILE:tls18>")
     add_dependencies(Network swiftNetwork)
     target_link_options(Network PRIVATE "-Wl,-reexport_library,$<TARGET_FILE:swiftNetwork>")
