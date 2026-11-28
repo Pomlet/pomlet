@@ -2,9 +2,9 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
-mesa_version=25.2.8
-package_version=25.2.8-0ubuntu0.24.04.5
-gallium_hash=74a08df4f8e63b67f7500e996072a0d8f6c16359d0c04b10de765f8c6acb87dc
+mesa_version=26.0.8
+package_version=26.0.8-1ubuntu0.3
+gallium_hash=64c5508bb7167947f932c950d5e2d2c314f631fc3919de82f757c3769758b79f
 
 if [[ $# != 1 ]]; then
     echo "Usage: $0 fresh-output-directory" >&2
@@ -57,9 +57,9 @@ fetch_archive() {
 }
 
 fetch_archive "mesa_$mesa_version.orig.tar.xz" \
-    097842f3e49d996868b38688db87b006f7d4541e93ce86d2f341d8b3e7be7c93
+    caf1c0061a68e88dfa74967a7e780c0e85d65b6c4e334cd69095a5dc54ad78bc
 fetch_archive "mesa_$package_version.debian.tar.xz" \
-    edda95cf4f8cf4378a0e6cefc4a62b9db811e2e0d94cb498ea077357dda41ed5
+    fd7e379e86b8e4bc58b9910006ce4fce102722a9fb711f292c1d20b0301a77ff
 
 source_dir="$output_dir/source"
 mkdir "$source_dir"
@@ -72,15 +72,15 @@ while IFS= read -r patch_name; do
 done < "$source_dir/debian/patches/series"
 
 printf '%s\n' "$package_version" > "$source_dir/VERSION"
-patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-x11-shm-fallback.patch"
-patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-existing-gallium.patch"
-patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-25.2.8-x11-surface-size.patch"
+patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-26.0.8-x11-shm-fallback.patch"
+patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-26.0.8-existing-gallium.patch"
+patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-26.0.8-x11-surface-size.patch"
 
 "$meson" setup "$output_dir/build" "$source_dir" --buildtype=release \
     -Dplatforms=x11,wayland -Dgallium-drivers=softpipe -Dvulkan-drivers= \
     -Dllvm=disabled -Dglx=disabled -Dglvnd=enabled -Degl=enabled \
     -Dgbm=disabled -Dgles1=disabled -Dgles2=enabled \
-    -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dvalgrind=disabled \
+    -Dgallium-va=disabled -Dvalgrind=disabled \
     -Dlmsensors=disabled -Dbuild-tests=false -Doriel-existing-gallium="$gallium"
 ninja -C "$output_dir/build" -j "${ORIEL_MESA_JOBS:-2}" src/egl/libEGL_mesa.so.0.0.0
 cp "$output_dir/build/src/egl/libEGL_mesa.so.0.0.0" "$output_dir/libEGL_mesa.so.0"

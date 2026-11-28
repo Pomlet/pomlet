@@ -1,0 +1,32 @@
+diff --git a/meson.options b/meson.options
+index 9a132f8..4099b93 100644
+--- a/meson.options
++++ b/meson.options
+@@ -865,3 +865,10 @@ option(
+   type : 'feature',
+   description : 'Use SPIRV-Tools for dumping SPIR-V for debugging purposes (required by CLC)'
+ )
++
++option(
++  'oriel-existing-gallium',
++  type : 'string',
++  value : '',
++  description : 'Use the verified existing Gallium library for the EGL frontend.'
++)
+diff --git a/src/egl/meson.build b/src/egl/meson.build
+index f9b0e34..060d79d 100644
+--- a/src/egl/meson.build
++++ b/src/egl/meson.build
+@@ -9,7 +9,11 @@ link_args_for_egl = []
+ link_deps_for_egl = []
+ link_for_egl = []
+ if with_dri
+-  link_for_egl += libgallium_dri
++  if get_option('oriel-existing-gallium') == ''
++    link_for_egl += libgallium_dri
++  else
++    link_args_for_egl += get_option('oriel-existing-gallium')
++  endif
+ endif
+ if with_platform_windows
+   link_for_egl += libgallium_wgl

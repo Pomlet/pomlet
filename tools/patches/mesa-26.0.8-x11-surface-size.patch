@@ -1,6 +1,8 @@
+diff --git a/src/egl/drivers/dri2/platform_x11.c b/src/egl/drivers/dri2/platform_x11.c
+index 518d376..8b6eeb3 100644
 --- a/src/egl/drivers/dri2/platform_x11.c
 +++ b/src/egl/drivers/dri2/platform_x11.c
-@@ -135,6 +135,12 @@
+@@ -136,6 +136,12 @@ x11_get_drawable_info(struct dri_drawable *draw, int *x, int *y, int *w, int *h,
        *y = reply->y;
        *w = reply->width;
        *h = reply->height;

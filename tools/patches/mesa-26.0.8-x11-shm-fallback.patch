@@ -1,3 +1,17 @@
+diff --git a/src/egl/drivers/dri2/egl_dri2.h b/src/egl/drivers/dri2/egl_dri2.h
+index aa5692a..5096a7b 100644
+--- a/src/egl/drivers/dri2/egl_dri2.h
++++ b/src/egl/drivers/dri2/egl_dri2.h
+@@ -243,6 +243,7 @@ struct dri2_egl_display {
+    bool kopper;
+    bool swrast;
+    bool swrast_not_kms;
++   bool swrast_shm_failed;
+    int min_swap_interval;
+    int max_swap_interval;
+    int default_swap_interval;
+diff --git a/src/egl/drivers/dri2/platform_x11.c b/src/egl/drivers/dri2/platform_x11.c
+index 579433e..518d376 100644
 --- a/src/egl/drivers/dri2/platform_x11.c
 +++ b/src/egl/drivers/dri2/platform_x11.c
 @@ -48,6 +48,7 @@
@@ -8,7 +22,7 @@
  #include "util/log.h"
  #include <sys/stat.h>
  #include <sys/types.h>
-@@ -280,6 +281,13 @@
+@@ -281,6 +282,13 @@ swrastPutImageShm(struct dri_drawable * draw, int op,
     struct dri2_egl_surface *dri2_surf = loaderPrivate;
     struct dri2_egl_display *dri2_dpy =
        dri2_egl_display(dri2_surf->base.Resource.Display);
@@ -22,7 +36,7 @@
     xcb_generic_error_t *error = NULL;
  
     xcb_shm_seg_t shm_seg = xcb_generate_id(dri2_dpy->conn);
-@@ -287,9 +295,10 @@
+@@ -288,9 +296,10 @@ swrastPutImageShm(struct dri_drawable * draw, int op,
                               xcb_shm_attach_checked(dri2_dpy->conn,
                                                      shm_seg, shmid, 0));
     if (error) {
@@ -35,7 +49,7 @@
        return;
     }
  
-@@ -322,14 +331,18 @@
+@@ -323,14 +332,18 @@ swrastPutImageShm(struct dri_drawable * draw, int op,
     xcb_shm_detach(dri2_dpy->conn, shm_seg);
  }
  
@@ -56,7 +70,7 @@
     xcb_generic_error_t *error = NULL;
  
     xcb_shm_seg_t shm_seg = xcb_generate_id(dri2_dpy->conn);
-@@ -337,10 +350,9 @@
+@@ -338,10 +351,9 @@ swrastGetImageShm(struct dri_drawable * read,
                               xcb_shm_attach_checked(dri2_dpy->conn,
                                                      shm_seg, shmid, 0));
     if (error) {
@@ -69,7 +83,7 @@
     }
  
     xcb_shm_get_image_cookie_t cookie;
-@@ -353,12 +365,21 @@
+@@ -354,12 +366,21 @@ swrastGetImageShm(struct dri_drawable * read,
           ~0, XCB_IMAGE_FORMAT_Z_PIXMAP,
           shm_seg, 0);
     reply = xcb_shm_get_image_reply(dri2_dpy->conn, cookie, NULL);
@@ -94,7 +108,7 @@
  }
  
  static xcb_screen_t *
-@@ -971,7 +992,7 @@
+@@ -974,7 +995,7 @@ static const __DRIswrastLoaderExtension swrast_loader_extension = {
  };
  
  static const __DRIswrastLoaderExtension swrast_loader_shm_extension = {
@@ -103,7 +117,7 @@
  
     .getDrawableInfo = swrastGetDrawableInfo,
     .putImage = swrastPutImage,
-@@ -980,6 +1001,7 @@
+@@ -983,6 +1004,7 @@ static const __DRIswrastLoaderExtension swrast_loader_shm_extension = {
     .getImage = swrastGetImage,
     .getImage2 = swrastGetImage2,
     .getImageShm = swrastGetImageShm,
@@ -111,21 +125,11 @@
  };
  
  static_assert(sizeof(struct kopper_vk_surface_create_storage) >=
-@@ -1220,6 +1242,7 @@
+@@ -1190,6 +1212,7 @@ static EGLBoolean
  dri2_initialize_x11_swrast(_EGLDisplay *disp)
  {
     struct dri2_egl_display *dri2_dpy = dri2_egl_display(disp);
 +   p_atomic_set(&dri2_dpy->swrast_shm_failed, false);
  
-    if (check_xshm(dri2_dpy)) {
+    if (x11_xcb_display_supports_xshm(dri2_dpy->conn)) {
        dri2_dpy->loader_extensions = swrast_loader_shm_extensions;
---- a/src/egl/drivers/dri2/egl_dri2.h
-+++ b/src/egl/drivers/dri2/egl_dri2.h
-@@ -242,6 +242,7 @@
-    bool kopper;
-    bool swrast;
-    bool swrast_not_kms;
-+   bool swrast_shm_failed;
-    int min_swap_interval;
-    int max_swap_interval;
-    int default_swap_interval;

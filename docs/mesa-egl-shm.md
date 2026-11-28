@@ -1,10 +1,11 @@
 # Mesa EGL across IPC namespaces
 
 Darling's application IPC namespace differs from its container init namespace.
-Mesa 25.2.8's X11 software EGL loader only probes MIT-SHM availability. A later
+Mesa 26.0.8's X11 software EGL loader only probes MIT-SHM availability. A later
 checked segment attachment can fail across namespaces; its void image callback
 then abandons the frame. Public eglSwapBuffers still reports success. The
-installed package is Ubuntu 25.2.8-0ubuntu0.24.04.5.
+installed package is Ubuntu 26.04's 26.0.8-1ubuntu0.3; the patch also raises its X11
+swrast loader to version 6, which 26.3.1 already declares.
 
 The patch uses the existing CPU PutImage2 path after checked attachment failure,
 with the supplied legacy source byte offset and row stride. A second patch

@@ -3,7 +3,7 @@
 # including the Ubuntu packages its native libraries link against. Mesa drivers,
 # fonts, xdg-user-dirs and the Wayland backend's libraries are loaded at run time,
 # so they are listed here.
-FROM docker.io/library/ubuntu:24.04 AS base
+FROM docker.io/library/ubuntu:26.04 AS base
 COPY oriel-packages.txt /tmp/
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/oriel-packages.txt apt-get install -y --no-install-recommends \
