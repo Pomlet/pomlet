@@ -18,6 +18,7 @@ add_framework(AppIntents
 
 	SOURCES
 		src/AppIntents.c
+		src/CompatibilityStub.c
 		src/SwiftUICompatibility.c
 		src/ModernCompatibility.m
 		src/OfficeDocumentCompatibility.mm

@@ -24,10 +24,21 @@ def require_input(path):
         raise RuntimeError(f"Input is not a file or directory: {path}")
 
 
+# Swift entities that are read as data rather than called keep the shared alias.
+SWIFT_DATA_SUFFIXES = (
+    "Mn", "Mp", "Mc", "MV", "N", "Mf", "Mm", "Mo", "ML", "Ml", "MXE", "MXM", "MXX", "MXC",
+    "Tq", "Tl", "Tb", "Tn", "Wp", "WP", "WG", "WV", "WL", "Wvd", "Wvi", "vp",
+)
+
+
+def is_swift_function(symbol):
+    return symbol.startswith(("_$s", "_$e")) and not symbol.endswith(SWIFT_DATA_SUFFIXES)
+
+
 def write_source(output, symbols):
-    source = ["void AppIntentsCompatibilityStub(void) {}\n"]
+    source = ['#include "CompatibilityStub.h"\n']
     source.extend(
-        f'__asm__(".globl {symbol}\\n{symbol} = _AppIntentsCompatibilityStub");\n'
+        f'COMPATIBILITY_{"FUNCTION" if is_swift_function(symbol) else "ALIAS"}("{symbol}");\n'
         for symbol in sorted(symbols)
     )
     mode = stat.S_IMODE(output.stat().st_mode) if output.exists() else 0o644

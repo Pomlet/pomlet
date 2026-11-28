@@ -39,6 +39,7 @@ class StubGeneration(unittest.TestCase):
             "if '-u' in sys.argv:\n"
             "    print('(undefined) external _$s7SwiftUI5OwnedVN (from SwiftUI)')\n"
             "    print('(undefined) external _$s7SwiftUI7MissingVN (from SwiftUI)')\n"
+            "    print('(undefined) external _$s7SwiftUI7MissingV4moveyyF (from SwiftUI)')\n"
             "    print('(undefined) external _OtherFunction (from Other)')\n"
             "    print('(undefined) external _OBJC_CLASS_$_Ignored (from SwiftUI)')\n"
             "else:\n"
@@ -67,9 +68,10 @@ class StubGeneration(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             self.output.read_text(),
-            'void AppIntentsCompatibilityStub(void) {}\n'
-            '__asm__(".globl _$s7SwiftUI7MissingVN\\n_$s7SwiftUI7MissingVN = _AppIntentsCompatibilityStub");\n'
-            '__asm__(".globl _OtherFunction\\n_OtherFunction = _AppIntentsCompatibilityStub");\n',
+            '#include "CompatibilityStub.h"\n'
+            'COMPATIBILITY_FUNCTION("_$s7SwiftUI7MissingV4moveyyF");\n'
+            'COMPATIBILITY_ALIAS("_$s7SwiftUI7MissingVN");\n'
+            'COMPATIBILITY_ALIAS("_OtherFunction");\n',
         )
 
     def test_swift_only_filters_c_exports(self):
