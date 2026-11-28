@@ -19,6 +19,9 @@
         let unread = LazyState(wrappedValue: { evaluations += 1; return 0 }())
         unread.wrappedValue = 2
         precondition(evaluations == 1 && unread.wrappedValue == 2)
-        print("LazyState lazy single evaluation, shared copies and binding: PASS")
+        var stored = LazyState(wrappedValue: 0)
+        stored.storage = .value(7)
+        precondition(stored.wrappedValue == 7 && MemoryLayout<LazyState<Int>>.size == 24)
+        print("LazyState lazy single evaluation, shared copies, binding and stored value: PASS")
     }
 }

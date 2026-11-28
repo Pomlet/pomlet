@@ -13,13 +13,22 @@ Apps built with it import these symbols:
 - the `wrappedValue` getter and setter, and the `projectedValue: Binding<Value>` getter
 - the type's metadata, and the nested `Storage` enum's metadata and `value` case
 
+Apps inline the type: it is frozen, starts with the `Storage` enum, and apps
+write `.value(_)` into it themselves. Word 16.115 also checks at runtime that
+`MemoryLayout<LazyState<Int>>.size == 24` and traps otherwise, so a
+pointer-sized field follows the storage. Its role in Apple's type is unknown;
+ours keeps it nil.
+
 Our `LazyState` evaluates its closure on the first read and caches the result.
-A write before any read discards the closure without evaluating it. Like our
-`State`, it has no view-graph storage: copies share a single value box.
+A write before any read discards the closure without evaluating it. A stored
+`.value` reads back unchanged. Like our `State`, it has no view-graph storage:
+copies share a single value box.
 
 `with-env {ORIEL_SWIFT_MODE: build-tests} { tools/build-swiftui-runtime OUTPUT LazyState-test }`
 builds the fixture. It checks single lazy evaluation, shared copies, the
-binding, and a write that skips evaluation. It passes in Darling.
+binding, a write that skips evaluation, a stored value, and the 24-byte size.
+The last two checks need an extracted macOS SDK and have not run yet; Word
+16.115 gets past its size check.
 
 Sources:
 

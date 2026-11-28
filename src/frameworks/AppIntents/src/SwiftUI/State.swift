@@ -91,34 +91,42 @@ public extension Bindable where Value: AnyObject {
 }
 
 // The storage Xcode 27's `@State` macro generates (`__name: LazyState<Value>`): the initial value is
-// evaluated once, when first needed. Apple publishes no declaration; these are the members apps import. Like State
-// here it has no graph storage, so copies share one value. See docs/swiftui-lazy-state.md.
-public struct LazyState<Value> {
+// evaluated once, when first needed. Apple publishes no declaration. Apps inline it as a frozen struct that starts
+// with a `Storage`, write `.value` themselves, and check at runtime that `LazyState<Int>` is 24 bytes, so a
+// pointer-sized field follows. Its role in Apple's type is unknown; here it stays nil. The `.location` case is this
+// runtime's. Like State here it has no graph storage. See docs/swiftui-lazy-state.md.
+@frozen public struct LazyState<Value> {
     public enum Storage {
         case value(Value)
-        case initialValue(() -> Value)
+        case location(AnyLocation<Value>)
     }
-    private final class Box {
-        var storage: Storage
-        init(_ storage: Storage) { self.storage = storage }
-    }
-    private let box: Box
+
+    @usableFromInline internal var storage: Storage
+    @usableFromInline internal var reserved: AnyObject? = nil
+
     public init(wrappedValue: @autoclosure @escaping () -> Value) {
-        box = Box(.initialValue(wrappedValue))
+        var cached: Value?
+        storage = .location(AnyLocation(get: {
+            if let cached { return cached }
+            let value = wrappedValue()
+            cached = value
+            return value
+        }, set: { cached = $0 }))
     }
+
     public var wrappedValue: Value {
         get {
-            switch box.storage {
-            case .value(let value):
-                return value
-            case .initialValue(let makeValue):
-                let value = makeValue()
-                box.storage = .value(value)
-                return value
+            switch storage {
+            case .value(let value): return value
+            case .location(let location): return location.value
             }
         }
-        nonmutating set { box.storage = .value(newValue) }
+        // A stored value has no location to write to, as with an uninstalled State.
+        nonmutating set {
+            if case .location(let location) = storage { location.value = newValue }
+        }
     }
+
     public var projectedValue: Binding<Value> {
         Binding(get: { wrappedValue }, set: { wrappedValue = $0 })
     }
