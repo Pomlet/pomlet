@@ -166,10 +166,11 @@ separate bounded budgets for routine methods and actual forwarding stubs; it
 never logs arguments. Owned tests cover repaint/navigation/hidden-parent scenes,
 cleanup acknowledgements, cookie isolation, cancellation and closed-store reuse.
 
-The directory is a standalone CMake project using pkg-config, WebKitGTK 6.0
-(2.48 or newer), its web-process-extension development API, JSON-GLib,
-glib-compile-resources, X11 and a native C compiler. Tests additionally need Python 3, Xvfb, libXtst,
-dbus-run-session and OpenSSL. Run tests inside a cgroup with
+The helper and its web-process extension are a Cargo workspace (Rust 2024)
+built offline against WebKitGTK 6.0 (2.48 or newer), X11 and Wayland. The CMake project
+wraps that build and adds the tests; the passkey bridge fixture additionally
+needs JSON-GLib, glib-compile-resources and a C compiler. Tests also need
+Python 3, Xvfb, libXtst, dbus-run-session and OpenSSL. Run tests inside a cgroup with
 at most one CPU and `memory.max <= 2147483648`, with the TLS module
 configured. Setting CMake's `WESTON` executable adds the compositor test.
 

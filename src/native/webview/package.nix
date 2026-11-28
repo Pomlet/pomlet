@@ -1,15 +1,25 @@
-{ lib, stdenv, cmake, pkg-config, glib, webkitgtk_6_0, json-glib, libX11 }:
+{ lib, stdenv, rustPlatform, pkg-config, glib, webkitgtk_6_0, libX11 }:
 
-stdenv.mkDerivation {
+rustPlatform.buildRustPackage {
   pname = "oriel-native-webview";
   version = "0.1.0";
 
   src = lib.cleanSource ./.;
-  nativeBuildInputs = [ cmake pkg-config glib ];
-  buildInputs = [ webkitgtk_6_0 json-glib libX11 ];
+  cargoLock.lockFile = ./Cargo.lock;
+  cargoBuildFlags = [ "--workspace" ];
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ glib webkitgtk_6_0 libX11 ];
   # Integration tests need Xvfb and a display; run them with ctest outside the sandbox.
-  cmakeFlags = [ "-DBUILD_TESTING=OFF" ];
-  enableParallelBuilding = true;
+  doCheck = false;
+
+  # The helper loads extensions from a directory beside its own executable.
+  installPhase = ''
+    runHook preInstall
+    release=target/${stdenv.hostPlatform.rust.cargoShortTarget}/release
+    install -Dm755 $release/darling-native-webview -t $out/libexec/oriel
+    install -Dm644 $release/liboriel_passkey_extension.so -t $out/libexec/oriel/web-process-extensions
+    runHook postInstall
+  '';
 
   meta = {
     description = "Native WebKitGTK views for Oriel's Darling WebKit bridge";

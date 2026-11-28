@@ -1,0 +1,49 @@
+[workspace]
+members = [".", "extension"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT"
+
+[workspace.dependencies]
+gio = "0.22"
+glib = "0.22"
+
+[package]
+name = "oriel-native-webview"
+description = "Native WebKitGTK views for Oriel's Darling WebKit bridge"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+# The staticlib exposes the passkey portal client to the C bridge fixture.
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[[bin]]
+name = "darling-native-webview"
+path = "src/main.rs"
+
+[dependencies]
+bitflags = "2"
+bytes = "1"
+futures-channel = "0.3"
+futures-util = "0.3"
+gdk4-x11 = { version = "0.11", features = ["v4_18", "xlib"] }
+gdk4-wayland = { version = "0.11", features = ["v4_18"] }
+gio.workspace = true
+glib.workspace = true
+gtk4 = { version = "0.11", features = ["v4_18"] }
+http = "1"
+rustix = { version = "1", features = ["fs", "process", "stdio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+signal-hook = { version = "0.3", default-features = false }
+soup3 = "0.9"
+thiserror = "2"
+webkit6 = { version = "0.6", features = ["v2_48"] }
+zerocopy = { version = "0.8", features = ["derive"] }
+
+[profile.release]
+panic = "abort"

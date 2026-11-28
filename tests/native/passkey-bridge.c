@@ -222,7 +222,7 @@ int main(int argc, char **argv)
     g_bytes_unref(resource);
     view = WEBKIT_WEB_VIEW(g_object_ref_sink(webkit_web_view_new()));
     webkit_settings_set_hardware_acceleration_policy(webkit_web_view_get_settings(view), WEBKIT_HARDWARE_ACCELERATION_POLICY_NEVER);
-    portal = oriel_passkey_portal_new(view, 1);
+    portal = oriel_passkey_portal_new(view, "x11:1");
     g_signal_connect(view, "user-message-received", G_CALLBACK(message), NULL);
     g_signal_connect(view, "load-changed", G_CALLBACK(load_changed), NULL);
     g_signal_connect(view, "notify::title", G_CALLBACK(title_changed), NULL);

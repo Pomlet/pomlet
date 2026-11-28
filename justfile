@@ -22,7 +22,7 @@ native-source rev="HEAD" output="build/dist":
     mkdir -p "$tree/.cargo" '{{output}}'
     git archive '{{rev}}' src/native/launcher src/native/webview src/native/auth-session src/native/keystore | tar -x --strip-components=2 -C "$tree"
     git show '{{rev}}:LICENSE' > "$tree/keystore/COPYING"
-    cargo vendor --locked --versioned-dirs --manifest-path "$tree/launcher/Cargo.toml" --sync "$tree/keystore/Cargo.toml" "$tree/vendor" \
+    cargo vendor --locked --versioned-dirs --manifest-path "$tree/launcher/Cargo.toml" --sync "$tree/keystore/Cargo.toml" --sync "$tree/webview/Cargo.toml" "$tree/vendor" \
         | sed "s|$tree/||" > "$tree/.cargo/config.toml"
     archive="$(realpath '{{output}}')/oriel-native-$version.tar.gz"
     tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct '{{rev}}')" -C "$work" -c "oriel-native-$version" | gzip -n > "$archive"

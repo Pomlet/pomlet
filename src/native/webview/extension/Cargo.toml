@@ -1,0 +1,15 @@
+[package]
+name = "oriel-passkey-extension"
+description = "WebKit web-process extension exposing the passkey bridge to secure main documents"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+gio.workspace = true
+glib.workspace = true
+javascriptcore6 = { version = "0.6", features = ["v2_48"] }
+webkit-web-process-extension6 = { version = "0.6", features = ["v2_48"] }
