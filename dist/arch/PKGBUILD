@@ -11,7 +11,7 @@ depends=(dbus desktop-file-utils glib-networking glib2 gtk4 json-glib libsecret 
 makedepends=(cargo cmake pkgconf)
 options=(!lto)
 source=("$url/releases/download/v$pkgver/oriel-native-$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('dda2c9fafd8a095e1dc4877846406bb20df38292cd50aa6d91b6b1edd114a49a')
 
 build() {
   cd "oriel-native-$pkgver"
