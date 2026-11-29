@@ -106,6 +106,9 @@ void _HIRunEventPollProcs(EventQueueRef queue);
 // main event loop is its reader: _HIEventStreamWillWait() registers it before the first wait, and
 // _HIDrainEventStream() moves the events that have arrived into the queue, in the order they came.
 void _HIEventStreamWillWait(struct OpaqueEventLoopRef* loop, CFStringRef mode);
+// After each wait of the loop: drops a window system wake that the wait did not use, and tells whether the
+// window system ended the wait without doing anything.
+bool _HIEventStreamDidWait(struct OpaqueEventLoopRef* loop, CFStringRef mode);
 void _HIDrainEventStream(EventQueueRef queue);
 // Posts an event at standard priority, coalescing mouse moves, from the thread that owns the
 // queue and is about to look into it: nothing needs to be woken.

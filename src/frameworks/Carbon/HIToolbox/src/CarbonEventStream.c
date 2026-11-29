@@ -35,10 +35,28 @@
 static atomic_bool g_streamRegistered;
 static pthread_mutex_t g_streamRegisterLock = PTHREAD_MUTEX_INITIALIZER;
 static CFRunLoopSourceRef g_streamSource;
+// Signalled by the window system for events that posted nothing (_CGSEventStreamWakeReader); main thread only
+static CFRunLoopSourceRef g_wakeSource;
 
 static void streamSourceFired(void* info)
 {
 	// The signal only ends the wait; the events are read before the next look at the queue
+}
+
+// run loop sources with the same context are equal, and a mode keeps only one of
+// them, so the wake source performs its own function. Evidence: Darling CFRunLoop.c
+// __CFRunLoopSourceEqual; Oriel tests/appkit/X11NativeEventWakeup.m.
+static void wakeSourceFired(void* info)
+{
+}
+
+static void createWakeSource(CFRunLoopRef runLoop)
+{
+	CFRunLoopSourceContext context = { .version = 0, .perform = wakeSourceFired };
+
+	g_wakeSource = CFRunLoopSourceCreate(NULL, 0, &context);
+	CFRunLoopAddSource(runLoop, g_wakeSource, kCFRunLoopCommonModes);
+	_CGSEventStreamSetWakeSource(g_wakeSource);
 }
 
 // The main event loop becomes the reader of the stream: from now on the stream keeps the events,
@@ -56,6 +74,7 @@ static void registerReader(struct OpaqueEventLoopRef* loop)
 		g_streamSource = CFRunLoopSourceCreate(NULL, 0, &context);
 		CFRunLoopAddSource(loop->runLoop, g_streamSource, kCFRunLoopCommonModes);
 		_CGSEventStreamSetReadySource(g_streamSource, loop->runLoop);
+		createWakeSource(loop->runLoop);
 		atomic_store_explicit(&g_streamRegistered, true, memory_order_release);
 	}
 	pthread_mutex_unlock(&g_streamRegisterLock);
@@ -68,12 +87,38 @@ void _HIEventStreamWillWait(struct OpaqueEventLoopRef* loop, CFStringRef mode)
 		return;
 
 	registerReader(loop);
+	_CGSEventStreamTakeIdleWake();
 	if (!CFEqual(mode, kCFRunLoopDefaultMode))
 	{
 		CFRunLoopAddSource(loop->runLoop, g_streamSource, mode);
+		CFRunLoopAddSource(loop->runLoop, g_wakeSource, mode);
 		// The stream is fed from the window system's socket, which has to be watched in this mode too.
 		_CGSEventStreamWillWaitInMode(loop->runLoop, mode);
 	}
+}
+
+extern Boolean CFRunLoopSourceIsSignalled(CFRunLoopSourceRef source);
+
+// a wake of the window system is for the wait it arrived in. A run of the run loop
+// handles one source, so when the wait ended through another, the wake source stays signalled and
+// would end the next wait at once; it is replaced. Evidence: Oriel tests/appkit/X11NativeEventWakeup.m
+// (idle wait).
+bool _HIEventStreamDidWait(struct OpaqueEventLoopRef* loop, CFStringRef mode)
+{
+	if (loop != _HIMainEventLoop() || !pthread_main_np() || !atomic_load_explicit(&g_streamRegistered, memory_order_acquire))
+		return false;
+	if (CFRunLoopSourceIsSignalled(g_wakeSource))
+	{
+		CFRunLoopSourceRef stale = g_wakeSource;
+
+		// Invalidated first: until then the replacement would be equal to it
+		CFRunLoopSourceInvalidate(stale);
+		CFRelease(stale);
+		createWakeSource(loop->runLoop);
+		if (!CFEqual(mode, kCFRunLoopDefaultMode))
+			CFRunLoopAddSource(loop->runLoop, g_wakeSource, mode);
+	}
+	return _CGSEventStreamTakeIdleWake();
 }
 
 void _HIBeginEventStreamReading(void)

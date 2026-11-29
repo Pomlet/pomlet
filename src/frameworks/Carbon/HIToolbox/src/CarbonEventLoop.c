@@ -255,6 +255,7 @@ static OSStatus waitForEvent(Boolean (*match)(EventRef, void*), void* info, bool
 		// Returns after a source was handled, which includes the signal of a post or a quit. A
 		// timer that fires does not end the wait, but its function can post or quit.
 		CFRunLoopRunInMode(mode, remaining, true);
+		_HIEventStreamDidWait(loop, mode);
 		waited = true;
 	}
 }
@@ -286,7 +287,22 @@ static OSStatus waitOnce(Boolean (*match)(EventRef, void*), void* info, bool pur
 	CFTimeInterval limit = 0;
 	if (!waiting && !atomic_load(&loop->quitRequested))
 		limit = timeout < 0 ? 1e9 : timeout;
-	CFRunLoopRunInMode(mode, limit, true);
+
+	// A wake of the window system that found nothing to do is not the end of the pass: the rest of the
+	// time is waited for
+	EventTime deadline = _HICurrentTime() + limit;
+	for (;;)
+	{
+		CFRunLoopRunInMode(mode, limit, true);
+		if (!_HIEventStreamDidWait(loop, mode) || atomic_load(&loop->quitRequested))
+			break;
+		_HIRunEventPollProcs(&loop->queue);
+		if (_HIQueueTakeMatching(&loop->queue, match, info, pure, false) != NULL)
+			break;
+		limit = deadline - _HICurrentTime();
+		if (limit <= 0)
+			break;
+	}
 
 	_HIRunEventPollProcs(&loop->queue);
 	EventRef event = _HIQueueTakeMatching(&loop->queue, match, info, pure, pull);
