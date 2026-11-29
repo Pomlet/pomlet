@@ -539,7 +539,7 @@ class Session:
         prefix = self.prefix()
         objdump = self.objdump(prefix)
         for path in sorted({row[3] for row in rows if row[3].startswith(self.mapped_prefix())}):
-            if not any(path.endswith('/' + name) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'mso30')):
+            if not any(path.endswith(('/' + name, f'/libswift{name}.dylib')) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'StoreKit', 'mso30')):
                 continue
             table = output(*objdump, '--macho', '--arch=x86_64', '--syms', self.mapped_file(pid, path))
             base = image_base(rows, path)
@@ -552,6 +552,8 @@ class Session:
             probes = {name: address for name, address in probes.items() if name in selected}
         if not probes:
             raise RuntimeError('No selected API symbols found in the current mappings')
+        for name in sorted(set(symbols) - probes.keys()):
+            print(f'Not found in the traced images: {name}', file=sys.stderr)
         self.guard(target)
         self.state.mkdir(parents=True, exist_ok=True)
         result = self.state / 'trace.json'
