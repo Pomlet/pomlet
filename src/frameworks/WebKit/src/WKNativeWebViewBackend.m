@@ -320,7 +320,7 @@ __attribute__((visibility("hidden")))
     NSWindow *_window; // The window the subwindow is attached to.
     // A subwindow that cannot host another process's surface (Wayland): the helper shows the page in a
     // window of its own, transient for the subwindow's toplevel and shown while that toplevel is.
-    BOOL _ownWindow, _parentMapped, _sentVisible;
+    BOOL _ownWindow, _parentMapped, _sentVisible, _sentContentVisible;
     NSString *_parentHandle, *_sentHandle;
 
     NSData *_pendingLoad;
@@ -492,6 +492,7 @@ __attribute__((visibility("hidden")))
     [_sentHandle release];
     _sentHandle = nil;
     _sentVisible = NO;
+    _sentContentVisible = YES;
 
     uint32_t diagnostics = OSSwapHostToBigInt32(128 |
         (getenv("DARLING_WEBVIEW_DIAGNOSTICS") ? 1 : 0) |
@@ -574,11 +575,20 @@ __attribute__((visibility("hidden")))
         }
     }
 
-    BOOL visible = _parentMapped && [_client window] && ![_client isHiddenOrHasHiddenAncestor];
+    /* hiding the view, as apps do while a page loads, only hides the page;
+     * the window follows the client's window, so it is not unmapped and mapped again. */
+    BOOL visible = _parentMapped && [_client window];
     if (visible != _sentVisible) {
         uint32_t value = OSSwapHostToBigInt32(visible);
         [_bridge send:DW_VISIBLE identifier:0 data:[NSData dataWithBytes:&value length:4]];
         _sentVisible = visible;
+    }
+
+    BOOL contentVisible = ![_client isHiddenOrHasHiddenAncestor];
+    if (contentVisible != _sentContentVisible) {
+        uint32_t value = OSSwapHostToBigInt32(contentVisible);
+        [_bridge send:DW_CONTENT_VISIBLE identifier:0 data:[NSData dataWithBytes:&value length:4]];
+        _sentContentVisible = contentVisible;
     }
 }
 
