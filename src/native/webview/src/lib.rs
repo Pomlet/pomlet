@@ -7,6 +7,7 @@
 pub mod capi;
 mod connection;
 mod diagnostics;
+mod group;
 mod passkeys;
 mod probe;
 mod protocol;

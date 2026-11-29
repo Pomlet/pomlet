@@ -18,6 +18,7 @@ use webkit6::{
 
 use crate::connection::Outbox;
 use crate::diagnostics::{Diag, Diagnostics};
+use crate::group::{self, Group, Groups};
 use crate::passkeys::Passkeys;
 use crate::probe;
 use crate::protocol::{
@@ -46,6 +47,12 @@ pub struct View {
     embedded: RefCell<Option<Embedded>>,
     /// xdg-foreign handle of the own window while it is mapped on Wayland.
     exported: RefCell<Option<String>>,
+    /// The window this own-window view shares with the other views of its client window.
+    group: RefCell<Option<Rc<Group>>>,
+    /// The client shows the view's window.
+    visible: Cell<bool>,
+    /// The client has not hidden the view itself.
+    content_visible: Cell<bool>,
     store: Rc<Store>,
     outbox: Outbox,
     diagnostics: Diagnostics,
@@ -104,6 +111,9 @@ impl View {
             own_window,
             embedded: RefCell::new(embedded),
             exported: RefCell::default(),
+            group: RefCell::default(),
+            visible: Cell::new(false),
+            content_visible: Cell::new(true),
             store,
             outbox,
             diagnostics,
@@ -179,7 +189,7 @@ impl View {
     /// The portal places its dialogs over the own window by its xdg-foreign handle, which lasts
     /// as long as the window is mapped.
     fn export_handle(self: &Rc<Self>) {
-        let Some(toplevel) = wayland_toplevel(&self.window) else { return };
+        let Some(toplevel) = group::wayland_toplevel(&self.window) else { return };
         let view = Rc::downgrade(self);
         toplevel.export_handle(move |_, handle| {
             let (Some(view), Ok(handle)) = (view.upgrade(), handle) else { return };
@@ -191,7 +201,7 @@ impl View {
     }
 
     fn drop_handle(&self) {
-        if let (Some(toplevel), Some(handle)) = (wayland_toplevel(&self.window), self.exported.take()) {
+        if let (Some(toplevel), Some(handle)) = (group::wayland_toplevel(&self.window), self.exported.take()) {
             toplevel.drop_exported_handle(&handle);
             self.passkeys.set_parent("");
         }
@@ -433,26 +443,56 @@ impl View {
         self.own_window
     }
 
-    /// Keeps the own window over the client's toplevel, as a sheet or dialog of it would be.
-    /// Only a Wayland helper can use the handle; the compositor may not support xdg-foreign.
-    pub fn set_transient_for(&self, handle: &str) {
-        if let Some(toplevel) = wayland_toplevel(&self.window).filter(|_| !handle.is_empty()) {
-            toplevel.set_transient_for_exported(handle);
+    /// Moves the page into the window shared by the views of the client's toplevel, which stays
+    /// over that toplevel as a sheet or dialog of it would. An empty handle (the client window is
+    /// unmapped) keeps the current window. Without xdg-foreign the view keeps a window of its own.
+    pub fn set_transient_for(self: &Rc<Self>, groups: &Groups, handle: &str) {
+        let current = self.group.borrow().as_ref().map(|group| group.handle().to_owned());
+        if handle.is_empty() || current.as_deref() == Some(handle) || group::wayland_toplevel(&self.window).is_none() {
+            return;
         }
+
+        match self.group.take() {
+            Some(old) => old.remove(&self.web),
+            None => {
+                self.window.set_visible(false);
+                self.window.set_child(None::<&gtk4::Widget>);
+            }
+        }
+        let group = groups.join(handle);
+        let view = Rc::downgrade(self);
+        group.add(
+            &self.web,
+            Box::new(move |parent| {
+                if let Some(view) = view.upgrade() {
+                    view.passkeys.set_parent(parent);
+                }
+            }),
+        );
+        group.set_content_visible(&self.web, self.content_visible.get());
+        group.set_visible(&self.web, self.visible.get());
+        self.group.replace(Some(group));
     }
 
     pub fn set_visible(&self, visible: bool) {
-        if visible {
+        self.visible.set(visible);
+        if let Some(group) = self.group.borrow().as_ref() {
+            group.set_visible(&self.web, visible);
+        } else if visible {
             self.window.present();
         } else {
             self.window.set_visible(false);
         }
     }
 
-    /// A hidden client view leaves its window in place; only the page disappears, and it keeps
-    /// loading and running as a page that is merely covered.
+    /// A hidden client view leaves its window in place and reveals the views below it; its page
+    /// keeps loading and running.
     pub fn set_content_visible(&self, visible: bool) {
-        self.web.set_opacity(if visible { 1.0 } else { 0.0 });
+        self.content_visible.set(visible);
+        match self.group.borrow().as_ref() {
+            Some(group) => group.set_content_visible(&self.web, visible),
+            None => self.web.set_opacity(if visible { 1.0 } else { 0.0 }),
+        }
     }
 
     pub fn set_application_name(&self, name: &str) {
@@ -476,6 +516,9 @@ impl View {
             pending.timeout.remove();
             pending.decision.ignore();
         }
+        if let Some(group) = self.group.take() {
+            group.remove(&self.web);
+        }
         match self.embedded.borrow_mut().take() {
             Some(embedded) => embedded.destroy(self.window.clone()),
             None if self.own_window => self.window.destroy(),
@@ -488,10 +531,6 @@ impl Drop for View {
     fn drop(&mut self) {
         self.close();
     }
-}
-
-fn wayland_toplevel(window: &gtk4::Window) -> Option<gdk4_wayland::WaylandToplevel> {
-    window.surface()?.downcast().ok()
 }
 
 fn size(value: u32) -> i32 {

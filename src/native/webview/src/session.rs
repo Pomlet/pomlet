@@ -9,6 +9,7 @@ use webkit6::prelude::*;
 
 use crate::connection::{self, Outbox, ReadError};
 use crate::diagnostics::{Diag, Diagnostics, Log};
+use crate::group::Groups;
 use crate::protocol::{self, Command, DataMask, Event, ProtocolError};
 use crate::store::{Store, StoreError, Stores};
 use crate::view::{NotX11, View};
@@ -21,6 +22,7 @@ pub struct Host {
     stores: Stores,
     log: Option<Rc<Log>>,
     views: RefCell<Vec<Weak<View>>>,
+    groups: Groups,
 }
 
 impl Host {
@@ -39,6 +41,7 @@ impl Host {
             stores: Stores::new(data_directory),
             log: Log::from_environment(),
             views: RefCell::default(),
+            groups: Groups::default(),
         })
     }
 
@@ -157,7 +160,7 @@ impl Session {
             Command::Decide(decision) => view.decide(id, decision),
             Command::Resize { width, height } => view.resize(width, height),
             Command::ClientEvent(code) => view.record_client_event(code),
-            Command::TransientFor(handle) if view.has_own_window() => view.set_transient_for(&handle),
+            Command::TransientFor(handle) if view.has_own_window() => view.set_transient_for(&self.host.groups, &handle),
             Command::Visible(visible) if view.has_own_window() => view.set_visible(visible),
             Command::ContentVisible(visible) if view.has_own_window() => view.set_content_visible(visible),
             _ => return Err(Violation::State(opcode)),
