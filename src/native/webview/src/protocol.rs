@@ -104,6 +104,7 @@ pub enum Command {
     /// xdg-foreign handle of the client's toplevel; empty when it has none.
     TransientFor(String),
     Visible(bool),
+    ContentVisible(bool),
 }
 
 #[derive(FromBytes, KnownLayout, Immutable, Unaligned)]
@@ -276,6 +277,7 @@ pub fn decode(opcode: u32, payload: &[u8]) -> Result<Command> {
         12 if payload.len() > MAX_HANDLE => return Err(ProtocolError::Invalid(opcode)),
         12 => return Ok(Command::TransientFor(text(opcode, payload)?)),
         13 => Command::Visible(flag(opcode, fields.u32()?)?),
+        14 => Command::ContentVisible(flag(opcode, fields.u32()?)?),
         _ => return Err(ProtocolError::UnknownOpcode(opcode)),
     };
     fields.finish()?;
@@ -431,6 +433,7 @@ mod tests {
         assert_eq!(decode(12, &[b'h'; MAX_HANDLE + 1]), Err(ProtocolError::Invalid(12)));
         assert_eq!(decode(13, &be(&[1])), Ok(Command::Visible(true)));
         assert_eq!(decode(13, &be(&[2])), Err(ProtocolError::Invalid(13)));
+        assert_eq!(decode(14, &be(&[0])), Ok(Command::ContentVisible(false)));
     }
 
     #[test]

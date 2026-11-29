@@ -59,6 +59,8 @@ enum dw_opcode {
                          * toplevel (UTF-8, at most DW_MAX_HANDLE bytes); empty
                          * when it has none. Ignored by an X11 helper. */
     DW_VISIBLE,          /* own window only: shown (u32, 0 or 1) */
+    DW_CONTENT_VISIBLE,  /* own window only: the view is not hidden (u32, 0 or 1);
+                         * a hidden view keeps its window, as on macOS. */
     DW_READY = 101,      /* embedded native X11 child (u32; 0 for an own window) */
     DW_POLICY,           /* navigation type (u32; other=UINT32_MAX), URI byte count,
                          * HTTP method byte count (2 u32), URI, HTTP method.

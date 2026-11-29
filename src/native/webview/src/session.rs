@@ -159,6 +159,7 @@ impl Session {
             Command::ClientEvent(code) => view.record_client_event(code),
             Command::TransientFor(handle) if view.has_own_window() => view.set_transient_for(&handle),
             Command::Visible(visible) if view.has_own_window() => view.set_visible(visible),
+            Command::ContentVisible(visible) if view.has_own_window() => view.set_content_visible(visible),
             _ => return Err(Violation::State(opcode)),
         }
         Ok(true)

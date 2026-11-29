@@ -449,6 +449,12 @@ impl View {
         }
     }
 
+    /// A hidden client view leaves its window in place; only the page disappears, and it keeps
+    /// loading and running as a page that is merely covered.
+    pub fn set_content_visible(&self, visible: bool) {
+        self.web.set_opacity(if visible { 1.0 } else { 0.0 });
+    }
+
     pub fn set_application_name(&self, name: &str) {
         let Some(settings) = WebViewExt::settings(&self.web) else { return };
         // Unset restores the engine's default agent.
