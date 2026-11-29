@@ -94,10 +94,11 @@ class WordSessionTests(unittest.TestCase):
             config = Path(scratch) / 'oriel'
             config.mkdir()
             fixture = config / 'appkit-test.json'
-            word = config / 'word.json'
+            word = Path(scratch) / 'oriel-dev' / 'word.json'
             fixture.write_text('{}')
             with patch.dict(session.os.environ, {'XDG_CONFIG_HOME': scratch}, clear=True):
                 self.assertEqual(session.default_profile(), fixture)
+                word.parent.mkdir()
                 word.write_text('{}')
                 self.assertEqual(session.default_profile(), word)
                 word.unlink()
@@ -138,6 +139,20 @@ class WordSessionTests(unittest.TestCase):
                 (proc / str(pid) / 'cgroup').write_bytes(cgroup)
             self.assertEqual(session.find_word(proc, '0::/machine/libpod-mine\n')[0], 11)
             self.assertIsNone(session.find_word(proc, '0::/machine/libpod-other\n'))
+
+    def test_host_word_matches_an_unnormalized_server_prefix(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            proc = Path(scratch) / 'proc'
+            prefix = Path(scratch) / 'host' / 'prefix'
+            prefix.mkdir(parents=True)
+            for pid, parent, command in [(10, 1, f'darlingserver\0{scratch}/work/../host/prefix\0'.encode()),
+                                         (11, 10, b'/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word\0')]:
+                (proc / str(pid)).mkdir(parents=True)
+                (proc / str(pid) / 'cmdline').write_bytes(command)
+                (proc / str(pid) / 'stat').write_text(f'{pid} (mldr) S {parent} 0 0')
+            (Path(scratch) / 'work').mkdir()
+            self.assertEqual(session.find_word(proc, prefix=prefix)[0], 11)
+            self.assertIsNone(session.find_word(proc, prefix=Path(scratch) / 'other'))
 
     def test_fat_slice_file_offsets_are_not_runtime_offsets(self):
         rows = [(0x70000000, 0x70001000, 0x4000, '/prefix/Library/Test'),

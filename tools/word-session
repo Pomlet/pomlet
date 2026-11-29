@@ -128,7 +128,7 @@ def served_by(pid, prefix, proc=Path('/proc')):
         try:
             arguments = (proc / str(pid) / 'cmdline').read_bytes().split(b'\0')
             if Path(arguments[0].decode()).name == 'darlingserver':
-                return len(arguments) > 1 and arguments[1] == str(prefix).encode()
+                return len(arguments) > 1 and os.path.realpath(arguments[1].decode()) == os.path.realpath(prefix)
             pid = int((proc / str(pid) / 'stat').read_text().rsplit(')', 1)[1].split()[1])
         except (OSError, UnicodeError, ValueError):
             return False
