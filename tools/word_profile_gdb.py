@@ -60,7 +60,7 @@ def stack(thread):
     frames = [describe(int(gdb.parse_and_eval('$rip')))]
     pointer = int(gdb.parse_and_eval('$rbp'))
     seen = set()
-    for _ in range(48):
+    for _ in range(256):
         pointer &= ~(1 << 60)  # Swift marks asynchronous frame pointers.
         if not pointer or pointer & 7 or pointer in seen:
             break
