@@ -107,8 +107,10 @@ int main(int argc, char **argv) {
     [image drawInRect:NSMakeRect(0, 0, 8, 8)];
     check([[image representations] count] == 1, "NO does not cache blank");
     NSDictionary *screen = @{NSDeviceIsScreen : @YES};
-    check([image bestRepresentationForDevice:screen] == nil,
-          "failed screen representation reports failure");
+    // A failed cache falls back to the drawing representation (upstream 38ca19ccb); the old nil
+    // had no native evidence.
+    check([image bestRepresentationForDevice:screen] == rep,
+          "failed screen representation falls back to the drawing representation");
     check([[image representations] count] == 1, "failed screen cache removed");
     succeed = YES;
     [image setCacheMode:NSImageCacheNever];

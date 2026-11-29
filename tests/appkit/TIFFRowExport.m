@@ -23,11 +23,7 @@ static NSBitmapImageRep *bitmap(NSUInteger width, NSUInteger height,
             unsigned char a = (x * 7 + y * 13) % 256;
             unsigned char r = a / 2, g = a / 3, b = a / 4;
             if (format & NSBitmapFormatAlphaFirst) {
-                if (format & NSBitmapFormatThirtyTwoBitLittleEndian) {
-                    row[0] = b; row[1] = g; row[2] = r; row[3] = a;
-                } else {
-                    row[0] = a; row[1] = r; row[2] = g; row[3] = b;
-                }
+                row[0] = a; row[1] = r; row[2] = g; row[3] = b;
             } else {
                 row[0] = r; row[1] = g; row[2] = b; row[3] = a;
             }
@@ -50,7 +46,7 @@ int main(void)
 {
     @autoreleasepool {
         NSImage *rgba = [[[NSImage alloc] initWithSize:NSMakeSize(16, 16)] autorelease];
-        NSImage *bgra = [[[NSImage alloc] initWithSize:NSMakeSize(16, 16)] autorelease];
+        NSImage *argb = [[[NSImage alloc] initWithSize:NSMakeSize(16, 16)] autorelease];
         const NSUInteger dimensions[][2] = {
             {16, 16}, {32, 32}, {64, 64}, {128, 128},
             {256, 256}, {512, 512}, {1024, 1024}, {263, 53}
@@ -59,22 +55,15 @@ int main(void)
             NSUInteger width = dimensions[i][0], height = dimensions[i][1];
             NSBitmapImageRep *plain = bitmap(width, height, 0);
             NSBitmapImageRep *first = bitmap(width, height, NSBitmapFormatAlphaFirst);
-            NSBitmapImageRep *little = bitmap(width, height,
-                NSBitmapFormatAlphaFirst | NSBitmapFormatThirtyTwoBitLittleEndian);
-            NSBitmapImageRep *big = bitmap(width, height,
-                NSBitmapFormatAlphaFirst | NSBitmapFormatThirtyTwoBitBigEndian);
-            NSBitmapImageRep *roundTrip = [[[NSBitmapImageRep alloc]
-                initWithCGImage:little.CGImage] autorelease];
-            assert(roundTrip.bitmapFormat & NSBitmapFormatThirtyTwoBitLittleEndian);
+            // 8-bit samples with a 32-bit byte-order flag are not checked: upstream applies the byte-order flags only to
+            // 16 and 32-bit samples, and no source says how macOS reads them for 8-bit samples.
             NSData *expected = first.TIFFRepresentation;
             assert(expected.length > width * height * 4);
             assert([plain.TIFFRepresentation isEqualToData:expected]);
-            assert([little.TIFFRepresentation isEqualToData:expected]);
-            assert([big.TIFFRepresentation isEqualToData:expected]);
             [rgba addRepresentation:plain];
-            [bgra addRepresentation:little];
+            [argb addRepresentation:first];
         }
-        NSData *expected = bgra.TIFFRepresentation;
+        NSData *expected = argb.TIFFRepresentation;
         assert([rgba.TIFFRepresentation isEqualToData:expected]);
 
         double start = cpuTime();

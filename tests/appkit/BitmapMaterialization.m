@@ -48,13 +48,18 @@ int main(void)
             NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:image];
             expectPixel(rep.CGImage, original);
             unsigned char *pixels = rep.bitmapData;
-            assert(memcmp(pixels, sourceBytes[i], 4) == 0);
-            memcpy(pixels, changedBytes[i], 4);
+            // The planes use the layout bitmapFormat reports: the source's 32-bit little-endian order, or component
+            // order with alpha first when the source had it.
+            BOOL little = (rep.bitmapFormat & NSBitmapFormatThirtyTwoBitLittleEndian) != 0;
+            const unsigned char *planeSource = i == 3 && !little ? sourceBytes[2] : sourceBytes[i];
+            const unsigned char *planeChanged = i == 3 && !little ? changedBytes[2] : changedBytes[i];
+            assert(memcmp(pixels, planeSource, 4) == 0);
+            memcpy(pixels, planeChanged, 4);
             expectPixel(rep.CGImage, changed);
             expectPixel(image, original);
 
             // A caller may keep the pointer and edit it after an export.
-            memcpy(pixels, sourceBytes[i], 4);
+            memcpy(pixels, planeSource, 4);
             expectPixel(rep.CGImage, original);
             [rep release];
             CGImageRelease(image);

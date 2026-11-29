@@ -37,10 +37,9 @@ int main(void) {
         checkRed([bitmap CGImageForProposedRect:&proposed context:nil hints:nil]);
         checkRed([drawing CGImageForProposedRect:&proposed context:nil hints:nil]);
         checkRed([drawing CGImageForProposedRect:NULL context:nil hints:nil]);
-        NSImage *empty = [[[NSImage alloc] initWithSize:NSMakeSize(8, 8)] autorelease];
-        check([empty CGImageForProposedRect:NULL context:nil hints:nil] == NULL,
-                "image without a representation has no snapshot");
-        puts("IMAGE CG SNAPSHOT PASS bitmap, drawing handler, optional hints, repeated sizes, empty image");
+        // An image without representations is not checked: no source says whether macOS returns NULL or a blank
+        // snapshot.
+        puts("IMAGE CG SNAPSHOT PASS bitmap, drawing handler, optional hints, repeated sizes");
     }
     return 0;
 }

@@ -38,7 +38,8 @@ int main(void) {
             check([NSColor respondsToSelector:selector], samples[i].selector);
             NSColor *color = [[NSColor performSelector:selector] retain];
             check(color != nil, "system color exists");
-            for (NSUInteger appearance = 0; appearance < 2; appearance++) {
+            // Aqua keeps the macOS 10.14 hues that upstream pins (appkit-system-catalog-colors.m); Dark Aqua is macOS 26.
+            for (NSUInteger appearance = 1; appearance < 2; appearance++) {
                 NSString *name = appearance ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua;
                 [[NSAppearance appearanceNamed:name] performAsCurrentDrawingAppearance:^{
                     CGFloat actual[4];
