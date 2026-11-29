@@ -1,6 +1,7 @@
 # NixOS module for Oriel.
 # `programs.oriel.enable = true;` installs the launcher and rootless Podman; each user then runs
-# `oriel setup` (or double-clicks a .pkg) to create their runtime container.
+# `oriel setup` (or double-clicks a .pkg) to create their runtime container. With `runtime = "host"`
+# it installs `darlingPackage` instead, and users run `oriel setup --host`.
 self:
 { config, lib, pkgs, ... }:
 
@@ -16,11 +17,26 @@ in
       defaultText = lib.literalExpression "oriel.packages.\${system}.oriel";
       description = "The Oriel launcher package.";
     };
+    runtime = lib.mkOption {
+      type = lib.types.enum [ "container" "host" ];
+      default = "container";
+      description = "Run Darling in a rootless Podman container, or rootless on the host from `darlingPackage`.";
+    };
+    darlingPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      example = lib.literalExpression ''pkgs.callPackage "''${oriel}/nix/darling.nix" { root = ./runtime-nix/root; }'';
+      description = "The host runtime's Darling, built from a Darling install tree as `just darling-nix` does.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ cfg.package ];
-    virtualisation.podman.enable = true;
+    assertions = [{
+      assertion = cfg.runtime == "host" -> cfg.darlingPackage != null;
+      message = "programs.oriel.runtime = \"host\" needs programs.oriel.darlingPackage.";
+    }];
+    environment.systemPackages = [ cfg.package ] ++ lib.optional (cfg.runtime == "host" && cfg.darlingPackage != null) cfg.darlingPackage;
+    virtualisation.podman.enable = cfg.runtime == "container";
     xdg.mime.enable = true;
   };
 }
