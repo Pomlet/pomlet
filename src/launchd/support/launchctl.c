@@ -3098,7 +3098,15 @@ bootstrap_cmd(int argc, char *const argv[])
 			load_launchd_items[4] = "system";
 		}
 
+#ifdef DARLING
+		/* the container's launchd already loaded the
+		 * agents for the sessions it hosts (see system_specific_bootstrap).
+		 * A per-user launchd bootstrapping one of them would start each
+		 * agent a second time. */
+		int result = darling_session_is_hosted(session) ? 0 : load_and_unload_cmd(the_argc, load_launchd_items);
+#else
 		int result = load_and_unload_cmd(the_argc, load_launchd_items);
+#endif
 		if (result) {
 			syslog(LOG_ERR, "Could not bootstrap session: %s", session);
 			return 1;

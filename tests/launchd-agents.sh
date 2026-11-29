@@ -87,6 +87,8 @@ check)
 		if should_run "$n"; then
 			check test -s "$(marker "$n")"
 			check loaded "$prefix.$n"
+			# one launchd loads each agent, so RunAtLoad starts it once.
+			[ "$n" = keepalive ] || check test "$(wc -l < "$(marker "$n")")" -eq 1
 		else
 			check test ! -e "$(marker "$n")"
 			check not_loaded "$prefix.$n"
