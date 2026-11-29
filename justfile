@@ -37,21 +37,22 @@ build-image:
 [group('build')]
 lfs-fetch:
     git_dir="$(git rev-parse --path-format=absolute --git-common-dir)"; \
-    podman run --rm --userns keep-id -u "$(id -u):$(id -g)" -v "$PWD:/src/mnt" -v "$git_dir:$git_dir" -w /src/mnt \
+    podman run --rm --userns keep-id -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -v "$git_dir:$git_dir" -w "$PWD" \
         localhost/oriel-darling-build:latest \
         sh -ec 'for m in src/external/swift src/external/icu; do git -C "$m" lfs pull; done'
 
 # Configure once (Ninja, as upstream CI), then build Darling incrementally in the build image.
-# Every build directory and checkout shares one ccache (~/.cache/oriel-ccache), as all mount at
-# the same paths; as in upstream CI, file times are ignored so fresh checkouts hit. The profile
-# applies when DIR is configured: release (-O2 -g) or dev (-O1, line tables only: smaller
-# objects and quicker links, backtraces still show functions and lines).
+# Builds incrementally into the checkout's one `build` directory. Every checkout shares one ccache
+# (~/.cache/oriel-ccache, at most 2 GB), as all mount at the same paths; as in upstream CI, file
+# times are ignored so fresh checkouts hit. The profile applies when `build` is first configured:
+# release (-O2 -g) or dev (-O1, line tables only: smaller objects and quicker links, backtraces
+# still show functions and lines).
 [group('build')]
-build $dir="build" $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/oriel-darling-build:latest": lfs-fetch
-    mkdir -p "$dir" "$HOME/.cache/oriel-ccache"
+build $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/oriel-darling-build:latest": lfs-fetch
+    mkdir -p build "$HOME/.cache/oriel-ccache"
     podman run --rm --network none --cpus "$jobs" --memory "$memory" --userns keep-id -u "$(id -u):$(id -g)" \
-        -v "$PWD:/src/mnt" -v "$(realpath "$dir"):/build/cmake" -v "$HOME/.cache/oriel-ccache:/ccache" \
-        -e JOBS="$jobs" -e PROFILE="$profile" -e CCACHE_DIR=/ccache -e CCACHE_MAXSIZE=40G -e CCACHE_COMPILERCHECK=content \
+        -v "$PWD:/src/mnt" -v "$PWD/build:/build/cmake" -v "$HOME/.cache/oriel-ccache:/ccache" \
+        -e JOBS="$jobs" -e PROFILE="$profile" -e CCACHE_DIR=/ccache -e CCACHE_MAXSIZE=2G -e CCACHE_COMPILERCHECK=content \
         -e CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime -w /src/mnt \
         "$image" sh -ec ' \
         case "$PROFILE" in release) flags="-O2 -g";; dev) flags="-O1 -gline-tables-only";; \
