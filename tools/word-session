@@ -122,7 +122,20 @@ def output(*args):
     return subprocess.check_output(args, text=True)
 
 
-def find_word(proc=Path('/proc'), cgroup=None):
+def served_by(pid, prefix, proc=Path('/proc')):
+    # A host Darling process descends from the darlingserver whose first argument is its prefix.
+    while pid > 1:
+        try:
+            arguments = (proc / str(pid) / 'cmdline').read_bytes().split(b'\0')
+            if Path(arguments[0].decode()).name == 'darlingserver':
+                return len(arguments) > 1 and arguments[1] == str(prefix).encode()
+            pid = int((proc / str(pid) / 'stat').read_text().rsplit(')', 1)[1].split()[1])
+        except (OSError, UnicodeError, ValueError):
+            return False
+    return False
+
+
+def find_word(proc=Path('/proc'), cgroup=None, prefix=None):
     matches = []
     for entry in proc.glob('[0-9]*'):
         try:
@@ -136,7 +149,8 @@ def find_word(proc=Path('/proc'), cgroup=None):
                     executable.extend(char)
             executable = executable.decode()
             # With a cgroup, only Word in that container counts.
-            if WORD_EXECUTABLE.fullmatch(executable) and (cgroup is None or (entry / 'cgroup').read_text() == cgroup):
+            if (WORD_EXECUTABLE.fullmatch(executable) and (cgroup is None or (entry / 'cgroup').read_text() == cgroup)
+                    and (prefix is None or served_by(int(entry.name), prefix, proc))):
                 matches.append((int(entry.name), executable))
         except (OSError, UnicodeError):
             continue
@@ -223,7 +237,9 @@ class Session:
         self.profile_path = profile.resolve()
         self.profile = json.loads(profile.read_text())
         self.runtime = self.profile['runtime']
-        self.container = self.runtime['container']
+        # A profile names a container, or a host prefix as `oriel setup --host` creates one.
+        self.container = self.runtime.get('container') or None
+        self.host_prefix = None if self.container else Path(self.runtime['prefix'])
         self.settings = self.profile.get('word', {})
         self.nested = self.settings.get('desktop') == 'nested'
         self.display = self.runtime['environment'].get('DISPLAY')
@@ -237,6 +253,8 @@ class Session:
         self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel-dev/word'
 
     def container_info(self):
+        if self.host_prefix:
+            raise RuntimeError('A host prefix profile supports status, trace, profile, views and capture')
         # Do not retrieve the container environment, which may contain secrets.
         template = ('{"State":{"Pid":{{.State.Pid}},"Running":{{.State.Running}}},"Id":{{json .ID}},'
                     '"Mounts":{{json .Mounts}},"HostConfig":{'
@@ -244,8 +262,20 @@ class Session:
         return json.loads(output('podman', 'inspect', '--format', template, self.container))
 
     def prefix(self):
+        if self.host_prefix:
+            return self.host_prefix
         return Path(next(m['Source'] for m in self.container_info()['Mounts']
                          if m['Destination'] == '/prefix'))
+
+    def mapped_prefix(self):
+        # The prefix as Word's mappings name it.
+        return f'{self.host_prefix}/' if self.host_prefix else '/prefix/'
+
+    def mapped_file(self, pid, path):
+        # Host Darling mounts the system root only in its own mount namespace.
+        if self.host_prefix:
+            return str(Path(f'/proc/{pid}/root') / path.lstrip('/'))
+        return str(self.prefix() / path.removeprefix(self.mapped_prefix()))
 
     def executable(self):
         prefix = self.prefix()
@@ -291,6 +321,11 @@ class Session:
         # Darling adds its own PID namespace inside the container. Cgroups
         # identify container membership without assuming identical PID scopes,
         # so Word in another container is not this profile's.
+        if self.host_prefix:
+            word = find_word(prefix=self.host_prefix)
+            if word is None and required:
+                raise RuntimeError('Word is not running in the host prefix')
+            return word and (word[0], word[1], identity(word[0]))
         info = self.container_info()
         container_pid = info['State']['Pid']
         word = None
@@ -319,12 +354,14 @@ class Session:
 
     def status(self):
         target = self.current(required=False)
-        info = self.container_info()
-        result = {'profile': str(self.profile_path),
-                  'container': self.container, 'running': target is not None,
-                  'container_running': info['State']['Running'],
-                  'cpu_limit': info['HostConfig'].get('NanoCpus', 0) / 1e9,
-                  'memory_gib': info['HostConfig'].get('Memory', 0) / 2**30}
+        result = {'profile': str(self.profile_path), 'running': target is not None}
+        if self.host_prefix:
+            result['prefix'] = str(self.host_prefix)
+        else:
+            info = self.container_info()
+            result.update(container=self.container, container_running=info['State']['Running'],
+                          cpu_limit=info['HostConfig'].get('NanoCpus', 0) / 1e9,
+                          memory_gib=info['HostConfig'].get('Memory', 0) / 2**30)
         if target:
             pid, executable, started = target
             result.update(pid=pid, executable=executable, starttime=started,
@@ -369,6 +406,8 @@ class Session:
         return windows
 
     def launch(self, document, stubs=False):
+        if self.host_prefix:
+            raise RuntimeError('Launch Word in a host prefix with `oriel run`')
         # Apply placement before mapping, including dialogs opened much later.
         # This named rule is confined to the test application's X11 class.
         if self.hyprland:
@@ -490,10 +529,10 @@ class Session:
         classes = {}
         prefix = self.prefix()
         objdump = self.objdump(prefix)
-        for path in sorted({row[3] for row in rows if row[3].startswith('/prefix/')}):
+        for path in sorted({row[3] for row in rows if row[3].startswith(self.mapped_prefix())}):
             if not any(path.endswith('/' + name) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'mso30')):
                 continue
-            table = output(*objdump, '--macho', '--arch=x86_64', '--syms', str(prefix / path.removeprefix('/prefix/')))
+            table = output(*objdump, '--macho', '--arch=x86_64', '--syms', self.mapped_file(pid, path))
             base = image_base(rows, path)
             probes.update(resolve_probes(table, base, TRACE_APIS | set(symbols)))
             classes.update(class_symbols(table, base))
@@ -541,10 +580,10 @@ class Session:
         prefix = self.prefix()
         objdump = self.objdump(prefix)
         images = {}
-        for path in sorted({r[3] for r in rows if r[3].startswith('/prefix/')}):
+        for path in sorted({r[3] for r in rows if r[3].startswith(self.mapped_prefix())}):
             if Path(path).name not in PROFILE_IMAGES:
                 continue
-            file = str(prefix / path.removeprefix('/prefix/'))
+            file = self.mapped_file(pid, path)
             symbols = output(*objdump, '--macho', '--arch=x86_64', '--syms', file)
             headers = output(*objdump, '--macho', '--arch=x86_64', '--private-headers', file)
             images[path] = profile_symbols(symbols, headers, image_base(rows, path))
