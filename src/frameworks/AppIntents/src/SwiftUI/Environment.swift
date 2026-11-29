@@ -69,9 +69,14 @@ public struct EnvironmentValues {
         get { (storage as? NativeEnvironmentStorage)?.font }
         set { storage = NativeEnvironmentStorage(font: newValue, foreground: nativeForegroundPaints, openURL: (storage as? NativeEnvironmentStorage)?.openURL) }
     }
+    // without an explicit scheme, views see the application's appearance.
+    private var explicitColorScheme: ColorScheme? = nil
     public var colorScheme: ColorScheme {
-        get { .light }
-        set {}
+        get { explicitColorScheme ?? ((NSApp as NSApplication?)?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .dark : .light) }
+        set { explicitColorScheme = newValue }
+    }
+    internal var nativeAppearance: NSAppearance? {
+        explicitColorScheme.flatMap { NSAppearance(named: $0 == .dark ? .darkAqua : .aqua) }
     }
     public var accessibilityReduceMotion: Bool {
         get { false }
@@ -115,6 +120,8 @@ public protocol _GraphInputsModifier {
 }
 
 public extension View {
+    nonisolated func font(_ font: Font?) -> some View { environment(\.font, font) }
+
     nonisolated func environment<Value>(_ keyPath: WritableKeyPath<EnvironmentValues, Value>, _ value: Value) -> some View {
         modifier(_EnvironmentKeyWritingModifier(keyPath: keyPath, value: value))
     }
@@ -122,30 +129,59 @@ public extension View {
 
 extension _EnvironmentKeyWritingModifier: HostedViewModifier {
     internal func hostingContent<Content: View>(_ content: Content) -> any View {
-        guard keyPath == \EnvironmentValues.openURL, let action = value as? OpenURLAction else { return content }
-        return NativeOpenURLEnvironmentContent(content: content, action: action)
+        nativeEnvironmentContent(content, writes: keyPath) { [keyPath, value] in $0[keyPath: keyPath] = value }
     }
 }
 
-private struct NativeOpenURLEnvironmentContent<Content: View>: NSViewControllerRepresentable {
+extension _EnvironmentKeyTransformModifier: HostedViewModifier {
+    internal func hostingContent<Content: View>(_ content: Content) -> any View {
+        nativeEnvironmentContent(content, writes: keyPath) { [keyPath, transform] in transform(&$0[keyPath: keyPath]) }
+    }
+}
+
+private func nativeEnvironmentContent<Content: View>(_ content: Content, writes keyPath: AnyKeyPath,
+                                                      _ write: @escaping (inout EnvironmentValues) -> Void) -> any View {
+    keyPath == \EnvironmentValues.colorScheme
+        ? NativeColorSchemeContent(content: content, write: write)
+        : NativeEnvironmentWritingContent(content: content, write: write)
+}
+
+private struct NativeEnvironmentWritingContent<Content: View>: NativeTransparentContent {
     let content: Content
-    let action: OpenURLAction
+    let write: (inout EnvironmentValues) -> Void
 
     func makeNSViewController(context: Context) -> NativeSingleContentController { NativeSingleContentController() }
 
     func updateNSViewController(_ controller: NativeSingleContentController, context: Context) {
         var environment = context.environment
-        environment.openURL = action
+        write(&environment)
         NativeEnvironmentScope.withValue(environment) { controller.update(content) }
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsViewController: NativeSingleContentController, context: Context) -> CGSize? {
-        nsViewController.measurePrimary(proposal)
     }
 
     static func dismantleNSViewController(_ controller: NativeSingleContentController, coordinator: Void) {
         controller.dismantle()
     }
+}
+
+// native views draw in their view's appearance, so a written color scheme
+// becomes the appearance of a container around the content, which resolves AppKit's dynamic colors.
+private struct NativeColorSchemeContent<Content: View>: NativeTransparentContent {
+    let content: Content
+    let write: (inout EnvironmentValues) -> Void
+
+    func makeNSViewController(context: Context) -> NativeLayersController { NativeLayersController() }
+
+    func updateNSViewController(_ controller: NativeLayersController, context: Context) {
+        var environment = context.environment
+        write(&environment)
+        let appearance = environment.nativeAppearance
+        if controller.view.appearance != appearance { controller.view.appearance = appearance }
+        NativeEnvironmentScope.withValue(environment) {
+            controller.update(primary: content, secondary: EmptyView(), isOverlay: false, alignment: .center)
+        }
+    }
+
+    static func dismantleNSViewController(_ controller: NativeLayersController, coordinator: Void) { controller.removeLayers() }
 }
 
 @frozen public struct _EnvironmentKeyTransformModifier<Value>: ViewModifier, _GraphInputsModifier {

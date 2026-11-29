@@ -283,10 +283,11 @@ private struct NativeTextContent: NSViewControllerRepresentable {
         let field = controller.view as! NSTextField
         var color = context.environment.nativeForegroundPaints?.primary.solidColor
             ?? context.environment.foregroundColor?.storage.renderColor ?? .textColor
-        var size = Font.body.provider.size
-        var weight = Font.Weight.regular
-        var nativeFont: NSFont?
-        var weightOverride = false
+        let environmentFont = context.environment.font?.provider
+        var size = environmentFont?.size ?? Font.body.provider.size
+        var weight = environmentFont?.weight ?? Font.Weight.regular
+        var nativeFont = environmentFont?.nativeFont
+        var weightOverride = environmentFont?.weightOverride ?? false
         var tracking: CGFloat = 0
         for modifier in text.modifiers {
             switch modifier {
