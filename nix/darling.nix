@@ -4,7 +4,7 @@
 { lib, stdenv, fetchurl, autoPatchelfHook
 , libglvnd, libGLU, wayland, libxkbcommon, libx11, libxcursor, libxext, libxi, libxrandr, libxkbfile
 , ffmpeg_6-headless, cairo, dbus, fontconfig, freetype, giflib, libjpeg8, libpng, libpulseaudio, libtiff
-, libxml2_13, openssl, zlib
+, libxml2, openssl, zlib
 , root }:
 
 let
@@ -31,7 +31,7 @@ stdenv.mkDerivation {
   version = "0.1.0";
   src = root;
   nativeBuildInputs = [ autoPatchelfHook ];
-  buildInputs = [ stdenv.cc.cc.lib libxml2_13 openssl zlib ];
+  buildInputs = [ stdenv.cc.cc.lib libxml2 openssl zlib ];
   runtimeDependencies = bridged;
 
   # The tree is mostly macOS code: patch only the Linux ELF programs, and keep its shell scripts and debug info.
