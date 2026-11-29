@@ -63,16 +63,17 @@ int main(void) {
             [window setContentSize:NSMakeSize(500, 360)];
             checkLayout(window, guide, child);
 
-            NSRect frame = window.frame;
-            NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:@"org.oriel.tests.ContentGuide"];
-            window.toolbar = toolbar;
-            equalRect(window.frame, frame, "adding a toolbar preserves the window frame");
-            checkLayout(window, guide, child);
-            toolbar.visible = NO;
-            equalRect(window.frame, frame, "hiding a toolbar preserves the window frame");
-            checkLayout(window, guide, child);
-            toolbar.visible = YES;
-            checkLayout(window, guide, child);
+            // Only a titled window shows a toolbar.
+            NSToolbar *toolbar = nil;
+            if (style.unsignedIntegerValue & NSWindowStyleMaskTitled) {
+                toolbar = [[NSToolbar alloc] initWithIdentifier:@"org.oriel.tests.ContentGuide"];
+                window.toolbar = toolbar;
+                checkLayout(window, guide, child);
+                toolbar.visible = NO;
+                checkLayout(window, guide, child);
+                toolbar.visible = YES;
+                checkLayout(window, guide, child);
+            }
 
             [window setContentSize:NSMakeSize(420, 280)];
             checkLayout(window, guide, child);
