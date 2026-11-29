@@ -117,12 +117,125 @@ private struct NativeTwoValueActionContent<Content: View, Value: Equatable>: Nat
     }
 }
 
+// stored like SwiftUI's frozen type, which onGeometryChange builds inline in clients.
+@frozen public struct _GeometryActionModifier<Value: Equatable & Sendable>: ViewModifier {
+    public var value: (GeometryProxy) -> Value
+    public var action: (Value) -> Void
+    @inlinable public init(value: @escaping (GeometryProxy) -> Value, action: @escaping (Value) -> Void) {
+        self.value = value
+        self.action = action
+    }
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+extension _GeometryActionModifier: HostedViewModifier {
+    internal func hostingContent<Content: View>(_ content: Content) -> any View { NativeGeometryActionContent(content: content, modifier: self) }
+}
+
+private struct NativeGeometryActionContent<Content: View, Value: Equatable & Sendable>: NativeTransparentContent {
+    let content: Content
+    let modifier: _GeometryActionModifier<Value>
+    func makeNSViewController(context: Context) -> NativeGeometryActionController<Value> { NativeGeometryActionController<Value>(nibName: nil, bundle: nil) }
+    func updateNSViewController(_ controller: NativeGeometryActionController<Value>, context: Context) {
+        controller.update(primary: content, secondary: EmptyView(), isOverlay: false, alignment: .center)
+        controller.observe(modifier)
+    }
+    static func dismantleNSViewController(_ controller: NativeGeometryActionController<Value>, coordinator: Void) {
+        controller.observe(nil)
+        controller.removeLayers()
+    }
+}
+
+// reads the geometry after each resize or window change and reports a changed value
+// asynchronously, so the action may update state without re-entering layout.
+@MainActor private final class NativeGeometryActionController<Value: Equatable & Sendable>: NativeLayersController {
+    private var modifier: _GeometryActionModifier<Value>?
+    private var reported: Value?
+    private var scheduled = false
+    override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
+        reported = nil
+        super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
+    }
+    required init?(coder: NSCoder) { nil }
+    override func makeContainer() -> LayerContainer { NativeGeometryActionContainer(frame: CGRect(x: 0, y: 0, width: 640, height: 480)) }
+    override func loadView() {
+        super.loadView()
+        (view as? NativeGeometryActionContainer)?.geometryChanged = { [weak self] in self?.schedule() }
+    }
+    func observe(_ modifier: _GeometryActionModifier<Value>?) {
+        self.modifier = modifier
+        if modifier != nil { schedule() }
+    }
+    private func schedule() {
+        guard modifier != nil, !scheduled else { return }
+        scheduled = true
+        DispatchQueue.main.async { [weak self] in self?.report() }
+    }
+    private func report() {
+        scheduled = false
+        guard let modifier else { return }
+        let value = modifier.value(GeometryProxy(bounds: view.bounds, view: view))
+        guard reported != .some(value) else { return }
+        reported = value
+        modifier.action(value)
+    }
+}
+
+@MainActor private final class NativeGeometryActionContainer: LayerContainer {
+    var geometryChanged: (() -> Void)?
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        super.resizeSubviews(withOldSize: oldSize)
+        geometryChanged?()
+    }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        geometryChanged?()
+    }
+}
+
+// stored like SwiftUI's frozen type, which allowsHitTesting builds inline in clients.
+@frozen public struct _AllowsHitTestingModifier: ViewModifier, Equatable {
+    public var allowsHitTesting: Bool
+    @inlinable public init(allowsHitTesting: Bool) { self.allowsHitTesting = allowsHitTesting }
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+extension _AllowsHitTestingModifier: HostedViewModifier {
+    internal func hostingContent<Content: View>(_ content: Content) -> any View { NativeHitTestingContent(content: content, allowsHitTesting: allowsHitTesting) }
+}
+
+private struct NativeHitTestingContent<Content: View>: NativeTransparentContent {
+    let content: Content
+    let allowsHitTesting: Bool
+    func makeNSViewController(context: Context) -> NativeHitTestingController { NativeHitTestingController() }
+    func updateNSViewController(_ controller: NativeHitTestingController, context: Context) {
+        (controller.view as? NativeHitTestingContainer)?.allowsHitTesting = allowsHitTesting
+        controller.update(primary: content, secondary: EmptyView(), isOverlay: false, alignment: .center)
+    }
+    static func dismantleNSViewController(_ controller: NativeHitTestingController, coordinator: Void) { controller.removeLayers() }
+}
+
+@MainActor private final class NativeHitTestingController: NativeLayersController {
+    override func makeContainer() -> LayerContainer { NativeHitTestingContainer(frame: CGRect(x: 0, y: 0, width: 640, height: 480)) }
+}
+
+@MainActor private final class NativeHitTestingContainer: LayerContainer {
+    var allowsHitTesting = true
+    override func hitTest(_ point: NSPoint) -> NSView? { allowsHitTesting ? super.hitTest(point) : nil }
+}
+
 public extension View {
     func onAppear(perform action: (() -> Void)? = nil) -> some View {
         ModifiedContent(content: self, modifier: _AppearanceActionModifier(appear: action))
     }
     func onDisappear(perform action: (() -> Void)? = nil) -> some View {
         ModifiedContent(content: self, modifier: _AppearanceActionModifier(disappear: action))
+    }
+    nonisolated func onGeometryChange<T: Equatable & Sendable>(for type: T.Type, of transform: @escaping (GeometryProxy) -> T, action: @escaping (_ newValue: T) -> Void) -> some View {
+        ModifiedContent(content: self, modifier: _GeometryActionModifier(value: transform, action: action))
+    }
+    nonisolated func allowsHitTesting(_ enabled: Bool) -> some View {
+        ModifiedContent(content: self, modifier: _AllowsHitTestingModifier(allowsHitTesting: enabled))
     }
     func onChange<Value: Equatable>(of value: Value, perform action: @escaping (Value) -> Void) -> some View {
         ModifiedContent(content: self, modifier: _ValueActionModifier(value: value, action: action))
