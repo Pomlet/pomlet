@@ -100,10 +100,10 @@ impl Session {
         arguments.extend([
             "/bin/bash".into(),
             "-c".into(),
-            format!("ulimit -c 0 || exit; : > {LAUNCH_ERRORS}; exec \"$@\""),
+            // keep the app's stderr so a crash leaves its reason in the prefix.
+            format!("ulimit -c 0 || exit; exec \"$@\" 2> {LAUNCH_ERRORS}"),
             "oriel-launch".into(),
             "/usr/bin/env".into(),
-            format!("DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}"),
         ]);
         arguments.extend(environment.iter().map(|(key, value)| format!("{key}={value}")));
         arguments.push(bundle.executable_path());
@@ -132,7 +132,8 @@ impl Session {
                 }
                 let log = self.prefix()?.join(LAUNCH_ERRORS.trim_start_matches('/'));
                 let errors = fs::read_to_string(log).unwrap_or_default();
-                bail!("{} exited at launch with {status}{}", bundle.name, if errors.trim().is_empty() { String::new() } else { format!(":\n{}", errors.trim()) });
+                let tail = errors.trim().lines().rev().take(20).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n");
+                bail!("{} exited at launch with {status}{}", bundle.name, if tail.is_empty() { String::new() } else { format!(":\n{tail}") });
             }
             sleep(Duration::from_millis(250));
         }
