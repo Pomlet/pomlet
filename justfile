@@ -133,6 +133,11 @@ word-restart:
 word-capture:
     @python3 tools/word-session capture
 
+# Write the view tree of each Word window, with frames, fonts and control texts.
+[group('word-dev')]
+word-views:
+    @python3 tools/word-session views
+
 # Count selected compatibility APIs; interact manually during the trace.
 [group('word-dev')]
 word-trace $seconds="10":

@@ -22,6 +22,8 @@ WORD_EXECUTABLE = re.compile(
 SYSTEM_ROOT = '/Volumes/SystemRoot'
 LAUNCH_ERRORS = '/private/tmp/oriel-word-launch.log'
 STUB_LOG = '/private/var/log/oriel-word-stubs.log'
+# AppKit writes each window's view tree here on SIGUSR2.
+VIEW_DUMP = '/private/var/tmp/oriel-views'
 REPO = Path(__file__).resolve().parent.parent
 # Restore APIs are count-only: their arguments and returned objects can contain
 # account data. They must never enter the scalar status-return allowlist.
@@ -342,6 +344,30 @@ class Session:
                                       'size': c['size']} for c in self.clients(pid)]
         return result
 
+    def views(self):
+        target = self.current()
+        dump = self.prefix() / VIEW_DUMP.removeprefix('/')
+        dump.mkdir(parents=True, exist_ok=True)
+        for old in dump.glob('window-*.txt'):
+            old.unlink()
+        self.guard(target)
+        os.kill(target[0], signal.SIGUSR2)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not any(dump.glob('window-*.txt')):
+            time.sleep(0.2)
+        time.sleep(0.5)
+        destination = self.state / 'views' / f'{target[0]}-{target[2]}'
+        destination.mkdir(parents=True, exist_ok=True)
+        windows = []
+        for source in sorted(dump.glob('window-*.txt')):
+            text = source.read_text()
+            (destination / source.name).write_text(text)
+            windows.append({'file': str(destination / source.name), 'views': text.count('\n'),
+                            'window': text.partition('\n')[0]})
+        if not windows:
+            raise RuntimeError('Word wrote no view trees; it must be launched by this tool after the AppKit view dump landed')
+        return windows
+
     def launch(self, document, stubs=False):
         # Apply placement before mapping, including dialogs opened much later.
         # This named rule is confined to the test application's X11 class.
@@ -376,7 +402,7 @@ class Session:
                    + (f'exec "$@" 2> >(exec /usr/bin/grep --line-buffered "^STUB: " > {STUB_LOG})' if stubs else 'exec "$@"'),
                    'oriel-word', '/usr/bin/env',
                    # Only loader messages go here; application output may contain account data.
-                   f'DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}',
+                   f'DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}', f'ORIEL_VIEW_DUMP={VIEW_DUMP}',
                    *(f'{k}={v}' for k, v in environment.items()), *(['STUB_VERBOSE=1'] if stubs else []), executable]
         if document:
             command.append(document)
@@ -568,6 +594,7 @@ def main():
     profile.add_argument('--seconds', type=int, choices=range(1, 31), default=6, metavar='1..30')
     profile.add_argument('--rate', type=int, choices=range(1, 51), default=2, metavar='1..50',
                          help='samples per second; higher rates slow Word down more')
+    commands.add_parser('views')
     commands.add_parser('handoff')
     args = parser.parse_args()
     session = Session(args.config)
@@ -583,6 +610,8 @@ def main():
         result = session.trace(args.seconds, licensing=args.licensing, symbols=args.symbol)
     elif args.action == 'profile':
         result = session.profile_cpu(args.seconds, args.rate)
+    elif args.action == 'views':
+        result = session.views()
     elif args.action == 'capture':
         from word_x11 import capture_windows
         target = session.current()
