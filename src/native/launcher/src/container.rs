@@ -144,10 +144,19 @@ impl Runtime {
         }
     }
 
+    /// A host path of Darling's root. A host prefix is only the upper layer of Darling's overlay,
+    /// which is mounted in its server's namespace alone, over the read-only system root that holds
+    /// the runtime and the applications built into it; Darling starts to provide it.
     pub fn prefix(&self) -> Result<PathBuf> {
         match self {
             Runtime::Container(container) => container.prefix(),
-            Runtime::Host(host) => Ok(host.prefix.clone()),
+            Runtime::Host(host) => {
+                if !host.init_pid().is_some_and(|pid| Path::new(&format!("/proc/{pid}")).exists()) {
+                    run(self.darling(["/usr/bin/true"]).stdin(Stdio::null()).stdout(Stdio::null()))?;
+                }
+                let pid = host.init_pid().context("Darling did not start")?;
+                Ok(Path::new(&format!("/proc/{pid}/root")).join(host.prefix.canonicalize()?.strip_prefix("/")?))
+            }
         }
     }
 
@@ -188,20 +197,14 @@ impl Runtime {
     }
 
     /// Creates the directory Darling's processes see at PATH, and returns a host path of it where
-    /// they find what this user binds. A host prefix is only the upper layer of Darling's overlay,
-    /// which is mounted in its server's namespace alone, so a socket bound in the prefix is not the
-    /// one a Darling process connects to; Darling's root also creates directories the system root
-    /// left read-only.
+    /// they find what this user binds. On the host, a socket bound in the prefix directory itself
+    /// is not the one a Darling process connects to, and Darling's root creates directories the
+    /// system root left read-only.
     pub fn shared_directory(&self, path: &str) -> Result<PathBuf> {
-        match self {
-            Runtime::Container(container) => Ok(container.prefix()?.join(path.trim_start_matches('/'))),
-            Runtime::Host(host) => {
-                run(self.darling(["/bin/mkdir", "-p", path]).stdout(Stdio::null()))?;
-                let pid = host.init_pid().context("Darling did not start")?;
-                let prefix = host.prefix.canonicalize()?;
-                Ok(Path::new(&format!("/proc/{pid}/root")).join(prefix.strip_prefix("/")?).join(path.trim_start_matches('/')))
-            }
+        if let Runtime::Host(_) = self {
+            run(self.darling(["/bin/mkdir", "-p", path]).stdout(Stdio::null()))?;
         }
+        Ok(self.prefix()?.join(path.trim_start_matches('/')))
     }
 
     /// `darling shell`, followed by the arguments.
