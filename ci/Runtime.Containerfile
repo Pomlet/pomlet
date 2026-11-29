@@ -33,4 +33,6 @@ RUN dpkg-divert --quiet --rename --divert /usr/share/glvnd/egl_vendor.d/50_mesa.
     --add /usr/share/glvnd/egl_vendor.d/50_mesa.json \
  && printf '{"file_format_version": "1.0.0", "ICD": {"library_path": "/usr/lib/oriel/libEGL_mesa.so.0"}}\n' \
     > /usr/share/glvnd/egl_vendor.d/50_oriel_mesa.json
-COPY root/ /
+COPY layers/stable/ /
+COPY layers/system/ /
+COPY layers/frameworks/ /

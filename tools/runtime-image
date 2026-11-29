@@ -11,6 +11,15 @@ import shutil
 import subprocess
 
 REPO = Path(__file__).resolve().parent.parent
+# the image copies the installed tree in layers, ordered from rarely to often
+# changed, so a rebuild after a framework fix stores only the last layer again. Paths are relative
+# to Darling's libexec directory; whatever no layer names goes into `system`.
+LAYERS = {
+    'stable': ['usr/share', 'usr/lib/swift', 'Library/Developer', 'System/Library/Perl',
+               'System/Library/Frameworks/Ruby.framework', 'System/Library/Frameworks/Python.framework',
+               'System/Library/Frameworks/JavaScriptCore.framework'],
+    'frameworks': ['System/Library/Frameworks', 'System/Library/PrivateFrameworks'],
+}
 # Resolve the Ubuntu package behind every shared library the native ELF files
 # load, and behind the libraries Darling's Mach-O bridges load (listed by elfdep).
 SCAN = r'''
@@ -54,6 +63,7 @@ def main():
         print(output / 'root')
         return
     subprocess.run(container + [f'ELFDEP={build_mount}/src/buildtools/elfdep\nPREFIX={prefix}\n{SCAN}'], check=True)
+    split_layers(output, prefix)
     shutil.copy(REPO / 'ci/Runtime.Containerfile', output / 'Containerfile')
     (output / 'mesa/tools/patches').mkdir(parents=True)
     shutil.copy(REPO / 'tools/build-mesa-egl-compat', output / 'mesa/tools')
@@ -63,6 +73,20 @@ def main():
     subprocess.run(['podman', 'build', '--cpu-period', '100000', '--cpu-quota', quota, '--tag', args.tag,
                     '--file', output / 'Containerfile', output], check=True)
     print(args.tag)
+
+
+def split_layers(output, prefix):
+    """Moves OUTPUT/root into OUTPUT/layers/{stable,system,frameworks}, which the Containerfile copies in order."""
+    darling = Path(prefix.lstrip('/')) / 'libexec/darling'
+    layers = output / 'layers'
+    for name in ('stable', 'frameworks'):
+        for path in LAYERS[name]:
+            source = output / 'root' / darling / path
+            if source.exists():
+                target = layers / name / darling / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source.rename(target)
+    (output / 'root').rename(layers / 'system')
 
 
 if __name__ == '__main__':
