@@ -1,9 +1,10 @@
 set pagination off
 handle SIGSEGV stop print pass
 handle SIGBUS stop print pass
+handle SIGILL SIGABRT stop print pass
 handle SIGUSR1 SIGUSR2 SIGPIPE SIGALRM SIGCHLD SIG34 SIG35 nostop noprint pass
 continue
-while ($rdi != 0 && $_thread != 1)
+while ($_siginfo.si_signo != 4 && $_siginfo.si_signo != 6 && $rdi != 0 && $_thread != 1)
   continue
 end
 info registers

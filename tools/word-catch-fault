@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Launch Word from a profile and attach GDB at once. Faults Word survives pass through; the run stops on a main-thread
-# fault or a fault with a NULL first argument and writes registers, the faulting instructions and the mappings to
-# OUTPUT/gdb.log. Word's MERP handler otherwise exits 0 without a trace.
+# Launch Word from a profile and attach GDB at once. Faults Word survives pass through; the run stops on SIGILL or
+# SIGABRT in any thread, a main-thread fault or a fault with a NULL first argument and writes registers, the
+# faulting instructions and the mappings to OUTPUT/gdb.log. Word's MERP handler otherwise exits 0 without a trace.
 # Usage: word-catch-fault CONFIG OUTPUT [SECONDS]
 set -u
 config=$1 out=$2 seconds=${3:-90}
