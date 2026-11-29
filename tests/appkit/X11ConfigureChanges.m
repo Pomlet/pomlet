@@ -32,6 +32,7 @@
 @implementation GeometryWindow
 - (NSRect)frame { return currentFrame; }
 - (void)frameChanged { currentFrame = serverFrame; }
+- (BOOL)noteConfigureGeometryChanged:(XConfigureEvent *)event { return YES; }
 - (id)delegate { return receiver; }
 @end
 

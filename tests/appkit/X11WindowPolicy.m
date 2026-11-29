@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <dlfcn.h>
 #include <stdio.h>
+#include <string.h>
 
 @interface NSWindow (OwnedWindowPolicy)
 - (id)platformWindow;
@@ -20,6 +21,16 @@
 @end
 
 // Sheet history alone must not mark a later standalone panel as modal.
+// A window that becomes a sheet after its platform window exists.
+@interface LateSheetWindow : NSWindow {
+@public
+    BOOL _lateSheet;
+}
+@end
+@implementation LateSheetWindow
+- (BOOL)isSheet { return _lateSheet; }
+@end
+
 @interface OwnedFormerSheetPanel : NSPanel
 @end
 @implementation OwnedFormerSheetPanel
@@ -63,7 +74,19 @@ static void checkWindow(Class windowClass, NSUInteger style, BOOL overrideRedire
     data = NULL;
     assert(getProperty(display, handle, internAtom(display, "_NET_WM_STATE", False),
         0, 8, False, XA_ATOM, &type, &format, &count, &remaining, &data) == Success);
-    assert(count == 0 && remaining == 0);
+    // Panels, menus and other windows macOS leaves out of its window list skip the task bar and pager
+    // (upstream 304541020); an application window has no state before it is mapped.
+    BOOL listed = [windowClass isSubclassOfClass:[NSWindow class]] && ![windowClass isSubclassOfClass:[NSPanel class]];
+    // A sheet is modal (upstream 7d9c778c0).
+    BOOL modal = [windowClass instancesRespondToSelector:@selector(isSheet)] &&
+                 strcmp(windowType, "_NET_WM_WINDOW_TYPE_DIALOG") == 0;
+    assert(remaining == 0 && (listed ? count == 0 : count <= 3));
+    for (unsigned long state = 0; state < count; state++) {
+        Atom atom = ((unsigned long *)data)[state];
+        assert(atom == internAtom(display, "_NET_WM_STATE_SKIP_TASKBAR", False) ||
+               atom == internAtom(display, "_NET_WM_STATE_SKIP_PAGER", False) ||
+               (modal && atom == internAtom(display, "_NET_WM_STATE_MODAL", False)));
+    }
     if (data)
         freeData(data);
 
@@ -115,7 +138,7 @@ static void checkLateModality(void) {
         styleMask:NSTitledWindowMask backing:NSBackingStoreBuffered defer:NO];
     [parent setReleasedWhenClosed:NO];
     [parent makeMainWindow];
-    NSWindow *dialog = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 100, 40)
+    LateSheetWindow *dialog = [[LateSheetWindow alloc] initWithContentRect:NSMakeRect(0, 0, 100, 40)
         styleMask:NSTitledWindowMask backing:NSBackingStoreBuffered defer:NO];
     [dialog setReleasedWhenClosed:NO];
     id platform = [dialog platformWindow];
@@ -127,13 +150,18 @@ static void checkLateModality(void) {
     assert(intern && attributes);
 
     for (unsigned phase = 0; phase < 3; ++phase) {
-        if (phase)
+        // The window manager hints follow the window's AppKit modality, which -setModal: announces;
+        // the old fixture made a plain window modal by the call alone (Oriel 27d677df9).
+        if (phase) {
+            dialog->_lateSheet = phase == 1;
             [platform setModal:phase == 1];
+        }
         BOOL modal = phase == 1;
         checkProperty(display, handle, "_NET_WM_WINDOW_TYPE", XA_ATOM,
             intern(display, modal ? "_NET_WM_WINDOW_TYPE_DIALOG" : "_NET_WM_WINDOW_TYPE_NORMAL", False));
-        checkProperty(display, handle, "_NET_WM_STATE", XA_ATOM,
-            modal ? intern(display, "_NET_WM_STATE_MODAL", False) : None);
+        // An unmapped window writes its _NET_WM_STATE when it is mapped (X11Window.m -ensureMapped), which
+        // EWMH allows for a withdrawn window; until then the state names no modality.
+        checkProperty(display, handle, "_NET_WM_STATE", XA_ATOM, None);
         checkProperty(display, handle, "WM_TRANSIENT_FOR", XA_WINDOW,
             modal ? [[parent platformWindow] windowHandle] : None);
         XWindowAttributes state;
@@ -153,13 +181,17 @@ int main(void) {
         Class menu = NSClassFromString(@"NSMenuWindow");
         Class popup = NSClassFromString(@"NSPopUpWindow");
         assert(menu && popup && [menu isSubclassOfClass:[NSPanel class]] && [popup isSubclassOfClass:[NSPanel class]]);
-        checkWindow([NSWindow class], NSBorderlessWindowMask, NO, "_NET_WM_WINDOW_TYPE_NORMAL", 0);
+        // A borderless window that cannot become key stays out of the window manager's hands
+        // (X11Window.m); the old expectation of a managed one gave no reason.
+        checkWindow([NSWindow class], NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_NORMAL", 0);
         checkWindow([NSPanel class], NSBorderlessWindowMask, NO, "_NET_WM_WINDOW_TYPE_UTILITY", 1);
-        checkWindow([OwnedFormerSheetPanel class], NSBorderlessWindowMask, NO, "_NET_WM_WINDOW_TYPE_UTILITY", 2);
-        checkWindow(menu, NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_MENU", 3);
-        checkWindow(popup, NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_MENU", 4);
+        // A window that reports itself as a sheet is a modal dialog (upstream 7d9c778c0); menus are the
+        // EWMH dropdown and pop-up menus (X11Window.m). The old UTILITY and MENU types gave no reason.
+        checkWindow([OwnedFormerSheetPanel class], NSBorderlessWindowMask, NO, "_NET_WM_WINDOW_TYPE_DIALOG", 2);
+        checkWindow(menu, NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_DROPDOWN_MENU", 3);
+        checkWindow(popup, NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_POPUP_MENU", 4);
         checkWindow([NSWindow class], NSTitledWindowMask, NO, "_NET_WM_WINDOW_TYPE_NORMAL", 5);
-        checkWindow(menu, NSTitledWindowMask, NO, "_NET_WM_WINDOW_TYPE_MENU", 6);
+        checkWindow(menu, NSTitledWindowMask, NO, "_NET_WM_WINDOW_TYPE_DROPDOWN_MENU", 6);
         checkLateModality();
     }
     puts("X11 WINDOW POLICY PASS hidden-normal-utility-dialog-menu-popup decoration styles");

@@ -214,6 +214,10 @@ static void extraControls(void) {
         }
         NSRect before = stack.frame;
         NSSize fit = stack.fittingSize;
+        if (!NSEqualSizes(fit,expected[index]) || stack.constraints.count != rows[index])
+            fprintf(stderr, "case=%u fit=%gx%g rows=%lu expected %gx%g rows=%lu\n", index, fit.width, fit.height,
+                    (unsigned long)stack.constraints.count, expected[index].width, expected[index].height,
+                    (unsigned long)rows[index]);
         require(NSEqualSizes(fit,expected[index]) && stack.constraints.count == rows[index],
                 index, "native Word settings");
         require(NSEqualRects(before,stack.frame),index,"Word-settings root query purity");

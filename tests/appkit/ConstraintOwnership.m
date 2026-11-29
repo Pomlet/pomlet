@@ -31,12 +31,6 @@ static void verifyState(const char *name, NSView *grand, NSView *parent,
     assert(owns(child, constraint) == (expectedOwner == child));
 }
 
-static void clearLayout(NSView *grand, NSView *parent, NSView *child) {
-    grand.needsLayout = NO;
-    parent.needsLayout = NO;
-    child.needsLayout = NO;
-}
-
 int main(void) {
     @autoreleasepool {
         NSView *grand = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 300, 200)];
@@ -49,12 +43,11 @@ int main(void) {
         [parent addConstraint:constraint];
         verifyState("explicit-parent", grand, parent, child, constraint, parent);
 
-        clearLayout(grand, parent, child);
+        // Setting needsLayout to NO does nothing on macOS (PendingFlags.m), so no needsLayout check can tell
+        // whether these changes invalidate layout; ownership must survive them.
         constraint.constant = 81;
-        assert(grand.needsLayout && parent.needsLayout);
-        clearLayout(grand, parent, child);
         constraint.priority = 999;
-        assert(grand.needsLayout && parent.needsLayout);
+        verifyState("changed-parent", grand, parent, child, constraint, parent);
 
         [parent addConstraint:constraint];
         verifyState("duplicate-parent", grand, parent, child, constraint, parent);

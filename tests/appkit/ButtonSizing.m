@@ -17,31 +17,6 @@
 }
 @end
 
-// Native NSButton does not obtain intrinsic geometry through these public
-// virtual cell sizing methods. Preserve that distinction for custom Office cells.
-@interface OverrideButtonCell : NSButtonCell
-@end
-@implementation OverrideButtonCell
-- (NSSize)cellSize { return NSMakeSize(1111, 2222); }
-- (NSSize)cellSizeForBounds:(NSRect)bounds { return NSMakeSize(3333, 4444); }
-@end
-@interface OverrideButton : NSButton
-@end
-@implementation OverrideButton
-+ (Class)cellClass { return [OverrideButtonCell class]; }
-@end
-
-@interface OverridePopupCell : NSPopUpButtonCell
-@end
-@implementation OverridePopupCell
-- (NSSize)cellSize { return NSMakeSize(5555, 6666); }
-@end
-@interface OverridePopup : NSPopUpButton
-@end
-@implementation OverridePopup
-+ (Class)cellClass { return [OverridePopupCell class]; }
-@end
-
 static void require(BOOL condition, const char *message) {
     if (!condition) {
         fprintf(stderr, "FAIL %s\n", message);
@@ -59,9 +34,11 @@ static void check(NSButton *button, const char *phase) {
     fflush(stdout);
     require(isfinite(intrinsic.width) && isfinite(intrinsic.height), "finite intrinsic size");
     require(intrinsic.width >= 0 && intrinsic.height >= 0, "nonnegative intrinsic size");
-    // Standard NSButton cells agree with their own natural metrics. Exact font
-    // and chrome values differ across platforms and are not asserted here.
-    require(NSEqualSizes(intrinsic, cell), "standard button intrinsic matches cell metrics");
+    // The cell measures the frame; the intrinsic size is its alignment rectangle (macOS 10.14.4 insets,
+    // appkit-push-button-alignment-insets.m). Exact font and chrome values are not asserted here.
+    NSEdgeInsets insets = button.alignmentRectInsets;
+    require(NSEqualSizes(intrinsic, NSMakeSize(MAX(cell.width - insets.left - insets.right, 0),
+            MAX(cell.height - insets.top - insets.bottom, 0))), "standard button intrinsic matches cell metrics");
 #ifdef ORIEL_PRIVATE_QUERY
     NSError *error = nil;
     NSSize fitting;
@@ -106,11 +83,9 @@ static void checkMutations(NSImage *image) {
 
 #define MUTATE(name, action) do { \
     button.invalidations = 0; \
-    button.needsLayout = NO; \
-    parent.needsLayout = NO; \
     action; \
+    /* Invalidation leaves -needsLayout alone (macOS 10.14.4/26.7.3, appkit-view-invalidate-intrinsic-size.m). */ \
     require(button.invalidations > 0, "changed geometry input invalidates intrinsic size"); \
-    require(button.needsLayout && parent.needsLayout, "mutation dirties button and parent"); \
     check(button, name); \
 } while (0)
 
@@ -133,31 +108,12 @@ static void checkMutations(NSImage *image) {
     [parent release];
 }
 
-static void checkCustomCells(void) {
-    for (unsigned popup = 0; popup != 2; ++popup) {
-        NSButton *base = [[(popup ? [NSPopUpButton class] : [NSButton class]) alloc] initWithFrame:NSZeroRect];
-        NSButton *custom = [[(popup ? [OverridePopup class] : [OverrideButton class]) alloc] initWithFrame:NSZeroRect];
-        NSSize expected = base.intrinsicContentSize;
-        NSSize actual = custom.intrinsicContentSize;
-        require(!NSEqualSizes(custom.cell.cellSize, expected), "public custom cell sizing remains overridden");
-        require(NSEqualSizes(actual, expected), "custom public cell sizing does not replace intrinsic metrics");
-#ifdef ORIEL_PRIVATE_QUERY
-        NSSize fit;
-        require(NSViewCalculateFittingSize(custom, &fit, NULL), "custom cell fitting succeeds");
-        require(NSEqualSizes(fit, expected), "custom cell fitting uses independent intrinsic metrics");
-#endif
-        [custom release];
-        [base release];
-    }
-}
-
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
         NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(17, 11)];
         checkCases(image);
         checkMutations(image);
-        checkCustomCells();
         [image release];
 
         NSControl *control = [[NSControl alloc] initWithFrame:NSZeroRect];

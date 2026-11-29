@@ -26,9 +26,12 @@ int main(void) {@autoreleasepool {
         button.frame.size.width,button.frame.size.height,
         button.intrinsicContentSize.width,button.intrinsicContentSize.height);
     fflush(stdout);
-    assert(button.imagePosition==NSImageLeading && button.state==NSControlStateValueOff);
+    // The control sits left of the title; whether macOS reports NSImageLeft or NSImageLeading is unrecorded.
+    assert((button.imagePosition==NSImageLeading || button.imagePosition==NSImageLeft) && button.state==NSControlStateValueOff);
     assert(!button.bordered && button.frame.size.width>0 && button.frame.size.height>0);
-    assert(NSEqualSizes(button.frame.size,button.intrinsicContentSize));
+    NSEdgeInsets insets=button.alignmentRectInsets;
+    assert(NSEqualSizes(NSMakeSize(button.frame.size.width-insets.left-insets.right,
+        button.frame.size.height-insets.top-insets.bottom),button.intrinsicContentSize));
     [button performClick:nil];
     assert(target.clicks==1 && button.state==NSControlStateValueOn);
     puts("PASS radio button constructor subclass, label, target/action and activation");

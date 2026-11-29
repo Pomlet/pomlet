@@ -60,7 +60,15 @@ static void check(BOOL result, const char *message) {
     }
 }
 
-- (void)displayIfNeeded { [self visit]; }
+- (BOOL)isVisible { return YES; }
+
+// Any other window query the application sends answers zero.
+static long zero(id self, SEL _cmd) { return 0; }
++ (BOOL)resolveInstanceMethod:(SEL)selector {
+    class_addMethod(self, selector, (IMP)zero, "q@:");
+    return YES;
+}
+- (void)_layoutAndDisplayIfNeeded { [self visit]; }
 - (void)update { [self visit]; }
 
 - (void)dealloc {

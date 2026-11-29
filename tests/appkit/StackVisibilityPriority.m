@@ -71,6 +71,9 @@ static void requireFit(NSStackView *stack, NSSize expected, NSUInteger rows) {
     for (NSView *child in children) [frames addObject:[NSValue valueWithRect:child.frame]];
     NSRect before = stack.frame;
     NSSize fit = stack.fittingSize;
+    if (!NSEqualSizes(fit,expected) || stack.constraints.count != rows)
+        fprintf(stderr,"fit=%gx%g rows=%lu expected %gx%g rows=%lu\n",fit.width,fit.height,
+                (unsigned long)stack.constraints.count,expected.width,expected.height,(unsigned long)rows);
     require(NSEqualSizes(fit,expected) && stack.constraints.count == rows,"fitting and generated row count");
     require(NSEqualRects(before,stack.frame),"root fitting purity");
     for (NSUInteger index = 0; index != children.count; ++index) {
