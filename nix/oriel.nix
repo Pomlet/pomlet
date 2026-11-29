@@ -1,5 +1,5 @@
 { lib, rustPlatform, makeWrapper, dbus, podman, xdg-utils, desktop-file-utils, glib-networking
-, webview, auth-session, keystore }:
+, webview, auth-session, keystore, darling ? null }:
 
 rustPlatform.buildRustPackage {
   pname = "oriel";
@@ -19,7 +19,7 @@ rustPlatform.buildRustPackage {
     { echo "[Default Applications]"; printf "%s\n" ${lib.concatMapStringsSep " " (type: "${type}=oriel-installer.desktop") [ "application/x-xar" "application/vnd.apple.installer+xml" "application/x-apple-diskimage" ]}; } > $out/share/applications/mimeapps.list
 
     wrapProgram $out/bin/oriel \
-      --prefix PATH : ${lib.makeBinPath [ dbus ]} \
+      --prefix PATH : ${lib.makeBinPath ([ dbus ] ++ lib.optional (darling != null) darling)} \
       --suffix PATH : ${lib.makeBinPath [ podman xdg-utils desktop-file-utils ]} \
       --set ORIEL_COMMAND $out/bin/oriel \
       --set-default ORIEL_LIBEXEC ${webview}/libexec/oriel \

@@ -76,6 +76,19 @@ darling-nix build="build" output="build/runtime-nix":
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --install-only
     nix-build nix -A darling -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/darling"
 
+# Build Oriel as one package with the Nix-built Darling tree (after darling-nix) and macOS packages installed
+# read-only into it, e.g. `just oriel-bundle result ~/Office.pkg`, then `nix profile install ./result`.
+[group('build')]
+[positional-arguments]
+oriel-bundle output +packages:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    output=$1
+    shift
+    stored=$(for package in "$@"; do printf '(builtins.storePath %s) ' "$(nix-store --add-fixed sha256 "$package")"; done)
+    NIXPKGS_ALLOW_UNFREE=1 nix-build nix -A oriel-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
+        --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg macPackages "[ $stored]" -o "$output"
+
 # Package a built Darling tree as a Nix-built runtime image, loaded as localhost/oriel-runtime:nix.
 [group('build')]
 runtime-image-nix build="build" output="build/runtime-nix": (darling-nix build output)
