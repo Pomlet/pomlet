@@ -432,6 +432,12 @@ class Session:
             if result.strip() != 'ok':
                 raise RuntimeError('Hyprland rejected the Word workspace rule: ' + result.strip())
         if target := self.current(required=False):
+            # As `oriel run` does: Launch Services sends the running Word a reopen event, which shows its
+            # gallery when no window is open.
+            bundle = self.executable().rsplit('/Contents/MacOS/', 1)[0]
+            subprocess.run(['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1', self.container,
+                            'darling', 'shell', '/usr/bin/open', '-a', bundle],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
             if self.hyprland:
                 self.move_windows(target[0])
             return self.status()
