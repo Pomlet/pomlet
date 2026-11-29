@@ -18,7 +18,10 @@ public enum ColorScheme: UInt8 {
     public var wrappedValue: Value {
         get {
             switch content {
-            case .keyPath(let keyPath): return EnvironmentValues()[keyPath: keyPath]
+            // a view's body runs inside its host's environment scope.
+            case .keyPath(let keyPath):
+                let values = Thread.isMainThread ? MainActor.assumeIsolated { NativeEnvironmentScope.current } : EnvironmentValues()
+                return values[keyPath: keyPath]
             case .value(let value): return value
             }
         }
@@ -45,9 +48,25 @@ private final class NativeEnvironmentStorage {
     }
 }
 
+// a key for a custom environment value, read as `EnvironmentValues[Key.self]`.
+public protocol EnvironmentKey {
+    associatedtype Value
+    static var defaultValue: Value { get }
+    static func _valuesEqual(_ lhs: Value, _ rhs: Value) -> Bool
+}
+
+extension EnvironmentKey {
+    public static func _valuesEqual(_ lhs: Value, _ rhs: Value) -> Bool { false }
+}
+
+extension EnvironmentKey where Value: Equatable {
+    public static func _valuesEqual(_ lhs: Value, _ rhs: Value) -> Bool { lhs == rhs }
+}
+
 public struct EnvironmentValues {
     public var foregroundColor: Color? = nil
     public var isEnabled: Bool = true
+    public var lineLimit: Int? = nil
 
     public var multilineTextAlignment: TextAlignment = .leading
 
@@ -64,7 +83,13 @@ public struct EnvironmentValues {
 
     private var storage: AnyObject? = nil
     private var seed: UInt64 = 0
+    private var keyed: [ObjectIdentifier: Any] = [:]
     public init() {}
+
+    public subscript<Key: EnvironmentKey>(key: Key.Type) -> Key.Value {
+        get { keyed[ObjectIdentifier(key)].map { $0 as! Key.Value } ?? Key.defaultValue }
+        set { keyed[ObjectIdentifier(key)] = newValue }
+    }
     public var font: Font? {
         get { (storage as? NativeEnvironmentStorage)?.font }
         set { storage = NativeEnvironmentStorage(font: newValue, foreground: nativeForegroundPaints, openURL: (storage as? NativeEnvironmentStorage)?.openURL) }
