@@ -1,6 +1,7 @@
 //! XDG and installation directories.
 
 use std::env;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 fn home() -> PathBuf {
@@ -19,11 +20,28 @@ pub fn config() -> PathBuf {
 }
 
 pub fn profile() -> PathBuf {
-    config().join("oriel/word.json")
+    config().join("oriel/profile.json")
 }
 
 pub fn state() -> PathBuf {
     xdg("XDG_STATE_HOME", ".local/state").join("oriel")
+}
+
+/// moves the profile and keychain state of launchers that served only Word to
+/// their application-neutral places, once.
+pub fn migrate_legacy() {
+    let moves = [
+        (config().join("oriel/word.json"), profile()),
+        (state().join("word/keychain"), state().join("keychain")),
+        (state().join("word/keychain.enabled"), state().join("keychain.enabled")),
+    ];
+    for (old, new) in moves {
+        if !new.exists() && fs::symlink_metadata(&old).is_ok() {
+            let _ = fs::rename(&old, &new);
+        }
+    }
+
+    let _ = fs::remove_dir(state().join("word"));
 }
 
 pub fn data() -> PathBuf {

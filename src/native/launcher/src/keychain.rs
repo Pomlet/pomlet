@@ -16,6 +16,7 @@ use rustix::fs::{flock, FlockOperation};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+use crate::paths;
 use crate::session::Session;
 
 const HELPER: &str = "/usr/local/libexec/oriel-word-keychain";
@@ -92,7 +93,7 @@ fn secret_action(session: &Session, environment: &BTreeMap<String, String>, acti
 
 /// Leaves an existing default keychain alone and manages only one provisioned here.
 pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstrap: Option<u32>) -> Result<Outcome> {
-    let state: PathBuf = session.state().join("keychain");
+    let state: PathBuf = paths::state().join("keychain");
     fs::DirBuilder::new().recursive(true).mode(0o700).create(&state)?;
     let metadata = fs::symlink_metadata(&state)?;
     if !metadata.is_dir() || metadata.uid() != rustix::process::getuid().as_raw() || metadata.mode() & 0o7777 != 0o700 {

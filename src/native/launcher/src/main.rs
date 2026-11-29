@@ -26,7 +26,7 @@ use session::Opened;
 #[derive(Parser)]
 #[command(name = "oriel", version, about)]
 struct Cli {
-    /// Profile to use instead of ~/.config/oriel/word.json.
+    /// Profile to use instead of ~/.config/oriel/profile.json.
     #[arg(long, global = true, hide = true, env = "ORIEL_TEST_PROFILE")]
     profile: Option<PathBuf>,
 
@@ -85,7 +85,10 @@ fn main() -> ExitCode {
         rustix::process::Resource::Core,
         rustix::process::Rlimit { current: Some(0), maximum: Some(0) },
     );
-    let profile = cli.profile.unwrap_or_else(paths::profile);
+    let profile = cli.profile.unwrap_or_else(|| {
+        paths::migrate_legacy();
+        paths::profile()
+    });
     let result = match cli.command {
         Command::Open { app, item } => session::open(&profile, app.as_deref(), item.as_deref().map(Opened::parse).as_ref()),
         Command::Stop { app } => session::stop(&profile, app.as_deref()),

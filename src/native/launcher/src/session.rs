@@ -56,11 +56,6 @@ impl Session {
         self.runtime.prefix()
     }
 
-    /// Keychain and launch state, shared with the diagnostics in tools/word-session.
-    pub fn state(&self) -> PathBuf {
-        paths::state().join("word")
-    }
-
     /// The application process in this runtime, found by its executable path in argv[0].
     pub fn current(&self, bundle: &Bundle) -> Result<Option<Target>> {
         let Some(group) = self.runtime.group()? else { return Ok(None) };
@@ -80,7 +75,7 @@ impl Session {
     }
 
     fn user_bootstrap_uid(&self) -> Result<Option<u32>> {
-        if !self.profile.word.user_bootstrap {
+        if !self.profile.applications.user_bootstrap {
             return Ok(None);
         }
         let id = |flag: &str| container::output(self.runtime.darling(["/usr/bin/id", flag]).stdin(Stdio::null()));
@@ -109,7 +104,7 @@ impl Session {
         arguments.push(bundle.executable_path());
         arguments.extend(document.map(str::to_owned));
 
-        if self.state().join("keychain.enabled").is_file() {
+        if paths::state().join("keychain.enabled").is_file() {
             keychain::ensure(self, environment, bootstrap)?;
         }
         let mut process = self

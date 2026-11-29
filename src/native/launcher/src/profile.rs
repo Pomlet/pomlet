@@ -1,4 +1,4 @@
-//! The launcher profile, `~/.config/oriel/word.json`.
+//! The launcher profile, `~/.config/oriel/profile.json`.
 //!
 //! Development settings that the diagnostics in `tools/word-session` use (a pinned executable, a
 //! test document, nested displays and workspace placement) are kept but ignored here.
@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize)]
 pub struct Profile {
     pub runtime: Runtime,
-    #[serde(default)]
-    pub word: Applications,
+    #[serde(default, alias = "word")]
+    pub applications: Applications,
     #[serde(default)]
     pub native: Native,
     #[serde(flatten)]
@@ -60,7 +60,7 @@ impl Profile {
     pub fn new(container: &str, prefix: Option<PathBuf>, darling: Option<PathBuf>) -> Profile {
         Profile {
             runtime: Runtime { container: container.into(), prefix, darling, environment: BTreeMap::new(), other: Default::default() },
-            word: Applications { user_bootstrap: true, other: Default::default() },
+            applications: Applications { user_bootstrap: true, other: Default::default() },
             native: Native::default(),
             other: Default::default(),
         }
@@ -90,4 +90,20 @@ pub fn valid_variable(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_word_settings_load_as_applications() {
+        let legacy = r#"{"runtime":{"container":"c"},"word":{"user_bootstrap":true,"workspace":"x"}}"#;
+        let profile: Profile = serde_json::from_str(legacy).unwrap();
+        assert!(profile.applications.user_bootstrap);
+
+        let saved: serde_json::Value = serde_json::to_value(&profile).unwrap();
+        assert_eq!(saved["applications"]["workspace"], "x");
+        assert!(saved.get("word").is_none());
+    }
 }

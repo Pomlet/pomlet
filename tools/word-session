@@ -245,7 +245,7 @@ class Session:
         # A profile names a container, or a host prefix as `oriel setup --host` creates one.
         self.container = self.runtime.get('container') or None
         self.host_prefix = None if self.container else Path(self.runtime['prefix'])
-        self.settings = self.profile.get('word', {})
+        self.settings = self.profile.get('applications', self.profile.get('word', {}))
         self.nested = self.settings.get('desktop') == 'nested'
         self.display = self.runtime['environment'].get('DISPLAY')
         if self.nested and not self.display:

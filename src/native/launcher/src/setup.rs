@@ -93,13 +93,13 @@ fn ensure_image(image: &str, remote: &str) -> Result<()> {
 fn setup_keychain(session: &Session) {
     // Launches keep the managed keychain unlocked once this marker exists.
     let result = (|| -> Result<bool> {
-        let bootstrap = session.profile.word.user_bootstrap.then_some(0);
+        let bootstrap = session.profile.applications.user_bootstrap.then_some(0);
         Ok(keychain::ensure(session, &session.profile.runtime.environment, bootstrap)?.managed)
     })();
     match result {
         Ok(true) => {
-            let _ = fs::create_dir_all(session.state());
-            let _ = fs::write(session.state().join("keychain.enabled"), "");
+            let _ = fs::create_dir_all(paths::state());
+            let _ = fs::write(paths::state().join("keychain.enabled"), "");
         }
         Ok(false) => {}
         Err(error) => eprintln!("oriel: keychain setup failed ({error:#}); applications will not keep their sign-in"),

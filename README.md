@@ -85,12 +85,8 @@ In a checkout, `just oriel-package` builds the same launcher as `./result`, and
 
 ## Configuration
 
-The launcher reads `~/.config/oriel/word.json`, which `setup` writes. Optional
-`word` keys:
-
-- `executable`: the Word binary inside the prefix, when several are installed
-- `workspace`: on Hyprland, the workspace for Word's windows (for example
-  `oriel` or `special:oriel`); unset leaves placement to the desktop
+The launcher reads `~/.config/oriel/profile.json`, which `setup` writes.
+`runtime.environment` adds environment variables to every application.
 
 Logs and browser storage are in `~/.local/state/oriel`.
 
@@ -101,8 +97,8 @@ oriel uninstall
 ```
 
 This removes the container, the desktop entry and the profile after asking.
-It keeps the `oriel-prefix` volume, which holds Word, its account data and
-documents saved inside the prefix, and `~/.local/state/oriel`, which holds the
+It keeps the `oriel-prefix` volume, which holds the installed applications,
+their account data and documents saved inside the prefix, and `~/.local/state/oriel`, which holds the
 keychain unlock state, so a later `oriel setup` reuses them. `--purge` removes
 both as well (with `--host`, the prefix directory instead of the volume);
 `--yes` skips the question. The image and the launcher stay:
