@@ -2,18 +2,23 @@
 # Launch Word from a profile and attach GDB at once. Faults Word survives pass through; the run stops on a main-thread
 # fault or a fault with a NULL first argument and writes registers, the faulting instructions and the mappings to
 # OUTPUT/gdb.log. Word's MERP handler otherwise exits 0 without a trace.
-# Usage: word-catch-fault CONFIG OUTPUT
+# Usage: word-catch-fault CONFIG OUTPUT [SECONDS]
 set -u
-config=$1 out=$2
+config=$1 out=$2 seconds=${3:-90}
 cd "$(dirname "$0")/.."
 mkdir -p "$out"
+container=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["runtime"]["container"])' "$config")
+container_id=$(podman inspect --format '{{.Id}}' "$container") || exit 1
 python3 tools/word-session --config "$config" launch > "$out/launch.out" 2>&1 &
 for _ in $(seq 400); do
-    pid=$(pgrep -f '^/Applications/Microsoft Word.*\.app/Contents/MacOS/Microsoft Word' | head -1)
+    # Only the profile's container: another container may run its own Word.
+    pid=$(for p in $(pgrep -f '^/Applications/Microsoft Word.*\.app/Contents/MacOS/Microsoft Word'); do
+        grep -q "$container_id" "/proc/$p/cgroup" 2>/dev/null && echo "$p"
+    done | head -1)
     [ -n "$pid" ] && break
     timeout 0.05 tail -f /dev/null
 done
 [ -n "$pid" ] || { echo "Word did not start" >&2; exit 1; }
-timeout 90 gdb -nx -q -batch -p "$pid" -x tools/word_catch_fault.gdb > "$out/gdb.log" 2>&1
+timeout "$seconds" gdb -nx -q -batch -p "$pid" -x tools/word_catch_fault.gdb > "$out/gdb.log" 2>&1
 kill -9 "$pid" 2>/dev/null
 wait
