@@ -14,7 +14,7 @@ use crate::desktop;
 use crate::session::Session;
 use crate::setup;
 
-const STAGING: &str = "private/tmp/oriel-install";
+const STAGING: &str = "/private/tmp/oriel-install";
 
 /// Progress as one desktop notification that is updated in place; silent without a daemon.
 struct Progress {
@@ -50,16 +50,16 @@ fn installed_versions(prefix: &Path) -> BTreeSet<(String, String)> {
 
 /// Copies the file into the prefix, where Darling's tools can read it, and runs ACTION on its
 /// Darling path.
-fn staged<T>(prefix: &Path, file: &Path, action: impl FnOnce(&str) -> Result<T>) -> Result<T> {
+fn staged<T>(runtime: &Runtime, file: &Path, action: impl FnOnce(&str) -> Result<T>) -> Result<T> {
     let name = file.file_name().context("the package has no file name")?.to_string_lossy().into_owned();
     if name.contains('/') || name.starts_with('.') {
         bail!("unsupported package name {name:?}");
     }
-    let staging = prefix.join(STAGING);
+    let staging = runtime.shared_directory(STAGING)?;
     fs::create_dir_all(&staging)?;
     let target = staging.join(&name);
     fs::copy(file, &target).with_context(|| format!("cannot copy {} into the prefix", file.display()))?;
-    let result = action(&format!("/{STAGING}/{name}"));
+    let result = action(&format!("{STAGING}/{name}"));
     let _ = fs::remove_file(target);
     result
 }
@@ -110,8 +110,8 @@ fn run(profile: &Path, package: &Path) -> Result<Vec<String>> {
     let before = installed_versions(&prefix);
     let extension = package.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     let installed = match extension.as_str() {
-        "pkg" | "mpkg" => staged(&prefix, package, |path| install_package(&session.runtime, path)),
-        "dmg" => staged(&prefix, package, |path| install_image(&session.runtime, path)),
+        "pkg" | "mpkg" => staged(&session.runtime, package, |path| install_package(&session.runtime, path)),
+        "dmg" => staged(&session.runtime, package, |path| install_image(&session.runtime, path)),
         _ => bail!("{} is neither a .pkg nor a .dmg", package.display()),
     };
     // A failing package script can still leave applications behind; they get their entries too.
