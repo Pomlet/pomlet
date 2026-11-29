@@ -165,6 +165,11 @@ def identity(pid):
     return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[19]
 
 
+def started(pid):
+    boot = next(int(line.split()[1]) for line in Path('/proc/stat').read_text().splitlines() if line.startswith('btime '))
+    return boot + int(identity(pid)) / os.sysconf('SC_CLK_TCK')
+
+
 def mappings(pid):
     rows = []
     for line in Path(f'/proc/{pid}/maps').read_text().splitlines():
@@ -387,6 +392,10 @@ class Session:
         dump.mkdir(parents=True, exist_ok=True)
         for old in dump.glob('window-*.txt'):
             old.unlink()
+        # Without the dump, SIGUSR2 terminates Word. The boot time has whole seconds.
+        enabled = dump / 'enabled'
+        if not enabled.exists() or enabled.stat().st_mtime < started(target[0]) - 1:
+            raise RuntimeError(f'Word has no view dump; launch it with ORIEL_VIEW_DUMP={VIEW_DUMP}')
         self.guard(target)
         os.kill(target[0], signal.SIGUSR2)
         deadline = time.monotonic() + 10
