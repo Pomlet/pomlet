@@ -21,7 +21,6 @@ add_framework(AppIntents
 		src/CompatibilityStub.c
 		src/SwiftUICompatibility.c
 		src/ModernCompatibility.m
-		src/OfficeDocumentCompatibility.mm
 
 	DEPENDENCIES
 		system
