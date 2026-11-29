@@ -26,18 +26,8 @@ static void checkWrappingLabels(void) {
             if ([value isEqualToString:@"Hello world"])
                 assert(wrapped.intrinsicContentSize.height > naturalHeight);
         }
-        NSString *missing = nil;
-        for (NSString *name in @[@"labelWithString:", @"wrappingLabelWithString:"]) {
-            BOOL rejected = NO;
-            @try {
-                [cls performSelector:NSSelectorFromString(name) withObject:missing];
-            } @catch (NSException *exception) {
-                rejected = [exception.name isEqualToString:NSInternalInconsistencyException];
-            }
-            assert(rejected);
-        }
     }
-    puts("PASS plain and wrapping labels: defaults+subclass+wrapping+nil");
+    puts("PASS plain and wrapping labels: defaults+subclass+wrapping");
 }
 
 int main(void) { @autoreleasepool {

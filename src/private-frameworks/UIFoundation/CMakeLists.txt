@@ -139,6 +139,11 @@ add_framework(UIFoundation
         src/NSCollectionViewLayoutInvalidationContext.m
         src/NSIndexPathCollectionViewAdditions.m
 
+    # NSBidiHelper reads the Unicode tables from the bundle of NSTypesetter.
+    RESOURCES
+        UNIDATA/UnicodeData.txt ${CMAKE_SOURCE_DIR}/src/external/cocotron/AppKit/UNIDATA/UnicodeData.txt
+        UNIDATA/BidiMirroring.txt ${CMAKE_SOURCE_DIR}/src/external/cocotron/AppKit/UNIDATA/BidiMirroring.txt
+
     DEPENDENCIES
         system
         objc

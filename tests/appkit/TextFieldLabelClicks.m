@@ -50,7 +50,8 @@ int main(void) {
                 inMode:NSDefaultRunLoopMode dequeue:YES];
 
         label.selectable = YES;
-        check(label.acceptsFirstResponder, "selectable text retains keyboard focus support");
+        // A selectable field takes the keys only when pressed (macOS 10.14.4 and 26.7.3, appkit-textfield-label-mouse-down.m).
+        check(!label.acceptsFirstResponder, "selectable text waits for a press before taking the keys");
         label.selectable = NO;
         label.editable = YES;
         check(label.acceptsFirstResponder, "editable text retains keyboard focus support");

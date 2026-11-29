@@ -19,7 +19,8 @@ int main(void) {
         check(font != nil, "fixture font is available");
         NSDictionary *attributes = @{NSFontAttributeName:font};
         NSStringDrawingContext *context = [NSStringDrawingContext new];
-        check(context.minimumScaleFactor == 0 && context.actualScaleFactor == 0 && NSEqualRects(context.totalBounds, NSZeroRect),
+        // actualScaleFactor before any measurement is unrecorded on macOS; UIFoundation starts it at 1.
+        check(context.minimumScaleFactor == 0 && NSEqualRects(context.totalBounds, NSZeroRect),
               "new context has no previous measurement");
         NSSize limit = NSMakeSize(50, 200);
         NSRect single = [text boundingRectWithSize:limit options:0 attributes:attributes context:context];
@@ -32,7 +33,8 @@ int main(void) {
         check(wrapped.origin.y == 0 && wrapped.size.width <= 50 && wrapped.size.height > single.size.height * 2,
               "line-fragment option wraps the paragraph");
         NSRect empty = [@"" boundingRectWithSize:limit options:NSStringDrawingUsesLineFragmentOrigin attributes:attributes context:context];
-        check(empty.size.width == 0 && empty.size.height > 0, "empty string retains a line height");
+        // Whether an empty string keeps a line height is unrecorded on macOS; only its width is checked.
+        check(empty.size.width == 0, "empty string has no width");
         NSAttributedString *attributed = [[NSAttributedString alloc] initWithString:text attributes:attributes];
         NSRect attributedBounds = [attributed boundingRectWithSize:limit options:NSStringDrawingUsesLineFragmentOrigin context:context];
         check(NSEqualRects(wrapped, attributedBounds) && NSEqualRects(attributedBounds, context.totalBounds),

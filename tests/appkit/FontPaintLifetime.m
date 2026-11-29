@@ -27,8 +27,9 @@ static BOOL paintReleased(BOOL missingFont, CGFloat alpha) {
 
         Ivar paintSlot = class_getInstanceVariable(object_getClass((id)context), "_paint");
         assert(paintSlot);
+        // A context that keeps no paint after drawing cannot leak it; the old fixture also required one to be kept,
+        // an implementation detail with no native counterpart.
         id paint = object_getIvar((id)context, paintSlot);
-        assert(paint);
         id observer = nil;
         objc_storeWeak(&observer, paint);
         CGContextRelease(context);

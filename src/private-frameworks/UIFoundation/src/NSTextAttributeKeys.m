@@ -158,6 +158,14 @@ CGFloat NSKernAttributeInDictionary(NSDictionary *dictionary) {
     return isfinite(advance) ? advance : 0;
 }
 
+// Whether a run has an NSKern value: even 0 turns the font's pair kerning off
+// (NSKernAttributeName documentation: "0 means kerning is disabled").
+BOOL NSKernAttributeIsSetInDictionary(NSDictionary *dictionary) {
+    id value = [dictionary objectForKey: NSKernAttributeName];
+
+    return [value respondsToSelector: @selector(doubleValue)] && isfinite([value doubleValue]);
+}
+
 NSColor *NSForegroundColorAttributeInDictionary(NSDictionary *dictionary) {
     NSColor *color = [dictionary objectForKey: NSForegroundColorAttributeName];
 

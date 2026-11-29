@@ -213,6 +213,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
     // NSKern sets each advance in place of the pair
     // kerning. Oriel 2004abf0.
     CGFloat extraAdvance = NSKernAttributeInDictionary(_attributes);
+    BOOL kerned = NSKernAttributeIsSetInDictionary(_attributes);
     CGFloat wordWrapWidth = 0;
     NSGlyph wordWrapPreviousGlyph = NSNullGlyph;
     NSRect fragmentRect = NSZeroRect;
@@ -375,7 +376,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
             glyphAdvance = _positionOfGlyph(_font, NULL, glyph, _previousGlyph,
                                             &isNominal)
                                    .x;
-            if (extraAdvance != 0) {
+            if (kerned) {
                 glyphAdvance = [_font advancementForGlyph: glyph].width + extraAdvance;
                 isNominal = YES;
             }
@@ -395,7 +396,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
             glyphMaxWidth = _positionOfGlyph(_font, NULL, NSNullGlyph, glyph,
                                              &isNominal)
                                     .x;
-            if (extraAdvance != 0)
+            if (kerned)
                 glyphMaxWidth = 0;
         }
 
@@ -538,7 +539,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
 #endif
             _previousGlyph = NSNullGlyph;
             // The kerned advance belongs to the glyph left for the next line.
-            if (extraAdvance == 0)
+            if (!kerned)
                 fragmentWidth += glyphAdvance;
             break;
         }
@@ -584,7 +585,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                                                     _previousGlyph, &isNominal)
                                            .x;
 
-            if (extraAdvance == 0)
+            if (!kerned)
                 fragmentWidth += glyphAdvance;
 
 #if DEBUG_GETLINEFRAGMENTRECT

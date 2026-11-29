@@ -36,7 +36,7 @@ static void check(BOOL first) {
         assert(NSEqualRects(root.frame, oldRoot) && NSEqualRects(label.frame, oldLabel));
 
         [window layoutIfNeeded];
-        assert(label.frame.size.width == width.constant + 4);
+        assert(label.frame.size.width == width.constant + label.alignmentRectInsets.left + label.alignmentRectInsets.right);
         assert(label.frame.size.height == 70);
         CGFloat local = first ? label.firstBaselineOffsetFromTop :
             label.bounds.size.height - label.lastBaselineOffsetFromBottom;

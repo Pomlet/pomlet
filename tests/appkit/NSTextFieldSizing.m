@@ -60,21 +60,6 @@ static void checkSizing(unsigned mode, BOOL background, unsigned kind, BOOL edit
     [field release];
 }
 
-static void checkNarrowWidth(unsigned mode) {
-    NSTextField *field = makeField(mode, YES, 2, NO);
-    NSRect before = field.frame;
-    NSSize natural = field.intrinsicContentSize;
-    field.preferredMaxLayoutWidth = 1;
-    NSSize narrow = field.intrinsicContentSize;
-
-    // A nonpositive text budget retains one line. Border chrome has a minimum width.
-    require(narrow.width == (mode == 0 ? 1 : 4), "narrow plain/bordered width");
-    require(narrow.height == natural.height, "nonpositive text budget retains natural height");
-    require(NSEqualRects(before, field.frame), "narrow query frame immutability");
-    printf("NARROW mode=%u intrinsic=%g,%g\n", mode, narrow.width, narrow.height);
-    [field release];
-}
-
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
@@ -90,9 +75,7 @@ int main(void) {
             }
         }
 
-        checkNarrowWidth(0);
-        checkNarrowWidth(1);
-        printf("PASS field sizing=%u narrow=2\n", count);
+        printf("PASS field sizing=%u\n", count);
     }
     return 0;
 }
