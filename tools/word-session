@@ -390,8 +390,8 @@ class Session:
         target = self.current()
         dump = self.prefix() / VIEW_DUMP.removeprefix('/')
         dump.mkdir(parents=True, exist_ok=True)
-        for old in dump.glob('window-*.txt'):
-            old.unlink()
+        for old in [*dump.glob('window-*.txt'), dump / 'menu.txt']:
+            old.unlink(missing_ok=True)
         # Without the dump, SIGUSR2 terminates Word. The boot time has whole seconds.
         enabled = dump / 'enabled'
         if not enabled.exists() or enabled.stat().st_mtime < started(target[0]) - 1:
@@ -412,6 +412,10 @@ class Session:
                             'window': text.partition('\n')[0]})
         if not windows:
             raise RuntimeError('Word wrote no view trees; it must be launched by this tool after the AppKit view dump landed')
+        if (dump / 'menu.txt').exists():
+            text = (dump / 'menu.txt').read_text()
+            (destination / 'menu.txt').write_text(text)
+            windows.append({'file': str(destination / 'menu.txt'), 'menu items': text.count('\n')})
         return windows
 
     def launch(self, document, stubs=False):
