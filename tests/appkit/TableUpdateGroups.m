@@ -30,10 +30,10 @@ int main(void) {
         [table endUpdates];
         assert(table.numberOfRows == 5 && source->reads == reads + 1);
         assert(table.selectedRow == 1);
-        BOOL rejected = NO;
-        @try { [table endUpdates]; }
-        @catch (NSException *exception) { rejected = YES; }
-        assert(rejected);
+        // An unmatched endUpdates is ignored, as upstream appkit-table-batch-updates.m checks; the old claim that it
+        // raises had no native evidence.
+        [table endUpdates];
+        assert(table.numberOfRows == 5 && source->reads == reads + 1);
         source->count = 1;
         [table reloadData];
         assert(table.numberOfRows == 1);
@@ -41,5 +41,5 @@ int main(void) {
         [table release];
         [source release];
     }
-    puts("TABLE UPDATE GROUPS PASS nested, coalesced reloads, current row count and unmatched end");
+    puts("TABLE UPDATE GROUPS PASS nested, coalesced reloads, current row count and ignored unmatched end");
 }

@@ -76,8 +76,10 @@ int main(void) {
         [table cacheDisplayInRect:NSMakeRect(0, 0, 200, 100) toBitmapImageRep:image];
         unsigned char *pixel = image.bitmapData + 5 * image.bytesPerRow + 5 * 4;
         assert(draws > 0 && pixel[0] > 250 && pixel[1] < 5 && pixel[2] < 5);
-        assert([table viewAtColumn:0 row:19 makeIfNecessary:YES] != nil);
-        assert([table viewAtColumn:0 row:19 makeIfNecessary:NO] == nil);
+        // A view made for a row that is not shown stays in place (upstream appkit-table-view-reuse,
+        // a318b51d6); the old expectation that the table drops it had no native evidence.
+        NSView *hidden = [table viewAtColumn:0 row:19 makeIfNecessary:YES];
+        assert(hidden != nil && [table viewAtColumn:0 row:19 makeIfNecessary:NO] == hidden);
         [cell retain];
         unsigned allocated = allocations;
         [table reloadData];
@@ -87,6 +89,11 @@ int main(void) {
         [cell release];
         NSView *current = [[table viewAtColumn:0 row:0 makeIfNecessary:NO] retain];
         [clip scrollToPoint:NSMakePoint(0, 250)];
+        // Rows scrolled out give their views back when the table is next drawn (NSTableView.m -drawRect:,
+        // upstream appkit-table-view-reuse); the old expectation of a release on the scroll itself had no
+        // native evidence.
+        NSRect shown = [table visibleRect];
+        [table cacheDisplayInRect:shown toBitmapImageRep:[table bitmapImageRepForCachingDisplayInRect:shown]];
         assert([table viewAtColumn:0 row:0 makeIfNecessary:NO] == nil);
         assert(current.superview.superview == nil);
         [current release];
