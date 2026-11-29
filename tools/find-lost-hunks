@@ -21,6 +21,11 @@ def norm(line):
     return re.sub(r"\s+", " ", line).strip()
 
 
+def compact(line):
+    # Whitespace-free, so reformatting (`- (void) f: (T) x` vs `- (void)f:(T)x`) is not a loss.
+    return re.sub(r"\s+", "", line)
+
+
 def significant(line):
     n = norm(line)
     return len(n) >= 12 and not TRIVIAL.match(n)
@@ -35,7 +40,7 @@ for p in set(git("ls-files").split()) | set(git("ls-tree", "-r", "--name-only", 
     f = Path(repo) / p
     if f.is_file():
         texts.append(f.read_text(errors="replace"))
-    lines = {norm(l) for t in texts for l in t.split("\n")}
+    lines = {compact(l) for t in texts for l in t.split("\n")}
     current_files[p] = lines
     current_lines |= lines
 
@@ -63,15 +68,15 @@ for ref in refs:
             continue
         seen.add(key)
         in_file = current_files.get(h["path"], set())
-        alive = sum(1 for s in sig if s in in_file or s in current_lines)
+        alive = sum(1 for s in sig if compact(s) in in_file or compact(s) in current_lines)
         if alive * 2 >= len(sig):
             continue
         probe = max(sig[:3], key=len)
         adders, removers = [], []
         for c in git("log", "--all", "--no-merges", "--format=%h", "-S", probe.split(" //")[0][:80], "--", h["path"]).split()[:8]:
             patch = git("show", "--format=", c, "--", h["path"])
-            plus = any(norm(l[1:]) == probe for l in patch.split("\n") if l.startswith("+"))
-            minus = any(norm(l[1:]) == probe for l in patch.split("\n") if l.startswith("-"))
+            plus = any(compact(l[1:]) == compact(probe) for l in patch.split("\n") if l.startswith("+"))
+            minus = any(compact(l[1:]) == compact(probe) for l in patch.split("\n") if l.startswith("-"))
             if plus and not minus:
                 adders.append(c)
             elif minus and not plus:

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# CONFIG, one log per fixture. Usage: run-appkit-suite CONFIG OUT → OUT/_status.txt ("exit name", 124 = timeout)
+set -u
+repo=$(cd "$(dirname "$0")/.." && pwd)
+config=$1 out=$2
+mkdir -p "$out"
+: > "$out/_status.txt"
+for fixture in "$repo"/tests/appkit/*.m; do
+    name=$(basename "$fixture" .m)
+    timeout 120 python3 "$repo/tools/run-appkit-test" --config "$config" "$name" > "$out/$name.log" 2>&1
+    echo "$? $name" >> "$out/_status.txt"
+done

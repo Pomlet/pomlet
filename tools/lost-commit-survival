@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# Usage: lost-commit-survival REPO BASE OLD NEW > tsv (survival, added, hash, date, subject)
+import re, subprocess, sys
+
+repo, base, old, new = sys.argv[1:]
+SRC = (".m", ".mm", ".h", ".c", ".cpp", ".swift", ".cmake", ".txt")
+TRIVIAL = re.compile(r"^(\}|\{|\};|return(nil|NO|YES|0|self|NULL);|else|break;|@end|\*/|/\*|//.*|#endif.*|#else|\];|\)\;|\);)$")
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, errors="replace").stdout
+
+
+def compact(line):
+    return re.sub(r"\s+", "", line)
+
+
+current = set()
+for path in git("ls-tree", "-r", "--name-only", new).split("\n"):
+    if path.endswith(SRC) and "/tests/" not in "/" + path:
+        current |= {compact(l) for l in git("show", f"{new}:{path}").split("\n")}
+
+for line in git("log", "--no-merges", "--reverse", "--format=%h %cs %s", f"{base}..{old}").split("\n"):
+    if not line:
+        continue
+    commit, date, subject = line.split(" ", 2)
+    added = []
+    path = None
+    for l in git("show", "--format=", "-U0", "--no-renames", commit).split("\n"):
+        if l.startswith("+++ "):
+            path = l[6:]
+        elif l.startswith("+") and path and path.endswith(SRC) and "/tests/" not in "/" + path:
+            c = compact(l[1:])
+            if len(c) >= 10 and not TRIVIAL.match(c):
+                added.append(c)
+    if not added:
+        continue
+    alive = sum(1 for c in added if c in current)
+    print(f"{alive / len(added):.2f}\t{len(added)}\t{commit}\t{date}\t{subject}")
+    sys.stdout.flush()
