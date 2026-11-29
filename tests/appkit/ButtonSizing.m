@@ -27,7 +27,7 @@ static void require(BOOL condition, const char *message) {
 static void check(NSButton *button, const char *phase) {
     NSRect frame = button.frame;
     NSRect bounds = button.bounds;
-    NSSize cell = button.cell.cellSize;
+    NSSize cell = [button.cell cellSize];
     NSSize intrinsic = button.intrinsicContentSize;
     printf("BUTTON phase=%s cell=%g,%g intrinsic=%g,%g\n", phase,
             cell.width, cell.height, intrinsic.width, intrinsic.height);

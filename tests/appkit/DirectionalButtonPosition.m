@@ -14,7 +14,7 @@ static void check(NSButton *button, NSCellImagePosition directional,
     fflush(stdout);
     assert(actual.width > 4 && actual.height > 0);
     assert(NSEqualSizes(actual, expected));
-    assert(NSEqualSizes(button.cell.cellSize, expected));
+    assert(NSEqualSizes([button.cell cellSize], expected));
     [button sizeToFit];
     assert(NSEqualSizes(button.frame.size, expected));
 }
