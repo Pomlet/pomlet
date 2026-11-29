@@ -6,18 +6,20 @@ int main(void) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         assert([app respondsToSelector:@selector(isFullKeyboardAccessEnabled)]);
-        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        NSDictionary *saved = [[defaults volatileDomainForName:NSArgumentDomain] copy];
-        NSMutableDictionary *arguments = [NSMutableDictionary dictionaryWithDictionary:saved ?: @{}];
-        const NSInteger modes[] = {0, 1, 2, 3, 4, 0};
+        // The preference is read through CFPreferences on every call, so changes from other processes apply.
+        CFStringRef key = CFSTR("AppleKeyboardUIMode");
+        CFPropertyListRef saved = CFPreferencesCopyAppValue(key, kCFPreferencesCurrentApplication);
+        const int modes[] = {0, 1, 2, 3, 4, 0};
         const BOOL expected[] = {NO, NO, YES, YES, NO, NO};
         for (unsigned i = 0; i < sizeof(modes) / sizeof(modes[0]); i++) {
-            [arguments setObject:@(modes[i]) forKey:@"AppleKeyboardUIMode"];
-            [defaults setVolatileDomain:arguments forName:NSArgumentDomain];
+            CFNumberRef mode = CFNumberCreate(NULL, kCFNumberIntType, &modes[i]);
+            CFPreferencesSetAppValue(key, mode, kCFPreferencesCurrentApplication);
+            CFRelease(mode);
             assert(app.fullKeyboardAccessEnabled == expected[i]);
         }
-        [defaults setVolatileDomain:saved ?: @{} forName:NSArgumentDomain];
-        [saved release];
+        CFPreferencesSetAppValue(key, saved, kCFPreferencesCurrentApplication);
+        if (saved)
+            CFRelease(saved);
     }
     puts("KEYBOARD ACCESS PASS live preference changes and independent menu-navigation bit");
 }

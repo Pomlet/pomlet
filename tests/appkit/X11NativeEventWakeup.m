@@ -8,10 +8,15 @@
 + (id)currentDisplay;
 - (id)platformWindow;
 - (unsigned long)windowHandle;
-- (NSEvent *)pendingEventMatchingMask:(NSEventMask)mask dequeue:(BOOL)dequeue;
 - (NSEvent *)nextEventMatchingMask:(NSEventMask)mask untilDate:(NSDate *)date
                           inMode:(NSString *)mode dequeue:(BOOL)dequeue;
 @end
+
+// Already queued events only: a past date returns without waiting.
+static NSEvent *nextQueuedEvent(void) {
+    return [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate distantPast]
+                                 inMode:NSDefaultRunLoopMode dequeue:YES];
+}
 
 @interface OwnedWakeDisplay : NSObject
 - (Display *)display;
@@ -70,7 +75,7 @@ int main(void) { @autoreleasepool {
     int (*sync)(Display *, Bool) = dlsym(RTLD_DEFAULT, "XSync");
     assert(sync);
     sync(sender->connection, False);
-    while ([backend pendingEventMatchingMask:NSEventMaskAny dequeue:YES]) {}
+    while (nextQueuedEvent()) {}
 
     NSString *mode = @"OrielOwnedNativeWakeup";
     NSTimer *expose = [NSTimer timerWithTimeInterval:0.05 target:sender

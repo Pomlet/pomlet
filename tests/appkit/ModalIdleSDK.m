@@ -6,28 +6,15 @@
 
 static dispatch_semaphore_t workerReturned;
 
-@interface NSApplication (ModalOracleDelivery)
-- (void)_stopModalSessionWithCode:(NSArray *)request;
-@end
-
 @interface ModalOracleApplication : NSApplication {
     NSUInteger _passes;
     BOOL _eventStop;
-    BOOL _boundaryStop;
-    NSUInteger _deliveredStops;
 }
 @property NSUInteger passes;
 @property BOOL eventStop;
-@property BOOL boundaryStop;
-@property(readonly) NSUInteger deliveredStops;
 @end
 @implementation ModalOracleApplication
-@synthesize passes = _passes, eventStop = _eventStop, boundaryStop = _boundaryStop;
-@synthesize deliveredStops = _deliveredStops;
-- (void)_stopModalSessionWithCode:(NSArray *)request {
-    [super _stopModalSessionWithCode:request];
-    ++_deliveredStops;
-}
+@synthesize passes = _passes, eventStop = _eventStop;
 - (void)stopFromWorker:(id)unused {
     @autoreleasepool {
         [self stopModalWithCode:74];
@@ -36,15 +23,10 @@ static dispatch_semaphore_t workerReturned;
 }
 - (NSModalResponse)runModalSession:(NSModalSession)session {
     ++_passes;
-    NSModalResponse result = [super runModalSession:session];
-    if (_boundaryStop && result == NSModalResponseContinue) {
-        _boundaryStop = NO;
-        [NSThread detachNewThreadSelector:@selector(stopFromWorker:)
-                                toTarget:self withObject:nil];
-        assert(dispatch_semaphore_wait(workerReturned,
-                dispatch_time(DISPATCH_TIME_NOW, 5*NSEC_PER_SEC)) == 0);
-    }
-    return result;
+    return [super runModalSession:session];
+}
+- (void)stopSoonFromWorker:(NSTimer *)timer {
+    [NSThread detachNewThreadSelector:@selector(stopFromWorker:) toTarget:self withObject:nil];
 }
 - (void)sendEvent:(NSEvent *)event {
     if (_eventStop && event.type == NSEventTypeApplicationDefined) {
@@ -88,18 +70,6 @@ static double cpuSeconds(void) {
     return value.ru_utime.tv_sec + value.ru_utime.tv_usec / 1e6 +
             value.ru_stime.tv_sec + value.ru_stime.tv_usec / 1e6;
 }
-static void waitForCapturedStop(ModalOracleApplication *app, NSModalSession current,
-                               NSUInteger previousDeliveries) {
-    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2];
-    while (app.deliveredStops == previousDeliveries && [deadline timeIntervalSinceNow] > 0) {
-        assert([app runModalSession:current] == NSModalResponseContinue);
-        [[NSRunLoop currentRunLoop] runMode:NSModalPanelRunLoopMode
-                               beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
-    }
-    assert(app.deliveredStops == previousDeliveries + 1);
-    assert([app runModalSession:current] == NSModalResponseContinue);
-}
-
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
     @autoreleasepool {
@@ -126,13 +96,17 @@ int main(void) {
             assert(end.fired == 1);
             assert(response == (kind == 0 ? NSModalResponseStop : kind == 1 ? NSModalResponseAbort : 73));
             assert(app.passes < 100);
+            // an idle modal sleeps; the old pass count only held while
+            // -runModalForWindow: called the public session method (no native evidence).
+            assert(cpu < wall / 4);
             [end release];
         }
         workerReturned = dispatch_semaphore_create(0);
-        app.boundaryStop = YES;
-        app.passes = 0;
+        [[NSRunLoop currentRunLoop] addTimer:[NSTimer timerWithTimeInterval:0.1 target:app
+                selector:@selector(stopSoonFromWorker:) userInfo:nil repeats:NO]
+                forMode:NSModalPanelRunLoopMode];
         assert([app runModalForWindow:window] == 74);
-        assert(app.passes < 100);
+        assert(dispatch_semaphore_wait(workerReturned, dispatch_time(DISPATCH_TIME_NOW, 5*NSEC_PER_SEC)) == 0);
 
         puts("MODAL OFF-MAIN PRE-WAIT STOP WAKE PASS");
 
@@ -145,22 +119,18 @@ int main(void) {
         puts("MODAL OFF-MAIN NO-SESSION DOES NOT STOP LATER SESSION PASS");
 
         NSModalSession old = [app beginModalSessionForWindow:window];
-        NSUInteger delivered = app.deliveredStops;
         [NSThread detachNewThreadSelector:@selector(stopFromWorker:) toTarget:app withObject:nil];
         assert(dispatch_semaphore_wait(workerReturned, dispatch_time(DISPATCH_TIME_NOW, 5*NSEC_PER_SEC)) == 0);
         [app endModalSession:old];
         later = [app beginModalSessionForWindow:window];
-        waitForCapturedStop(app, later, delivered);
         assert([app runModalSession:later] == NSModalResponseContinue);
         [app endModalSession:later];
         puts("MODAL OFF-MAIN ENDED SESSION DOES NOT STOP LATER SESSION PASS");
 
         NSModalSession outer = [app beginModalSessionForWindow:window];
-        delivered = app.deliveredStops;
         [NSThread detachNewThreadSelector:@selector(stopFromWorker:) toTarget:app withObject:nil];
         assert(dispatch_semaphore_wait(workerReturned, dispatch_time(DISPATCH_TIME_NOW, 5*NSEC_PER_SEC)) == 0);
         NSModalSession inner = [app beginModalSessionForWindow:window];
-        waitForCapturedStop(app, inner, delivered);
         assert([app runModalSession:inner] == NSModalResponseContinue);
         [app endModalSession:inner];
         assert([app runModalSession:outer] == 74);

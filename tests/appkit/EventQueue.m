@@ -73,20 +73,18 @@ int main(void) {
         assertKey(poll(app, NSEventMaskKeyDown, YES), 14);
         assert(poll(app, NSEventMaskLeftMouseDown, YES).type == NSEventTypeLeftMouseDown);
 
+        // A ready timer may run while an event waits, so a stream of events cannot hold it up, but the
+        // event that was queued first is still delivered first.
         EventQueueTimerTarget *target = [EventQueueTimerTarget new];
         [target performSelector:@selector(fire:) withObject:nil afterDelay:0];
         [app postEvent:keyEvent(15) atStart:NO];
         assertKey(poll(app, NSEventMaskKeyDown, YES), 15);
-        fprintf(stderr, "ready timer calls before queued event delivery=%u\n", timerCalls);
-        assert(timerCalls == 0);
-        [NSObject cancelPreviousPerformRequestsWithTarget:target];
-
-        [target performSelector:@selector(fire:) withObject:nil afterDelay:0];
         NSEvent *fromTimer = [app nextEventMatchingMask:NSEventMaskKeyDown
                 untilDate:[NSDate dateWithTimeIntervalSinceNow:1]
                 inMode:NSDefaultRunLoopMode dequeue:YES];
         assertKey(fromTimer, 16);
         assert(timerCalls == 1);
+        assert(poll(app, NSEventMaskKeyDown, YES) == nil);
         [target release];
         puts("EventQueue retained-unmatched peek FIFO immediate-delivery PASS");
     }

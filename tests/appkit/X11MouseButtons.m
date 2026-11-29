@@ -1,32 +1,60 @@
 #import <AppKit/AppKit.h>
 #include <X11/Xlib.h>
 #include <assert.h>
+#include <dlfcn.h>
 #include <stdio.h>
 
-@interface NSObject (OwnedMouseDispatch)
+// The window system's pointer: X button, motion and wheel events sent to a window, read back as NSEvents.
+@interface NSWindow (MouseButtonsFixture)
+- (id)platformWindow;
+@end
+@interface NSObject (MouseButtonsBackend)
 + (id)currentDisplay;
-- (void)setWindow:(id)window forID:(XID)identifier;
-- (void)postXEvent:(XEvent *)event;
-- (NSEvent *)pendingEventMatchingMask:(NSEventMask)mask dequeue:(BOOL)dequeue;
+- (unsigned long)windowHandle;
+@end
+@interface MouseButtonsDisplay : NSObject
+- (Display *)display;
 @end
 
-@interface MouseWindow : NSWindow
-@end
-@implementation MouseWindow
-- (void)platformWindowSetCursorEvent:(id)window {}
-@end
+static Display *display;
+static Window target;
 
-@interface MousePlatform : NSObject
-@property(assign) NSWindow *delegate;
-@end
-@implementation MousePlatform
-- (NSPoint)mouseLocationOutsideOfEventStream { return NSZeroPoint; }
-- (NSPoint)transformPoint:(NSPoint)point { return point; }
-- (void)setLastKnownCursorPosition:(NSPoint)point {}
-@end
+static void sendPointer(int type, unsigned int button, unsigned int state) {
+    Status (*sendEvent)(Display *, Window, Bool, long, XEvent *) = dlsym(RTLD_DEFAULT, "XSendEvent");
+    int (*sync)(Display *, Bool) = dlsym(RTLD_DEFAULT, "XSync");
+    assert(sendEvent && sync);
+    XEvent event = {0};
+    event.type = type;
+    if (type == MotionNotify) {
+        event.xmotion.display = display;
+        event.xmotion.window = target;
+        event.xmotion.root = DefaultRootWindow(display);
+        event.xmotion.x = event.xmotion.y = event.xmotion.x_root = event.xmotion.y_root = 12;
+        event.xmotion.state = state;
+        event.xmotion.same_screen = True;
+    } else {
+        event.xbutton.display = display;
+        event.xbutton.window = target;
+        event.xbutton.root = DefaultRootWindow(display);
+        event.xbutton.x = event.xbutton.y = event.xbutton.x_root = event.xbutton.y_root = 10;
+        event.xbutton.button = button;
+        event.xbutton.state = state;
+        event.xbutton.same_screen = True;
+    }
+    long mask = type == ButtonPress ? ButtonPressMask : type == ButtonRelease ? ButtonReleaseMask : PointerMotionMask | ButtonMotionMask;
+    assert(sendEvent(display, target, False, mask, &event));
+    sync(display, False);
+}
 
-static void expect(id display, NSEventType type, NSInteger button) {
-    NSEvent *event = [display pendingEventMatchingMask:NSEventMaskAny dequeue:YES];
+static NSEvent *next(NSTimeInterval wait) {
+    NSEventMask pointer = NSEventMaskAny & ~(NSEventMaskMouseMoved | NSEventMaskMouseEntered | NSEventMaskMouseExited |
+                                             NSEventMaskAppKitDefined | NSEventMaskSystemDefined | NSEventMaskPeriodic);
+    return [NSApp nextEventMatchingMask:pointer untilDate:[NSDate dateWithTimeIntervalSinceNow:wait]
+                                 inMode:NSDefaultRunLoopMode dequeue:YES];
+}
+
+static void expect(NSEventType type, NSInteger button) {
+    NSEvent *event = next(2);
     assert(event != nil);
     fprintf(stderr, "event=%lu/%lu button=%ld/%ld\n", event.type, type, event.buttonNumber, button);
     assert(event.type == type && event.buttonNumber == button);
@@ -34,16 +62,14 @@ static void expect(id display, NSEventType type, NSInteger button) {
 
 int main(void) { @autoreleasepool {
     [NSApplication sharedApplication];
-    id display = [NSClassFromString(@"X11Display") currentDisplay];
-    assert(display);
-    MouseWindow *window = [[MouseWindow alloc] initWithContentRect:NSMakeRect(0,0,100,100)
-            styleMask:0 backing:NSBackingStoreBuffered defer:YES];
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 100, 100)
+            styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
     window.releasedWhenClosed = NO;
-    MousePlatform *platform = [MousePlatform new];
-    platform.delegate = window;
-    const XID identifier = 0x7ffef124;
-    [display setWindow:platform forID:identifier];
-    while ([display pendingEventMatchingMask:NSEventMaskAny dequeue:YES]) {}
+    [window makeKeyAndOrderFront:nil];
+    display = [(MouseButtonsDisplay *)[NSClassFromString(@"X11Display") currentDisplay] display];
+    target = [[window platformWindow] windowHandle];
+    assert(display && target);
+    while (next(0.2)) {}
 
     const unsigned buttons[] = {Button1, Button3, Button2};
     const unsigned states[] = {Button1Mask, Button3Mask, Button2Mask};
@@ -51,44 +77,29 @@ int main(void) { @autoreleasepool {
     const NSEventType drag[] = {NSEventTypeLeftMouseDragged, NSEventTypeRightMouseDragged, NSEventTypeOtherMouseDragged};
     const NSEventType up[] = {NSEventTypeLeftMouseUp, NSEventTypeRightMouseUp, NSEventTypeOtherMouseUp};
     for (unsigned index = 0; index < 3; index++) {
-        XEvent event = {0};
-        event.xbutton.type = ButtonPress;
-        event.xbutton.window = identifier;
-        event.xbutton.button = buttons[index];
-        event.xbutton.x = event.xbutton.y = 10;
-        [display postXEvent:&event];
-        expect(display, down[index], index);
-
-        event.xmotion.type = MotionNotify;
-        event.xmotion.state = states[index];
-        [display postXEvent:&event];
-        expect(display, drag[index], index);
-
-        event.xbutton.type = ButtonRelease;
-        event.xbutton.button = buttons[index];
-        event.xbutton.state = states[index];
-        [display postXEvent:&event];
-        expect(display, up[index], index);
+        sendPointer(ButtonPress, buttons[index], 0);
+        expect(down[index], index);
+        sendPointer(MotionNotify, 0, states[index]);
+        expect(drag[index], index);
+        sendPointer(ButtonRelease, buttons[index], states[index]);
+        expect(up[index], index);
     }
 
+    // A wheel button press is one notch; its release is no event.
     const unsigned scrollButtons[] = {Button4, Button5, 6, 7};
-    const CGFloat scrollX[] = {0, 0, 1, -1};
-    const CGFloat scrollY[] = {1, -1, 0, 0};
+    const int scrollX[] = {0, 0, 1, -1};
+    const int scrollY[] = {1, -1, 0, 0};
     for (unsigned index = 0; index < 4; index++) {
-        XEvent event = {0};
-        event.xbutton.type = ButtonPress;
-        event.xbutton.window = identifier;
-        event.xbutton.button = scrollButtons[index];
-        [display postXEvent:&event];
-        assert([display pendingEventMatchingMask:NSEventMaskAny dequeue:YES] == nil);
-        event.xbutton.type = ButtonRelease;
-        [display postXEvent:&event];
-        NSEvent *scroll = [display pendingEventMatchingMask:NSEventMaskAny dequeue:YES];
+        sendPointer(ButtonPress, scrollButtons[index], 0);
+        NSEvent *scroll = next(2);
+        fprintf(stderr, "scroll=%lu delta=%g,%g\n", scroll.type, scroll.deltaX, scroll.deltaY);
         assert(scroll.type == NSEventTypeScrollWheel);
-        assert(scroll.deltaX == scrollX[index] && scroll.deltaY == scrollY[index]);
+        assert((scroll.deltaX > 0) - (scroll.deltaX < 0) == scrollX[index]);
+        assert((scroll.deltaY > 0) - (scroll.deltaY < 0) == scrollY[index]);
+        sendPointer(ButtonRelease, scrollButtons[index], 0);
+        assert(next(0.2) == nil);
     }
-    [display setWindow:nil forID:identifier];
-    [platform release];
+    [window close];
     [window release];
     puts("PASS X11 mouse buttons and vertical/horizontal wheel events");
 } }

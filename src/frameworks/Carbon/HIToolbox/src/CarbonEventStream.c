@@ -69,7 +69,11 @@ void _HIEventStreamWillWait(struct OpaqueEventLoopRef* loop, CFStringRef mode)
 
 	registerReader(loop);
 	if (!CFEqual(mode, kCFRunLoopDefaultMode))
+	{
 		CFRunLoopAddSource(loop->runLoop, g_streamSource, mode);
+		// The stream is fed from the window system's socket, which has to be watched in this mode too.
+		_CGSEventStreamWillWaitInMode(loop->runLoop, mode);
+	}
 }
 
 void _HIBeginEventStreamReading(void)
