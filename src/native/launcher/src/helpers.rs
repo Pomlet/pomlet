@@ -333,7 +333,14 @@ pub fn keybag_arguments(session: &Session) -> Result<Vec<String>> {
             .find(|mount| mount.destination == Path::new("/prefix"))
             .and_then(|mount| mount.name)
             .unwrap_or_else(|| container.name.clone()),
-        Runtime::Host(host) => host.prefix.display().to_string(),
+        // a keybag ID is a file name, so a host prefix's path is flattened.
+        Runtime::Host(host) => host
+            .prefix
+            .to_string_lossy()
+            .trim_start_matches('/')
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || "._-".contains(c) { c } else { '_' })
+            .collect(),
     };
     Ok(vec![
         "--keybag".into(),
