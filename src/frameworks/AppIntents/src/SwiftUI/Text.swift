@@ -191,6 +191,11 @@ private final class AttributedTextStorage: AnyTextStorage {
         text.modifiers.append(.color(color))
         return text
     }
+    public func foregroundStyle<S: ShapeStyle>(_ style: S) -> Text {
+        var text = self
+        text.modifiers.append(.anyTextModifier(NativeTextStyleModifier(style)))
+        return text
+    }
     public func tracking(_ tracking: CGFloat) -> Text {
         var text = self
         text.modifiers.append(.tracking(tracking))
@@ -301,6 +306,8 @@ private struct NativeTextContent: NSViewControllerRepresentable {
             case .tracking(let value): tracking = value
             case .color(let value):
                 color = value?.storage.renderColor ?? .textColor
+            case .anyTextModifier(let modifier as NativeTextStyleModifier):
+                color = modifier.color(context.environment)
             default: break
             }
         }
@@ -496,6 +503,16 @@ public extension Text {
         var result = self
         result.modifiers.append(.anyTextModifier(NativeTextLineModifier(underline: false, style: isActive ? LineStyle(color: color) : nil)))
         return result
+    }
+}
+
+// Text.foregroundStyle resolves its style in the environment the text renders in.
+private final class NativeTextStyleModifier: AnyTextModifier {
+    let color: (EnvironmentValues) -> NSColor
+
+    init<S: ShapeStyle>(_ style: S) {
+        color = { nativePaint(style, in: $0).solidColor ?? .textColor }
+        super.init()
     }
 }
 
