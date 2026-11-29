@@ -100,6 +100,12 @@ impl Host {
         command
     }
 
+    /// Darling's first process; Darling removes a stale file itself, and a missing process means
+    /// the runtime is stopped.
+    fn init_pid(&self) -> Option<i32> {
+        fs::read_to_string(self.prefix.join(".init.pid")).ok()?.trim().parse().ok()
+    }
+
     fn setuid_root(&self) -> bool {
         let program = if self.darling.components().count() > 1 { Some(self.darling.clone()) } else { crate::session::find_command(&self.darling.to_string_lossy()) };
         program.and_then(|program| fs::metadata(program).ok()).is_some_and(|metadata| metadata.uid() == 0 && metadata.mode() & 0o4000 != 0)
@@ -171,14 +177,29 @@ impl Runtime {
                 Ok(Some(Group::Cgroup(cgroup)))
             }
             Runtime::Host(host) => {
-                // Darling removes a stale file itself; a missing process means the runtime is stopped.
-                let Ok(text) = fs::read_to_string(host.prefix.join(".init.pid")) else { return Ok(None) };
-                let Ok(pid) = text.trim().parse::<i32>() else { return Ok(None) };
+                let Some(pid) = host.init_pid() else { return Ok(None) };
                 match fs::read_link(format!("/proc/{pid}/ns/mnt")) {
                     Ok(namespace) => Ok(Some(Group::MountNamespace(namespace))),
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
                     Err(error) => Err(error).context("cannot inspect the Darling server; Oriel supports a rootless host Darling only"),
                 }
+            }
+        }
+    }
+
+    /// Creates the directory Darling's processes see at PATH, and returns a host path of it where
+    /// they find what this user binds. A host prefix is only the upper layer of Darling's overlay,
+    /// which is mounted in its server's namespace alone, so a socket bound in the prefix is not the
+    /// one a Darling process connects to; Darling's root also creates directories the system root
+    /// left read-only.
+    pub fn shared_directory(&self, path: &str) -> Result<PathBuf> {
+        match self {
+            Runtime::Container(container) => Ok(container.prefix()?.join(path.trim_start_matches('/'))),
+            Runtime::Host(host) => {
+                run(self.darling(["/bin/mkdir", "-p", path]).stdout(Stdio::null()))?;
+                let pid = host.init_pid().context("Darling did not start")?;
+                let prefix = host.prefix.canonicalize()?;
+                Ok(Path::new(&format!("/proc/{pid}/root")).join(prefix.strip_prefix("/")?).join(path.trim_start_matches('/')))
             }
         }
     }

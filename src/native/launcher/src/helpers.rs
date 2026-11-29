@@ -90,16 +90,7 @@ impl<'a> Helpers<'a> {
             return Ok(environment);
         }
 
-        let prefix = self.session.prefix()?;
-        let run = prefix.join("private/var/run");
-        // A host prefix copies the directory up from the read-only system root with its mode, which
-        // leaves it unwritable outside Darling's namespace though this user owns it.
-        if let Ok(metadata) = fs::metadata(&run) {
-            if metadata.uid() == rustix::process::getuid().as_raw() && metadata.mode() & 0o200 == 0 {
-                fs::set_permissions(&run, fs::Permissions::from_mode(metadata.mode() & 0o7777 | 0o200))?;
-            }
-        }
-        let sockets = run.join("oriel");
+        let sockets = self.session.runtime.shared_directory("/private/var/run/oriel")?;
         let directory = sockets.join(std::process::id().to_string());
         let virtual_directory = format!("/private/var/run/oriel/{}", std::process::id());
         private_directory(&sockets)?;
