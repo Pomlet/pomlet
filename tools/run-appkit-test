@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,7 +41,7 @@ def main():
     if not isinstance(compiler_flags, list) or any(not isinstance(flag, str) for flag in compiler_flags):
         parser.error("build.clang_flags must be a list of compiler arguments")
     runtime = profile["runtime"]
-    container = runtime["container"]
+    container = runtime.get("container")
     environment = runtime["environment"]
     for key, value in environment.items():
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key) or not isinstance(value, str):
@@ -67,6 +68,8 @@ def main():
             run(*command)
 
         binary = args.fixture + "-sdk-test"
+        if runtime.get("prefix"):
+            sys.exit(run_on_host(runtime, environment, Path(scratch) / binary, destination, args))
         prefix_dir = "/prefix" + destination
         run("podman", "exec", container, "mkdir", "-p", prefix_dir)
         try:
@@ -92,6 +95,28 @@ def main():
                 raise subprocess.CalledProcessError(fixture_status, invocation)
         finally:
             run("podman", "exec", container, "rm", "-rf", prefix_dir)
+
+
+def run_on_host(runtime, environment, binary, destination, args):
+    """Runs the fixture in a host Darling prefix, as `oriel setup --host` writes its profile."""
+    prefix = Path(runtime["prefix"])
+    directory = prefix / destination.removeprefix("/")
+    directory.mkdir(parents=True)
+    darling = runtime.get("darling") or shutil.which("darling")
+    host = dict(os.environ, DPREFIX=str(prefix))
+    if not os.stat(darling).st_mode & 0o4000:
+        host["DARLING_ROOTLESS"] = "1"
+    try:
+        shutil.copy2(binary, directory / binary.name)
+        print(f"Running {args.fixture} in {prefix}", flush=True)
+        invocation = ["/usr/bin/env", *(f"{key}={value}" for key, value in environment.items()),
+                      f"{destination}/{binary.name}", *args.arguments]
+        wrapper = f'"$@"\nprintf "%s\\n" "$?" > "{destination}/exit-status"'
+        subprocess.run([darling, "shell", "/bin/bash", "-c", wrapper, "appkit-test",
+                        *invocation], env=host, check=False)
+        return int((directory / "exit-status").read_text())
+    finally:
+        shutil.rmtree(directory)
 
 
 if __name__ == "__main__":

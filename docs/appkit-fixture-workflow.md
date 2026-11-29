@@ -51,6 +51,11 @@ the provider files installed. The builder uses two CPU cores, a two-CPU quota,
 3 GiB RAM, no network, and the shared `/tmp/oriel-word-compat-build.lock`.
 Runtime resource limits remain those of the existing container.
 
+To run fixtures in a host prefix, as `oriel setup --host` creates one, replace
+`container` with `"prefix": "/absolute/path/to/prefix"` and optionally
+`"darling": "/absolute/path/to/bin/darling"`. A non-setuid Darling runs rootless.
+Host fonts then take part in text tests.
+
 For a fixture needing command-line arguments, invoke the tool directly:
 
 ```nu
