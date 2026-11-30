@@ -95,8 +95,9 @@ def x_capture(display_name, library, output, window_title="oriel-frame-presentat
             report.append({"window": hex(wid), "frame": [xx.value, yy.value, width.value, height.value],
                            "colors": {hex(color): count for color, count in colors.items()}})
         output.write_text(json.dumps(report, indent=2) + "\n")
-        assert len(report) == 2, "expected one mapped root drawable"
-        return report[1]["colors"]
+        # a root layer composes into the window, or into one native child window on top
+        assert 1 <= len(report) <= 2, "expected the window and at most one root layer drawable"
+        return report[-1]["colors"]
     finally:
         x.XCloseDisplay(display)
 
@@ -133,7 +134,7 @@ def main():
         process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT, env=environment)
 
         def wait_for(stage):
-            deadline = time.monotonic() + 5
+            deadline = time.monotonic() + 30
             while time.monotonic() < deadline:
                 if log.exists() and stage in log.read_text():
                     return

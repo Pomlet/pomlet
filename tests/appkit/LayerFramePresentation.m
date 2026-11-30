@@ -14,8 +14,9 @@ static void observedFlush(id context, SEL selector) {
 }
 
 static void observedTimer(id context, SEL selector, NSTimer *timer) {
-    id subwindow = object_getIvar(context, class_getInstanceVariable([context class], "_subwindow"));
-    if (subwindow != nil)
+    // an attached root has a layer tree, which it draws into its window's surface or, in
+    // software, into the window through its view's display
+    if (object_getIvar(context, class_getInstanceVariable([context class], "_layer")) != nil)
         attachedFrames++;
     originalTimer(context, selector, timer);
 }
@@ -28,7 +29,9 @@ static void Require(BOOL condition, const char *message) {
 }
 
 static BOOL WaitFor(NSString *path, BOOL pump) {
-    for (NSUInteger attempt = 0; attempt < 500; attempt++) {
+    // The run loop may return early when nothing is due, so the deadline is wall-clock time.
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:30];
+    while ([deadline timeIntervalSinceNow] > 0) {
         if ([[NSFileManager defaultManager] fileExistsAtPath:path])
             return YES;
         if (pump)

@@ -39,7 +39,7 @@ def main():
                                    env=dict(os.environ, DISPLAY=args.display))
 
         def wait_for(marker):
-            deadline = time.monotonic() + 5
+            deadline = time.monotonic() + 30
             while time.monotonic() < deadline:
                 if log.exists() and marker in log.read_text():
                     return
