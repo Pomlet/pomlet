@@ -420,6 +420,65 @@ static Class <WKWebViewBackend> gBackendClass;
     [self _geometryDidChange];
 }
 
+#pragma mark - Offscreen rendering and input
+
+- (void)drawRect:(NSRect)rect {
+    if ([_backend respondsToSelector:@selector(webView:drawRect:)]) {
+        [_backend webView:self drawRect:rect];
+    }
+}
+
+- (BOOL)acceptsFirstResponder {
+    return YES;
+}
+
+- (BOOL)becomeFirstResponder {
+    BOOL became = [super becomeFirstResponder];
+    if (became && [_backend respondsToSelector:@selector(webView:didChangeFirstResponder:)]) {
+        [_backend webView:self didChangeFirstResponder:YES];
+    }
+    return became;
+}
+
+- (BOOL)resignFirstResponder {
+    BOOL resigned = [super resignFirstResponder];
+    if (resigned && [_backend respondsToSelector:@selector(webView:didChangeFirstResponder:)]) {
+        [_backend webView:self didChangeFirstResponder:NO];
+    }
+    return resigned;
+}
+
+- (BOOL)_backendHandlesEvent:(NSEvent *)event {
+    return [_backend respondsToSelector:@selector(webView:handleEvent:)] && [_backend webView:self handleEvent:event];
+}
+
+#define WK_FORWARD_EVENT(selector) \
+    - (void)selector(NSEvent *)event { \
+        if (![self _backendHandlesEvent:event]) { \
+            [super selector event]; \
+        } \
+    }
+
+WK_FORWARD_EVENT(mouseDown:)
+WK_FORWARD_EVENT(mouseUp:)
+WK_FORWARD_EVENT(mouseDragged:)
+WK_FORWARD_EVENT(rightMouseDown:)
+WK_FORWARD_EVENT(rightMouseUp:)
+WK_FORWARD_EVENT(rightMouseDragged:)
+WK_FORWARD_EVENT(otherMouseDown:)
+WK_FORWARD_EVENT(otherMouseUp:)
+WK_FORWARD_EVENT(otherMouseDragged:)
+WK_FORWARD_EVENT(mouseMoved:)
+WK_FORWARD_EVENT(mouseEntered:)
+WK_FORWARD_EVENT(mouseExited:)
+WK_FORWARD_EVENT(cursorUpdate:)
+WK_FORWARD_EVENT(scrollWheel:)
+WK_FORWARD_EVENT(keyDown:)
+WK_FORWARD_EVENT(keyUp:)
+WK_FORWARD_EVENT(flagsChanged:)
+
+#undef WK_FORWARD_EVENT
+
 #pragma mark - Opt-in selector diagnostics (Oriel)
 
 // DARLING_WEBVIEW_SELECTOR_LOG records which missing selectors a client probes or calls, and the

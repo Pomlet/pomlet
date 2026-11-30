@@ -1,6 +1,6 @@
 //! Asynchronous frame transport over a gio socket connection.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use futures_channel::mpsc;
@@ -58,20 +58,29 @@ impl FrameReader {
 /// Queues outgoing frames in order; closing it drops everything still queued
 /// by later senders and ends the connection once the writer drains.
 #[derive(Clone)]
-pub struct Outbox(Rc<RefCell<Option<mpsc::UnboundedSender<Vec<u8>>>>>);
+pub struct Outbox {
+    sender: Rc<RefCell<Option<mpsc::UnboundedSender<Vec<u8>>>>>,
+    /// Bytes queued but not yet written.
+    queued: Rc<Cell<usize>>,
+}
 
 impl Outbox {
     pub fn send(&self, event: Event<'_>, id: u32) -> Result<(), ProtocolError> {
         let frame = event.frame(id)?;
-        if let Some(sender) = self.0.borrow().as_ref() {
+        if let Some(sender) = self.sender.borrow().as_ref() {
+            self.queued.set(self.queued.get() + frame.len());
             // A closed writer means the peer is gone; its teardown is pending.
             let _ = sender.unbounded_send(frame);
         }
         Ok(())
     }
 
+    pub fn queued(&self) -> usize {
+        self.queued.get()
+    }
+
     pub fn close(&self) {
-        self.0.borrow_mut().take();
+        self.sender.borrow_mut().take();
     }
 }
 
@@ -80,16 +89,20 @@ impl Outbox {
 pub fn split(connection: gio::SocketConnection) -> (FrameReader, Outbox) {
     let (sender, mut receiver) = mpsc::unbounded::<Vec<u8>>();
     let reader = FrameReader { input: connection.input_stream() };
+    let queued = Rc::new(Cell::new(0));
+    let written = queued.clone();
     glib::spawn_future_local(async move {
         let output = connection.output_stream();
         while let Some(frame) = receiver.next().await {
+            let length = frame.len();
             if output.write_all_future(frame, glib::Priority::DEFAULT).await.is_err() {
                 break;
             }
+            written.set(written.get() - length);
         }
         let _ = connection.close_future(glib::Priority::DEFAULT).await;
     });
-    (reader, Outbox(Rc::new(RefCell::new(Some(sender)))))
+    (reader, Outbox { sender: Rc::new(RefCell::new(Some(sender))), queued })
 }
 
 /// Accepts only peers running as this user.

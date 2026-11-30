@@ -1,4 +1,4 @@
-{ lib, stdenv, rustPlatform, pkg-config, glib, webkitgtk_6_0, libX11 }:
+{ lib, stdenv, rustPlatform, pkg-config, glib, webkitgtk_6_0, libX11, libxkbcommon }:
 
 rustPlatform.buildRustPackage {
   pname = "oriel-native-webview";
@@ -8,7 +8,7 @@ rustPlatform.buildRustPackage {
   cargoLock.lockFile = ./Cargo.lock;
   cargoBuildFlags = [ "--workspace" ];
   nativeBuildInputs = [ pkg-config ];
-  buildInputs = [ glib webkitgtk_6_0 libX11 ];
+  buildInputs = [ glib webkitgtk_6_0 libX11 libxkbcommon ];
   # Integration tests need Xvfb and a display; run them with ctest outside the sandbox.
   doCheck = false;
 

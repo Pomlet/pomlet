@@ -6,9 +6,10 @@
 #ifndef DARLING_WEBVIEW_PROTOCOL_H
 #define DARLING_WEBVIEW_PROTOCOL_H
 
-#define DW_VERSION 10u
+#define DW_VERSION 11u
 #define DW_MAX_HANDLE 256u /* bytes of a DW_TRANSIENT_FOR handle */
 #define DW_MAX_PAYLOAD (16u * 1024u * 1024u)
+#define DW_MAX_FRAME_PIXELS (4u * 1024u * 1024u) /* pixel bytes of one DW_FRAME */
 
 /* Stable error kinds are independent of host GError quark values. */
 enum dw_error_kind {
@@ -37,8 +38,9 @@ enum dw_website_data {
 enum dw_opcode {
     DW_CREATE = 1,       /* version, X11 parent, width, height, persistent (5 u32),
                          * store identifier (u64; persistent=0, ephemeral nonzero).
-                         * Parent 0: the view gets a window of its own, hidden
-                         * until DW_VISIBLE (a Wayland client cannot embed it). */
+                         * Parent 0 (Wayland): the page renders offscreen and the
+                         * helper sends it as DW_FRAME; the client draws it and
+                         * forwards input with the opcodes from 15. */
     DW_LOAD_URI,         /* URI (GET); unsupported request methods need a later opcode */
     DW_LOAD_HTML,        /* base URI byte count (u32), base URI, HTML */
     DW_DECIDE,           /* WebKit action policy (u32): cancel=0, allow=1, download=2,
@@ -55,13 +57,17 @@ enum dw_opcode {
                          * Unix microseconds (u64; zero means all dates). */
     DW_APPLICATION_NAME, /* UTF-8 applicationNameForUserAgent, appended to the
                          * engine's default User-Agent; empty restores default. */
-    DW_TRANSIENT_FOR,    /* own window only: xdg-foreign v2 handle of the client's
-                         * toplevel (UTF-8, at most DW_MAX_HANDLE bytes); empty
-                         * when it has none. Ignored by an X11 helper. */
-    DW_VISIBLE,          /* own window only: shown (u32, 0 or 1) */
-    DW_CONTENT_VISIBLE,  /* own window only: the view is not hidden (u32, 0 or 1);
-                         * a hidden view keeps its window, as on macOS. */
-    DW_READY = 101,      /* embedded native X11 child (u32; 0 for an own window) */
+    DW_TRANSIENT_FOR,    /* xdg-foreign v2 handle of the client's toplevel (UTF-8,
+                         * at most DW_MAX_HANDLE bytes), the parent of portal
+                         * dialogs; empty when it has none. */
+    DW_POINTER = 15,     /* offscreen view: pointer position in view points (2 i32) */
+    DW_BUTTON,           /* Cocoa button number, pressed (2 u32) */
+    DW_POINTER_LEFT,     /* empty: the pointer left the view */
+    DW_SCROLL,           /* precise (u32), dx, dy (2 i32) in thousandths, Cocoa signs:
+                         * points when precise, wheel notches otherwise */
+    DW_KEY,              /* macOS virtual key code, pressed (2 u32); no repeats */
+    DW_FOCUS,            /* the view is the key window's first responder (u32) */
+    DW_READY = 101,      /* embedded native X11 child (u32; 0 when offscreen) */
     DW_POLICY,           /* navigation type (u32; other=UINT32_MAX), URI byte count,
                          * HTTP method byte count (2 u32), URI, HTTP method.
                          * Bodies remain inside the engine; reply DW_DECIDE. */
@@ -77,6 +83,23 @@ enum dw_opcode {
                          * Never record this payload in diagnostics. */
     DW_STORE_CLEARED,    /* outcome (u32): 0=done, 1=failed, 2=unsupported time range.
                          * Header identifier matches DW_STORE_CLEAR. */
+    DW_FRAME,            /* offscreen view: canvas width, height, then a patch x, y,
+                         * width, height (6 u32) and its premultiplied BGRA rows,
+                         * top-down. A new canvas size clears the canvas. */
+    DW_CURSOR,           /* offscreen view: pointer shape (u32, enum dw_cursor) */
+};
+
+enum dw_cursor {
+    DW_CURSOR_ARROW = 0,
+    DW_CURSOR_POINTING_HAND,
+    DW_CURSOR_IBEAM,
+    DW_CURSOR_CROSSHAIR,
+    DW_CURSOR_NOT_ALLOWED,
+    DW_CURSOR_OPEN_HAND,
+    DW_CURSOR_CLOSED_HAND,
+    DW_CURSOR_RESIZE_LEFT_RIGHT,
+    DW_CURSOR_RESIZE_UP_DOWN,
+    DW_CURSOR_HIDDEN,
 };
 
 #endif

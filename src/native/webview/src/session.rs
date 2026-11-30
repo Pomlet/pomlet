@@ -9,8 +9,8 @@ use webkit6::prelude::*;
 
 use crate::connection::{self, Outbox, ReadError};
 use crate::diagnostics::{Diag, Diagnostics, Log};
-use crate::group::Groups;
 use crate::protocol::{self, Command, DataMask, Event, ProtocolError};
+use crate::stage::Stage;
 use crate::store::{Store, StoreError, Stores};
 use crate::view::{NotX11, View};
 
@@ -22,7 +22,8 @@ pub struct Host {
     stores: Stores,
     log: Option<Rc<Log>>,
     views: RefCell<Vec<Weak<View>>>,
-    groups: Groups,
+    /// Renders views offscreen on Wayland, where they cannot be embedded.
+    stage: Option<Rc<Stage>>,
 }
 
 impl Host {
@@ -41,7 +42,7 @@ impl Host {
             stores: Stores::new(data_directory),
             log: Log::from_environment(),
             views: RefCell::default(),
-            groups: Groups::default(),
+            stage: Stage::start(),
         })
     }
 
@@ -122,7 +123,7 @@ impl Session {
             (_, Command::Close) => return Ok(false),
             (State::Idle, Command::Create(request)) => {
                 let store = self.host.stores.lease(request.store)?;
-                let view = View::create(&self.host.context, store, &request, self.outbox.clone(), self.diagnostics.clone())?;
+                let view = View::create(&self.host.context, self.host.stage.as_ref(), store, &request, self.outbox.clone(), self.diagnostics.clone())?;
                 if let Some(name) = &self.application_name {
                     view.set_application_name(name);
                 }
@@ -160,9 +161,13 @@ impl Session {
             Command::Decide(decision) => view.decide(id, decision),
             Command::Resize { width, height } => view.resize(width, height),
             Command::ClientEvent(code) => view.record_client_event(code),
-            Command::TransientFor(handle) if view.has_own_window() => view.set_transient_for(&self.host.groups, &handle),
-            Command::Visible(visible) if view.has_own_window() => view.set_visible(visible),
-            Command::ContentVisible(visible) if view.has_own_window() => view.set_content_visible(visible),
+            Command::TransientFor(handle) => view.set_transient_for(&handle),
+            Command::Pointer { x, y } => view.pointer(x, y),
+            Command::Button { button, pressed } => view.button(button, pressed),
+            Command::PointerLeft => view.pointer_left(),
+            Command::Scroll { precise, dx, dy } => view.scroll(precise, dx, dy),
+            Command::Key { code, pressed } => view.key(code, pressed),
+            Command::Focus(focused) => view.focus(focused),
             _ => return Err(Violation::State(opcode)),
         }
         Ok(true)

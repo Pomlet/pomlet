@@ -31,7 +31,6 @@ bytes = "1"
 futures-channel = "0.3"
 futures-util = "0.3"
 gdk4-x11 = { version = "0.11", features = ["v4_18", "xlib"] }
-gdk4-wayland = { version = "0.11", features = ["v4_18"] }
 gio.workspace = true
 glib.workspace = true
 gtk4 = { version = "0.11", features = ["v4_18"] }
@@ -44,6 +43,9 @@ soup3 = "0.9"
 thiserror = "2"
 webkit6 = { version = "0.6", features = ["v2_48"] }
 zerocopy = { version = "0.8", features = ["derive"] }
+smithay = { version = "0.7", default-features = false, features = ["wayland_frontend", "desktop"] }
+calloop = "0.14"
+wayland-client = "0.31"
 
 [profile.release]
 panic = "abort"

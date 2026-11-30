@@ -17,12 +17,6 @@ fn xlib() -> &'static Xlib {
     XLIB.get_or_init(|| Xlib::open().expect("libX11 is loaded by the GTK X11 backend"))
 }
 
-/// The portal's "x11:XID" name of a realized window on the X11 backend.
-pub fn window_handle(window: &gtk4::Window) -> Option<String> {
-    let surface = window.surface()?.downcast::<X11Surface>().ok()?;
-    Some(format!("x11:{:x}", surface.xid()))
-}
-
 /// A realized GTK toplevel's X11 window on GTK's display connection.
 pub struct Embedded {
     display: X11Display,

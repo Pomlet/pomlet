@@ -4,6 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use glib::clone;
@@ -18,21 +19,35 @@ use webkit6::{
 
 use crate::connection::Outbox;
 use crate::diagnostics::{Diag, Diagnostics};
-use crate::group::{self, Group, Groups};
+use crate::keymap;
 use crate::passkeys::Passkeys;
 use crate::probe;
 use crate::protocol::{
-    Create, Decision, ErrorKind, Event, NAVIGATION_OTHER, RESPONSE_MAIN, RESPONSE_MIME_SUPPORTED, UNKNOWN_LENGTH,
+    Create, Cursor, Decision, ErrorKind, Event, MAX_FRAME_PIXELS, NAVIGATION_OTHER, RESPONSE_MAIN,
+    RESPONSE_MIME_SUPPORTED, UNKNOWN_LENGTH,
 };
+use crate::stage::{self, Canvas, Input, Note, Rect, Stage};
 use crate::store::Store;
-use crate::x11::{self, Embedded};
+use crate::x11::Embedded;
 
 const POLICY_TIMEOUT: Duration = Duration::from_secs(30);
 const SCRIPT_HANDLER: &str = "orielScript";
+/// Queued output above which a staged view holds back its next frame.
+const MAX_QUEUED: usize = 8 << 20;
+const QUEUE_POLL: Duration = Duration::from_millis(4);
 
 #[derive(Debug, thiserror::Error)]
-#[error("the GTK window is not an X11 surface")]
+#[error("the view has neither an X11 parent nor a stage")]
 pub struct NotX11;
+
+/// A view rendered on the stage, whose pixels and input go through the client.
+struct Staging {
+    stage: Rc<Stage>,
+    key: u32,
+    canvas: Arc<Mutex<Canvas>>,
+    /// A frame waits for the outbox to drain.
+    waiting: Cell<bool>,
+}
 
 struct Pending {
     decision: PolicyDecision,
@@ -42,17 +57,8 @@ struct Pending {
 pub struct View {
     window: gtk4::Window,
     web: WebView,
-    /// The view has a window of its own instead of an embedding parent.
-    own_window: bool,
     embedded: RefCell<Option<Embedded>>,
-    /// xdg-foreign handle of the own window while it is mapped on Wayland.
-    exported: RefCell<Option<String>>,
-    /// The window this own-window view shares with the other views of its client window.
-    group: RefCell<Option<Rc<Group>>>,
-    /// The client shows the view's window.
-    visible: Cell<bool>,
-    /// The client has not hidden the view itself.
-    content_visible: Cell<bool>,
+    staging: Option<Staging>,
     store: Rc<Store>,
     outbox: Outbox,
     diagnostics: Diagnostics,
@@ -65,6 +71,7 @@ pub struct View {
 impl View {
     pub fn create(
         context: &WebContext,
+        stage: Option<&Rc<Stage>>,
         store: Rc<Store>,
         request: &Create,
         outbox: Outbox,
@@ -77,49 +84,53 @@ impl View {
             .user_content_manager(&content)
             .build();
         let (width, height) = (size(request.width), size(request.height));
-        let own_window = request.parent == 0;
-        let window = gtk4::Window::builder().child(&web).build();
-        if own_window {
-            // A Wayland client cannot embed another client's surface, so the page gets a
-            // dialog-like window, sized by the client, titled by the page and shown on request.
-            window.set_resizable(false);
-            window.set_deletable(false);
-            web.set_size_request(width, height);
-            web.bind_property("title", &window, "title").sync_create().build();
-            // The client closes the view; the window manager cannot.
-            window.connect_close_request(|_| glib::Propagation::Stop);
-        } else {
-            window.set_decorated(false);
-            window.set_default_size(width, height);
+        let stage = match (request.parent, stage) {
+            (0, None) => return Err(NotX11),
+            (0, Some(stage)) => Some(stage.clone()),
+            _ => None,
+        };
+        let window = gtk4::Window::builder().child(&web).decorated(false).build();
+        if let Some(stage) = &stage {
+            window.set_display(stage.display());
         }
+        window.set_default_size(width, height);
         WidgetExt::realize(&window);
 
-        // The portal's dialogs go over the embedding parent or the own window. A Wayland own
-        // window only gets a handle once mapped.
-        let (embedded, parent_window) = if own_window {
-            (None, x11::window_handle(&window).unwrap_or_default())
-        } else {
-            let embedded = Embedded::new(&window).ok_or(NotX11)?;
-            embedded.reparent(request.parent);
-            (Some(embedded), format!("x11:{:x}", request.parent))
+        // The portal's dialogs go over the embedding parent, or over the client's window once it
+        // names it.
+        let (embedded, parent_window) = match stage {
+            Some(_) => (None, String::new()),
+            None => {
+                let embedded = Embedded::new(&window).ok_or(NotX11)?;
+                embedded.reparent(request.parent);
+                (Some(embedded), format!("x11:{:x}", request.parent))
+            }
         };
 
-        let view = Rc::new(View {
-            passkeys: Passkeys::new(&web, &parent_window),
-            window,
-            web,
-            own_window,
-            embedded: RefCell::new(embedded),
-            exported: RefCell::default(),
-            group: RefCell::default(),
-            visible: Cell::new(false),
-            content_visible: Cell::new(true),
-            store,
-            outbox,
-            diagnostics,
-            policies: RefCell::default(),
-            last_policy: Cell::new(0),
-            navigation: Cell::new(0),
+        let view = Rc::new_cyclic(|weak: &std::rc::Weak<View>| {
+            let staging = stage.map(|stage| {
+                let weak = weak.clone();
+                let (key, canvas) = stage.attach(Box::new(move |note| {
+                    if let Some(view) = weak.upgrade() {
+                        view.note(note);
+                    }
+                }), (width, height));
+                window.set_title(Some(&stage::title(key)));
+                Staging { stage, key, canvas, waiting: Cell::new(false) }
+            });
+            View {
+                passkeys: Passkeys::new(&web, &parent_window),
+                window,
+                web,
+                embedded: RefCell::new(embedded),
+                staging,
+                store,
+                outbox,
+                diagnostics,
+                policies: RefCell::default(),
+                last_policy: Cell::new(0),
+                navigation: Cell::new(0),
+            }
         });
         view.connect_window();
         view.connect_engine();
@@ -127,9 +138,7 @@ impl View {
             view.connect_diagnostics(&content);
         }
 
-        if !own_window {
-            view.window.present();
-        }
+        view.window.present();
         let child = view.embedded.borrow().as_ref().map_or(0, Embedded::xid);
         view.diagnostics.record(Diag::Created, width, height);
         view.diagnostics.record(Diag::Child, 0, child);
@@ -171,40 +180,6 @@ impl View {
             }
         ));
         self.window.add_controller(presses);
-
-        if self.own_window {
-            self.window.connect_map(clone!(
-                #[weak(rename_to = view)]
-                self,
-                move |_| view.export_handle()
-            ));
-            self.window.connect_unmap(clone!(
-                #[weak(rename_to = view)]
-                self,
-                move |_| view.drop_handle()
-            ));
-        }
-    }
-
-    /// The portal places its dialogs over the own window by its xdg-foreign handle, which lasts
-    /// as long as the window is mapped.
-    fn export_handle(self: &Rc<Self>) {
-        let Some(toplevel) = group::wayland_toplevel(&self.window) else { return };
-        let view = Rc::downgrade(self);
-        toplevel.export_handle(move |_, handle| {
-            let (Some(view), Ok(handle)) = (view.upgrade(), handle) else { return };
-            if view.window.is_mapped() {
-                view.passkeys.set_parent(&format!("wayland:{handle}"));
-                view.exported.replace(Some(handle.to_owned()));
-            }
-        });
-    }
-
-    fn drop_handle(&self) {
-        if let (Some(toplevel), Some(handle)) = (group::wayland_toplevel(&self.window), self.exported.take()) {
-            toplevel.drop_exported_handle(&handle);
-            self.passkeys.set_parent("");
-        }
     }
 
     fn connect_engine(self: &Rc<Self>) {
@@ -432,66 +407,119 @@ impl View {
     pub fn resize(&self, width: u32, height: u32) {
         let (width, height) = (size(width), size(height));
         self.diagnostics.record(Diag::Resized, width, height);
-        if self.own_window {
-            self.web.set_size_request(width, height);
+        if let Some(staging) = &self.staging {
+            staging.stage.send(Input::Resize(staging.key, width, height));
         } else {
             self.window.set_default_size(width, height);
         }
     }
 
-    pub fn has_own_window(&self) -> bool {
-        self.own_window
+    /// The portal places its dialogs over the client's window by its xdg-foreign handle; empty
+    /// while the window is unmapped.
+    /// An embedded X11 view's portal parent is its X11 parent; the handle names a Wayland one.
+    pub fn set_transient_for(&self, handle: &str) {
+        if self.staging.is_none() {
+            return;
+        }
+        let parent = if handle.is_empty() { String::new() } else { format!("wayland:{handle}") };
+        self.passkeys.set_parent(&parent);
     }
 
-    /// Moves the page into the window shared by the views of the client's toplevel, which stays
-    /// over that toplevel as a sheet or dialog of it would. An empty handle (the client window is
-    /// unmapped) keeps the current window. Without xdg-foreign the view keeps a window of its own.
-    pub fn set_transient_for(self: &Rc<Self>, groups: &Groups, handle: &str) {
-        let current = self.group.borrow().as_ref().map(|group| group.handle().to_owned());
-        if handle.is_empty() || current.as_deref() == Some(handle) || group::wayland_toplevel(&self.window).is_none() {
+    pub fn input(&self, input: impl FnOnce(u32) -> Option<Input>) {
+        if let Some(staging) = &self.staging {
+            if let Some(input) = input(staging.key) {
+                staging.stage.send(input);
+            }
+        }
+    }
+
+    pub fn pointer(&self, x: i32, y: i32) {
+        self.input(|key| Some(Input::Pointer(key, x as f64, y as f64)));
+    }
+
+    pub fn button(&self, button: u32, pressed: bool) {
+        // BTN_LEFT, BTN_RIGHT, BTN_MIDDLE, then BTN_SIDE and on; Cocoa numbers them 0, 1, 2, ...
+        let code = 0x110 + button.min(7);
+        self.input(|key| Some(Input::Button(key, code, pressed)));
+    }
+
+    pub fn pointer_left(&self) {
+        self.input(|key| Some(Input::Leave(key)));
+    }
+
+    /// Cocoa scrolls content down for positive deltas; Wayland scrolls it up.
+    pub fn scroll(&self, precise: bool, dx: i32, dy: i32) {
+        let (dx, dy) = (-dx as f64 / 1000.0, -dy as f64 / 1000.0);
+        self.input(|key| Some(Input::Scroll { key, precise, dx, dy }));
+    }
+
+    pub fn key(&self, code: u32, pressed: bool) {
+        self.input(|key| Some(Input::Key(key, keymap::evdev(code)?, pressed)));
+    }
+
+    pub fn focus(&self, focused: bool) {
+        self.input(|key| Some(Input::Focus(key, focused)));
+    }
+
+    fn note(self: &Rc<Self>, note: Note) {
+        match note {
+            Note::Damaged => self.send_frame(),
+            Note::Cursor(shape) => {
+                let cursor = match shape {
+                    1 => Cursor::PointingHand,
+                    2 => Cursor::IBeam,
+                    3 => Cursor::Crosshair,
+                    4 => Cursor::NotAllowed,
+                    5 => Cursor::OpenHand,
+                    6 => Cursor::ClosedHand,
+                    7 => Cursor::ResizeLeftRight,
+                    8 => Cursor::ResizeUpDown,
+                    9 => Cursor::Hidden,
+                    _ => Cursor::Arrow,
+                };
+                self.send(Event::Cursor(cursor), 0);
+            }
+        }
+    }
+
+    /// Sends the canvas's damage once the client has read what is queued.
+    fn send_frame(self: &Rc<Self>) {
+        let Some(staging) = &self.staging else { return };
+        if staging.waiting.get() {
+            return;
+        }
+        if self.outbox.queued() > MAX_QUEUED {
+            staging.waiting.set(true);
+            let view = Rc::downgrade(self);
+            glib::timeout_add_local_once(QUEUE_POLL, move || {
+                if let Some(view) = view.upgrade() {
+                    view.staging.as_ref().expect("only staged views wait").waiting.set(false);
+                    view.send_frame();
+                }
+            });
             return;
         }
 
-        match self.group.take() {
-            Some(old) => old.remove(&self.web),
-            None => {
-                self.window.set_visible(false);
-                self.window.set_child(None::<&gtk4::Widget>);
+        let (width, height, stripes) = {
+            let mut canvas = staging.canvas.lock().unwrap();
+            canvas.notified = false;
+            let damage = std::mem::take(&mut canvas.dirty).intersection(canvas.bounds());
+            if damage.is_empty() {
+                return;
             }
-        }
-        let group = groups.join(handle);
-        let view = Rc::downgrade(self);
-        group.add(
-            &self.web,
-            Box::new(move |parent| {
-                if let Some(view) = view.upgrade() {
-                    view.passkeys.set_parent(parent);
-                }
-            }),
-        );
-        group.set_content_visible(&self.web, self.content_visible.get());
-        group.set_visible(&self.web, self.visible.get());
-        self.group.replace(Some(group));
-    }
-
-    pub fn set_visible(&self, visible: bool) {
-        self.visible.set(visible);
-        if let Some(group) = self.group.borrow().as_ref() {
-            group.set_visible(&self.web, visible);
-        } else if visible {
-            self.window.present();
-        } else {
-            self.window.set_visible(false);
-        }
-    }
-
-    /// A hidden client view leaves its window in place and reveals the views below it; its page
-    /// keeps loading and running.
-    pub fn set_content_visible(&self, visible: bool) {
-        self.content_visible.set(visible);
-        match self.group.borrow().as_ref() {
-            Some(group) => group.set_content_visible(&self.web, visible),
-            None => self.web.set_opacity(if visible { 1.0 } else { 0.0 }),
+            let rows = (MAX_FRAME_PIXELS / (damage.width as usize * 4)).max(1) as i32;
+            let stripes: Vec<(Rect, Vec<u8>)> = (damage.y..damage.y + damage.height)
+                .step_by(rows as usize)
+                .map(|y| {
+                    let stripe = Rect { y, height: rows.min(damage.y + damage.height - y), ..damage };
+                    (stripe, canvas.copy(stripe))
+                })
+                .collect();
+            (canvas.width as u32, canvas.height as u32, stripes)
+        };
+        for (rect, pixels) in &stripes {
+            let (x, y, w, h) = (rect.x as u32, rect.y as u32, rect.width as u32, rect.height as u32);
+            self.send(Event::Frame { width, height, x, y, w, h, pixels }, 0);
         }
     }
 
@@ -516,12 +544,12 @@ impl View {
             pending.timeout.remove();
             pending.decision.ignore();
         }
-        if let Some(group) = self.group.take() {
-            group.remove(&self.web);
+        if let Some(staging) = &self.staging {
+            staging.stage.detach(staging.key);
         }
         match self.embedded.borrow_mut().take() {
             Some(embedded) => embedded.destroy(self.window.clone()),
-            None if self.own_window => self.window.destroy(),
+            None if self.staging.is_some() => self.window.destroy(),
             None => {}
         }
     }

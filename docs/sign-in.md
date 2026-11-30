@@ -8,13 +8,11 @@ enter credentials in the page; Oriel does not read or log them.
 ## Embedded web view
 
 `WKWebView` pages render in `darling-native-webview` (`src/native/webview`), a
-WebKitGTK process on the host. On Wayland its window is transient for the
-app's window through xdg-foreign v2; Hyprland lacks that protocol and shows it
-as an ordinary window. Passkeys in this view need the experimental Credential
-portal, which most desktops lack.
+WebKitGTK process on the host. On Wayland it renders offscreen and the app's
+window draws the page, so no second window appears. Passkeys in this view need
+the experimental Credential portal, which most desktops lack.
 
-Word 16.113 signs in this way. After the page, Word's empty sign-in sheet
-stays open next to the web-view window (`docs/polish-todo.md`).
+Word 16.113 signs in this way.
 
 ## System browser
 

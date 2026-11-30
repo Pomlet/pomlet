@@ -11,10 +11,12 @@ use thiserror::Error;
 use zerocopy::big_endian::{U32, U64};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-pub const VERSION: u32 = 10;
+pub const VERSION: u32 = 11;
 /// Bytes of a `TransientFor` handle.
 pub const MAX_HANDLE: usize = 256;
 pub const MAX_PAYLOAD: usize = 16 << 20;
+/// Pixel bytes of one `Frame` event; larger damage is sent in stripes.
+pub const MAX_FRAME_PIXELS: usize = 4 << 20;
 
 #[derive(Clone, Copy, FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]
 #[repr(C)]
@@ -103,8 +105,16 @@ pub enum Command {
     ApplicationName(String),
     /// xdg-foreign handle of the client's toplevel; empty when it has none.
     TransientFor(String),
-    Visible(bool),
-    ContentVisible(bool),
+    /// Pointer position in view pixels from the top left.
+    Pointer { x: i32, y: i32 },
+    /// Cocoa button number, pressed.
+    Button { button: u32, pressed: bool },
+    PointerLeft,
+    /// Deltas in thousandths, Cocoa signs: precise in pixels, otherwise in wheel notches.
+    Scroll { precise: bool, dx: i32, dy: i32 },
+    /// macOS virtual key code, pressed.
+    Key { code: u32, pressed: bool },
+    Focus(bool),
 }
 
 #[derive(FromBytes, KnownLayout, Immutable, Unaligned)]
@@ -276,8 +286,25 @@ pub fn decode(opcode: u32, payload: &[u8]) -> Result<Command> {
         11 => return Ok(Command::ApplicationName(text(opcode, payload)?)),
         12 if payload.len() > MAX_HANDLE => return Err(ProtocolError::Invalid(opcode)),
         12 => return Ok(Command::TransientFor(text(opcode, payload)?)),
-        13 => Command::Visible(flag(opcode, fields.u32()?)?),
-        14 => Command::ContentVisible(flag(opcode, fields.u32()?)?),
+        15 => {
+            let x = fields.u32()? as i32;
+            Command::Pointer { x, y: fields.u32()? as i32 }
+        }
+        16 => {
+            let button = fields.u32()?;
+            Command::Button { button, pressed: flag(opcode, fields.u32()?)? }
+        }
+        17 => Command::PointerLeft,
+        18 => {
+            let precise = flag(opcode, fields.u32()?)?;
+            let dx = fields.u32()? as i32;
+            Command::Scroll { precise, dx, dy: fields.u32()? as i32 }
+        }
+        19 => {
+            let code = fields.u32()?;
+            Command::Key { code, pressed: flag(opcode, fields.u32()?)? }
+        }
+        20 => Command::Focus(flag(opcode, fields.u32()?)?),
         _ => return Err(ProtocolError::UnknownOpcode(opcode)),
     };
     fields.finish()?;
@@ -303,6 +330,22 @@ pub enum ClearOutcome {
     UnsupportedRange,
 }
 
+/// Pointer shapes of `Event::Cursor`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Cursor {
+    Arrow = 0,
+    PointingHand,
+    IBeam,
+    Crosshair,
+    NotAllowed,
+    OpenHand,
+    ClosedHand,
+    ResizeLeftRight,
+    ResizeUpDown,
+    Hidden,
+}
+
 pub const NAVIGATION_OTHER: u32 = u32::MAX;
 pub const RESPONSE_MAIN: u32 = 1;
 pub const RESPONSE_MIME_SUPPORTED: u32 = 2;
@@ -325,6 +368,9 @@ pub enum Event<'a> {
     },
     UriChanged(&'a str),
     StoreCleared(ClearOutcome),
+    /// A rectangle of the view's pixels, premultiplied BGRA rows, in a canvas of the given size.
+    Frame { width: u32, height: u32, x: u32, y: u32, w: u32, h: u32, pixels: &'a [u8] },
+    Cursor(Cursor),
 }
 
 impl Event<'_> {
@@ -338,6 +384,8 @@ impl Event<'_> {
             Event::ResponsePolicy { .. } => 106,
             Event::UriChanged(_) => 107,
             Event::StoreCleared(_) => 108,
+            Event::Frame { .. } => 109,
+            Event::Cursor(_) => 110,
         }
     }
 
@@ -377,6 +425,17 @@ impl Event<'_> {
             }
             Event::UriChanged(uri) => payload.put_slice(uri.as_bytes()),
             Event::StoreCleared(outcome) => payload.put_u32(outcome as u32),
+            Event::Frame { width, height, x, y, w, h, pixels } => {
+                if pixels.len() != w as usize * h as usize * 4 {
+                    return Err(ProtocolError::Invalid(109));
+                }
+                payload.reserve(24 + pixels.len());
+                for value in [width, height, x, y, w, h] {
+                    payload.put_u32(value);
+                }
+                payload.put_slice(pixels);
+            }
+            Event::Cursor(cursor) => payload.put_u32(cursor as u32),
         }
         if payload.len() > MAX_PAYLOAD {
             return Err(ProtocolError::Oversized);
@@ -428,12 +487,15 @@ mod tests {
     }
 
     #[test]
-    fn decodes_own_window_commands() {
+    fn decodes_stage_commands() {
         assert_eq!(decode(12, b"handle"), Ok(Command::TransientFor("handle".into())));
         assert_eq!(decode(12, &[b'h'; MAX_HANDLE + 1]), Err(ProtocolError::Invalid(12)));
-        assert_eq!(decode(13, &be(&[1])), Ok(Command::Visible(true)));
-        assert_eq!(decode(13, &be(&[2])), Err(ProtocolError::Invalid(13)));
-        assert_eq!(decode(14, &be(&[0])), Ok(Command::ContentVisible(false)));
+        assert_eq!(decode(15, &be(&[3, (-2i32) as u32])), Ok(Command::Pointer { x: 3, y: -2 }));
+        assert_eq!(decode(16, &be(&[0, 2])), Err(ProtocolError::Invalid(16)));
+        assert_eq!(decode(18, &be(&[0, 0, (-1000i32) as u32])), Ok(Command::Scroll { precise: false, dx: 0, dy: -1000 }));
+        assert_eq!(decode(19, &be(&[0x24, 1])), Ok(Command::Key { code: 0x24, pressed: true }));
+        assert_eq!(decode(20, &be(&[0, 0])), Err(ProtocolError::Malformed(20)));
+        assert_eq!(decode(13, &be(&[1])), Err(ProtocolError::UnknownOpcode(13)));
     }
 
     #[test]

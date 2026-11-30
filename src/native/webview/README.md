@@ -3,7 +3,7 @@
 This Linux helper reuses WebKitGTK 6.0 outside the Mach-O process. `WKWebView`
 connects to the host launcher through a private Unix socket. The `oriel` launcher passes its listener as descriptor 3 to one native host; that host
 accepts view and data-store lease connections. `protocol.h` defines
-version-10 bounded big-endian frames; never log their contents or put navigation data on
+version-11 bounded big-endian frames; never log their contents or put navigation data on
 command lines.
 
 The helper embeds its GTK surface in a Cocoa X11 child, loads HTML and GET
@@ -18,15 +18,18 @@ GTK's X11 APIs have been deprecated since 4.18; this backend remains isolated in
 `create_view` and `anchor_surface`.
 
 a Wayland client cannot embed another client's surface, so
-on Wayland `DW_CREATE` with parent 0 gives the view a window of its own: not
-resizable or closable by the user, sized by `DW_RESIZE`, titled by the page and
-shown only while `DW_VISIBLE` is 1 (the Cocoa view is in a shown, mapped window).
-`DW_TRANSIENT_FOR` passes the Cocoa toplevel's xdg-foreign v2 handle so the
-compositor keeps the view over it; compositors without xdg-foreign (Hyprland)
-show it as an ordinary window; its app ID (X11 class) `oriel-webview` allows
-window rules. The passkey portal gets the own window's handle.
-`tests/native/webview.py` covers the mode under X11; the Wayland path needs a
-compositor.
+on Wayland `DW_CREATE` with parent 0 renders the page offscreen. The helper runs
+a private shm-only Wayland compositor (`src/stage.rs`, smithay) and opens it as
+a second GDK display; nothing reaches the desktop. It sends damaged areas of
+each view, popups included, as `DW_FRAME` patches and pointer shapes as
+`DW_CURSOR`; `WKWebView` draws them and forwards pointer, wheel, key and focus
+input (`DW_POINTER` to `DW_FOCUS`). Keys travel as macOS key codes and are
+translated with the desktop's XKB keymap. `DW_TRANSIENT_FOR` passes the Cocoa
+toplevel's xdg-foreign v2 handle as the passkey portal's parent.
+
+Limits: no input methods, scale 1 (blurry on HiDPI), popups are clipped to the
+view, the page clipboard stays inside the helper, and Command does not act as
+Control. GTK renders the stage with cairo.
 
 Closing a view destroys and finalizes its GTK window under an X11 error trap,
 then synchronizes the display before releasing it. Cocoa can remove the foreign

@@ -7,12 +7,13 @@
 pub mod capi;
 mod connection;
 mod diagnostics;
-mod group;
+mod keymap;
 mod passkeys;
 mod probe;
 mod protocol;
 mod session;
 mod signals;
+mod stage;
 mod store;
 mod view;
 mod x11;
@@ -62,6 +63,12 @@ pub fn main() -> ExitCode {
 
     // The Wayland app ID and X11 class of own windows, for window manager rules.
     glib::set_prgname(Some("oriel-webview"));
+    // pages on Wayland render into the shm-only stage, where GSK's GPU
+    // renderers only probe and fall back.
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() && std::env::var_os("GSK_RENDERER").is_none() {
+        // SAFETY: no other thread runs before GTK starts.
+        unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
+    }
     if gtk4::init().is_err() {
         eprintln!("darling-native-webview: no display");
         return ExitCode::FAILURE;

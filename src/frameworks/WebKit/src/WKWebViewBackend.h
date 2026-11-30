@@ -97,6 +97,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)webViewDidMoveToWindow:(WKWebView *)webView;
 - (void)webViewDidChangeGeometry:(WKWebView *)webView;
 
+// a backend that renders offscreen draws the page into the view and takes the
+// view's input. It returns NO for events it leaves to NSView.
+- (void)webView:(WKWebView *)webView drawRect:(NSRect)rect;
+- (BOOL)webView:(WKWebView *)webView handleEvent:(NSEvent *)event;
+- (void)webView:(WKWebView *)webView didChangeFirstResponder:(BOOL)firstResponder;
+
 @end
 
 @interface WKWebView (WKWebViewBackendSelection)

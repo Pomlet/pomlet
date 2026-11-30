@@ -1,6 +1,8 @@
 /*
  a WKWebView backend that renders through the native web view helper
- named by DARLING_WEBVIEW_SOCKET, drawing into a child window of the view's window.
+ named by DARLING_WEBVIEW_SOCKET. On X11 the helper draws into a child window of the view's
+ window; on Wayland, which cannot embed another client's surface, it renders offscreen and the
+ view draws the frames it sends and forwards its input.
  Built with manual reference counting.
 */
 
@@ -8,6 +10,9 @@
 #import <WebKit/WKNavigationAction.h>
 #import <WebKit/WKNavigationResponse.h>
 #import <AppKit/NSWindow.h>
+#import <AppKit/NSCursor.h>
+#import <AppKit/NSGraphicsContext.h>
+#import <AppKit/NSTrackingArea.h>
 #import "WKWebViewBackend.h"
 #import "WKNativeTransport.h"
 #import "WKNativeDiagnostics.h"
@@ -17,7 +22,7 @@
 
 #if __LP64__
 
-// Wayland subwindows report their toplevel to a helper that shows its own window (WaylandSubWindow.h).
+// Wayland subwindows report their toplevel, the parent of the helper's portal dialogs (WaylandSubWindow.h).
 @interface CGSubWindow (NativeToplevel)
 - (void)setToplevelHandler:(void (^)(NSString *handle, BOOL mapped))handler;
 @end
@@ -277,8 +282,9 @@ static void nativeSocketCallback(CFSocketRef socket, CFSocketCallBackType type,
         if (_socket && [_output length])
             CFSocketEnableCallBacks(_socket, kCFSocketWriteCallBack);
     } else if (type == kCFSocketReadCallBack) {
-        uint8_t buffer[8192];
-        for (int batch = 0; batch < 8 && _socket; ++batch) {
+        // Frames of an offscreen view run to megabytes; a callback reads up to 4 MB.
+        uint8_t buffer[65536];
+        for (int batch = 0; batch < 64 && _socket; ++batch) {
             ssize_t count = recv(fd, buffer, sizeof(buffer), 0);
             if (count > 0) {
                 [_input appendBytes:buffer length:count];
@@ -318,10 +324,15 @@ __attribute__((visibility("hidden")))
     _WKNativeBridge *_bridge;
     CGSubWindow *_subwindow;
     NSWindow *_window; // The window the subwindow is attached to.
-    // A subwindow that cannot host another process's surface (Wayland): the helper shows the page in a
-    // window of its own, transient for the subwindow's toplevel and shown while that toplevel is.
-    BOOL _ownWindow, _parentMapped, _sentVisible, _sentContentVisible;
+    // A subwindow that cannot host another process's surface (Wayland): it stays hidden, and the
+    // helper renders offscreen into the canvas that the view draws.
+    BOOL _offscreen, _parentMapped;
     NSString *_parentHandle, *_sentHandle;
+    BOOL _firstResponder, _sentFocus, _hovering;
+    CGContextRef _canvas;
+    void *_pixels;
+    NSTrackingArea *_trackingArea;
+    NSCursor *_cursor;
 
     NSData *_pendingLoad;
     uint32_t _pendingOpcode;
@@ -344,18 +355,42 @@ __attribute__((visibility("hidden")))
     if ((self = [super init])) {
         _client = (WKWebView <WKWebViewBackendClient> *)client;
         _configuration = [configuration retain];
+        _cursor = [[NSCursor arrowCursor] retain];
+        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+        [center addObserver:self selector:@selector(_keyWindowChanged:) name:NSWindowDidBecomeKeyNotification object:nil];
+        [center addObserver:self selector:@selector(_keyWindowChanged:) name:NSWindowDidResignKeyNotification object:nil];
     }
     return self;
 }
 
-- (void)_releaseSubwindow {
-    if (_ownWindow)
+- (void)_releaseCanvas {
+    CGContextRelease(_canvas);
+    _canvas = NULL;
+    free(_pixels);
+    _pixels = NULL;
+}
+
+// Drops the window-bound part of an offscreen view; the helper keeps rendering into the canvas.
+- (void)_detachSubwindow {
+    if (_offscreen)
         [_subwindow setToplevelHandler:nil];
     [_subwindow release];
     _subwindow = nil;
-    _ownWindow = _parentMapped = NO;
+    _parentMapped = NO;
     [_parentHandle release];
     _parentHandle = nil;
+    if (_trackingArea) {
+        [_client removeTrackingArea:_trackingArea];
+        [_trackingArea release];
+        _trackingArea = nil;
+    }
+    _hovering = NO;
+}
+
+- (void)_releaseSubwindow {
+    [self _detachSubwindow];
+    _offscreen = NO;
+    [self _releaseCanvas];
 }
 
 - (void)_teardown {
@@ -369,6 +404,7 @@ __attribute__((visibility("hidden")))
 }
 
 - (void)invalidate {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self _teardown];
     _client = nil;
 }
@@ -378,7 +414,9 @@ __attribute__((visibility("hidden")))
     [_navigation release];
     [_URL release];
     [_sentHandle release];
+    [_cursor release];
     [_configuration release];
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     [super dealloc];
 }
 
@@ -491,8 +529,7 @@ __attribute__((visibility("hidden")))
     [_bridge send:DW_APPLICATION_NAME identifier:0 data:applicationName];
     [_sentHandle release];
     _sentHandle = nil;
-    _sentVisible = NO;
-    _sentContentVisible = YES;
+    _sentFocus = NO;
 
     uint32_t diagnostics = OSSwapHostToBigInt32(128 |
         (getenv("DARLING_WEBVIEW_DIAGNOSTICS") ? 1 : 0) |
@@ -508,7 +545,7 @@ __attribute__((visibility("hidden")))
         return;
 
     NSRect rect = window ? [view convertRect:[view bounds] toView:nil] : [view bounds];
-    if (!window && !_subwindow) {
+    if (!window && !_subwindow && !_offscreen) {
         _subwindow = createParkedSubwindow(rect);
         if (!_subwindow)
             return; // Without parking, loading waits until the view is in a window.
@@ -519,30 +556,37 @@ __attribute__((visibility("hidden")))
             (void)[window windowNumber];
             _subwindow = [[window _createSubWindowWithFrame:rect] retain];
             if ([_subwindow respondsToSelector:@selector(setToplevelHandler:)]) {
-                _ownWindow = YES;
+                _offscreen = YES;
+                [_subwindow hide];
                 __block WKNativeWebViewBackend *backend = self; // not retained: the backend clears the handler
                 [_subwindow setToplevelHandler:^(NSString *handle, BOOL mapped) {
                     [backend _parentToplevelChanged:handle mapped:mapped];
                 }];
+                _trackingArea = [[NSTrackingArea alloc] initWithRect:NSZeroRect
+                    options:NSTrackingMouseEnteredAndExited | NSTrackingMouseMoved | NSTrackingCursorUpdate |
+                        NSTrackingActiveInActiveApp | NSTrackingInVisibleRect
+                    owner:view userInfo:nil];
+                [view addTrackingArea:_trackingArea];
             }
         } else {
             [_subwindow setFrame:rect];
         }
-        if ([view isHiddenOrHasHiddenAncestor])
+        if (_offscreen || [view isHiddenOrHasHiddenAncestor])
             [_subwindow hide];
         else
             [_subwindow show];
     }
 
     if (!_bridge && _pendingLoad)
-        [self _connectWithParent:_ownWindow ? 0 : (uint32_t)(uintptr_t)[_subwindow nativeWindow]
+        [self _connectWithParent:_offscreen ? 0 : (uint32_t)(uintptr_t)[_subwindow nativeWindow]
             size:[view bounds].size];
 
     if (_bridge) {
         uint32_t size[] = {OSSwapHostToBigInt32(MAX(1, MIN(16384, rect.size.width))),
             OSSwapHostToBigInt32(MAX(1, MIN(16384, rect.size.height)))};
         [_bridge send:DW_RESIZE identifier:0 data:[NSData dataWithBytes:size length:sizeof(size)]];
-        [self _updateOwnWindow];
+        [self _updateTransientParent];
+        [self _updateFocus];
         if (_pendingLoad) {
             [_bridge send:_pendingOpcode identifier:_serial data:_pendingLoad];
             [_pendingLoad release];
@@ -558,11 +602,11 @@ __attribute__((visibility("hidden")))
     [_parentHandle release];
     _parentHandle = [handle copy];
     _parentMapped = mapped;
-    [self _updateOwnWindow];
+    [self _updateTransientParent];
 }
 
-- (void)_updateOwnWindow {
-    if (!_bridge || !_ownWindow)
+- (void)_updateTransientParent {
+    if (!_bridge || !_offscreen)
         return;
 
     NSString *handle = _parentMapped ? _parentHandle : nil;
@@ -573,22 +617,6 @@ __attribute__((visibility("hidden")))
             [_sentHandle release];
             _sentHandle = [handle copy];
         }
-    }
-
-    /* hiding the view, as apps do while a page loads, only hides the page;
-     * the window follows the client's window, so it is not unmapped and mapped again. */
-    BOOL visible = _parentMapped && [_client window];
-    if (visible != _sentVisible) {
-        uint32_t value = OSSwapHostToBigInt32(visible);
-        [_bridge send:DW_VISIBLE identifier:0 data:[NSData dataWithBytes:&value length:4]];
-        _sentVisible = visible;
-    }
-
-    BOOL contentVisible = ![_client isHiddenOrHasHiddenAncestor];
-    if (contentVisible != _sentContentVisible) {
-        uint32_t value = OSSwapHostToBigInt32(contentVisible);
-        [_bridge send:DW_CONTENT_VISIBLE identifier:0 data:[NSData dataWithBytes:&value length:4]];
-        _sentContentVisible = contentVisible;
     }
 }
 
@@ -604,7 +632,10 @@ __attribute__((visibility("hidden")))
         (void)[window windowNumber];
         BOOL moved = window && [_subwindow respondsToSelector:@selector(moveToWindow:frame:)] &&
             [_subwindow moveToWindow:[window platformWindow] frame:[webView convertRect:[webView bounds] toView:nil]];
-        if (!moved) {
+        if (!moved && _offscreen) {
+            // Wayland subwindows cannot move, but an offscreen page needs none.
+            [self _detachSubwindow];
+        } else if (!moved) {
             [_bridge invalidate];
             [_bridge release];
             _bridge = nil;
@@ -617,6 +648,204 @@ __attribute__((visibility("hidden")))
 
 - (void)webViewDidChangeGeometry:(WKWebView *)webView {
     [self _updateNativeView];
+}
+
+#pragma mark - Offscreen view
+
+- (void)_send:(uint32_t)opcode values:(const uint32_t *)values count:(NSUInteger)count {
+    uint32_t wire[3];
+    for (NSUInteger i = 0; i < count; ++i)
+        wire[i] = OSSwapHostToBigInt32(values[i]);
+    [_bridge send:opcode identifier:0 data:[NSData dataWithBytes:wire length:count * 4]];
+}
+
+// The page has focus while the view is the first responder of the key window.
+- (void)_updateFocus {
+    BOOL focused = _offscreen && _firstResponder && [[_client window] isKeyWindow];
+    if (!_bridge || !_offscreen || focused == _sentFocus)
+        return;
+    uint32_t value = focused;
+    [self _send:DW_FOCUS values:&value count:1];
+    _sentFocus = focused;
+}
+
+- (void)_keyWindowChanged:(NSNotification *)notification {
+    if ([notification object] == [_client window])
+        [self _updateFocus];
+}
+
+- (void)webView:(WKWebView *)webView didChangeFirstResponder:(BOOL)firstResponder {
+    _firstResponder = firstResponder;
+    [self _updateFocus];
+}
+
+static int32_t thousandths(CGFloat value) {
+    return (int32_t)MAX(-2000000000.0, MIN(2000000000.0, round(value * 1000)));
+}
+
+// The key whose state a flagsChanged event reports is down when its modifier flag is set.
+static NSUInteger modifierFlag(unsigned short keyCode) {
+    switch (keyCode) {
+    case 0x38: case 0x3C: return NSShiftKeyMask;
+    case 0x3B: case 0x3E: return NSControlKeyMask;
+    case 0x3A: case 0x3D: return NSAlternateKeyMask;
+    case 0x37: case 0x36: return NSCommandKeyMask;
+    case 0x39: return NSAlphaShiftKeyMask;
+    case 0x3F: return NSFunctionKeyMask;
+    default: return 0;
+    }
+}
+
+- (BOOL)webView:(WKWebView *)webView handleEvent:(NSEvent *)event {
+    if (!_offscreen)
+        return NO;
+    if (!_bridge)
+        return YES;
+
+    NSEventType type = [event type];
+    NSPoint point = [webView convertPoint:[event locationInWindow] fromView:nil];
+    uint32_t values[3];
+    switch (type) {
+    case NSLeftMouseDown: case NSRightMouseDown: case NSOtherMouseDown:
+    case NSLeftMouseUp: case NSRightMouseUp: case NSOtherMouseUp: {
+        BOOL down = type == NSLeftMouseDown || type == NSRightMouseDown || type == NSOtherMouseDown;
+        if (down && [[webView window] firstResponder] != webView)
+            [[webView window] makeFirstResponder:webView];
+        values[0] = (uint32_t)(int32_t)lround(point.x);
+        values[1] = (uint32_t)(int32_t)lround(point.y);
+        [self _send:DW_POINTER values:values count:2];
+        values[0] = type == NSLeftMouseDown || type == NSLeftMouseUp ? 0 :
+            type == NSRightMouseDown || type == NSRightMouseUp ? 1 : (uint32_t)[event buttonNumber];
+        values[1] = down;
+        [self _send:DW_BUTTON values:values count:2];
+        return YES;
+    }
+    case NSMouseEntered:
+        _hovering = YES;
+        [_cursor set];
+        // fall through
+    case NSMouseMoved: case NSLeftMouseDragged: case NSRightMouseDragged: case NSOtherMouseDragged:
+        values[0] = (uint32_t)(int32_t)lround(point.x);
+        values[1] = (uint32_t)(int32_t)lround(point.y);
+        [self _send:DW_POINTER values:values count:2];
+        return YES;
+    case NSMouseExited:
+        _hovering = NO;
+        [self _send:DW_POINTER_LEFT values:NULL count:0];
+        return YES;
+    case NSCursorUpdate:
+        [_cursor set];
+        return YES;
+    case NSScrollWheel: {
+        BOOL precise = [event hasPreciseScrollingDeltas];
+        values[0] = precise;
+        values[1] = (uint32_t)thousandths([event scrollingDeltaX]);
+        values[2] = (uint32_t)thousandths([event scrollingDeltaY]);
+        [self _send:DW_SCROLL values:values count:3];
+        return YES;
+    }
+    case NSKeyDown: case NSKeyUp:
+        // The helper repeats held keys itself.
+        if (type == NSKeyDown && [event isARepeat])
+            return YES;
+        values[0] = [event keyCode];
+        values[1] = type == NSKeyDown;
+        [self _send:DW_KEY values:values count:2];
+        return YES;
+    case NSFlagsChanged: {
+        NSUInteger flag = modifierFlag([event keyCode]);
+        if (!flag)
+            return YES;
+        values[0] = [event keyCode];
+        values[1] = ([event modifierFlags] & flag) != 0;
+        if (flag == NSAlphaShiftKeyMask) {
+            // Caps Lock reports its lock state; the page sees one press per change.
+            values[1] = 1;
+            [self _send:DW_KEY values:values count:2];
+            values[1] = 0;
+        }
+        [self _send:DW_KEY values:values count:2];
+        return YES;
+    }
+    default:
+        return NO;
+    }
+}
+
+- (void)webView:(WKWebView *)webView drawRect:(NSRect)rect {
+    if (!_canvas)
+        return;
+
+    CGContextRef context = [[NSGraphicsContext currentContext] graphicsPort];
+    CGImageRef image = CGBitmapContextCreateImage(_canvas);
+    if (!context || !image) {
+        CGImageRelease(image);
+        return;
+    }
+    CGFloat width = CGBitmapContextGetWidth(_canvas), height = CGBitmapContextGetHeight(_canvas);
+    CGContextSaveGState(context);
+    // The view is flipped; the canvas rows run top-down.
+    CGContextTranslateCTM(context, 0, height);
+    CGContextScaleCTM(context, 1, -1);
+    CGContextDrawImage(context, CGRectMake(0, 0, width, height), image);
+    CGContextRestoreGState(context);
+    CGImageRelease(image);
+}
+
+// Applies a DW_FRAME patch; NO when it is malformed.
+- (BOOL)_applyFrame:(NSData *)data {
+    if ([data length] < 24)
+        return NO;
+
+    const uint8_t *bytes = [data bytes];
+    uint32_t width = WKNativeReadU32(bytes), height = WKNativeReadU32(bytes + 4);
+    uint32_t x = WKNativeReadU32(bytes + 8), y = WKNativeReadU32(bytes + 12);
+    uint32_t w = WKNativeReadU32(bytes + 16), h = WKNativeReadU32(bytes + 20);
+    if (width > 16384 || height > 16384 || x > width || w > width - x || y > height || h > height - y ||
+            [data length] - 24 != (NSUInteger)w * h * 4)
+        return NO;
+
+    if (!_canvas || CGBitmapContextGetWidth(_canvas) != width || CGBitmapContextGetHeight(_canvas) != height) {
+        [self _releaseCanvas];
+        if (!width || !height)
+            return YES;
+        _pixels = calloc((size_t)width * height, 4);
+        CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+        _canvas = _pixels ? CGBitmapContextCreate(_pixels, width, height, 8, (size_t)width * 4, space,
+            kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little) : NULL;
+        CGColorSpaceRelease(space);
+        if (!_canvas) {
+            [self _releaseCanvas];
+            return YES;
+        }
+        [_client setNeedsDisplay:YES];
+    }
+
+    for (uint32_t row = 0; row < h; ++row)
+        memcpy((uint8_t *)_pixels + ((size_t)(y + row) * width + x) * 4, bytes + 24 + (size_t)row * w * 4, (size_t)w * 4);
+    [_client setNeedsDisplayInRect:NSMakeRect(x, y, w, h)];
+    return YES;
+}
+
+- (void)_applyCursor:(uint32_t)shape {
+    NSCursor *cursor;
+    switch (shape) {
+    case DW_CURSOR_POINTING_HAND: cursor = [NSCursor pointingHandCursor]; break;
+    case DW_CURSOR_IBEAM: cursor = [NSCursor IBeamCursor]; break;
+    case DW_CURSOR_CROSSHAIR: cursor = [NSCursor crosshairCursor]; break;
+    case DW_CURSOR_NOT_ALLOWED: cursor = [NSCursor operationNotAllowedCursor]; break;
+    case DW_CURSOR_OPEN_HAND: cursor = [NSCursor openHandCursor]; break;
+    case DW_CURSOR_CLOSED_HAND: cursor = [NSCursor closedHandCursor]; break;
+    case DW_CURSOR_RESIZE_LEFT_RIGHT: cursor = [NSCursor resizeLeftRightCursor]; break;
+    case DW_CURSOR_RESIZE_UP_DOWN: cursor = [NSCursor resizeUpDownCursor]; break;
+    // GUESS: a page that hides the pointer is rare enough to show the arrow instead.
+    default: cursor = [NSCursor arrowCursor]; break;
+    }
+    [cursor retain];
+    [_cursor release];
+    _cursor = cursor;
+    if (_hovering)
+        [_cursor set];
 }
 
 #pragma mark - Helper events
@@ -649,6 +878,14 @@ static void (^nativeDecision(_WKNativeBridge *bridge, uint32_t identifier))(NSIn
 }
 
 - (void)_nativeFrame:(uint32_t)opcode identifier:(uint32_t)identifier data:(NSData *)data {
+    if (opcode == DW_FRAME || opcode == DW_CURSOR) {
+        if (!_offscreen || (opcode == DW_FRAME ? ![self _applyFrame:data] : [data length] != 4))
+            [self _protocolError];
+        else if (opcode == DW_CURSOR)
+            [self _applyCursor:WKNativeReadU32([data bytes])];
+        return;
+    }
+
     WKNativeLogMethod(self, _cmd);
     id <WKNavigationDelegate> delegate = [_client navigationDelegate];
     if (getenv("DARLING_WEBVIEW_DIAGNOSTICS")) {

@@ -65,7 +65,6 @@ destroy_image = bind('XDestroyImage', C.c_int, C.c_void_p)
 query_tree = bind('XQueryTree', C.c_int, C.c_void_p, C.c_ulong, C.POINTER(C.c_ulong),
                  C.POINTER(C.c_ulong), C.POINTER(C.POINTER(C.c_ulong)), C.POINTER(C.c_uint))
 free = bind('XFree', C.c_int, C.c_void_p)
-get_attributes = bind('XGetWindowAttributes', C.c_int, C.c_void_p, C.c_ulong, C.c_void_p)
 destroy_window = bind('XDestroyWindow', C.c_int, C.c_void_p, C.c_ulong)
 close_display = bind('XCloseDisplay', C.c_int, C.c_void_p)
 geometry = bind('XGetGeometry', C.c_int, C.c_void_p, C.c_ulong, C.POINTER(C.c_ulong),
@@ -185,7 +184,7 @@ class Engine:
         return opcode, identifier, self.exact(size)
 
     def create(self, embedding_parent=parent):
-        self.send(1, struct.pack('!IIIIIQ', 10, embedding_parent, 600, 400, 0, 1), fragmented=True)
+        self.send(1, struct.pack('!IIIIIQ', 11, embedding_parent, 600, 400, 0, 1), fragmented=True)
         opcode, _, payload = self.receive()
         assert opcode == 101
         return struct.unpack('!I', payload)[0]
@@ -457,56 +456,26 @@ try:
         engine.send(6)
         assert engine.process.wait(timeout=10) == 0
 
-    # parent 0 gives the view a window of its own (Wayland clients cannot embed it),
-    # hidden until DW_VISIBLE. Transient-for handles are ignored by an X11 helper; embedded views reject both.
-    def top_windows():
-        root, actual_parent, children, count = C.c_ulong(), C.c_ulong(), C.POINTER(C.c_ulong)(), C.c_uint()
-        assert query_tree(display, root_window(display), C.byref(root), C.byref(actual_parent),
-            C.byref(children), C.byref(count))
-        result = {children[index] for index in range(count.value)}
-        if children:
-            free(children)
-        return result
-
-    def viewable(window):
-        attributes = (C.c_int * 64)()
-        return get_attributes(display, window, attributes) and attributes[23] == 2
-
-    before = top_windows()
+    # parent 0 renders offscreen, which needs Wayland; an X11 helper refuses it.
+    # Embedded views ignore the offscreen view's handle and input; the retired visibility opcodes fail.
     with Engine(diagnostics=False) as engine:
-        assert engine.create(0) == 0, 'An own window was reported as an embedded child'
-        engine.send(12, b'')
-        engine.send(12, b'fixture-handle')
+        engine.send(1, struct.pack('!IIIIIQ', 11, 0, 600, 400, 0, 1))
+        assert engine.process.wait(timeout=10) == 1
+    with Engine(diagnostics=False) as engine:
+        engine.create()
+        engine.send(12, b'handle')
+        for opcode, values in ((15, (5, 5)), (16, (0, 1)), (16, (0, 0)), (17, ()), (18, (1, 0, 1000)),
+                (19, (0, 1)), (19, (0, 0)), (20, (1,))):
+            engine.send(opcode, struct.pack('!%dI' % len(values), *values))
         engine.send(2, base_uri + b'/paint-two')
         engine.finish_load()
-        sync(display, False)
-        assert not any(viewable(window) for window in top_windows() - before), 'Own window shown before DW_VISIBLE'
-        engine.send(13, struct.pack('!I', 1))
-        deadline = time.monotonic() + 5
-        while True:
-            sync(display, False)
-            shown = [window for window in top_windows() - before if viewable(window)]
-            if shown:
-                break
-            assert time.monotonic() < deadline, 'DW_VISIBLE did not show the own window'
-            time.sleep(0.02)
-        engine.send(13, struct.pack('!I', 0))
-        deadline = time.monotonic() + 5
-        while any(viewable(window) for window in shown):
-            assert time.monotonic() < deadline, 'DW_VISIBLE 0 did not hide the own window'
-            time.sleep(0.02)
-            sync(display, False)
-        engine.send(13, struct.pack('!I', 2))
-        assert engine.process.wait(timeout=10) == 1
-    for opcode, payload in ((12, b'handle'), (13, struct.pack('!I', 1))):
+        engine.send(6)
+        assert engine.process.wait(timeout=10) == 0
+    for opcode, payload in ((12, b'x' * 257), (13, struct.pack('!I', 1)), (14, struct.pack('!I', 1))):
         with Engine(diagnostics=False) as engine:
             engine.create()
             engine.send(opcode, payload)
             assert engine.process.wait(timeout=10) == 1
-    with Engine(diagnostics=False) as engine:
-        engine.create(0)
-        engine.send(12, b'x' * 257)
-        assert engine.process.wait(timeout=10) == 1
 
     hidden_parent = create_window(display, root_window(display), 0, 0, 640, 480, 0, 0, 0)
     sync(display, False)
@@ -580,7 +549,7 @@ try:
         render_state_diagnostics=True,
         redirect_cancelled=True, http_callback_cancelled=True, uri_loaded=True, malformed_rejected=True,
         pending_disconnect_clean=True, resized=True, headers_preserved=True, untrusted_tls_rejected=True,
-        animated_navigation_painted=True, own_window=True, sandboxed=True, resource_limits=True)
+        animated_navigation_painted=True, offscreen_refused=True, sandboxed=True, resource_limits=True)
     if xtst:
         result.update(pointer_focus=True, keyboard_input=True, focus_return=True)
     print(json.dumps(result))
