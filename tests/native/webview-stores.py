@@ -75,14 +75,14 @@ class Client:
         assert length <= 16 * 1024 * 1024
         return opcode, identifier, self.exact(length)
     def lease(self, token, persistent=False):
-        self.send(9, struct.pack('!IIQ', 10, persistent, token))
+        self.send(9, struct.pack('!IIQ', 11, persistent, token))
     def clear(self, mask, since=0):
         self.send(10, struct.pack('!IQ', mask, since), 73)
         opcode, identifier, payload = self.receive()
         assert opcode == 108 and identifier == 73, 'Missing store removal acknowledgement'
         return struct.unpack('!I', payload)[0]
     def create(self, token, persistent=False):
-        self.send(1, struct.pack('!IIIIIQ', 10, parent, 600, 400, persistent, token))
+        self.send(1, struct.pack('!IIIIIQ', 11, parent, 600, 400, persistent, token))
         assert self.receive()[0] == 101
     def load(self, path):
         self.send(2, ('http://127.0.0.1:%d%s' % (server.server_port, path)).encode())
@@ -189,7 +189,7 @@ with tempfile.TemporaryDirectory(prefix='oriel-store-fixture-') as temporary:
         assert malformed.socket.recv(1) == b'', 'Malformed client was not disconnected'
         malformed.close()
         invalid_store = Client(endpoint)
-        invalid_store.send(9, struct.pack('!IIQ', 10, 0xffffffff, 0))
+        invalid_store.send(9, struct.pack('!IIQ', 11, 0xffffffff, 0))
         assert invalid_store.socket.recv(1) == b'', 'Invalid persistence flag was accepted'
         invalid_store.close()
         survivor = view(4)
