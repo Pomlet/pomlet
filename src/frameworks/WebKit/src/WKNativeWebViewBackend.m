@@ -16,6 +16,7 @@
 #import "WKWebViewBackend.h"
 #import "WKNativeTransport.h"
 #import "WKNativeDiagnostics.h"
+#include <ctype.h>
 #include "../../../native/webview/protocol.h"
 #include <errno.h>
 #include <limits.h>
@@ -50,6 +51,30 @@ static CGSubWindow *createParkedSubwindow(NSRect frame) {
     return subwindow;
 }
 
+// WebKitGTK reports some URIs with characters NSURL refuses, such as raw
+// spaces, '|' or non-ASCII. Escapes them the way WebKit converts its URLs to NSURL.
+static NSURL *nativeURL(const uint8_t *bytes, NSUInteger length) {
+    NSString *string = [[[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding] autorelease];
+    NSURL *url = string ? [NSURL URLWithString:string] : nil;
+    if (url || !string)
+        return url;
+
+    NSMutableString *escaped = [NSMutableString stringWithCapacity:length * 3];
+    BOOL fragment = NO;
+    for (NSUInteger i = 0; i < length; ++i) {
+        unsigned char value = bytes[i];
+        BOOL hex = i + 2 < length && isxdigit(bytes[i + 1]) && isxdigit(bytes[i + 2]);
+        BOOL keep = (value && value < 0x80 && (isalnum(value) || strchr("-._~:/?[]@!$&'()*+,;=", value))) ||
+            (value == '%' && hex) || (value == '#' && !fragment);
+        fragment |= value == '#';
+        if (keep)
+            [escaped appendFormat:@"%c", value];
+        else
+            [escaped appendFormat:@"%%%02X", value];
+    }
+    return [NSURL URLWithString:escaped];
+}
+
 static WKNavigationAction *nativeAction(NSData *data) {
     if ([data length] < 12)
         return nil;
@@ -72,9 +97,7 @@ static WKNavigationAction *nativeAction(NSData *data) {
             return nil;
     }
 
-    NSString *string = [[[NSString alloc] initWithBytes:bytes + 12 length:uriLength
-        encoding:NSUTF8StringEncoding] autorelease];
-    NSURL *url = string ? [NSURL URLWithString:string] : nil;
+    NSURL *url = nativeURL(bytes + 12, uriLength);
     if (!url)
         return nil;
 
@@ -98,11 +121,10 @@ static WKNavigationResponse *nativeResponse(NSData *data) {
     if (flags > 3 || count > 1024 || uriLength > available - offset || mimeLength > available - offset - uriLength)
         return nil;
 
-    NSString *uri = [[[NSString alloc] initWithBytes:bytes + offset length:uriLength encoding:NSUTF8StringEncoding] autorelease];
+    NSURL *url = nativeURL(bytes + offset, uriLength);
     offset += uriLength;
     NSString *mime = [[[NSString alloc] initWithBytes:bytes + offset length:mimeLength encoding:NSUTF8StringEncoding] autorelease];
     offset += mimeLength;
-    NSURL *url = uri ? [NSURL URLWithString:uri] : nil;
     if (!url || !mime)
         return nil;
 
@@ -905,8 +927,7 @@ static void (^nativeDecision(_WKNativeBridge *bridge, uint32_t identifier))(NSIn
     if (opcode == DW_URI_CHANGED) {
         if (identifier && identifier != _serial)
             return;
-        NSString *string = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
-        NSURL *url = [data length] && string ? [NSURL URLWithString:string] : nil;
+        NSURL *url = [data length] ? nativeURL([data bytes], [data length]) : nil;
         if ([data length] && !url) {
             [self _protocolError];
             return;
