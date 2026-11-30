@@ -1,4 +1,4 @@
-//! Native WebKit, system-browser sign-in and keychain-key helpers.
+//! Native WebKit, system-browser sign-in and keychain-key helpers, and the session bus relay.
 //!
 //! Their sockets live inside the prefix, where Darling programs reach them. This process owns the
 //! listening sockets and passes them to the helpers, which inherit the container's resource budget
@@ -21,6 +21,7 @@ use anyhow::{bail, Context, Result};
 use rustix::event::{poll, PollFd, PollFlags, Timespec};
 use rustix::fs::{flock, FlockOperation, Mode};
 
+use crate::bus;
 use crate::container::Runtime;
 use crate::paths;
 use crate::session::{self, Session};
@@ -85,11 +86,6 @@ impl<'a> Helpers<'a> {
         let auth = session::native_tool(profile, "auth_helper", "oriel-auth-session");
         let keystore = session::native_tool(profile, "keystore_helper", "oriel-keystore");
         let mut environment = BTreeMap::new();
-        if webview.is_none() && auth.is_none() && keystore.is_none() {
-            eprintln!("oriel: native helpers are not installed; sign-in is unavailable");
-            return Ok(environment);
-        }
-
         let sockets = self.session.runtime.shared_directory("/private/var/run/oriel")?;
         let directory = sockets.join(std::process::id().to_string());
         let virtual_directory = format!("/private/var/run/oriel/{}", std::process::id());
@@ -98,6 +94,25 @@ impl<'a> Helpers<'a> {
         self.directory = Some(directory.clone());
         let socket_directory = File::open(&sockets)?;
         let session_directory = File::open(&directory)?;
+
+        let runtime_bus = paths::runtime().join("bus");
+        let desktop_bus = env::var("DBUS_SESSION_BUS_ADDRESS")
+            .ok()
+            .or_else(|| runtime_bus.exists().then(|| format!("unix:path={}", runtime_bus.display())));
+        match desktop_bus.as_deref().and_then(bus::Address::parse) {
+            Some(address) => {
+                let listener = self.listen(&session_directory, &directory, "bus.sock")?;
+                bus::serve(listener, address);
+                let path = self.session.runtime.native_path(&format!("{virtual_directory}/bus.sock"))?;
+                environment.insert("DBUS_SESSION_BUS_ADDRESS".into(), bus::path_address(&path.to_string_lossy()));
+            }
+            None => eprintln!("oriel: no desktop session bus; applications have no global menu or notifications"),
+        }
+
+        if webview.is_none() && auth.is_none() && keystore.is_none() {
+            eprintln!("oriel: native helpers are not installed; sign-in is unavailable");
+            return Ok(environment);
+        }
         let procs = self.container_procs()?;
         let logs = paths::state().join("logs");
         fs::create_dir_all(&logs)?;
@@ -117,11 +132,6 @@ impl<'a> Helpers<'a> {
                 native.insert("GDK_BACKEND".into(), "wayland".into());
             }
         }
-        let runtime_bus = paths::runtime().join("bus");
-        let desktop_bus = env::var("DBUS_SESSION_BUS_ADDRESS")
-            .ok()
-            .or_else(|| runtime_bus.exists().then(|| format!("unix:path={}", runtime_bus.display())));
-
         match keystore {
             Some(keystore) => {
                 // secd is started by launchd, so libaks finds this socket at a fixed path; a second

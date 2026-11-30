@@ -5,6 +5,7 @@
 //! and supervises them until it exits. No account data is read or logged.
 
 mod apps;
+mod bus;
 mod container;
 mod desktop;
 mod helpers;

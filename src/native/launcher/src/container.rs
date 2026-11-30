@@ -229,6 +229,16 @@ impl Runtime {
         Ok(self.prefix()?.join(path.trim_start_matches('/')))
     }
 
+    /// The path at which native libraries that Darling programs load, such as libdbus, find the
+    /// file Darling's processes see at PATH.
+    pub fn native_path(&self, path: &str) -> Result<PathBuf> {
+        let relative = path.trim_start_matches('/');
+        Ok(match self {
+            Runtime::Container(_) => Path::new("/prefix").join(relative),
+            Runtime::Host(host) => host.prefix.canonicalize()?.join(relative),
+        })
+    }
+
     /// `darling shell`, followed by the arguments.
     pub fn darling<I, S>(&self, arguments: I) -> Command
     where
