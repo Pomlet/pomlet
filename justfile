@@ -77,18 +77,37 @@ darling-nix build="build" output="build/runtime-nix":
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --install-only
     nix-build nix -A darling -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/darling"
 
-# Build Oriel as one package with the Nix-built Darling tree (after darling-nix) and macOS packages installed
-# read-only into it, e.g. `just oriel-bundle result ~/Office.pkg`, then `nix profile install ./result`.
+# Install macOS packages once and keep what the install wrote as an app layer: a plain store path that no
+# Darling update rebuilds, e.g. `just app-layer ~/Office.pkg`. build/app-layers/NAME keeps it alive.
 [group('build')]
 [positional-arguments]
-oriel-bundle output +packages:
+app-layer +packages:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    stored=$(for package in "$@"; do printf '(builtins.storePath %s) ' "$(nix-store --add-fixed sha256 "$package")"; done)
+    name=$(basename "$1" .pkg | sed -E 's/^[0-9a-z]{32}-//' | tr -c 'A-Za-z0-9+._?=\n-' '-')
+    mkdir -p build/app-layers
+    NIXPKGS_ALLOW_UNFREE=1 nix-build nix -A app-layer -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
+        --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg macPackages "[ $stored]" -o build/app-layers/capture
+    capture=$(readlink -f build/app-layers/capture)
+    layer=$(nix store add-path --name "oriel-app-$name" "$capture")
+    nix-store --add-root "build/app-layers/$name" --realise "$layer" > /dev/null
+    rm build/app-layers/capture
+    nix store delete "$capture" > /dev/null 2>&1 || true
+    echo "$layer"
+
+# Build Oriel as one package: the launcher, Darling's components (after darling-nix) and app layers, joined
+# in the store, e.g. `just oriel-bundle result build/app-layers/Office`, then `nix profile install ./result`.
+[group('build')]
+[positional-arguments]
+oriel-bundle output *layers:
     #!/usr/bin/env bash
     set -euo pipefail
     output=$1
     shift
-    stored=$(for package in "$@"; do printf '(builtins.storePath %s) ' "$(nix-store --add-fixed sha256 "$package")"; done)
-    NIXPKGS_ALLOW_UNFREE=1 nix-build nix -A oriel-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
-        --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg macPackages "[ $stored]" -o "$output"
+    stored=$(for layer in "$@"; do printf '(builtins.storePath %s) ' "$(readlink -f "$layer")"; done)
+    nix-build nix -A oriel-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
+        --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg appLayers "[ $stored]" -o "$output"
 
 # Package a built Darling tree as a Nix-built runtime image, loaded as localhost/oriel-runtime:nix.
 [group('build')]

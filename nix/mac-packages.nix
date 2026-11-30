@@ -1,8 +1,9 @@
-# installs macOS packages into a read-only Darling system root.
+# captures what installing macOS packages writes, as a system root component.
 # Apple's installer runs inside Darling during the build, so package scripts run as on macOS. The
-# files the install writes are merged onto a copy of Darling's root, because the launcher finds its
-# root next to itself; the result replaces `darling`, and users' prefixes keep only their own state.
-{ lib, runCommand, rsync, darling, packages, name ? "oriel-darling-apps" }:
+# output holds only the files the install wrote, with identical copies (packages that copy shared
+# frameworks into each app) collapsed into relative links. `just app-layer` adds it to the store
+# again as a plain path, which no longer depends on Darling, so a Darling update never reinstalls.
+{ lib, runCommand, rsync, python3, darling, packages, name ? "oriel-app-layer" }:
 
 let
   # State of the build's own prefix that Darling's services update while the installer runs.
@@ -14,7 +15,7 @@ let
   ];
 in
 runCommand name {
-  nativeBuildInputs = [ rsync ];
+  nativeBuildInputs = [ rsync python3 ];
   passthru = { inherit darling packages; };
   meta.license = lib.licenses.unfree;
 } ''
@@ -30,9 +31,9 @@ runCommand name {
   '') packages}
   ${darling}/bin/darling shutdown
 
-  cp -a ${darling} $out
-  chmod -R u+w $out
+  mkdir $out
   (cd $DPREFIX && find . \( -type f -o -type l \) -cnewer $TMPDIR/before \
     ${lib.concatMapStringsSep " " (path: "-not -path ${lib.escapeShellArg path}") transient} -print0) \
-    | rsync -a --from0 --files-from=- $DPREFIX/ $out/libexec/darling/
+    | rsync -a --from0 --files-from=- $DPREFIX/ $out/
+  python3 ${./dedup-links.py} $out
 ''

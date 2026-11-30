@@ -1,9 +1,10 @@
 # Oriel's Linux-side packages.
 # Build with `nix-build nix -A oriel`, or `nix build` with the root flake; the Darling runtime ships as a container image.
 # `--arg runtimeRoot DIR/root` adds a Darling install tree for the host (darling) and its image (runtime-image);
-# `--arg macPackages [ PKG ... ]` adds darling-apps, a read-only Darling root with those .pkg files installed;
-# oriel-bundle is the launcher with that runtime on its PATH.
-{ pkgs ? import <nixpkgs> { }, runtimeRoot ? null, macPackages ? [ ] }:
+# `--arg macPackages [ PKG ... ]` adds app-layer, what installing those .pkg files writes (`just app-layer`
+# adds it to the store as a plain path); `--arg appLayers [ PATH ... ]` adds such paths to oriel-bundle,
+# the launcher with Darling's components and those layers joined into its runtime.
+{ pkgs ? import <nixpkgs> { }, runtimeRoot ? null, macPackages ? [ ], appLayers ? [ ] }:
 
 let
   base = rec {
@@ -16,7 +17,7 @@ in
 base // pkgs.lib.optionalAttrs (runtimeRoot != null) rec {
   darling = pkgs.callPackage ./darling.nix { root = runtimeRoot; };
   runtime-image = pkgs.callPackage ./runtime-image.nix { inherit darling; };
-  darling-apps = pkgs.callPackage ./mac-packages.nix { inherit darling; packages = macPackages; };
-  # The launcher with its runtime and applications, as one package.
-  oriel-bundle = base.oriel.override { darling = if macPackages == [ ] then darling else darling-apps; };
+  app-layer = pkgs.callPackage ./mac-packages.nix { inherit darling; packages = macPackages; };
+  # The launcher with its runtime and applications; app layers win over Darling's own files.
+  oriel-bundle = base.oriel.override { darling = darling.join { roots = appLayers ++ darling.roots; }; };
 }
