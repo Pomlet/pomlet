@@ -74,6 +74,26 @@ impl Session {
         Ok(found)
     }
 
+    fn apps_running(&self) -> Result<bool> {
+        for bundle in &apps::installed(&self.prefix()?) {
+            if self.current(bundle)?.is_some() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Darling keeps its server and daemons until `darling shutdown`, so a host
+    /// runtime stops with its last application.
+    fn stop_unused(&self) -> Result<()> {
+        let Runtime::Host(host) = &self.runtime else { return Ok(()) };
+        let _lock = launch_lock()?;
+        if host.running() && !self.apps_running()? {
+            host.shutdown()?;
+        }
+        Ok(())
+    }
+
     fn user_bootstrap_uid(&self) -> Result<Option<u32>> {
         if !self.profile.applications.user_bootstrap {
             return Ok(None);
@@ -261,6 +281,15 @@ fn choose(session: &Session, app: Option<&str>, target: Option<&Opened>) -> Resu
 
 pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Result<ExitCode> {
     let session = Session::load(profile)?;
+    let lock = launch_lock()?;
+    if let Runtime::Host(host) = &session.runtime {
+        if host.server_outdated() {
+            if session.apps_running()? {
+                bail!("Oriel was updated while applications of the previous version still run; quit them and open again");
+            }
+            host.shutdown()?;
+        }
+    }
     session.runtime.start()?;
     let bundle = choose(&session, app, opened)?;
     let (document, url) = match opened {
@@ -299,6 +328,7 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
     let result = (|| -> Result<()> {
         environment.extend(helpers.start(if wayland.is_some() { None } else { display.as_deref() })?);
         let target = session.launch(&bundle, document.as_deref(), &environment)?;
+        drop(lock);
         println!("oriel: {} is running (pid {})", bundle.name, target.pid);
         // URLs reach a running application as kAEGetURL events, not as arguments.
         if let Some(url) = url {
@@ -322,7 +352,19 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
         Ok(())
     })();
     helpers.stop();
+    if let Err(error) = session.stop_unused() {
+        eprintln!("oriel: Darling keeps running: {error:#}");
+    }
     result.map(|()| ExitCode::SUCCESS)
+}
+
+/// held from starting the runtime until an application runs in it, and while
+/// stopping an unused runtime, so that one launcher does not stop the runtime another is starting.
+fn launch_lock() -> Result<fs::File> {
+    fs::create_dir_all(paths::state())?;
+    let file = fs::OpenOptions::new().create(true).truncate(false).write(true).open(paths::state().join("launch.lock"))?;
+    rustix::fs::flock(&file, rustix::fs::FlockOperation::LockExclusive)?;
+    Ok(file)
 }
 
 pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {

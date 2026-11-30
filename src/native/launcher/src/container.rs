@@ -106,9 +106,31 @@ impl Host {
         fs::read_to_string(self.prefix.join(".init.pid")).ok()?.trim().parse().ok()
     }
 
+    fn program(&self) -> Option<PathBuf> {
+        if self.darling.components().count() > 1 { Some(self.darling.clone()) } else { crate::session::find_command(&self.darling.to_string_lossy()) }
+    }
+
     fn setuid_root(&self) -> bool {
-        let program = if self.darling.components().count() > 1 { Some(self.darling.clone()) } else { crate::session::find_command(&self.darling.to_string_lossy()) };
-        program.and_then(|program| fs::metadata(program).ok()).is_some_and(|metadata| metadata.uid() == 0 && metadata.mode() & 0o4000 != 0)
+        self.program().and_then(|program| fs::metadata(program).ok()).is_some_and(|metadata| metadata.uid() == 0 && metadata.mode() & 0o4000 != 0)
+    }
+
+    /// whether a server of another Darling build runs this prefix. Darling keeps
+    /// its server until `darling shutdown`, so after an update new processes would join the old one.
+    pub fn server_outdated(&self) -> bool {
+        let Some(pid) = self.init_pid() else { return false };
+        let Some(server) = self.program().and_then(|program| program.canonicalize().ok()).map(|program| program.with_file_name("darlingserver")) else { return false };
+        match (fs::metadata(format!("/proc/{pid}/exe")), fs::metadata(server)) {
+            (Ok(running), Ok(installed)) => (running.dev(), running.ino()) != (installed.dev(), installed.ino()),
+            _ => false,
+        }
+    }
+
+    pub fn running(&self) -> bool {
+        self.init_pid().is_some_and(|pid| Path::new(&format!("/proc/{pid}")).exists())
+    }
+
+    pub fn shutdown(&self) -> Result<()> {
+        run(self.command().arg("shutdown").stdin(Stdio::null()).stdout(Stdio::null()))
     }
 }
 
@@ -151,7 +173,7 @@ impl Runtime {
         match self {
             Runtime::Container(container) => container.prefix(),
             Runtime::Host(host) => {
-                if !host.init_pid().is_some_and(|pid| Path::new(&format!("/proc/{pid}")).exists()) {
+                if !host.running() {
                     run(self.darling(["/usr/bin/true"]).stdin(Stdio::null()).stdout(Stdio::null()))?;
                 }
                 let pid = host.init_pid().context("Darling did not start")?;
