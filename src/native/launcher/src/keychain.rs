@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 use crate::paths;
 use crate::session::Session;
 
-const HELPER: &str = "/usr/local/libexec/oriel-word-keychain";
+const HELPER: &str = "/usr/local/libexec/oriel-keychain";
 const NO_DEFAULT: i64 = -25307;
 const PREFIX: &str = "/prefix";
 

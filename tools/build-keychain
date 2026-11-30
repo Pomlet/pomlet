@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib/darwin-swift-build"
 oriel_swift_build_init
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
-output=${1:?Usage: build-word-keychain OUTPUT}
+output=${1:?Usage: build-keychain OUTPUT}
 mkdir -p "$(dirname "$output")"
 link_flags=()
 if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
@@ -11,5 +11,5 @@ if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
                 -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
 fi
 oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc \
-    "$repo_root/src/native/word-keychain.m" -framework Foundation -framework Security -o "$output"
+    "$repo_root/src/native/keychain.m" -framework Foundation -framework Security -o "$output"
 oriel_verify_native "$output"

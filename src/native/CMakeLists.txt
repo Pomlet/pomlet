@@ -56,13 +56,13 @@ if (COMPONENT_gui)
 	wrap_elf(GLU libGLU.so "System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries")
 endif()
 
-# creates and unlocks Word's managed default keychain
+# creates and unlocks the managed default keychain
 # without exposing its secret; tools/word_keychain.py runs it in the prefix.
 if (COMPONENT_cli)
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "cli")
 
-	add_darling_executable(oriel-word-keychain word-keychain.m)
-	target_compile_options(oriel-word-keychain PRIVATE -nostdinc)
-	target_link_libraries(oriel-word-keychain system Foundation Security)
-	install(TARGETS oriel-word-keychain DESTINATION libexec/darling/usr/local/libexec)
+	add_darling_executable(oriel-keychain keychain.m)
+	target_compile_options(oriel-keychain PRIVATE -nostdinc)
+	target_link_libraries(oriel-keychain system Foundation Security)
+	install(TARGETS oriel-keychain DESTINATION libexec/darling/usr/local/libexec)
 endif()

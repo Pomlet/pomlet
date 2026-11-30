@@ -13,7 +13,7 @@ import stat
 import subprocess
 
 
-_HELPER = '/usr/local/libexec/oriel-word-keychain'
+_HELPER = '/usr/local/libexec/oriel-keychain'
 _NO_DEFAULT = -25307
 
 
