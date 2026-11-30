@@ -73,6 +73,12 @@ pub fn main() -> ExitCode {
         eprintln!("darling-native-webview: no display");
         return ExitCode::FAILURE;
     }
+    // WebKitGTK scales pages by gtk-xft-dpi / 1024 / 96 without checking for
+    // GTK's unset value -1, which hosts without XSETTINGS or a settings portal report. Every view
+    // after the first then gets a NaN zoom and shows only its top-left pixel.
+    if let Some(settings) = gtk4::Settings::default().filter(|settings| settings.gtk_xft_dpi() <= 0) {
+        settings.set_gtk_xft_dpi(96 * 1024);
+    }
     let Some(socket) = inherited(SOCKET_FD).and_then(|fd| gio::Socket::from_fd(fd).ok()) else {
         eprintln!("darling-native-webview: fd 3 is not a socket");
         return ExitCode::FAILURE;
