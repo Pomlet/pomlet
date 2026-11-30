@@ -241,7 +241,12 @@ static id layerContext(NSView *view) {
 @end
 
 static void checkHostedBoundary(void) {
+    // A layer tree gets its context in a window.
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 16, 16)
+            styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
     NSView *host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 16, 16)];
+    window.contentView = host;
     host.wantsLayer = YES;
     assert([layerContext(host) isSoftware]);
     CALayer *hosted = [CALayer layer];
@@ -254,11 +259,13 @@ static void checkHostedBoundary(void) {
     assert(ordinary.layer.superlayer == hosted && layerContext(ordinary) == nil);
     UpdatingGroup *updating = [[UpdatingGroup alloc] initWithFrame:NSMakeRect(0, 0, 8, 8)];
     [host addSubview:updating];
-    assert(updating.layer.superlayer == nil && [layerContext(updating) isSoftware]);
+    // The GL renderer of a hosted tree draws all of it (see layerTreeIsSoftware() in NSView.m).
+    assert(updating.layer.superlayer == hosted && layerContext(updating) == nil);
     [updating release];
     [ordinary release];
+    [window release];
     [host release];
-    puts("PASS hosted native layers and software updateLayer boundaries");
+    puts("PASS hosted native layers keep their subviews in one tree");
 }
 
 static void checkMovingRoot(BOOL layered) {
