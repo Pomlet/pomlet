@@ -30,7 +30,7 @@ rustPlatform.buildRustPackage {
   '';
 
   meta = {
-    description = "Run macOS applications such as Microsoft Word for Mac on Linux through the Oriel Darling runtime";
+    description = "Run macOS applications on Linux through the Oriel Darling runtime";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "oriel";

@@ -10,7 +10,7 @@ let
 in
 {
   options.programs.oriel = {
-    enable = lib.mkEnableOption "Oriel, which runs macOS applications such as Microsoft Word through Darling";
+    enable = lib.mkEnableOption "Oriel, which runs macOS applications through Darling";
     package = lib.mkOption {
       type = lib.types.package;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.oriel;
