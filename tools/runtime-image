@@ -5,6 +5,7 @@
 offline build image; only `podman build` fetches Ubuntu packages.
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -13,13 +14,9 @@ import subprocess
 REPO = Path(__file__).resolve().parent.parent
 # the image copies the installed tree in layers, ordered from rarely to often
 # changed, so a rebuild after a framework fix stores only the last layer again. Paths are relative
-# to Darling's libexec directory; whatever no layer names goes into `system`.
-LAYERS = {
-    'stable': ['usr/share', 'usr/lib/swift', 'Library/Developer', 'System/Library/Perl',
-               'System/Library/Frameworks/Ruby.framework', 'System/Library/Frameworks/Python.framework',
-               'System/Library/Frameworks/JavaScriptCore.framework'],
-    'frameworks': ['System/Library/Frameworks', 'System/Library/PrivateFrameworks'],
-}
+# to Darling's libexec directory; whatever no layer names goes into `system`. nix/darling.nix splits
+# its components the same way.
+LAYERS = json.loads((REPO / 'nix/runtime-layers.json').read_text())
 # Resolve the Ubuntu package behind every shared library the native ELF files
 # load, and behind the libraries Darling's Mach-O bridges load (listed by elfdep).
 SCAN = r'''

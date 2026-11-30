@@ -1,0 +1,6 @@
+{
+  "stable": ["usr/share", "usr/lib/swift", "Library/Developer", "System/Library/Perl",
+             "System/Library/Frameworks/Ruby.framework", "System/Library/Frameworks/Python.framework",
+             "System/Library/Frameworks/JavaScriptCore.framework"],
+  "frameworks": ["System/Library/Frameworks", "System/Library/PrivateFrameworks"]
+}
