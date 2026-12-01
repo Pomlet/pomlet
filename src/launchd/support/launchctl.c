@@ -144,6 +144,7 @@ static CFPropertyListRef CreateMyPropertyListFromCachedFile(const char *posixfil
 static bool require_jobs_from_cache(void);
 #endif
 static CFPropertyListRef CreateMyPropertyListFromFile(const char *);
+static CFBooleanRef job_disabled_override(CFStringRef label);
 static CFPropertyListRef CFPropertyListCreateFromFile(CFURLRef plistURL);
 static void WriteMyPropertyListToFile(CFPropertyListRef, const char *);
 static bool path_goodness_check(const char *path, bool forceload);
@@ -291,6 +292,14 @@ static CFMutableDictionaryRef _launchctl_overrides_db = NULL;
 
 static char *_launchctl_job_overrides_db_path;
 static char *_launchctl_managername = NULL;
+
+#ifdef DARLING
+/* Overrides the system root ships, in the database's format, for jobs the database has none for.
+ * Apps live in read-only layers that are updated by replacing the layer, so it disables their own
+ * background updaters; "launchctl enable" turns one on again. */
+#define LAUNCHCTL_DEFAULT_OVERRIDES_PATH "/usr/share/launchd/default-overrides.plist"
+static CFDictionaryRef _launchctl_default_overrides = NULL;
+#endif
 
 #if READ_JETSAM_DEFAULTS
 static CFDictionaryRef _launchctl_jetsam_defaults = NULL;
@@ -946,14 +955,9 @@ read_plist_file(const char *file, bool editondisk, bool load)
 		return NULL;
 	}
 
-	if (_launchctl_overrides_db) {
-		CFDictionaryRef overrides = CFDictionaryGetValue(_launchctl_overrides_db, label);
-		if (overrides && CFTypeCheck(overrides, CFDictionary)) {
-			CFBooleanRef disabled = CFDictionaryGetValue(overrides, CFSTR(LAUNCH_JOBKEY_DISABLED));
-			if (disabled && CFTypeCheck(disabled, CFBoolean)) {
-				CFDictionarySetValue((CFMutableDictionaryRef)plist, CFSTR(LAUNCH_JOBKEY_DISABLED), disabled);
-			}
-		}
+	CFBooleanRef disabled = job_disabled_override(label);
+	if (disabled) {
+		CFDictionarySetValue((CFMutableDictionaryRef)plist, CFSTR(LAUNCH_JOBKEY_DISABLED), disabled);
 	}
 
 	if (editondisk) {
@@ -2720,6 +2724,51 @@ overrides_db_close(int dbfd)
 	}
 }
 
+static CFBooleanRef
+overrides_disabled(CFDictionaryRef overrides, CFStringRef label)
+{
+	CFDictionaryRef job = overrides ? CFDictionaryGetValue(overrides, label) : NULL;
+	if (!job || !CFTypeCheck(job, CFDictionary)) {
+		return NULL;
+	}
+
+	CFBooleanRef disabled = CFDictionaryGetValue(job, CFSTR(LAUNCH_JOBKEY_DISABLED));
+	return disabled && CFTypeCheck(disabled, CFBoolean) ? disabled : NULL;
+}
+
+#ifdef DARLING
+static CFDictionaryRef
+default_overrides(void)
+{
+	static bool loaded;
+	if (!loaded) {
+		loaded = true;
+		if (access(LAUNCHCTL_DEFAULT_OVERRIDES_PATH, R_OK) == 0) {
+			CFPropertyListRef defaults = CreateMyPropertyListFromFile(LAUNCHCTL_DEFAULT_OVERRIDES_PATH);
+			if (defaults && CFTypeCheck(defaults, CFDictionary)) {
+				_launchctl_default_overrides = defaults;
+			} else if (defaults) {
+				CFRelease(defaults);
+			}
+		}
+	}
+	return _launchctl_default_overrides;
+}
+#endif
+
+/* The job's Disabled override from the database, or else from the system root's defaults; NULL without one. */
+static CFBooleanRef
+job_disabled_override(CFStringRef label)
+{
+	CFBooleanRef disabled = overrides_disabled(_launchctl_overrides_db, label);
+#ifdef DARLING
+	if (!disabled) {
+		disabled = overrides_disabled(default_overrides(), label);
+	}
+#endif
+	return disabled;
+}
+
 /*
  * The domain-target subcommands of launchctl 2 (OS X 10.10 and later) for the system domain:
  * bootstrap, bootout, enable, disable, print and print-disabled, with its exit statuses.
@@ -2942,15 +2991,15 @@ enable_disable_cmd(int argc, char *const argv[])
 }
 
 static void
-print_disabled_entry(const void *key, const void *value, void *context __attribute__((unused)))
+print_disabled_entry(const void *key, const void *value __attribute__((unused)), void *context)
 {
-	if (!CFTypeCheck(key, CFString) || !CFTypeCheck(value, CFDictionary)) {
+	if (!CFTypeCheck(key, CFString) || (context && overrides_disabled(context, key))) {
 		return;
 	}
 
-	CFBooleanRef disabled = CFDictionaryGetValue(value, CFSTR(LAUNCH_JOBKEY_DISABLED));
+	CFBooleanRef disabled = job_disabled_override(key);
 	char label[PATH_MAX];
-	if (disabled && CFTypeCheck(disabled, CFBoolean) && CFStringGetCString(key, label, sizeof(label), kCFStringEncodingUTF8)) {
+	if (disabled && CFStringGetCString(key, label, sizeof(label), kCFStringEncodingUTF8)) {
 		fprintf(stdout, "\t\"%s\" => %s\n", label, CFBooleanGetValue(disabled) ? "true" : "false");
 	}
 }
@@ -2970,6 +3019,11 @@ print_disabled_cmd(int argc, char *const argv[])
 	if (_launchctl_overrides_db) {
 		CFDictionaryApplyFunction(_launchctl_overrides_db, print_disabled_entry, NULL);
 	}
+#ifdef DARLING
+	if (default_overrides()) {
+		CFDictionaryApplyFunction(default_overrides(), print_disabled_entry, _launchctl_overrides_db);
+	}
+#endif
 	fprintf(stdout, "}\n");
 	overrides_db_close(dbfd);
 	return 0;

@@ -13,3 +13,4 @@ install(FILES man/launchd.8 DESTINATION libexec/darling/usr/share/man/man8)
 
 install(DIRECTORY DESTINATION libexec/darling/Library/LaunchDaemons)
 install(DIRECTORY DESTINATION libexec/darling/Library/LaunchAgents)
+install(FILES default-overrides.plist DESTINATION libexec/darling/usr/share/launchd)

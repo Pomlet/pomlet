@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Jobs that stay disabled unless "launchctl enable" turns them on: apps' own updaters, which cannot
+     update an app layer. -->
+<plist version="1.0">
+<dict>
+	<!-- Microsoft AutoUpdate's Update Assistant, which checks for Office updates when it is loaded and hourly. -->
+	<key>com.microsoft.update.agent</key>
+	<dict>
+		<key>Disabled</key>
+		<true/>
+	</dict>
+</dict>
+</plist>
