@@ -3,12 +3,12 @@
 [group('launcher')]
 [positional-arguments]
 oriel *args:
-    @cargo run --quiet --release -j 4 --manifest-path src/native/launcher/Cargo.toml -- "$@"
+    @cargo run --quiet --release --manifest-path src/native/launcher/Cargo.toml -- "$@"
 
 # Build the launcher and native sign-in helpers with Nix.
 [group('launcher')]
 oriel-package:
-    nix-build nix -A oriel --cores 4
+    nix-build nix -A oriel
 
 # Pack the launcher and native helpers of a commit, with vendored crates, as the source of the distribution packages.
 [group('launcher')]
@@ -106,7 +106,7 @@ oriel-bundle output *layers:
     output=$1
     shift
     stored=$(for layer in "$@"; do printf '(builtins.storePath %s) ' "$(readlink -f "$layer")"; done)
-    nix-build nix -A oriel-bundle --cores 4 -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
+    nix-build nix -A oriel-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
         --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg appLayers "[ $stored]" -o "$output"
 
 # Package a built Darling tree as a Nix-built runtime image, loaded as localhost/oriel-runtime:nix.
