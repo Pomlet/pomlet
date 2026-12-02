@@ -2,7 +2,8 @@
 //
 // The per-user pasteboard service: boards written by one process are seen by another, the find board is shared,
 // unique boards are not, a promise made in one process is kept when another reads it, a new generation by another
-// process is noticed, and the service does not need a display. Uses CoreFoundation's private pasteboard interface
+// process is noticed (also by a process that read the board before and keeps what it read), and the service does not
+// need a display. Uses CoreFoundation's private pasteboard interface
 // (header CoreFoundation/CFPasteboard_Private.h). The test fails if the service cannot be reached: without it the
 // boards would live in each process and nothing could be shared.
 //
@@ -127,7 +128,28 @@ int main(int argc, char **argv)
 	CFIndex before = CFPasteboardGetChangeCount(pb);
 	check("not the owner of the child's generation", CFPasteboardSetData(pb, item, CFSTR("public.html"), NULL, 0) == kCFPasteboardNotOwner);
 	check("child replaces the board", helper("write", name, "second") == 0);
+	// a process hears about another's change from the service a moment later
+	usleep(100000);
 	check("change count moved", CFPasteboardGetChangeCount(pb) == before + 1);
+
+	// what was read of the board is kept until it changes, whoever changes it
+	CFArrayRef flavors = NULL;
+	check("item read again", CFPasteboardGetItemAtIndex(pb, 0, &item) == kCFPasteboardSuccess
+		&& CFPasteboardCopyFlavorsForItem(pb, item, &flavors) == kCFPasteboardSuccess && CFArrayGetCount(flavors) == 1);
+	check("child empties the board", helper("clear", name, "") == 0);
+	usleep(100000);
+	check("another process's change is seen", CFPasteboardGetChangeCount(pb) == before + 2
+		&& CFPasteboardGetItemCount(pb, &count) == kCFPasteboardSuccess && count == 0);
+	CFIndex own = CFPasteboardBeginGeneration(pb);
+	check("an own change is seen at once", own != 0 && CFPasteboardGetChangeCount(pb) == own
+		&& CFPasteboardGetItemCount(pb, &count) == kCFPasteboardSuccess && count == 0);
+	CFPasteboardAddItem(pb, &item);
+	CFPasteboardSetData(pb, item, kText, NULL, 0);
+	check("an own flavor is seen at once", CFPasteboardCopyFlavorsForItem(pb, item, &flavors) == kCFPasteboardSuccess
+		&& CFArrayGetCount(flavors) == 1);
+	CFPasteboardSetData(pb, item, kPNG, NULL, 0);
+	check("and the next one", CFPasteboardCopyFlavorsForItem(pb, item, &flavors) == kCFPasteboardSuccess
+		&& CFArrayGetCount(flavors) == 2);
 
 	// written here, read by a child
 	CFPasteboardBeginGeneration(pb);
