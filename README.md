@@ -18,13 +18,13 @@ what is still special-cased for it.
   can; set `DARLING_APPKIT_BACKEND=x11` to use Xwayland
 - Nix, Just and Podman (Podman compiles Darling in a container)
 - About 30 GB of disk and a few hours for the first build
-- The macOS installer `.pkg` of the application you want to run
+- The macOS installer (`.pkg` or `.dmg`) of the application you want to run
 
 ## Setup
 
 No prebuilt release exists, so you build Oriel yourself. The result is one Nix
-package: the `oriel` launcher, Darling and your applications, installed into
-your profile. The examples use `~/Downloads/App.pkg`.
+package, the `oriel` launcher with Darling, installed into your profile. The
+examples use `~/Downloads/App.pkg`.
 
 Build Darling:
 
@@ -42,29 +42,41 @@ just darling-nix
 - `just darling-nix` installs the built tree with Nix as a `darling` that runs
   on the host, at `build/runtime-nix/darling`.
 
-Install the `.pkg` once into an app layer, a store path that survives Darling
-rebuilds; `build/app-layers/` keeps it under the name of the `.pkg`:
+Join the launcher and Darling into one package, install it, and create the
+prefix:
 
 ```nu
-just app-layer ~/Downloads/App.pkg
-```
-
-Join the launcher, Darling and the layer into one package and install it:
-
-```nu
-just oriel-bundle result build/app-layers/App
+just oriel-bundle result
 nix profile install ./result
-```
-
-Create the prefix and the desktop entries:
-
-```nu
 oriel setup --host
 ```
 
 The prefix is `~/.local/share/oriel/prefix` unless `--prefix DIR` names
 another. Applications see your files directly; there are no resource limits.
 `oriel doctor` checks each part.
+
+## Install applications
+
+Double-click a `.pkg` or `.dmg` in your browser or file manager, or run:
+
+```nu
+oriel install ~/Downloads/App.pkg
+```
+
+The package's installer runs in the prefix. The application then appears in
+the application menu, and a notification says when it is done.
+
+To ship an application inside the Nix package instead, read-only and outside
+the prefix, build it into an app layer. `just app-layer` runs the installer
+once during a Nix build and keeps what it wrote in `build/app-layers/`, named
+after the `.pkg`. Darling rebuilds reuse the layer; pass it to every
+`oriel-bundle`:
+
+```nu
+just app-layer ~/Downloads/App.pkg
+just oriel-bundle result build/app-layers/App
+nix profile install ./result
+```
 
 ## Use
 
@@ -84,14 +96,14 @@ the keychain keeps the sign-in ([docs/sign-in.md](docs/sign-in.md)).
 
 ## Update
 
-Pull, rebuild and replace the installed package; the app layer and the prefix
-stay:
+Pull, rebuild and replace the installed package; the prefix and its
+applications stay. Add your app layers to `oriel-bundle` if you use any:
 
 ```nu
 git pull --recurse-submodules
 just build
 just darling-nix
-just oriel-bundle result build/app-layers/App
+just oriel-bundle result
 oriel stop
 nix profile remove oriel
 nix profile install ./result
