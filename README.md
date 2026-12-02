@@ -66,18 +66,6 @@ oriel install ~/Downloads/App.pkg
 The package's installer runs in the prefix. The application then appears in
 the application menu, and a notification says when it is done.
 
-To ship an application inside the Nix package instead, read-only and outside
-the prefix, build it into an app layer. `just app-layer` runs the installer
-once during a Nix build and keeps what it wrote in `build/app-layers/`, named
-after the `.pkg`. Darling rebuilds reuse the layer; pass it to every
-`oriel-bundle`:
-
-```nu
-just app-layer ~/Downloads/App.pkg
-just oriel-bundle result build/app-layers/App
-nix profile install ./result
-```
-
 ## Use
 
 Start an application from the application menu, or open a document in the
@@ -97,7 +85,7 @@ the keychain keeps the sign-in ([docs/sign-in.md](docs/sign-in.md)).
 ## Update
 
 Pull, rebuild and replace the installed package; the prefix and its
-applications stay. Add your app layers to `oriel-bundle` if you use any:
+applications stay:
 
 ```nu
 git pull --recurse-submodules
