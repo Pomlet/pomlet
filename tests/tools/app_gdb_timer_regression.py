@@ -1,6 +1,5 @@
 """Run explicitly: exercise actual GDB trace timers against an owned Linux target."""
 
-import ast
 from pathlib import Path
 import subprocess
 import tempfile
@@ -33,8 +32,9 @@ for iteration in range(30):
     if iteration:
         gdb.execute('attach ' + str(PID))
     pc = int(gdb.parse_and_eval('&timer_tick'))
-    parameters = (f'PROBES={{"timer_tick":{pc}}}\\nSECONDS=.025\\n'
-                  f'RESULT={RESULT!r}\\nPID={PID}\\n')
+    started = Path(f'/proc/{PID}/stat').read_text().rsplit(')', 1)[1].split()[19]
+    parameters = (f'PROBES={{"timer_tick":{pc}}}\\nSECONDS=.025\\nEXTRA=set()\\nSTATUS_APIS=set()\\n'
+                  f'EXECUTABLE=[]\\nSTARTTIME={started!r}\\nRESULT={RESULT!r}\\nPID={PID}\\n')
     exec(parameters + TEMPLATE)
     result = json.loads(Path(RESULT).read_text())
     assert result['stop'] == 'timeout', result
@@ -47,13 +47,7 @@ print('GDB TIMER PASS')
 
 def main():
     repo = Path(__file__).resolve().parents[2]
-    tree = ast.parse((repo / 'tools/word-session').read_text())
-    trace = next(node for node in ast.walk(tree)
-                 if isinstance(node, ast.FunctionDef) and node.name == 'trace')
-    template = next(node.value.value for node in ast.walk(trace)
-                    if isinstance(node, ast.Assign) and any(
-                        isinstance(target, ast.Name) and target.id == 'script'
-                        for target in node.targets))
+    template = (repo / 'tools/app_trace_gdb.py').read_text()
 
     with tempfile.TemporaryDirectory(prefix='oriel-gdb-timer-') as scratch:
         folder = Path(scratch)

@@ -1,4 +1,4 @@
-"""Identity and Mach-O address regressions for the Word diagnostics."""
+"""Identity and Mach-O address regressions for the application diagnostics."""
 
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
@@ -10,38 +10,41 @@ import unittest
 from unittest.mock import Mock, patch
 
 
-loader = SourceFileLoader('word_session', str(Path(__file__).resolve().parents[2] / 'tools/word-session'))
+loader = SourceFileLoader('app_session', str(Path(__file__).resolve().parents[2] / 'tools/app-session'))
 session = module_from_spec(spec_from_loader(loader.name, loader))
 loader.exec_module(session)
+EXECUTABLE = '/Applications/Demo.app/Contents/MacOS/Demo'
 
 
-class WordSessionTests(unittest.TestCase):
+class AppSessionTests(unittest.TestCase):
     def nested_session(self, scratch):
-        profile = Path(scratch) / 'word.json'
+        profile = Path(scratch) / 'app.json'
         profile.write_text(json.dumps({
-            'runtime': {'container': 'owned-word', 'environment': {'DISPLAY': ':177'}},
-            'word': {'desktop': 'nested'},
+            'runtime': {'container': 'owned-app', 'environment': {'DISPLAY': ':177'}},
+            'applications': {'desktop': 'nested'},
         }))
         return session.Session(profile)
 
-    def test_nested_launch_reuses_word_without_host_desktop_commands(self):
+    def test_nested_launch_reuses_the_app_without_host_desktop_commands(self):
         with tempfile.TemporaryDirectory() as scratch:
             subject = self.nested_session(scratch)
             expected = {'running': True, 'desktop': 'nested'}
-            with patch.object(subject, 'current', return_value=(123, 'Word', '456')), \
+            with patch.object(subject, 'current', return_value=(123, '/Applications/Demo.app/Contents/MacOS/Demo', '456')), \
                     patch.object(subject, 'status', return_value=expected), \
-                    patch.object(session, 'output', side_effect=AssertionError('host desktop touched')):
+                    patch.object(session, 'output', side_effect=AssertionError('host desktop touched')), \
+                    patch.object(session.subprocess, 'run') as reopen:
                 self.assertEqual(subject.launch(None), expected)
+            self.assertEqual(reopen.call_args.args[0][-3:], ['/usr/bin/open', '-a', '/Applications/Demo.app'])
 
     def test_hyprland_placement_requires_a_configured_workspace(self):
         with tempfile.TemporaryDirectory() as scratch:
-            profile = Path(scratch) / 'word.json'
-            settings = {'runtime': {'container': 'owned-word', 'environment': {}}, 'word': {}}
+            profile = Path(scratch) / 'app.json'
+            settings = {'runtime': {'container': 'owned-app', 'environment': {}}, 'applications': {}}
             with patch.dict(session.os.environ, {'HYPRLAND_INSTANCE_SIGNATURE': 'owned'}), \
                     patch.object(session.shutil, 'which', return_value='/bin/hyprctl'):
                 profile.write_text(json.dumps(settings))
                 self.assertFalse(session.Session(profile).hyprland)
-                settings['word']['workspace'] = 'oriel'
+                settings['applications']['workspace'] = 'oriel'
                 profile.write_text(json.dumps(settings))
                 self.assertTrue(session.Session(profile).hyprland)
 
@@ -64,52 +67,52 @@ class WordSessionTests(unittest.TestCase):
             windows = [{'window': '0x123', 'size': [580, 672]}]
             listing = Mock(return_value=windows)
             info = {'State': {'Running': True}, 'HostConfig': {'NanoCpus': 2_000_000_000, 'Memory': 8 * 2**30}}
-            with patch.object(subject, 'current', return_value=(123, 'Word', '456')), \
+            with patch.object(subject, 'current', return_value=(123, '/Applications/Demo.app/Contents/MacOS/Demo', '456')), \
                     patch.object(subject, 'container_info', return_value=info), \
                     patch.object(Path, 'read_text', return_value='TracerPid:\t0\n'), \
-                    patch.dict(session.sys.modules, {'word_x11': SimpleNamespace(list_windows=listing)}), \
+                    patch.dict(session.sys.modules, {'app_x11': SimpleNamespace(list_windows=listing)}), \
                     patch.object(subject, 'clients', side_effect=AssertionError('host desktop touched')):
                 result = subject.status()
             self.assertEqual(result['windows'], windows)
             self.assertEqual(result['display'], ':177')
-            listing.assert_called_once_with(':177')
+            listing.assert_called_once_with('Demo', ':177')
 
-    def test_unresponsive_display_does_not_report_word_as_stopped(self):
+    def test_unresponsive_display_does_not_report_the_app_as_stopped(self):
         with tempfile.TemporaryDirectory() as scratch:
             subject = self.nested_session(scratch)
             listing = Mock(side_effect=RuntimeError('X11 window observation timed out'))
             info = {'State': {'Running': True}, 'HostConfig': {'NanoCpus': 2_000_000_000, 'Memory': 8 * 2**30}}
-            with patch.object(subject, 'current', return_value=(123, 'Word', '456')), \
+            with patch.object(subject, 'current', return_value=(123, '/Applications/Demo.app/Contents/MacOS/Demo', '456')), \
                     patch.object(subject, 'container_info', return_value=info), \
                     patch.object(Path, 'read_text', return_value='TracerPid:\t0\n'), \
-                    patch.dict(session.sys.modules, {'word_x11': SimpleNamespace(list_windows=listing)}):
+                    patch.dict(session.sys.modules, {'app_x11': SimpleNamespace(list_windows=listing)}):
                 result = subject.status()
             self.assertTrue(result['running'])
             self.assertEqual(result['pid'], 123)
             self.assertEqual(result['starttime'], '456')
             self.assertEqual(result['window_observation_error'], 'X11 window observation timed out')
 
-    def test_word_profile_is_separate_from_fixture_fallback(self):
+    def test_dev_profile_is_separate_from_fixture_fallback(self):
         with tempfile.TemporaryDirectory() as scratch:
             config = Path(scratch) / 'oriel'
             config.mkdir()
             fixture = config / 'appkit-test.json'
-            word = Path(scratch) / 'oriel-dev' / 'word.json'
+            development = Path(scratch) / 'oriel-dev' / 'app.json'
             fixture.write_text('{}')
             with patch.dict(session.os.environ, {'XDG_CONFIG_HOME': scratch}, clear=True):
                 self.assertEqual(session.default_profile(), fixture)
-                word.parent.mkdir()
-                word.write_text('{}')
-                self.assertEqual(session.default_profile(), word)
-                word.unlink()
-                word.mkdir()
+                development.parent.mkdir()
+                development.write_text('{}')
+                self.assertEqual(session.default_profile(), development)
+                development.unlink()
+                development.mkdir()
                 self.assertEqual(session.default_profile(), fixture)
 
-    def test_explicit_profile_takes_precedence_over_word_default(self):
+    def test_explicit_profile_takes_precedence_over_the_default(self):
         with tempfile.TemporaryDirectory() as scratch:
             config = Path(scratch) / 'oriel'
             config.mkdir()
-            (config / 'word.json').write_text('{}')
+            (config / 'appkit-test.json').write_text('{}')
             selected = Path(scratch) / 'explicit.json'
             with patch.dict(session.os.environ, {
                     'XDG_CONFIG_HOME': scratch, 'ORIEL_TEST_PROFILE': str(selected)}, clear=True):
@@ -119,40 +122,40 @@ class WordSessionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             proc = Path(scratch)
             for pid, command in {
-                11: b'/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word\0private-document\0',
-                12: b'/usr/bin/editor\0Microsoft Word\0',
+                11: b'/Applications/Demo.app/Contents/MacOS/Demo\0private-document\0',
+                12: b'/usr/bin/editor\0/Applications/Demo.app/Contents/MacOS/Demo\0',
             }.items():
                 (proc / str(pid)).mkdir()
                 (proc / str(pid) / 'cmdline').write_bytes(command)
-            self.assertEqual(session.find_word(proc), (11, '/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word'))
+            self.assertEqual(session.find_app(EXECUTABLE, proc), (11, EXECUTABLE))
             (proc / '13').mkdir()
-            (proc / '13' / 'cmdline').write_bytes(b'/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word\0')
-            with self.assertRaisesRegex(RuntimeError, 'Multiple Word'):
-                session.find_word(proc)
+            (proc / '13' / 'cmdline').write_bytes(b'/Applications/Demo.app/Contents/MacOS/Demo\0')
+            with self.assertRaisesRegex(RuntimeError, 'Multiple processes'):
+                session.find_app(EXECUTABLE, proc)
 
-    def test_word_in_another_container_is_not_a_candidate(self):
+    def test_the_app_in_another_container_is_not_a_candidate(self):
         with tempfile.TemporaryDirectory() as scratch:
             proc = Path(scratch)
             for pid, cgroup in {11: b'0::/machine/libpod-mine\n', 12: b'0::/machine/libpod-theirs\n'}.items():
                 (proc / str(pid)).mkdir()
-                (proc / str(pid) / 'cmdline').write_bytes(b'/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word\0')
+                (proc / str(pid) / 'cmdline').write_bytes(b'/Applications/Demo.app/Contents/MacOS/Demo\0')
                 (proc / str(pid) / 'cgroup').write_bytes(cgroup)
-            self.assertEqual(session.find_word(proc, '0::/machine/libpod-mine\n')[0], 11)
-            self.assertIsNone(session.find_word(proc, '0::/machine/libpod-other\n'))
+            self.assertEqual(session.find_app(EXECUTABLE, proc, '0::/machine/libpod-mine\n')[0], 11)
+            self.assertIsNone(session.find_app(EXECUTABLE, proc, '0::/machine/libpod-other\n'))
 
-    def test_host_word_matches_an_unnormalized_server_prefix(self):
+    def test_host_app_matches_an_unnormalized_server_prefix(self):
         with tempfile.TemporaryDirectory() as scratch:
             proc = Path(scratch) / 'proc'
             prefix = Path(scratch) / 'host' / 'prefix'
             prefix.mkdir(parents=True)
             for pid, parent, command in [(10, 1, f'darlingserver\0{scratch}/work/../host/prefix\0'.encode()),
-                                         (11, 10, b'/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word\0')]:
+                                         (11, 10, b'/Applications/Demo.app/Contents/MacOS/Demo\0')]:
                 (proc / str(pid)).mkdir(parents=True)
                 (proc / str(pid) / 'cmdline').write_bytes(command)
                 (proc / str(pid) / 'stat').write_text(f'{pid} (mldr) S {parent} 0 0')
             (Path(scratch) / 'work').mkdir()
-            self.assertEqual(session.find_word(proc, prefix=prefix)[0], 11)
-            self.assertIsNone(session.find_word(proc, prefix=Path(scratch) / 'other'))
+            self.assertEqual(session.find_app(EXECUTABLE, proc, prefix=prefix)[0], 11)
+            self.assertIsNone(session.find_app(EXECUTABLE, proc, prefix=Path(scratch) / 'other'))
 
     def test_fat_slice_file_offsets_are_not_runtime_offsets(self):
         rows = [(0x70000000, 0x70001000, 0x4000, '/prefix/Library/Test'),

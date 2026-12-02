@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Word-window observation/capture on an owned, uncomposited X server."""
+"""Exercise application-window observation/capture on an owned, uncomposited X server."""
 import argparse
 import ctypes as c
 import importlib.util
@@ -13,9 +13,9 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--xvfb', required=True, type=Path)
 parser.add_argument('--pixel-checker', required=True, type=Path)
 parser.add_argument('--module', type=Path,
-    default=Path(__file__).resolve().parents[2] / 'tools/word_x11.py')
+    default=Path(__file__).resolve().parents[2] / 'tools/app_x11.py')
 args = parser.parse_args()
-spec = importlib.util.spec_from_file_location('word_x11', args.module)
+spec = importlib.util.spec_from_file_location('app_x11', args.module)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
@@ -74,18 +74,18 @@ with tempfile.TemporaryDirectory(prefix='oriel-x11-metadata-') as temporary:
             return value
 
         foreign = window(b'Other application', 50, 50, True)
-        hidden = window(b'Microsoft Word', 64, 32, False)
-        visible = window(b'Microsoft Word', 120, 80, True)
+        hidden = window(b'Demo', 64, 32, False)
+        visible = window(b'Demo', 120, 80, True)
         sync(display, False)
         expected = [{'window': hex(visible), 'size': [120, 80]}]
-        assert module.list_windows(name) == expected, 'Mapped Word window was not observed'
+        assert module.list_windows('Demo', name) == expected, 'Mapped application window was not observed'
 
         grab_server(display)
         sync(display, False)
         started = time.monotonic()
         try:
             try:
-                module.list_windows(name, timeout=0.5)
+                module.list_windows('Demo', name, timeout=0.5)
             except RuntimeError as error:
                 assert 'timed out' in str(error), str(error)
             else:
@@ -94,22 +94,22 @@ with tempfile.TemporaryDirectory(prefix='oriel-x11-metadata-') as temporary:
         finally:
             ungrab_server(display)
             sync(display, False)
-        assert module.list_windows(name) == expected, 'Observation did not recover after the server resumed'
+        assert module.list_windows('Demo', name) == expected, 'Observation did not recover after the server resumed'
 
-        captures = module.capture_windows(output / 'captures', name)
+        captures = module.capture_windows('Demo', output / 'captures', name)
         assert [{k: row[k] for k in ('window', 'size')} for row in captures] == expected
         pixels = int(subprocess.check_output([str(args.pixel_checker),
             captures[0]['capture'], '0x13579b'], text=True))
         assert pixels == 120 * 80, 'Capture did not preserve the owned window pixels'
-        assert module.list_windows(name) == expected, 'Capture changed window visibility'
+        assert module.list_windows('Demo', name) == expected, 'Capture changed window visibility'
         unmap_window(display, visible)
         sync(display, False)
-        assert module.list_windows(name) == [], 'Unmapped Word window was reported'
+        assert module.list_windows('Demo', name) == [], 'Unmapped application window was reported'
         for value in (visible, hidden, foreign):
             destroy(display, value)
         sync(display, False)
-        assert module.list_windows(name) == [], 'Destroyed windows were reported'
-        print('WORD X11 PASS timeout/recovery, mapped/unmapped/foreign/destroyed windows and uncomposited capture')
+        assert module.list_windows('Demo', name) == [], 'Destroyed windows were reported'
+        print('APP X11 PASS timeout/recovery, mapped/unmapped/foreign/destroyed windows and uncomposited capture')
     finally:
         if display:
             close_display(display)

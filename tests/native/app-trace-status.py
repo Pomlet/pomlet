@@ -37,8 +37,8 @@ try:
     result = destination / 'result.json'
     script = destination / 'trace.py'
     script.write_text(f'PID={fixture.pid!r}\nSTARTTIME={start!r}\nPROBES={symbols!r}\n'
-                      f'STATUS_APIS={set(symbols)!r}\nEXECUTABLE={ranges!r}\nSECONDS=1\nRESULT={str(result)!r}\n' +
-                      (repo / 'tools/word_trace_gdb.py').read_text())
+                      f'STATUS_APIS={set(symbols)!r}\nEXTRA=set()\nEXECUTABLE={ranges!r}\nSECONDS=1\nRESULT={str(result)!r}\n' +
+                      (repo / 'tools/app_trace_gdb.py').read_text())
     debugger = subprocess.Popen(['gdb', '-nx', '-q', '-batch', '-p', str(fixture.pid),
         '-ex', 'set pagination off', '-ex', 'set print frame-arguments none',
         '-ex', 'set print entry-values no', '-ex', 'source ' + str(script)],
@@ -51,7 +51,7 @@ try:
             line = debugger.stdout.readline()
             assert line, 'Debugger exited before readiness'
             log.write(line)
-            if b'Word trace armed' in line:
+            if b'Trace armed' in line:
                 fixture.stdin.write('g')
                 fixture.stdin.flush()
                 break

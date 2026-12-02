@@ -230,6 +230,11 @@ def bundle_matches(bundle, query):
     return any(isinstance(name, str) and name.casefold() == query.casefold() for name in names), plist
 
 
+def wm_class(executable):
+    # AppKit names X11 windows after the executable.
+    return executable.rsplit('/', 1)[1]
+
+
 class Session:
     def __init__(self, profile, app=None):
         self.profile_path = profile.resolve()
@@ -294,10 +299,6 @@ class Session:
         if not executable.startswith('/Applications/') or not (prefix / executable.lstrip('/')).is_file():
             raise RuntimeError('Configured executable is missing or not in /Applications')
         return executable
-
-    def wm_class(self):
-        # AppKit names X11 windows after the executable.
-        return self.executable().rsplit('/', 1)[1]
 
     def document_source(self, document):
         # Map a Darling path to the host file that backs it, or None.
@@ -382,7 +383,7 @@ class Session:
                 from app_x11 import list_windows
                 result.update(desktop='nested' if self.nested else 'x11', display=self.display)
                 try:
-                    result['windows'] = list_windows(self.wm_class(), self.display)
+                    result['windows'] = list_windows(wm_class(executable), self.display)
                 except RuntimeError as error:
                     result.update(windows=[], window_observation_error=str(error))
             else:
@@ -431,14 +432,14 @@ class Session:
             workspace = self.workspace_selector()
             result = output('hyprctl', 'eval',
                             'hl.window_rule({name="oriel-app-workspace",'
-                            f'match={{class={json.dumps("^" + re.escape(self.wm_class()) + "$")}}},'
+                            f'match={{class={json.dumps("^" + re.escape(wm_class(self.executable())) + "$")}}},'
                             f'workspace={json.dumps(workspace + " silent")}}})')
             if result.strip() != 'ok':
                 raise RuntimeError('Hyprland rejected the workspace rule: ' + result.strip())
         if target := self.current(required=False):
             # As `oriel open` does: Launch Services sends the running application a reopen event, which shows a
             # window when none is open.
-            bundle = self.executable().rsplit('/Contents/MacOS/', 1)[0]
+            bundle = target[1].rsplit('/Contents/MacOS/', 1)[0]
             subprocess.run(['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1', self.container,
                             'darling', 'shell', '/usr/bin/open', '-a', bundle],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
@@ -682,13 +683,13 @@ def main():
         target = session.current()
         destination = args.output or session.state / 'captures' / f'{target[0]}-{target[2]}'
         session.guard(target)
-        result = capture_windows(session.wm_class(), destination, session.display)
+        result = capture_windows(wm_class(target[1]), destination, session.display)
         session.guard(target)
     else:
-        # The checkpoint of the current investigation is local to the checkout, not part of the repository.
-        checkpoint = REPO / '.agent/handoff.md'
-        if checkpoint.is_file():
-            print(checkpoint.read_text().partition('<!-- handoff-end -->')[0].strip())
+        # The profile names the checkpoint doc of the application under investigation.
+        checkpoint = session.settings.get('checkpoint')
+        if checkpoint:
+            print((REPO / checkpoint).read_text().partition('<!-- handoff-end -->')[0].strip())
         print('\nCurrent application session (verified now):')
         result = session.status()
     print(json.dumps(result, separators=(',', ':')))
