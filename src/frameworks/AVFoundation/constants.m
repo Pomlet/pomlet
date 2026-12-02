@@ -69,6 +69,11 @@ NSString *const AVVideoCodecHEVC = @"hvc1";
 NSString *const AVVideoCodecJPEG = @"jpeg";
 NSString *const AVVideoCodecKey = @"AVVideoCodecKey";
 NSString *const AVVideoCodecTypeJPEG = @"jpeg";
+NSString *const AVVideoCodecTypeAppleProRes422 = @"apcn";
+NSString *const AVVideoCodecTypeAppleProRes4444 = @"ap4h";
+NSString *const AVVideoCodecTypeH264 = @"avc1";
+NSString *const AVVideoCodecTypeHEVC = @"hvc1";
+NSString *const AVVideoCodecTypeHEVCWithAlpha = @"muxa";
 NSString *const AVVideoCompressionPropertiesKey = @"AVVideoCompressionPropertiesKey";
 NSString *const AVVideoHeightKey = @"AVVideoHeightKey";
 NSString *const AVVideoMaxKeyFrameIntervalKey = @"MaxKeyFrameInterval";
@@ -108,8 +113,14 @@ const AVLayerVideoGravity AVLayerVideoGravityResizeAspect = @"AVLayerVideoGravit
 const AVLayerVideoGravity AVLayerVideoGravityResizeAspectFill = @"AVLayerVideoGravityResizeAspectFill";
 
 const AVMediaType AVMediaTypeAudio = @"soun";
+const AVMediaType AVMediaTypeClosedCaption = @"clcp";
 const AVMediaType AVMediaTypeMuxed = @"muxx";
+const AVMediaType AVMediaTypeSubtitle = @"sbtl";
 const AVMediaType AVMediaTypeVideo = @"vide";
+
+const AVMediaCharacteristic AVMediaCharacteristicAudible = @"public.audible";
+const AVMediaCharacteristic AVMediaCharacteristicContainsOnlyForcedSubtitles = @"public.subtitles.forced-only";
+const AVMediaCharacteristic AVMediaCharacteristicLegible = @"public.legible";
 
 // The documentation gives no string value for this key space. macOS 26.7.3 and 10.14.4 report the
 // four-character code "comn", like the sibling key spaces (black-box observation; the symbol name is

@@ -15,10 +15,17 @@ extern const AVMetadataKey AVMetadataID3MetadataKeyUserURL;
 
 typedef NSString *AVMediaType;
 typedef NSString *AVFileType;
+typedef NSString *AVMediaCharacteristic;
 
 extern const AVMediaType AVMediaTypeAudio;
+extern const AVMediaType AVMediaTypeClosedCaption;
 extern const AVMediaType AVMediaTypeMuxed;
+extern const AVMediaType AVMediaTypeSubtitle;
 extern const AVMediaType AVMediaTypeVideo;
+
+extern const AVMediaCharacteristic AVMediaCharacteristicAudible;
+extern const AVMediaCharacteristic AVMediaCharacteristicContainsOnlyForcedSubtitles;
+extern const AVMediaCharacteristic AVMediaCharacteristicLegible;
 
 extern const AVFileType AVFileTypeMPEG4;
 extern const AVFileType AVFileTypeAIFF;
