@@ -1,7 +1,8 @@
 # Third-party material in this repository
 
 Submodules under `src/external` carry their own licences, as noted within each of them. Material
-that is part of this repository itself and not under the GNU GPL 3.0 is listed here.
+that is part of this repository itself and under neither the GNU GPL 3.0 nor, for Oriel's own
+components, the MIT License (README) is listed here.
 
 ## Nimbus Sans (URW++ base 35 fonts), `src/fonts/nimbus-sans`
 
