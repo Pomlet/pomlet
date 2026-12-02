@@ -275,9 +275,15 @@ class Session:
         # The prefix as the application's mappings name it.
         return f'{self.host_prefix}/' if self.host_prefix else '/prefix/'
 
+    def runtime_image(self, path):
+        # A host launch from an Oriel package maps the system and applications from the Nix store.
+        return path.startswith(self.mapped_prefix()) or bool(self.host_prefix and path.startswith('/nix/store/'))
+
     def mapped_file(self, pid, path):
         # Host Darling mounts the system root only in its own mount namespace.
         if self.host_prefix:
+            if path.startswith('/nix/store/'):
+                return path
             return str(Path(f'/proc/{pid}/root') / path.lstrip('/'))
         return str(self.prefix() / path.removeprefix(self.mapped_prefix()))
 
@@ -296,7 +302,9 @@ class Session:
                 raise RuntimeError(f'{len(found)} installed applications match {self.app!r}; '
                                    'set applications.executable in the profile to select one')
             executable = found[0]
-        if not executable.startswith('/Applications/') or not (prefix / executable.lstrip('/')).is_file():
+        # Applications of an Oriel package live in its Nix store layers, not in the host prefix.
+        packaged = self.host_prefix and self.settings.get('executable')
+        if not executable.startswith('/Applications/') or not (packaged or (prefix / executable.lstrip('/')).is_file()):
             raise RuntimeError('Configured executable is missing or not in /Applications')
         return executable
 
@@ -553,8 +561,8 @@ class Session:
         classes = {}
         prefix = self.prefix()
         objdump = self.objdump(prefix)
-        for path in sorted({row[3] for row in rows if row[3].startswith(self.mapped_prefix())}):
-            if not any(path.endswith(('/' + name, f'/libswift{name}.dylib')) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'StoreKit')):
+        for path in sorted({row[3] for row in rows if self.runtime_image(row[3])}):
+            if not any(path.endswith(('/' + name, f'/libswift{name}.dylib')) for name in ('AppKit', 'Foundation', 'CoreFoundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'StoreKit', 'libobjc.A.dylib')):
                 continue
             table = output(*objdump, '--macho', '--arch=x86_64', '--syms', self.mapped_file(pid, path))
             base = image_base(rows, path)
@@ -606,7 +614,7 @@ class Session:
         prefix = self.prefix()
         objdump = self.objdump(prefix)
         images = {}
-        for path in sorted({r[3] for r in rows if r[3].startswith(self.mapped_prefix())}):
+        for path in sorted({r[3] for r in rows if self.runtime_image(r[3])}):
             if Path(path).name not in PROFILE_IMAGES:
                 continue
             file = self.mapped_file(pid, path)

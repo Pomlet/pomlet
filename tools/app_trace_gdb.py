@@ -85,7 +85,8 @@ class Counter(gdb.Breakpoint):
 
     def stop(self):
         counts[self.name] = counts.get(self.name, 0) + 1
-        if self.name.startswith(('-[', '+[')):
+        # An extra C function's first argument is often an object too, such as objc_exception_throw's exception.
+        if self.name.startswith(('-[', '+[')) or self.name in EXTRA:
             classes = receivers.setdefault(self.name, {})
             isa = receiver_class()
             classes[isa] = classes.get(isa, 0) + 1
@@ -94,6 +95,9 @@ class Counter(gdb.Breakpoint):
                 if self.name.endswith(' hitTest:]'):
                     # An NSPoint argument arrives in xmm0 and xmm1.
                     entry.append([float(gdb.parse_and_eval(f'$xmm{i}.v2_double[0]')) for i in (0, 1)])
+                if self.name in EXTRA:
+                    pointer = int(gdb.parse_and_eval('$rsp'))
+                    entry.append(hex(struct.unpack('<Q', bytes(inferior.read_memory(pointer, 8)))[0]))
                 sequence.append(entry)
         if self.name in STATUS_APIS:
             try:
