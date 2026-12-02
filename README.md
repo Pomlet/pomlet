@@ -7,21 +7,16 @@ not affiliated with the Darling project.
 
 ## Status
 
-Not usable end to end yet. Development targets Microsoft Word for Mac 16.115,
-the only application tested so far: it starts, opens documents and draws its
-windows; the interface is slow at fractional display scales, and sign-in,
-licence activation and saving are unverified. Tested only on x86_64.
-[docs/app-specific-hacks.md](docs/app-specific-hacks.md) lists what is still
-special-cased for Office, and
-[docs/word-compatibility.md](docs/word-compatibility.md) has the current
-diagnosis.
+Early development; not usable end to end yet. Tested on x86_64 with one
+application; [docs/app-specific-hacks.md](docs/app-specific-hacks.md) lists
+what is still special-cased for it.
 
 ## Requirements
 
 - x86_64 Linux with unprivileged user namespaces
 - A Wayland compositor or an X11 display. Applications use Wayland when they
   can; set `DARLING_APPKIT_BACKEND=x11` to use Xwayland
-- Nix, Just, Git LFS and Podman (Podman compiles Darling in a container)
+- Nix, Just and Podman (Podman compiles Darling in a container)
 - About 30 GB of disk and a few hours for the first build
 - The macOS installer `.pkg` of the application you want to run
 
@@ -43,8 +38,7 @@ just darling-nix
 
 - `just build-image` builds the Podman image (Ubuntu 26.04 with clang 21) that
   compiles Darling.
-- `just build` fetches the Git LFS files, then compiles Darling inside that
-  image into `./build`. The first build takes hours; later ones are incremental.
+- `just build` compiles Darling inside that image into `./build`. The first build takes hours; later ones are incremental.
 - `just darling-nix` installs the built tree with Nix as a `darling` that runs
   on the host, at `build/runtime-nix/darling`.
 
@@ -135,8 +129,9 @@ oriel uninstall
 
 This removes the container, the desktop entry and the profile after asking.
 It keeps the prefix (the `oriel-prefix` volume for the container runtime),
-which holds the installed applications' data and documents saved inside it, and `~/.local/state/oriel`, which holds the
-keychain unlock state, so a later `oriel setup` reuses them. `--purge` removes
+which holds the applications' data and documents saved inside it, and
+`~/.local/state/oriel`, which holds the keychain unlock state, so a later
+`oriel setup` reuses them. `--purge` removes
 both as well (with `--host`, the prefix directory instead of the volume);
 `--yes` skips the question. The package stays; remove it with
 `nix profile remove oriel`, and a runtime image with
