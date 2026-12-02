@@ -41,12 +41,12 @@ lfs-fetch:
         localhost/oriel-darling-build:latest \
         sh -ec 'for m in src/external/swift src/external/icu; do git -C "$m" lfs pull; done'
 
-# Configure once (Ninja, as upstream CI), then build Darling incrementally in the build image.
 # Builds incrementally into the checkout's one `build` directory. Every checkout shares one ccache
 # (~/.cache/oriel-ccache, at most 2 GB), as all mount at the same paths; as in upstream CI, file
 # times are ignored so fresh checkouts hit. The profile applies when `build` is first configured:
 # release (-O2 -g) or dev (-O1, line tables only: smaller objects and quicker links, backtraces
 # still show functions and lines).
+[doc('Fetch LFS files, then compile Darling incrementally into ./build inside the build image (hours the first time).')]
 [group('build')]
 build $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/oriel-darling-build:latest": lfs-fetch
     mkdir -p build "$HOME/.cache/oriel-ccache"
@@ -77,8 +77,8 @@ darling-nix build="build" output="build/runtime-nix":
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --install-only
     nix-build nix -A darling -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/darling"
 
-# Install macOS packages once and keep what the install wrote as an app layer: a plain store path that no
-# Darling update rebuilds, e.g. `just app-layer ~/Downloads/App.pkg`. build/app-layers/NAME keeps it alive.
+# The layer is a plain store path that no Darling update rebuilds; build/app-layers/NAME keeps it alive.
+[doc('Install macOS .pkg files once into an app layer, e.g. `just app-layer ~/Downloads/App.pkg`.')]
 [group('build')]
 [positional-arguments]
 app-layer +packages:
@@ -96,8 +96,8 @@ app-layer +packages:
     nix store delete "$capture" > /dev/null 2>&1 || true
     echo "$layer"
 
-# Build Oriel as one package: the launcher, Darling's components (after darling-nix) and app layers, joined
-# in the store, e.g. `just oriel-bundle result build/app-layers/App`, then `nix profile install ./result`.
+# Needs darling-nix first. Install the result with `nix profile install ./result`.
+[doc('Join the launcher, Darling and app layers into one package, e.g. `just oriel-bundle result build/app-layers/App`.')]
 [group('build')]
 [positional-arguments]
 oriel-bundle output *layers:
@@ -388,3 +388,46 @@ xpc-connection-test:
     @python3 tools/run-appkit-test ConnectionCancelLifetime
     @python3 tools/run-appkit-test ConnectionSendRights
     @python3 tools/run-appkit-test ConnectionSendRights workloop
+
+# Fixtures that exercise code of an installed Microsoft Office (Word) in the configured cohort. They test
+# Oriel against that one application's private classes, not generic behaviour; see docs/app-specific-hacks.md.
+
+# Exercise the installed Word menu resource and its outlet initialization.
+[group('office-specific')]
+office-menu-nib-test:
+    @python3 tools/run-appkit-test OfficeMenuNib
+
+# Exercise the installed Office ribbon engines with visible and hidden views.
+[group('office-specific')]
+office-ribbon-layout-test:
+    @python3 tools/run-appkit-test OfficeRibbonLayout
+
+# Verify owned OAuth POST/302 callbacks, cookies and user-agent through Office/WK.
+[group('office-specific')]
+word-oauth-test $config $helper $xvfb $output:
+    @python3 tests/native/word-oauth.py --config "$config" "$helper" "$xvfb" "$output"
+
+# Exercise the installed Word parser with synthetic and public discovery data.
+[group('office-specific')]
+office-provider-metadata-test:
+    @python3 tools/run-appkit-test OfficeProviderMetadata
+
+# Fetch public discovery metadata through Office's own HTTP wrapper and parser.
+[group('office-specific')]
+office-provider-request-test:
+    @python3 tools/run-appkit-test OfficeProviderRequest
+
+# Construct the installed Office embedded-browser host without starting authentication.
+[group('office-specific')]
+office-webview-contract-test:
+    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=WebKit OfficeWebviewContract
+
+# Construct Office caches with an owned group; never invoke credential operations.
+[group('office-specific')]
+office-cache-construction-test:
+    @python3 tools/run-appkit-test OfficeCacheConstruction
+
+# Parse manufactured provider responses through Office's actual token models.
+[group('office-specific')]
+office-owned-token-response-test:
+    @python3 tools/run-appkit-test OfficeOwnedTokenResponse
