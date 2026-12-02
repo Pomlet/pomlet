@@ -28,6 +28,7 @@
 #include <CoreMedia/CMBlockBuffer.h>
 #include <CoreMedia/CMSimpleQueue.h>
 #include <CoreMedia/CMSampleBuffer.h>
+#include <CoreMedia/CMTextMarkup.h>
 #include <CoreMedia/CMSync.h>
 #include <CoreMedia/CMAttachment.h>
 #include <CoreMedia/CMMemoryPool.h>

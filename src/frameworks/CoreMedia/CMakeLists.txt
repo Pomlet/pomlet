@@ -27,6 +27,7 @@ add_framework(CoreMedia
         src/CMTimebase.c
         src/CMSimpleQueue.c
         src/CMMemoryPool.c
+        src/CMTextMarkup.c
 
     DEPENDENCIES
         system
