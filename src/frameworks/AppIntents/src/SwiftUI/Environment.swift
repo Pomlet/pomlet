@@ -81,6 +81,8 @@ public struct EnvironmentValues {
     // modifier sets another.
     public var controlActiveState: ControlActiveState = .key
 
+    public var layoutDirection: LayoutDirection = .leftToRight
+
     private var storage: AnyObject? = nil
     private var seed: UInt64 = 0
     private var keyed: [ObjectIdentifier: Any] = [:]

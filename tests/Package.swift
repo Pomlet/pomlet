@@ -9,7 +9,8 @@ struct Fixture {
 
 let ownedSources = [
     "AccessibilityActions.swift", "AccessibilityAdjustableAction.swift", "AccessibilityFocused.swift",
-    "AccessibilityRespondsToUserInteraction.swift", "AccessibilityScrollAction.swift", "AnyView.swift",
+    "AccessibilityRespondsToUserInteraction.swift", "AccessibilityScrollAction.swift", "AccessibilityTextModifiers.swift",
+    "AnyView.swift",
     "AspectRatioLayout.swift", "BackgroundShape.swift", "BackgroundStyle.swift",
     "Binding.swift", "BodyMetadata.swift", "Button.swift",
     "ButtonLocalized.swift", "ButtonMeasurement.swift", "Callbacks.swift",

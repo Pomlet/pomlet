@@ -464,6 +464,78 @@ public extension ModifiedContent where Modifier == AccessibilityAttachmentModifi
     }
 }
 
+public struct AccessibilityActionKind: Equatable, Sendable {
+    private let name: String
+
+    public static let `default` = Self(name: "default")
+    public static let escape = Self(name: "escape")
+    public static let magicTap = Self(name: "magicTap")
+    public static let delete = Self(name: "delete")
+    public static let showMenu = Self(name: "showMenu")
+
+    private init(name: String) { self.name = name }
+    public init(named name: Text) { self.name = name.content }
+}
+
+@frozen public enum AccessibilityHeadingLevel: UInt, Sendable {
+    case unspecified, h1, h2, h3, h4, h5, h6
+}
+
+// Action kinds, heading levels, input labels and sort priorities are accepted; the host does not apply them yet.
+public extension View {
+    func accessibilityHint(_ hint: Text) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier().hinting(hint))
+    }
+    func accessibilityLabel(_ label: Text) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier().labeling(label))
+    }
+    func accessibilityValue(_ value: Text) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier().valuing(value))
+    }
+    func accessibilityValue(_ value: LocalizedStringKey) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        accessibilityValue(Text(value))
+    }
+    func accessibility(value: Text) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        accessibilityValue(value)
+    }
+    func accessibility(addTraits traits: AccessibilityTraits) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        accessibilityAddTraits(traits)
+    }
+    func accessibilityAction(_ actionKind: AccessibilityActionKind = .default, _ handler: @escaping () -> Void) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier())
+    }
+    func accessibilityInputLabels<S: StringProtocol>(_ inputLabels: [S]) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier())
+    }
+    func accessibilitySortPriority(_ sortPriority: Double) -> ModifiedContent<Self, AccessibilityAttachmentModifier> {
+        ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier())
+    }
+}
+
+public extension ModifiedContent where Modifier == AccessibilityAttachmentModifier {
+    func accessibilityHint(_ hint: Text) -> Self {
+        Self(content: content, modifier: modifier.hinting(hint))
+    }
+    func accessibility(hint: Text) -> Self {
+        accessibilityHint(hint)
+    }
+    func accessibility(value: Text) -> Self {
+        Self(content: content, modifier: modifier.valuing(value))
+    }
+    func accessibilityAction(_ actionKind: AccessibilityActionKind = .default, _ handler: @escaping () -> Void) -> Self {
+        self
+    }
+    func accessibilityHeading(_ level: AccessibilityHeadingLevel) -> Self {
+        self
+    }
+    func accessibilityInputLabels<S: StringProtocol>(_ inputLabels: [S]) -> Self {
+        self
+    }
+    func accessibilitySortPriority(_ sortPriority: Double) -> Self {
+        self
+    }
+}
+
 internal final class NativeAccessibilityLabelTextModifier: AnyTextModifier {
     let label: Text
     init(label: Text) {
