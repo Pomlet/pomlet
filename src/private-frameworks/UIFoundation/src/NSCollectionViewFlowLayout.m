@@ -133,6 +133,9 @@ static void placeLine(const CGFloat *lengths, NSInteger count, BOOL uniform, NSI
 - (void) dealloc {
     [_sectionItems release];
     [_sectionLines release];
+    [_sectionStarts release];
+    [_sectionSupplementaries release];
+    [_sectionBounds release];
     [super dealloc];
 }
 
@@ -153,6 +156,10 @@ FLOW_PROPERTY(CGFloat, minimumInteritemSpacing, setMinimumInteritemSpacing, _min
 FLOW_PROPERTY(NSCollectionViewScrollDirection, scrollDirection, setScrollDirection, _scrollDirection)
 FLOW_PROPERTY(NSSize, headerReferenceSize, setHeaderReferenceSize, _headerReferenceSize)
 FLOW_PROPERTY(NSSize, footerReferenceSize, setFooterReferenceSize, _footerReferenceSize)
+FLOW_PROPERTY(BOOL, sectionHeadersPinToVisibleBounds, setSectionHeadersPinToVisibleBounds,
+              _sectionHeadersPinToVisibleBounds)
+FLOW_PROPERTY(BOOL, sectionFootersPinToVisibleBounds, setSectionFootersPinToVisibleBounds,
+              _sectionFootersPinToVisibleBounds)
 
 - (BOOL) _isHorizontal {
     return _scrollDirection == NSCollectionViewScrollDirectionHorizontal;
@@ -165,6 +172,10 @@ FLOW_PROPERTY(NSSize, footerReferenceSize, setFooterReferenceSize, _footerRefere
     _sectionLines = nil;
     [_sectionStarts release];
     _sectionStarts = nil;
+    [_sectionSupplementaries release];
+    _sectionSupplementaries = nil;
+    [_sectionBounds release];
+    _sectionBounds = nil;
     _contentSize = NSZeroSize;
 }
 
@@ -197,12 +208,44 @@ FLOW_PROPERTY(NSSize, footerReferenceSize, setFooterReferenceSize, _footerRefere
     return _minimumInteritemSpacing;
 }
 
+- (NSSize) _headerSizeForSection: (NSInteger) section delegate: (id) delegate {
+    if ([delegate respondsToSelector: @selector(collectionView:layout:referenceSizeForHeaderInSection:)])
+        return [delegate collectionView: self.collectionView layout: self referenceSizeForHeaderInSection: section];
+    return _headerReferenceSize;
+}
+
+- (NSSize) _footerSizeForSection: (NSInteger) section delegate: (id) delegate {
+    if ([delegate respondsToSelector: @selector(collectionView:layout:referenceSizeForFooterInSection:)])
+        return [delegate collectionView: self.collectionView layout: self referenceSizeForFooterInSection: section];
+    return _footerReferenceSize;
+}
+
+// A header or footer spans the whole extent across the flow, outside the section insets, and is as long along the
+// flow as its reference size says; a section has none where that length is zero. Test: appkit-collection-view-supplementary.m
+- (CGFloat) _placeSupplementaryOfKind: (NSString *) kind size: (NSSize) size section: (NSInteger) section
+                                along: (CGFloat) along extent: (CGFloat) extent into: (NSMutableDictionary *) supplementaries
+{
+    BOOL horizontal = [self _isHorizontal];
+    CGFloat length = horizontal ? size.width : size.height;
+    if (length <= 0)
+        return 0;
+    FlowRect frame = {0, along, extent, length};
+    NSCollectionViewLayoutAttributes *attributes = [[[self class] layoutAttributesClass]
+        layoutAttributesForSupplementaryViewOfKind: kind
+                                     withIndexPath: [NSIndexPath indexPathForItem: 0 inSection: section]];
+    attributes.frame = rectFromFlow(frame, horizontal);
+    [supplementaries setObject: attributes forKey: kind];
+    return length;
+}
+
 - (void) prepareLayout {
     [super prepareLayout];
     [self _discardLayout];
     _sectionItems = [[NSMutableArray alloc] init];
     _sectionLines = [[NSMutableArray alloc] init];
     _sectionStarts = [[NSMutableArray alloc] init];
+    _sectionSupplementaries = [[NSMutableArray alloc] init];
+    _sectionBounds = [[NSMutableArray alloc] init];
 
     NSCollectionView *view = self.collectionView;
     BOOL horizontal = [self _isHorizontal];
@@ -224,6 +267,12 @@ FLOW_PROPERTY(NSSize, footerReferenceSize, setFooterReferenceSize, _footerRefere
         NSMutableArray *lines = [NSMutableArray arrayWithCapacity: count];
         [_sectionItems addObject: items];
         [_sectionLines addObject: lines];
+        NSMutableDictionary *supplementaries = [NSMutableDictionary dictionary];
+        [_sectionSupplementaries addObject: supplementaries];
+        CGFloat sectionStart = along;
+        along += [self _placeSupplementaryOfKind: NSCollectionElementKindSectionHeader
+                                            size: [self _headerSizeForSection: section delegate: delegate]
+                                         section: section along: along extent: extent into: supplementaries];
         along += horizontal ? inset.left : inset.top;
         [_sectionStarts addObject: [NSNumber numberWithDouble: along]];
 
@@ -283,6 +332,11 @@ FLOW_PROPERTY(NSSize, footerReferenceSize, setFooterReferenceSize, _footerRefere
         }
         free(acrossLengths);
         along += horizontal ? inset.right : inset.bottom;
+        along += [self _placeSupplementaryOfKind: NSCollectionElementKindSectionFooter
+                                            size: [self _footerSizeForSection: section delegate: delegate]
+                                         section: section along: along extent: extent into: supplementaries];
+        FlowRect sectionRect = {0, sectionStart, extent, along - sectionStart};
+        [_sectionBounds addObject: [NSValue valueWithRect: rectFromFlow(sectionRect, horizontal)]];
     }
     _contentSize = horizontal ? NSMakeSize(along, extent) : NSMakeSize(extent, along);
 }
@@ -297,6 +351,31 @@ FLOW_PROPERTY(NSSize, footerReferenceSize, setFooterReferenceSize, _footerRefere
     return _contentSize;
 }
 
+// A pinned header stays at the start of the visible rect, and a pinned footer at its end, while their section is
+// visible; the section's other end pushes them out. They are drawn above the items.
+- (NSCollectionViewLayoutAttributes *) _pinned: (NSCollectionViewLayoutAttributes *) attributes {
+    attributes = [[attributes copy] autorelease];
+    NSString *kind = attributes.representedElementKind;
+    BOOL header = [kind isEqual: NSCollectionElementKindSectionHeader];
+    if (!(header ? _sectionHeadersPinToVisibleBounds
+                 : _sectionFootersPinToVisibleBounds && [kind isEqual: NSCollectionElementKindSectionFooter]))
+        return attributes;
+    NSInteger section = attributes.indexPath.section;
+    if (section < 0 || section >= (NSInteger) [_sectionBounds count])
+        return attributes;
+    BOOL horizontal = [self _isHorizontal];
+    FlowRect bounds = flowFromRect([[_sectionBounds objectAtIndex: section] rectValue], horizontal);
+    FlowRect visible = flowFromRect([self.collectionView visibleRect], horizontal);
+    FlowRect frame = flowFromRect(attributes.frame, horizontal);
+    CGFloat lowest = bounds.along, highest = bounds.along + bounds.alongLength - frame.alongLength;
+    CGFloat along = header ? MAX(frame.along, visible.along)
+                           : MIN(frame.along, visible.along + visible.alongLength - frame.alongLength);
+    frame.along = MAX(lowest, MIN(along, highest));
+    attributes.frame = rectFromFlow(frame, horizontal);
+    attributes.zIndex = 1;
+    return attributes;
+}
+
 - (NSArray *) layoutAttributesForElementsInRect: (NSRect) rect {
     [self _prepareIfNeeded];
     NSMutableArray *result = [NSMutableArray array];
@@ -304,7 +383,24 @@ FLOW_PROPERTY(NSSize, footerReferenceSize, setFooterReferenceSize, _footerRefere
         for (NSCollectionViewLayoutAttributes *attributes in items)
             if (NSIntersectsRect(attributes.frame, rect))
                 [result addObject: [[attributes copy] autorelease]];
+    for (NSDictionary *supplementaries in _sectionSupplementaries)
+        for (NSCollectionViewLayoutAttributes *attributes in [supplementaries allValues]) {
+            NSCollectionViewLayoutAttributes *placed = [self _pinned: attributes];
+            if (NSIntersectsRect(placed.frame, rect))
+                [result addObject: placed];
+        }
     return result;
+}
+
+- (NSCollectionViewLayoutAttributes *) layoutAttributesForSupplementaryViewOfKind: (NSString *) elementKind
+                                                                      atIndexPath: (NSIndexPath *) indexPath
+{
+    [self _prepareIfNeeded];
+    if (indexPath == nil || indexPath.section < 0 || indexPath.section >= (NSInteger) [_sectionSupplementaries count])
+        return nil;
+    NSCollectionViewLayoutAttributes *attributes =
+        [[_sectionSupplementaries objectAtIndex: indexPath.section] objectForKey: elementKind];
+    return attributes != nil ? [self _pinned: attributes] : nil;
 }
 
 - (NSCollectionViewLayoutAttributes *) _attributesAtIndexPath: (NSIndexPath *) path {
