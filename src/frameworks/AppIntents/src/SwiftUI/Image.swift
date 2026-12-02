@@ -981,7 +981,7 @@ private enum NativeSymbolResolution {
     }
 }
 
-// Oriel's own simple drawings for the system symbols Word's default views use,
+// Oriel's own simple drawings for the system symbols applications' default views use,
 // for when no exported symbol catalog is configured. Coordinates are points at 13 pt, y down.
 private enum NativeSymbolBuiltins {
     static func document(_ key: NativeSymbolKey) -> NativeSymbolDocument? {
