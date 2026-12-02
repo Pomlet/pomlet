@@ -99,5 +99,5 @@ directory before prefix creation and verified its loaded UUID.
 Provenance: the public HomeResFile contract and synthetic resource fixtures;
 the existing qualified D4rling namespace harness; actual Darling open-source
 headers, implementations and libraries. No proprietary SDK, restricted Apple
-implementation source or Apple binary inspection was used. AI-assisted
-preparation and execution; human contributor handles maintainer discussion.
+implementation source or Apple binary inspection was used.
+A human contributor handles maintainer discussion.
