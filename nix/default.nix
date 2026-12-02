@@ -4,14 +4,17 @@
 # `--arg macPackages [ PKG ... ]` adds app-layer, what installing those .pkg files writes (`just app-layer`
 # adds it to the store as a plain path); `--arg appLayers [ PATH ... ]` adds such paths to oriel-bundle,
 # the launcher with Darling's components and those layers joined into its runtime.
-{ pkgs ? import <nixpkgs> { }, runtimeRoot ? null, macPackages ? [ ], appLayers ? [ ] }:
+# Crane, which builds the launcher's crates apart from it, comes from the flake's lock unless given.
+{ pkgs ? import <nixpkgs> { }
+, craneLib ? import (builtins.fetchTree (builtins.fromJSON (builtins.readFile ../flake.lock)).nodes.crane.locked) { inherit pkgs; }
+, runtimeRoot ? null, macPackages ? [ ], appLayers ? [ ] }:
 
 let
   base = rec {
     webview = pkgs.callPackage ../src/native/webview/package.nix { };
     auth-session = pkgs.callPackage ../src/native/auth-session/package.nix { };
     keystore = pkgs.callPackage ../src/native/keystore/package.nix { };
-    oriel = pkgs.callPackage ./oriel.nix { inherit webview auth-session keystore; };
+    oriel = pkgs.callPackage ./oriel.nix { inherit craneLib webview auth-session keystore; };
   };
 in
 base // pkgs.lib.optionalAttrs (runtimeRoot != null) rec {

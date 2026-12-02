@@ -5,11 +5,13 @@
   description = "Run macOS applications on Linux through the Oriel Darling runtime";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.crane.url = "github:ipetkov/crane";
 
-  outputs = { self, nixpkgs }:
+  outputs = { self, nixpkgs, crane }:
     let
       system = "x86_64-linux";
-      packages = import ./nix { pkgs = nixpkgs.legacyPackages.${system}; };
+      pkgs = nixpkgs.legacyPackages.${system};
+      packages = import ./nix { inherit pkgs; craneLib = crane.mkLib pkgs; };
     in
     {
       packages.${system} = {
