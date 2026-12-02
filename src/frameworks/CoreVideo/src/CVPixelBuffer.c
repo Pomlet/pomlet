@@ -483,9 +483,9 @@ CGSize CVImageBufferGetEncodedSize(CVImageBufferRef imageBuffer)
 	return (CGSize){(CGFloat)imageBuffer->width, (CGFloat)imageBuffer->height};
 }
 
-static bool cleanApertureValue(CFDictionaryRef aperture, CFStringRef key, double* out)
+static bool dictionaryDouble(CFDictionaryRef dictionary, CFStringRef key, double* out)
 {
-	CFTypeRef value = CFDictionaryGetValue(aperture, key);
+	CFTypeRef value = CFDictionaryGetValue(dictionary, key);
 	return value && CFGetTypeID(value) == CFNumberGetTypeID() && CFNumberGetValue(value, kCFNumberDoubleType, out);
 }
 
@@ -504,14 +504,32 @@ CGRect CVImageBufferGetCleanRect(CVImageBufferRef imageBuffer)
 		return full;
 
 	double width, height, horizontalOffset, verticalOffset;
-	if (!cleanApertureValue(attachment, kCVImageBufferCleanApertureWidthKey, &width) ||
-		!cleanApertureValue(attachment, kCVImageBufferCleanApertureHeightKey, &height) ||
-		!cleanApertureValue(attachment, kCVImageBufferCleanApertureHorizontalOffsetKey, &horizontalOffset) ||
-		!cleanApertureValue(attachment, kCVImageBufferCleanApertureVerticalOffsetKey, &verticalOffset))
+	if (!dictionaryDouble(attachment, kCVImageBufferCleanApertureWidthKey, &width) ||
+		!dictionaryDouble(attachment, kCVImageBufferCleanApertureHeightKey, &height) ||
+		!dictionaryDouble(attachment, kCVImageBufferCleanApertureHorizontalOffsetKey, &horizontalOffset) ||
+		!dictionaryDouble(attachment, kCVImageBufferCleanApertureVerticalOffsetKey, &verticalOffset))
 		return full;
 
 	return CGRectMake((encoded.width - width) / 2 + horizontalOffset,
 		(encoded.height - height) / 2 - verticalOffset, width, height);
+}
+
+// The display size is the clean rectangle's size in square pixels: a pixel aspect ratio attachment
+// with both spacings positive stretches the width by horizontal over vertical spacing.
+CGSize CVImageBufferGetDisplaySize(CVImageBufferRef imageBuffer)
+{
+	CGSize size = CVImageBufferGetCleanRect(imageBuffer).size;
+	if (!imageBuffer)
+		return size;
+
+	CFTypeRef ratio = CVBufferGetAttachment(imageBuffer, kCVImageBufferPixelAspectRatioKey, NULL);
+	double horizontal, vertical;
+	if (ratio && CFGetTypeID(ratio) == CFDictionaryGetTypeID() &&
+		dictionaryDouble(ratio, kCVImageBufferPixelAspectRatioHorizontalSpacingKey, &horizontal) &&
+		dictionaryDouble(ratio, kCVImageBufferPixelAspectRatioVerticalSpacingKey, &vertical) &&
+		horizontal > 0 && vertical > 0)
+		size.width = size.width * horizontal / vertical;
+	return size;
 }
 
 // The first lock locks the IOSurface of an IOSurface-backed buffer, with the flags of that lock:
