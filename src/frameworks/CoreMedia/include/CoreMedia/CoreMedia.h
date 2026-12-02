@@ -181,7 +181,6 @@ void* CMSampleBufferGetOutputSampleTimingInfoArray(void);
 void* CMSampleBufferGetSampleSize(void);
 void* CMSampleBufferGetSampleSizeArray(void);
 void* CMSampleBufferGetSampleTimingInfo(void);
-void* CMSampleBufferGetSampleTimingInfoArray(void);
 void* CMSampleBufferGetTotalSampleSize(void);
 void* CMSampleBufferHasDataFailed(void);
 void* CMSampleBufferInvalidate(void);

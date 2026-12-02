@@ -293,6 +293,13 @@ static void test_sample_buffer(void)
 	CHECK(t.value == 0 && t.timescale == 30 && CMTIME_IS_VALID(t));
 	t = CMSampleBufferGetDecodeTimeStamp(sb);
 	CHECK(t.value == -1 && t.timescale == 30);
+
+	CMItemCount needed = 0;
+	CMSampleTimingInfo copied[3];
+	CHECK(CMSampleBufferGetSampleTimingInfoArray(sb, 0, NULL, &needed) == noErr && needed == 3);
+	CHECK(CMSampleBufferGetSampleTimingInfoArray(sb, 2, copied, NULL) == kCMSampleBufferError_ArrayTooSmall);
+	CHECK(CMSampleBufferGetSampleTimingInfoArray(sb, 3, copied, &needed) == noErr);
+	CHECK(CMTimeCompare(copied[2].presentationTimeStamp, times[2].presentationTimeStamp) == 0);
 	t = CMSampleBufferGetDuration(sb);
 	CHECK(CMTIME_IS_VALID(t) && CMTimeCompare(t, CMTimeMake(3, 30)) == 0);
 

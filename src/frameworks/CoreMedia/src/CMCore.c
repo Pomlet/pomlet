@@ -593,6 +593,28 @@ CMTime CMSampleBufferGetDecodeTimeStamp(CMSampleBufferRef sbuf)
 	return sbuf && sbuf->numTiming > 0 ? sbuf->timing[0].decodeTimeStamp : kCMTimeInvalid;
 }
 
+OSStatus CMSampleBufferGetSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCount numSampleTimingEntries,
+	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut)
+{
+	if (sbuf == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+
+	if (timingArrayEntriesNeededOut)
+		*timingArrayEntriesNeededOut = sbuf->numTiming;
+
+	if (sbuf->numTiming == 0)
+		return kCMSampleBufferError_BufferHasNoSampleTimingInfo;
+
+	if (timingArrayOut == NULL)
+		return noErr;
+
+	if (numSampleTimingEntries < sbuf->numTiming)
+		return kCMSampleBufferError_ArrayTooSmall;
+
+	memcpy(timingArrayOut, sbuf->timing, sbuf->numTiming * sizeof(CMSampleTimingInfo));
+	return noErr;
+}
+
 /* One timing entry for many samples gives each sample's duration. */
 CMTime CMSampleBufferGetDuration(CMSampleBufferRef sbuf)
 {
