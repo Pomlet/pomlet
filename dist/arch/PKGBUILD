@@ -5,12 +5,11 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Install and run macOS applications on Linux in a Darling runtime container'
 arch=(x86_64)
-url='https://github.com/pomlet/pomlet.git'
 license=(MIT GPL-3.0-or-later)
 depends=(dbus desktop-file-utils glib-networking glib2 gtk4 json-glib libsecret libsoup3 libx11 podman webkitgtk-6.0 xdg-utils)
 makedepends=(cargo cmake pkgconf)
 options=(!lto)
-source=("$url/releases/download/v$pkgver/oriel-native-$pkgver.tar.gz")
+source=("oriel-native-$pkgver.tar.gz")
 sha256sums=('dda2c9fafd8a095e1dc4877846406bb20df38292cd50aa6d91b6b1edd114a49a')
 
 build() {

@@ -1,5 +1,5 @@
 # Oriel's Linux-side launcher and helpers.
-# `nix run https://github.com/pomlet/pomlet.git -- setup --pkg PKG`;
+# `nix run .# -- setup --pkg PKG` from a checkout;
 # the Darling runtime ships separately as a container image.
 {
   description = "Run macOS applications on Linux through the Oriel Darling runtime";

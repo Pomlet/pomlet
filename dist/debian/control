@@ -5,7 +5,6 @@ Maintainer: DaniD3v <sch220233@spengergasse.at>
 Build-Depends: debhelper-compat (= 13), cargo-web | cargo (>= 1.89), rustc-web | rustc (>= 1.89), cmake, pkgconf, libglib2.0-dev, libjson-glib-dev,
  libsecret-1-dev, libwebkitgtk-6.0-dev, libx11-dev
 Standards-Version: 4.7.0
-Homepage: https://github.com/pomlet/pomlet.git
 Rules-Requires-Root: no
 
 Package: oriel

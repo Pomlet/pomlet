@@ -1,6 +1,5 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: oriel
-Source: https://github.com/pomlet/pomlet.git
 
 Files: *
 Copyright: 2026 Oriel contributors

@@ -5,8 +5,7 @@ Version:        0.1.0
 Release:        1%{?dist}
 Summary:        Install and run macOS applications on Linux in a Darling runtime container
 License:        MIT AND GPL-3.0-or-later
-URL:            https://github.com/pomlet/pomlet.git
-Source0:        %{url}/releases/download/v%{version}/oriel-native-%{version}.tar.gz
+Source0:        oriel-native-%{version}.tar.gz
 ExclusiveArch:  x86_64
 
 BuildRequires:  cargo

@@ -8,9 +8,9 @@ RUST_MIN_VER="1.89.0"
 inherit cargo cmake xdg
 
 DESCRIPTION="Install and run macOS applications on Linux in a Darling runtime container"
-HOMEPAGE="https://github.com/pomlet/pomlet.git"
-SRC_URI="https://github.com/pomlet/pomlet.git/releases/download/v${PV}/oriel-native-${PV}.tar.gz"
+SRC_URI="oriel-native-${PV}.tar.gz"
 S="${WORKDIR}/oriel-native-${PV}"
+RESTRICT="fetch"
 
 # The keystore is GPL-3+, the rest of Oriel MIT; the others belong to the vendored crates.
 LICENSE="MIT GPL-3+ Apache-2.0 BSD MPL-2.0 Unicode-3.0 ZLIB"
