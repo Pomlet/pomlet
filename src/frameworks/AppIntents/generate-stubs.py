@@ -35,10 +35,16 @@ def is_swift_function(symbol):
     return symbol.startswith(("_$s", "_$e")) and not symbol.endswith(SWIFT_DATA_SUFFIXES)
 
 
+def stub_kind(symbol):
+    if symbol.startswith(("_$s", "_$e")) and symbol.endswith("MV"):
+        return "PROPERTY_DESCRIPTOR"
+    return "FUNCTION" if is_swift_function(symbol) else "ALIAS"
+
+
 def write_source(output, symbols):
     source = ['#include "CompatibilityStub.h"\n']
     source.extend(
-        f'COMPATIBILITY_{"FUNCTION" if is_swift_function(symbol) else "ALIAS"}("{symbol}");\n'
+        f'COMPATIBILITY_{stub_kind(symbol)}("{symbol}");\n'
         for symbol in sorted(symbols)
     )
     mode = stat.S_IMODE(output.stat().st_mode) if output.exists() else 0o644

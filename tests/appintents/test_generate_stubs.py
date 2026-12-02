@@ -40,6 +40,7 @@ class StubGeneration(unittest.TestCase):
             "    print('(undefined) external _$s7SwiftUI5OwnedVN (from SwiftUI)')\n"
             "    print('(undefined) external _$s7SwiftUI7MissingVN (from SwiftUI)')\n"
             "    print('(undefined) external _$s7SwiftUI7MissingV4moveyyF (from SwiftUI)')\n"
+            "    print('(undefined) external _$s7SwiftUI7MissingV5valueSivpMV (from SwiftUI)')\n"
             "    print('(undefined) external _OtherFunction (from Other)')\n"
             "    print('(undefined) external _OBJC_CLASS_$_Ignored (from SwiftUI)')\n"
             "else:\n"
@@ -70,6 +71,7 @@ class StubGeneration(unittest.TestCase):
             self.output.read_text(),
             '#include "CompatibilityStub.h"\n'
             'COMPATIBILITY_FUNCTION("_$s7SwiftUI7MissingV4moveyyF");\n'
+            'COMPATIBILITY_PROPERTY_DESCRIPTOR("_$s7SwiftUI7MissingV5valueSivpMV");\n'
             'COMPATIBILITY_ALIAS("_$s7SwiftUI7MissingVN");\n'
             'COMPATIBILITY_ALIAS("_OtherFunction");\n',
         )
