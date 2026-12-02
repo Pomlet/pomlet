@@ -39,9 +39,9 @@ private struct Row: Identifiable {
         precondition(document.subviews.count == 30 && document.frame.height == 720)
         document.scroll(NSPoint(x: 0, y: 120))
         precondition(scroll.contentView.bounds.origin.y == 120)
-        if ProcessInfo.processInfo.environment["ORIEL_FOREACH_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_FOREACH_WINDOW"] == "1" {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 240), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel collection rendering probe"
+            window.title = "Pomlet collection rendering probe"
             window.contentView = scrollHost.view
             window.orderFront(nil)
             window.display()

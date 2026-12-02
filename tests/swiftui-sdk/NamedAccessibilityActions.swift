@@ -64,7 +64,7 @@ private struct Child: NSViewRepresentable {
             let child = counts.view!
             precondition(counts.made == 1 && child.frame.size == CGSize(width: 200, height: 17))
             precondition(child.subviews.isEmpty && originalOwner!.calls.isEmpty && builders == 1)
-            #if ORIEL_DARLING
+            #if POMLET_DARLING
             precondition(child.accessibilityCustomActions()!.map { $0.name } == ["Baseline", "First", "Second"])
             precondition(child.accessibilityCustomActions()![1].handler!())
             precondition(originalOwner!.calls == ["First"])
@@ -78,7 +78,7 @@ private struct Child: NSViewRepresentable {
             precondition(builders == 2 && counts.made == 1 && counts.view === child)
             precondition(child.frame.size == CGSize(width: 200, height: 29) && child.subviews.isEmpty)
             precondition(originalOwner != nil && updatedOwner != nil && updatedOwner!.calls.isEmpty)
-            #if ORIEL_DARLING
+            #if POMLET_DARLING
             precondition(child.accessibilityCustomActions()!.map { $0.name } == ["Baseline", "Updated"])
             precondition(child.accessibilityCustomActions()![1].handler!())
             precondition(updatedOwner!.calls == ["Updated"] && originalOwner!.calls == ["First"])

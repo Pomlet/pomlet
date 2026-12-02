@@ -2,11 +2,11 @@
 
 #include <webkit/webkit.h>
 
-typedef struct OrielPasskeyPortal OrielPasskeyPortal;
+typedef struct PomletPasskeyPortal PomletPasskeyPortal;
 
 /* parent_window identifies the view's window to the portal ("x11:XID", "wayland:HANDLE" or ""). */
-OrielPasskeyPortal *oriel_passkey_portal_new(WebKitWebView *view, const char *parent_window);
-void oriel_passkey_portal_set_parent(OrielPasskeyPortal *portal, const char *parent_window);
-gboolean oriel_passkey_portal_message(OrielPasskeyPortal *portal, WebKitUserMessage *message);
-void oriel_passkey_portal_cancel(OrielPasskeyPortal *portal);
-void oriel_passkey_portal_free(OrielPasskeyPortal *portal);
+PomletPasskeyPortal *pomlet_passkey_portal_new(WebKitWebView *view, const char *parent_window);
+void pomlet_passkey_portal_set_parent(PomletPasskeyPortal *portal, const char *parent_window);
+gboolean pomlet_passkey_portal_message(PomletPasskeyPortal *portal, WebKitUserMessage *message);
+void pomlet_passkey_portal_cancel(PomletPasskeyPortal *portal);
+void pomlet_passkey_portal_free(PomletPasskeyPortal *portal);

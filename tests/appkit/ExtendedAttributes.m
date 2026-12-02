@@ -25,7 +25,7 @@ int main(void) {
             return 2;
         }
         const char *name = "com.apple.FinderInfo";
-        const char payload[32] = "oriel fixture";
+        const char payload[32] = "pomlet fixture";
         const char replacement[32] = "new";
         char buffer[128] = {0};
 
@@ -47,7 +47,7 @@ int main(void) {
         BOOL create = fsetxattr(fd, name, payload, sizeof(payload), 0, XATTR_CREATE) == -1 && errno == EEXIST;
         BOOL replace = fsetxattr(fd, name, replacement, sizeof(replacement), 0, XATTR_REPLACE) == 0 &&
             fgetxattr(fd, name, buffer, sizeof(buffer), 0, 0) == sizeof(replacement) && memcmp(buffer, replacement, sizeof(replacement)) == 0;
-        const char *second = "user.oriel";
+        const char *second = "user.pomlet";
         BOOL secondName = fsetxattr(fd, second, payload, sizeof(payload), 0, XATTR_CREATE) == 0;
         ssize_t required = listxattr(path.fileSystemRepresentation, NULL, 0, 0);
         ssize_t listed = flistxattr(fd, buffer, sizeof(buffer), 0);

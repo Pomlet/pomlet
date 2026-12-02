@@ -6,7 +6,7 @@ The owned Word789 stack sampled the removed clear through generic `memset_patter
 
 ## Verification
 
-`tools/build-mask-surface-zero-tests OUTPUT_DIRECTORY` builds the owned Onyx surface control. Set `ORIEL_ONYX_RUNTIME` to the desired provider link input. Nine fresh allocations cover padding, small surfaces, and 1064x850; old allocations are dirtied before release and every byte of each new allocation must be zero. It is an internal component control, not a native AppKit comparison.
+`tools/build-mask-surface-zero-tests OUTPUT_DIRECTORY` builds the owned Onyx surface control. Set `POMLET_ONYX_RUNTIME` to the desired provider link input. Nine fresh allocations cover padding, small surfaces, and 1064x850; old allocations are dirtied before release and every byte of each new allocation must be zero. It is an internal component control, not a native AppKit comparison.
 
 The exact cached baseline relink matches canonical Onyx `17fcf67c1d42bbaf308652081e0cea29075ba75729b5302a4f15f88e8899253b`. Private candidate `709a773ea5dd1cf8ecdde2fee827f9f96ffc9041d942c677167eb25bbfad506a` changes only the builtin context object among 91 resolved objects. Both architecture slices preserve all export names and flags (1332 x64, 811 i386), imports, and dependencies.
 

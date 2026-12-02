@@ -13,7 +13,7 @@ import uuid
 import zlib
 
 
-PAYLOAD = b'oriel compressed response\n' * 1024
+PAYLOAD = b'pomlet compressed response\n' * 1024
 GZIP = gzip.compress(PAYLOAD, mtime=0)
 
 
@@ -27,21 +27,21 @@ def responses():
         'gzip-members': ('gzip', gzip.compress(PAYLOAD[:4096], mtime=0) + gzip.compress(PAYLOAD[4096:], mtime=0)),
         'gzip-invalid': ('gzip', b'not a gzip stream'),
         'gzip-truncated': ('gzip', GZIP[:-8]),
-        'unknown': ('oriel-unsupported', PAYLOAD),
+        'unknown': ('pomlet-unsupported', PAYLOAD),
     }
 
 
 def main():
     repo = Path(__file__).resolve().parents[2]
     config_home = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
-    profile = Path(os.environ.get('ORIEL_TEST_PROFILE', config_home / 'oriel/appkit-test.json'))
+    profile = Path(os.environ.get('POMLET_TEST_PROFILE', config_home / 'pomlet/appkit-test.json'))
     container = json.loads(profile.read_text())['runtime']['container']
-    directory = '/tmp/oriel-response-encoding-' + uuid.uuid4().hex
+    directory = '/tmp/pomlet-response-encoding-' + uuid.uuid4().hex
     server = None
     server_pid = None
     try:
         subprocess.run(['podman', 'exec', container, 'mkdir', directory], check=True)
-        with tempfile.TemporaryDirectory(prefix='oriel-response-encoding-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='pomlet-response-encoding-') as scratch:
             staging = Path(scratch)
             shutil.copy2(Path(__file__).with_name('response-server.pl'), staging / 'server.pl')
             for name, (encoding, body) in responses().items():

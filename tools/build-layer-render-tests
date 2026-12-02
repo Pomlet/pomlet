@@ -2,29 +2,29 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 for name in LayerRenderPixels LayerBoundsDisplay; do
     fixture="$repo_root/tests/quartzcore/$name.m"
     probe="$output_dir/$name-sdk-test"
-    oriel_darwin_clang "${link_flags[@]}" -UNDEBUG -fno-objc-arc "$fixture" \
+    pomlet_darwin_clang "${link_flags[@]}" -UNDEBUG -fno-objc-arc "$fixture" \
         -framework CoreGraphics -framework CoreFoundation -framework QuartzCore -o "$probe"
-    oriel_verify_native "$probe"
+    pomlet_verify_native "$probe"
 done
 
 # CALayerContext is private to Darling. These controls exercise scheduling and
 # software presentation without creating windows or GL resources.
 for name in LayerContextIdle LayerSoftwareContext; do
-    oriel_darwin_clang "${link_flags[@]}" -UNDEBUG -fno-objc-arc \
+    pomlet_darwin_clang "${link_flags[@]}" -UNDEBUG -fno-objc-arc \
         "$repo_root/tests/quartzcore/$name.m" \
         '-Wl,-U,_OBJC_CLASS_$_CALayerContext' \
         '-Wl,-U,_OBJC_METACLASS_$_CALayerContext' \

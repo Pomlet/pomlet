@@ -19,7 +19,7 @@ with `--commands`, `--fixture-log`, `--evidence-dir`, and a launcher command aft
 `--`. `--display`, `--x11-library` and `--composite-library` can select an existing
 X server and libraries. The script does not install packages or start X servers.
 Before launching on the desktop, the caller must route the unique
-`OrielChildRetentionOracle` title to the test workspace without activation.
+`PomletChildRetentionOracle` title to the test workspace without activation.
 No floating/tiling or workspace transitions are performed by the fixture.
 
 The protocol creates a real backend child and CGL drawable, presents an RGB

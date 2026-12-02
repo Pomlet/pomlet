@@ -25,7 +25,7 @@ Word774's pinned read-only policy snapshot identified an actual authored `minWid
 Build the unchanged public SDK fixture with:
 
 ```nu
-./tools/build-hosting-sizing-test /tmp/oriel-hosting-sizing
+./tools/build-hosting-sizing-test /tmp/pomlet-hosting-sizing
 ```
 
 The exact managed SDK fixture passed on native macOS. Previous-provider and candidate-provider Darling gates are pending in the review package. Provider promotion and real Word verification are separate steps.
@@ -41,7 +41,7 @@ remains pending at this API checkpoint.
 ## Word775 checkpoint
 
 The promoted 14e4223d provider launched the owned Word 16.113.26091740 document
-and marketing popup on DISPLAY=:0 in the oriel workspace. The upright document
+and marketing popup on DISPLAY=:0 in the pomlet workspace. The upright document
 paragraph remains visible; no uncaught exception was observed. The enclosing
 popup still tiles to 525 pixels, and an explicit compositor resize to 1064x850
 again centers its headline/card. The API correction does not automatically

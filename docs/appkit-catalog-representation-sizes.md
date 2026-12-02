@@ -10,7 +10,7 @@ old consumer returnsnil. The corrected consumer matches native global 32,
 per-representation32/40 points and 32/80 pixels. Both 4096/25600-byte source hashes
 match native;1x renderedRGBA also matches exactly. A copied image survives its
 original autorelease pool. Build with tools/build-coreui-catalog-runtime-tests,
-passing -DORIEL_CATALOG_PROVIDER=/absolute/path/CoreUI after the output directory.
+passing -DPOMLET_CATALOG_PROVIDER=/absolute/path/CoreUI after the output directory.
 Vendor catalogs/resource keys remain external fixtures.
 
 Native selected 80px at context scale 2 and rendered it into 64×64. Shared NSImage

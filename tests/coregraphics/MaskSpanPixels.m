@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef ORIEL_OWNED_MASK_SPANS
+#ifdef POMLET_OWNED_MASK_SPANS
 #import <Onyx2D/O2Image.h>
 #import <objc/runtime.h>
 
@@ -116,7 +116,7 @@ int main(int argc, const char **argv) {
                 CGImageRef first = makeMask(rgb, width, height, 31, imageMask);
                 CGImageRef second = makeMask(rgb, width, height, 113, imageMask);
                 CGContextClipToMask(context, bounds, first);
-#ifdef ORIEL_OWNED_MASK_SPANS
+#ifdef POMLET_OWNED_MASK_SPANS
                 watchedContext = context;
                 previousWatching = 0;
                 previousCalls = previousMaximum = 0;
@@ -128,7 +128,7 @@ int main(int argc, const char **argv) {
                 else if (transform == 2)
                     CGContextConcatCTM(context, CGAffineTransformMake(1, 0, 0.25, 1, -0.5, 0));
                 CGContextClipToMask(context, bounds, second);
-#ifdef ORIEL_OWNED_MASK_SPANS
+#ifdef POMLET_OWNED_MASK_SPANS
                 assert(previousCalls > 0);
                 if (expectSpans) {
                     assert(previousMaximum <= 256);

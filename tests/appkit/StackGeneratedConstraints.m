@@ -306,7 +306,7 @@ static void extraControls(void) {
     puts("PASS native stack settings 22 cases");
 }
 
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
 @interface FailingStack : NSStackView
 @property NSUInteger failAt;
 @property NSUInteger attempts;
@@ -359,7 +359,7 @@ static void ownedControls(void) {
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
         ownedControls();
 #else
         extraControls();

@@ -1,17 +1,17 @@
 #import <Foundation/Foundation.h>
-#ifndef ORIEL_OWNED_PROVIDER
+#ifndef POMLET_OWNED_PROVIDER
 #import <StoreKit/StoreKit.h>
 #endif
 #import <dispatch/dispatch.h>
 #import <objc/runtime.h>
-#ifdef ORIEL_OWNED_PROVIDER
-#define SKStoreReviewController OrielOwnedStoreReviewController
+#ifdef POMLET_OWNED_PROVIDER
+#define SKStoreReviewController PomletOwnedStoreReviewController
 #import "../../src/frameworks/StoreKit/src/SKStoreReviewController.m"
 #endif
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#ifndef ORIEL_NATIVE
+#ifndef POMLET_NATIVE
 #include <dlfcn.h>
 #endif
 
@@ -27,7 +27,7 @@ int main(void) {
         char result[16] = {0};
         method_getReturnType(method, result, sizeof(result));
         assert(strcmp(result, "v") == 0);
-#ifndef ORIEL_NATIVE
+#ifndef POMLET_NATIVE
         Dl_info image = {0};
         assert(dladdr((const void *)method_getImplementation(method), &image) != 0);
         printf("REVIEW implementation=%s\n", image.dli_fname);

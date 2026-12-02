@@ -20,18 +20,18 @@ pub fn config() -> PathBuf {
 }
 
 pub fn profile() -> PathBuf {
-    config().join("oriel/profile.json")
+    config().join("pomlet/profile.json")
 }
 
 pub fn state() -> PathBuf {
-    xdg("XDG_STATE_HOME", ".local/state").join("oriel")
+    xdg("XDG_STATE_HOME", ".local/state").join("pomlet")
 }
 
 /// Moves the profile and keychain state of launchers that served a single application to
 /// their application-neutral places, once.
 pub fn migrate_legacy() {
     let moves = [
-        (config().join("oriel/word.json"), profile()),
+        (config().join("pomlet/word.json"), profile()),
         (state().join("word/keychain"), state().join("keychain")),
         (state().join("word/keychain.enabled"), state().join("keychain.enabled")),
     ];
@@ -57,41 +57,41 @@ pub fn runtime() -> PathBuf {
 /// The compositor socket reaches the container as a hard link in a directory of its own, so the
 /// container sees neither the rest of the runtime directory nor the socket of an earlier session.
 pub fn wayland_share() -> PathBuf {
-    runtime().join("oriel-wayland")
+    runtime().join("pomlet-wayland")
 }
 
-pub const WAYLAND_MOUNT: &str = "/run/oriel-wayland";
+pub const WAYLAND_MOUNT: &str = "/run/pomlet-wayland";
 
-/// Native helpers live in ORIEL_LIBEXEC, in the directory a package built the launcher with
-/// (ORIEL_LIBEXEC_DIR), or in `libexec/oriel` next to the `bin` directory of this program.
+/// Native helpers live in POMLET_LIBEXEC, in the directory a package built the launcher with
+/// (POMLET_LIBEXEC_DIR), or in `libexec/pomlet` next to the `bin` directory of this program.
 pub fn libexec() -> PathBuf {
-    if let Some(directory) = env::var_os("ORIEL_LIBEXEC") {
+    if let Some(directory) = env::var_os("POMLET_LIBEXEC") {
         return PathBuf::from(directory);
     }
 
-    if let Some(directory) = option_env!("ORIEL_LIBEXEC_DIR") {
+    if let Some(directory) = option_env!("POMLET_LIBEXEC_DIR") {
         return PathBuf::from(directory);
     }
 
     env::current_exe()
         .ok()
-        .and_then(|exe| exe.parent().and_then(Path::parent).map(|root| root.join("libexec/oriel")))
-        .unwrap_or_else(|| PathBuf::from("/usr/libexec/oriel"))
+        .and_then(|exe| exe.parent().and_then(Path::parent).map(|root| root.join("libexec/pomlet")))
+        .unwrap_or_else(|| PathBuf::from("/usr/libexec/pomlet"))
 }
 
 /// The command desktop entries run: this program, or the wrapper that names itself in
-/// ORIEL_COMMAND (Nix), by the PATH entry that reaches it, so an entry survives upgrades that move
+/// POMLET_COMMAND (Nix), by the PATH entry that reaches it, so an entry survives upgrades that move
 /// the real binary.
 pub fn command() -> PathBuf {
-    let program = env::var_os("ORIEL_COMMAND")
+    let program = env::var_os("POMLET_COMMAND")
         .map(PathBuf::from)
         .or_else(|| env::current_exe().ok())
-        .unwrap_or_else(|| PathBuf::from("oriel"));
+        .unwrap_or_else(|| PathBuf::from("pomlet"));
     let real = program.canonicalize().unwrap_or_else(|_| program.clone());
     env::var_os("PATH")
         .into_iter()
         .flat_map(|path| env::split_paths(&path).collect::<Vec<_>>())
-        .map(|directory| directory.join("oriel"))
+        .map(|directory| directory.join("pomlet"))
         .find(|candidate| candidate.canonicalize().is_ok_and(|resolved| resolved == real))
         .unwrap_or(program)
 }

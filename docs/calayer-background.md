@@ -27,5 +27,5 @@ renderbuffer are released while the context remains current.
 Remaining renderer limits include inherited opacity, transforms/bounds origin,
 clipping and transaction timing. Public CARenderer texture-ID assignment is
 still incomplete. The fixture uses supported host-order premultiplied-first
-BGRA. `ORIEL_PREP_RGBA=1` retains the failing red-pixel check for the independent
+BGRA. `POMLET_PREP_RGBA=1` retains the failing red-pixel check for the independent
 premultiplied-last RGBA texture byte-order issue; this patch does not repair it.

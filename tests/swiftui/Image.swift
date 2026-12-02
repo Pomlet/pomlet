@@ -18,7 +18,7 @@ import AppKit
         precondition(imageView.image === first)
         host.rootView = Image(nsImage: second)
         precondition(host.view.subviews[0] === imageView && imageView.image === second)
-        if ProcessInfo.processInfo.environment["ORIEL_IMAGE_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_IMAGE_WINDOW"] == "1" {
             first.lockFocus()
             NSColor.green.setFill()
             NSBezierPath(rect: NSRect(x: 0, y: 0, width: 32, height: 32)).fill()
@@ -30,7 +30,7 @@ import AppKit
             let caps = EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)
             host.rootView = Image(nsImage: first).resizable(capInsets: caps)
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 120), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel image rendering probe"
+            window.title = "Pomlet image rendering probe"
             window.contentView = host.view
             window.orderFront(nil)
             window.display()

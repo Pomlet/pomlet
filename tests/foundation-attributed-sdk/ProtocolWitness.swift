@@ -2,7 +2,7 @@ import Foundation
 
 private enum WitnessTag: AttributedStringKey {
     typealias Value = String
-    static let name = "org.oriel.protocol-witness.tag"
+    static let name = "org.pomlet.protocol-witness.tag"
     static let inheritedByAddedText = false
 }
 

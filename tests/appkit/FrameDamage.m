@@ -89,7 +89,7 @@ static void draw(DamageRoot *root, NSRect rect, unsigned char *pixels) {
 
 int main(void) {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
-    BOOL ordinary = getenv("ORIEL_FRAME_NATIVE_CONTROL") != NULL;
+    BOOL ordinary = getenv("POMLET_FRAME_NATIVE_CONTROL") != NULL;
     DamageRoot *root = [[DamageRoot alloc] initWithFrame:NSMakeRect(0, 0, 64, 40)];
     NSView *group = ordinary ? [[NSView alloc] initWithFrame:NSMakeRect(10, 10, 20, 14)]
             : [[FrameSurface alloc] initWithFrame:NSMakeRect(10, 10, 20, 14)];

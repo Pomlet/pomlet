@@ -76,7 +76,7 @@ int main(void) {
         ModalOracleApplication *app = [ModalOracleApplication sharedApplication];
         NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,180,100)
                 styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-        [window setTitle:@"OrielModalIdleOracle"];
+        [window setTitle:@"PomletModalIdleOracle"];
         [window setReleasedWhenClosed:NO];
         for (NSInteger kind = 0; kind < 3; ++kind) {
             ModalEnd *end = [ModalEnd new];

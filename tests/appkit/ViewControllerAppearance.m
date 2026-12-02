@@ -35,7 +35,7 @@ static BOOL counts(AppearanceController *controller, unsigned appearances, unsig
 
 int main(void) {
     @autoreleasepool {
-        [[NSProcessInfo processInfo] setProcessName:@"OrielAppearanceFixture"];
+        [[NSProcessInfo processInfo] setProcessName:@"PomletAppearanceFixture"];
         [NSApplication sharedApplication];
         NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 200)
             styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];

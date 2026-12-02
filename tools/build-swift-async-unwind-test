@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
@@ -9,18 +9,18 @@ mkdir -p "$output_dir"
 fixture_dir="$repo_root/tests/libunwind-sdk"
 probe_object="$output_dir/SwiftAsyncUnwind-probe.o"
 
-oriel_darwin_clang -fno-omit-frame-pointer -I "$fixture_dir/include" \
+pomlet_darwin_clang -fno-omit-frame-pointer -I "$fixture_dir/include" \
     -c "$fixture_dir/UnwindProbe.c" -o "$probe_object"
-oriel_swiftc -parse-as-library -Onone -I "$fixture_dir/include" \
+pomlet_swiftc -parse-as-library -Onone -I "$fixture_dir/include" \
     "$fixture_dir/SwiftAsync.swift" "$probe_object" -o "$output_dir/SwiftAsyncUnwind-sdk-test"
 
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER" -Xlinker -platform_version -Xlinker macos
-        -Xlinker "$ORIEL_MACOS_DEPLOYMENT_TARGET" -Xlinker "$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER" -Xlinker -platform_version -Xlinker macos
+        -Xlinker "$POMLET_MACOS_DEPLOYMENT_TARGET" -Xlinker "$POMLET_DARWIN_SDK_VERSION")
 fi
-oriel_darwin_clang -fno-omit-frame-pointer -I "$fixture_dir/include" \
+pomlet_darwin_clang -fno-omit-frame-pointer -I "$fixture_dir/include" \
     "${link_flags[@]}" "$fixture_dir/Ordinary.c" "$probe_object" -o "$output_dir/OrdinaryUnwind-sdk-test"
 
-oriel_verify_native "$output_dir/SwiftAsyncUnwind-sdk-test"
-oriel_verify_native "$output_dir/OrdinaryUnwind-sdk-test"
+pomlet_verify_native "$output_dir/SwiftAsyncUnwind-sdk-test"
+pomlet_verify_native "$output_dir/OrdinaryUnwind-sdk-test"

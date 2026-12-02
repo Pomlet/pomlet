@@ -16,7 +16,7 @@ rename semantics; other extended modes return `EINVAL`.
 enabled in both Debug and Release. `RenameExclusive` checks preserved file,
 dangling-symlink and directory destinations, successful moves, relative directory
 FDs and the existing replacement behavior for flags zero. Its primitive checks
-can also run natively on macOS. `TrashNoReplace` requires `ORIEL_DARLING=1` and
+can also run natively on macOS. `TrashNoReplace` requires `POMLET_DARLING=1` and
 an existing disposable parent directory; it creates a fresh HOME containing
 only its own files, checks eight simultaneous same-basename moves have distinct
 results and exact contents, preserves existing base/PID documents and a dangling

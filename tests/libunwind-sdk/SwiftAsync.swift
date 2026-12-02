@@ -1,14 +1,14 @@
 import Foundation
-import OrielUnwindProbe
+import PomletUnwindProbe
 
 @main struct Probe {
     @inline(never) static func normal() {
-        precondition(OrielUnwindProbe(0) == 1)
+        precondition(PomletUnwindProbe(0) == 1)
     }
 
     @inline(never) static func asynchronous() async {
         await Task.yield()
-        precondition(OrielUnwindProbe(1) == 1)
+        precondition(PomletUnwindProbe(1) == 1)
     }
 
     static func main() async {

@@ -766,27 +766,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oriel"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "freedesktop-desktop-entry",
- "getrandom 0.3.4",
- "icns",
- "libc",
- "mime_guess",
- "notify-rust",
- "plist",
- "rustix",
- "serde",
- "serde_json",
- "sha2",
- "signal-hook",
- "url",
-]
-
-[[package]]
 name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -828,6 +807,27 @@ dependencies = [
  "fdeflate",
  "flate2",
  "miniz_oxide 0.8.9",
+]
+
+[[package]]
+name = "pomlet"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "freedesktop-desktop-entry",
+ "getrandom 0.3.4",
+ "icns",
+ "libc",
+ "mime_guess",
+ "notify-rust",
+ "plist",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "signal-hook",
+ "url",
 ]
 
 [[package]]

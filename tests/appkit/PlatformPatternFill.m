@@ -1,2 +1,2 @@
-#define ORIEL_NATIVE
+#define POMLET_NATIVE
 #include "../libplatform/PatternFill.c"

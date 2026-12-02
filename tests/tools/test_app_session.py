@@ -44,7 +44,7 @@ class AppSessionTests(unittest.TestCase):
                     patch.object(session.shutil, 'which', return_value='/bin/hyprctl'):
                 profile.write_text(json.dumps(settings))
                 self.assertFalse(session.Session(profile).hyprland)
-                settings['applications']['workspace'] = 'oriel'
+                settings['applications']['workspace'] = 'pomlet'
                 profile.write_text(json.dumps(settings))
                 self.assertTrue(session.Session(profile).hyprland)
 
@@ -94,10 +94,10 @@ class AppSessionTests(unittest.TestCase):
 
     def test_dev_profile_is_separate_from_fixture_fallback(self):
         with tempfile.TemporaryDirectory() as scratch:
-            config = Path(scratch) / 'oriel'
+            config = Path(scratch) / 'pomlet'
             config.mkdir()
             fixture = config / 'appkit-test.json'
-            development = Path(scratch) / 'oriel-dev' / 'app.json'
+            development = Path(scratch) / 'pomlet-dev' / 'app.json'
             fixture.write_text('{}')
             with patch.dict(session.os.environ, {'XDG_CONFIG_HOME': scratch}, clear=True):
                 self.assertEqual(session.default_profile(), fixture)
@@ -110,12 +110,12 @@ class AppSessionTests(unittest.TestCase):
 
     def test_explicit_profile_takes_precedence_over_the_default(self):
         with tempfile.TemporaryDirectory() as scratch:
-            config = Path(scratch) / 'oriel'
+            config = Path(scratch) / 'pomlet'
             config.mkdir()
             (config / 'appkit-test.json').write_text('{}')
             selected = Path(scratch) / 'explicit.json'
             with patch.dict(session.os.environ, {
-                    'XDG_CONFIG_HOME': scratch, 'ORIEL_TEST_PROFILE': str(selected)}, clear=True):
+                    'XDG_CONFIG_HOME': scratch, 'POMLET_TEST_PROFILE': str(selected)}, clear=True):
                 self.assertEqual(session.default_profile(), selected)
 
     def test_identity_ignores_arguments_and_rejects_multiple_instances(self):

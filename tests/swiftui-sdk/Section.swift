@@ -21,6 +21,6 @@ import SwiftUI
         precondition(header.frame.minY == 200 && footer.frame.maxY == scroll.contentView.bounds.maxY)
         proxy!.scrollTo("header", anchor: .top)
         precondition(scroll.contentView.bounds.minY == 0)
-        print("Apple SDK binary uses Oriel section, identity, scroll reader and native pinning ABI: PASS")
+        print("Apple SDK binary uses Pomlet section, identity, scroll reader and native pinning ABI: PASS")
     }
 }

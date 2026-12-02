@@ -23,7 +23,7 @@ The previous provider reports 10-by-10 ideal size and 300-by-180 offered size fo
 Build the public SDK fixture with:
 
 ```nu
-./tools/build-implicit-root-group-test /tmp/oriel-implicit-root-groups
+./tools/build-implicit-root-group-test /tmp/pomlet-implicit-root-groups
 ```
 
 Provider promotion and the actual Word workflow remain separate gates.
@@ -43,7 +43,7 @@ geometry, separate from this hosting-root contract.
 
 The combined AppKit 8389ea80 and SwiftUI helper a1597bab providers are loaded
 by the live Word process. The owned document remains unchanged and displays
-its upright paragraph. The document and popup are mapped in workspace `oriel`;
+its upright paragraph. The document and popup are mapped in workspace `pomlet`;
 this does not establish complete rendering or an editable document.
 
 A bounded popup snapshot initially found 32 wheel events queued and the inner
@@ -55,7 +55,7 @@ justify changing the event mask or scroll handler.
 
 The popup still has oversized or clipped content, and the document ribbon is
 incomplete. Editing, saving and reopening remain unverified. Current evidence
-is retained under `/tmp/oriel-session-word776-root-layout/`,
-`/tmp/oriel-session-word776-event-poll/` and
-`/tmp/oriel-session-word776-live/`; provider hashes and the unchanged document
-hash are in `/tmp/oriel-word776-deployment.json`.
+is retained under `/tmp/pomlet-session-word776-root-layout/`,
+`/tmp/pomlet-session-word776-event-poll/` and
+`/tmp/pomlet-session-word776-live/`; provider hashes and the unchanged document
+hash are in `/tmp/pomlet-word776-deployment.json`.

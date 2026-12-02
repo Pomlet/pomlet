@@ -2,9 +2,9 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
-if [[ $ORIEL_SWIFT_MODE == verify ]]; then
+if [[ $POMLET_SWIFT_MODE == verify ]]; then
     echo 'EGL display ownership fixtures require Darling; native verification is unsupported.' >&2
     exit 1
 fi
@@ -13,9 +13,9 @@ repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 link_flags=(-Wl,-no_fixup_chains)
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags+=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags+=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 # These controls use the actual backend/private ObjC declarations, not Apple ABI guesses.
@@ -30,7 +30,7 @@ compile_flags=(-DDARLING -DDARWIN -DPLATFORM_MacOSX -DTARGET_OS_MAC=1
                -D_LIBC_NO_FEATURE_VERIFICATION -UNDEBUG -fno-objc-arc
                -include TargetConditionals.h -Wno-nullability-completeness
                -Wno-undef-prefix -Wno-expansion-to-defined -Wno-deprecated-declarations)
-framework_libraries=("${ORIEL_OPENGL_LIBRARY:-$repo_root/debbuild/src/frameworks/OpenGL/OpenGL}"
+framework_libraries=("${POMLET_OPENGL_LIBRARY:-$repo_root/debbuild/src/frameworks/OpenGL/OpenGL}"
                      "$repo_root/debbuild/src/external/cocotron/AppKit/AppKit"
                      "$repo_root/debbuild/src/external/foundation/Foundation"
                      "$repo_root/debbuild/src/external/objc4/runtime/libobjc.A.dylib")
@@ -40,7 +40,7 @@ native_libraries=("$repo_root/debbuild/src/native/libEGL.dylib"
 for name in DisplayOwnership OwnerLifetime X11OwnerCycle; do
     extension=m
     if [[ $name == DisplayOwnership ]]; then extension=c; fi
-    oriel_darwin_clang "${link_flags[@]}" "${include_flags[@]}" "${compile_flags[@]}" \
+    pomlet_darwin_clang "${link_flags[@]}" "${include_flags[@]}" "${compile_flags[@]}" \
         "$repo_root/tests/opengl-owned/$name.$extension" \
         "${framework_libraries[@]}" "${native_libraries[@]}" \
         -o "$output_dir/$name-owned-test"

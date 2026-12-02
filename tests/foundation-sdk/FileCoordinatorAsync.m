@@ -8,10 +8,10 @@
 
 static dispatch_semaphore_t tokenDestroyed;
 
-@interface OrielCoordinationCapture : NSObject
+@interface PomletCoordinationCapture : NSObject
 @end
 
-@implementation OrielCoordinationCapture
+@implementation PomletCoordinationCapture
 - (void)dealloc {
     dispatch_semaphore_signal(tokenDestroyed);
     [super dealloc];
@@ -20,7 +20,7 @@ static dispatch_semaphore_t tokenDestroyed;
 
 int main(void) {
     NSAutoreleasePool *outer = [NSAutoreleasePool new];
-    NSString *name = [@"oriel-owned-async-coordination-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    NSString *name = [@"pomlet-owned-async-coordination-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
     NSURL *url = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:name];
     NSData *expected = [@"owned asynchronous coordination\n" dataUsingEncoding:NSUTF8StringEncoding];
     assert([expected writeToURL:url atomically:NO]);
@@ -34,12 +34,12 @@ int main(void) {
     __block NSUInteger calls = 0;
 
     NSAutoreleasePool *inner = [NSAutoreleasePool new];
-    OrielCoordinationCapture *capture = [OrielCoordinationCapture new];
+    PomletCoordinationCapture *capture = [PomletCoordinationCapture new];
     NSFileCoordinator *coordinator = [[NSFileCoordinator alloc] initWithFilePresenter:nil];
     NSFileAccessIntent *intent = [NSFileAccessIntent readingIntentWithURL:url options:0];
     [coordinator coordinateAccessWithIntents:@[intent] queue:queue byAccessor:^(NSError *error) {
         assert(error == nil);
-        assert([capture class] == [OrielCoordinationCapture class]);
+        assert([capture class] == [PomletCoordinationCapture class]);
         assert([NSOperationQueue currentQueue] == queue);
         assert(!pthread_equal(pthread_self(), caller));
         assert([[NSData dataWithContentsOfURL:intent.URL] isEqual:expected]);

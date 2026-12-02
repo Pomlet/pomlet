@@ -1,8 +1,8 @@
 #!/usr/bin/make -f
-# Oriel launcher and native helpers.
+# Pomlet launcher and native helpers.
 export CARGO_TARGET_DIR = target
-export ORIEL_LIBEXEC_DIR = /usr/libexec/oriel
-# dh_strip moves the debug info into oriel-dbgsym.
+export POMLET_LIBEXEC_DIR = /usr/libexec/pomlet
+# dh_strip moves the debug info into pomlet-dbgsym.
 export CARGO_PROFILE_RELEASE_DEBUG = true
 COMPONENTS = webview auth-session
 
@@ -26,9 +26,9 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 endif
 
 override_dh_auto_install:
-	install -Dm755 target/release/oriel target/release/oriel-keystore -t debian/oriel/usr/bin
-	install -Dm644 launcher/data/oriel-installer.desktop -t debian/oriel/usr/share/applications
-	for component in $(COMPONENTS); do dh_auto_install --builddirectory=build-$$component --destdir=debian/oriel || exit 1; done
+	install -Dm755 target/release/pomlet target/release/pomlet-keystore -t debian/pomlet/usr/bin
+	install -Dm644 launcher/data/pomlet-installer.desktop -t debian/pomlet/usr/share/applications
+	for component in $(COMPONENTS); do dh_auto_install --builddirectory=build-$$component --destdir=debian/pomlet || exit 1; done
 
 override_dh_auto_clean:
 	rm -rf target $(addprefix build-,$(COMPONENTS))

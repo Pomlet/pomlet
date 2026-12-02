@@ -1,0 +1,2 @@
+# D-Bus activation delivers the callback URL through org.freedesktop.Application.Open.
+pomlet: desktop-mime-but-no-exec-code [usr/share/applications/org.pomlet.Authentication.desktop]

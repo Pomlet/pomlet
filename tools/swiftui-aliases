@@ -3,7 +3,7 @@
 import collections, os, re, subprocess, sys
 from pathlib import Path
 
-objdump = os.environ.get('ORIEL_OBJDUMP', 'llvm-objdump')
+objdump = os.environ.get('POMLET_OBJDUMP', 'llvm-objdump')
 swiftui, closure = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
 
 

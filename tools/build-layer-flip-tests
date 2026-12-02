@@ -2,31 +2,31 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 provider=${2:-}
 mkdir -p "$output_dir"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 frameworks=(-framework Foundation -framework AppKit -framework CoreGraphics -framework OpenGL)
 
 draw="$output_dir/LayerFlip-sdk-test"
 pixels="$output_dir/LayerFlipPixels-sdk-test"
-oriel_darwin_clang "${link_flags[@]}" "$repo_root/tests/quartzcore-sdk/LayerFlip.m" \
+pomlet_darwin_clang "${link_flags[@]}" "$repo_root/tests/quartzcore-sdk/LayerFlip.m" \
     "${frameworks[@]}" -framework QuartzCore -o "$draw"
-oriel_darwin_clang "${link_flags[@]}" "$repo_root/tests/quartzcore/LayerFlipPixels.m" \
+pomlet_darwin_clang "${link_flags[@]}" "$repo_root/tests/quartzcore/LayerFlipPixels.m" \
     "${frameworks[@]}" -framework QuartzCore -o "$pixels"
 
 if [[ -n $provider ]]; then
-    oriel_darwin_clang "${link_flags[@]}" -DORIEL_DARLING_CONTEXT=1 \
+    pomlet_darwin_clang "${link_flags[@]}" -DPOMLET_DARLING_CONTEXT=1 \
         "$repo_root/tests/quartzcore/LayerFlipPixels.m" \
         "${frameworks[@]}" "$provider" -o "$output_dir/LayerFlipPixels-owned-test"
 fi
 
-oriel_verify_native "$draw"
-oriel_verify_native "$pixels"
+pomlet_verify_native "$draw"
+pomlet_verify_native "$pixels"

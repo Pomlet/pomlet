@@ -15,9 +15,9 @@ use glib::translate::FromGlibPtrNone;
 use javascriptcore6::Value;
 use webkit_web_process_extension6::{Frame, ScriptWorld, UserMessage, WebPage, WebProcessExtension, ffi};
 
-pub(crate) const REQUEST: &str = "oriel.webauthn";
-pub(crate) const CANCEL: &str = "oriel.webauthn.cancel";
-const CURRENT: &str = "oriel.webauthn.current";
+pub(crate) const REQUEST: &str = "pomlet.webauthn";
+pub(crate) const CANCEL: &str = "pomlet.webauthn.cancel";
+const CURRENT: &str = "pomlet.webauthn.current";
 
 thread_local! {
     static GENERATIONS: RefCell<HashMap<u64, u64>> = RefCell::default();
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn serializes_https_origins_only() {
-        assert_eq!(secure_origin("https://Login.Oriel.test/x").as_deref(), Some("https://login.oriel.test"));
+        assert_eq!(secure_origin("https://Login.Pomlet.test/x").as_deref(), Some("https://login.pomlet.test"));
         assert_eq!(secure_origin("https://a.test:8443/").as_deref(), Some("https://a.test:8443"));
         assert_eq!(secure_origin("about:blank"), None);
     }

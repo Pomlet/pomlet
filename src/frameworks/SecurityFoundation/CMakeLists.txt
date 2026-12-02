@@ -196,4 +196,4 @@ set_source_files_properties(
 	src/_SFAuthenticatedEncryptionOperation.m
 	PROPERTIES COMPILE_FLAGS "-fobjc-arc"
 )
-darling_link_cargo_staticlib(SecurityFoundation crypto oriel_sf_crypto)
+darling_link_cargo_staticlib(SecurityFoundation crypto pomlet_sf_crypto)

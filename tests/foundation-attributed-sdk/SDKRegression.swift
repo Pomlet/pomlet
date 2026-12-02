@@ -7,7 +7,7 @@ import Foundation
   precondition(nilRange == nil)
   precondition(Array(text.characters) == Array(raw))
   let found = text.range(of: "é👨‍👩‍👧‍👦")!
-  let url = URL(string: "https://example.org/oriel")!
+  let url = URL(string: "https://example.org/pomlet")!
   text[found].link = url
   precondition(text[found].link == url)
   let copy = text

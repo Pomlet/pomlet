@@ -63,7 +63,7 @@ fn valid_key(key: &[u8]) -> bool {
 /// # Safety
 /// out is writable for len bytes, or len is 0.
 #[no_mangle]
-pub unsafe extern "C" fn oriel_sf_random(out: *mut u8, len: usize) -> i32 {
+pub unsafe extern "C" fn pomlet_sf_random(out: *mut u8, len: usize) -> i32 {
     if out.is_null() && len != 0 {
         return BAD_ARGUMENT;
     }
@@ -76,7 +76,7 @@ pub unsafe extern "C" fn oriel_sf_random(out: *mut u8, len: usize) -> i32 {
 /// # Safety
 /// Every pointer covers its length; iv and tag cover IV_LEN and TAG_LEN bytes.
 #[no_mangle]
-pub unsafe extern "C" fn oriel_sf_gcm_seal(key: *const u8, key_len: usize, aad: *const u8, aad_len: usize,
+pub unsafe extern "C" fn pomlet_sf_gcm_seal(key: *const u8, key_len: usize, aad: *const u8, aad_len: usize,
                                            input: *const u8, len: usize, output: *mut u8,
                                            iv: *mut u8, tag: *mut u8) -> i32 {
     if [key.is_null(), aad.is_null() && aad_len != 0, input.is_null() && len != 0, output.is_null() && len != 0,
@@ -114,7 +114,7 @@ pub unsafe extern "C" fn oriel_sf_gcm_seal(key: *const u8, key_len: usize, aad: 
 /// # Safety
 /// Every pointer covers its length.
 #[no_mangle]
-pub unsafe extern "C" fn oriel_sf_gcm_open(key: *const u8, key_len: usize, aad: *const u8, aad_len: usize,
+pub unsafe extern "C" fn pomlet_sf_gcm_open(key: *const u8, key_len: usize, aad: *const u8, aad_len: usize,
                                            iv: *const u8, iv_len: usize, input: *const u8, len: usize,
                                            tag: *const u8, tag_len: usize, output: *mut u8) -> i32 {
     if [key.is_null(), aad.is_null() && aad_len != 0, iv.is_null(), input.is_null() && len != 0, tag.is_null(),
@@ -128,7 +128,7 @@ pub unsafe extern "C" fn oriel_sf_gcm_open(key: *const u8, key_len: usize, aad: 
         return BAD_ARGUMENT;
     }
 
-    // SAFETY: as in oriel_sf_gcm_seal.
+    // SAFETY: as in pomlet_sf_gcm_seal.
     let status = unsafe {
         CCCryptorGCMOneshotDecrypt(ALGORITHM_AES, key.as_ptr().cast(), key.len(), iv.as_ptr().cast(), iv.len(),
                                    aad.as_ptr().cast(), aad.len(), input.as_ptr().cast(), input.len(),

@@ -9,22 +9,22 @@
 
 static void stage(const char *name) {
     char path[160];
-    snprintf(path, sizeof(path), "/private/var/db/oriel-image-lifetime/%s-ready", name);
+    snprintf(path, sizeof(path), "/private/var/db/pomlet-image-lifetime/%s-ready", name);
     int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (fd < 0 || close(fd)) _exit(2);
-    snprintf(path, sizeof(path), "/private/var/db/oriel-image-lifetime/%s-go", name);
+    snprintf(path, sizeof(path), "/private/var/db/pomlet-image-lifetime/%s-go", name);
     while (access(path, F_OK)) usleep(20000);
 }
 
 int main(int argc, char **argv) {
     struct rlimit core = {0, 0};
-    if (setrlimit(RLIMIT_CORE, &core) || !getenv("ORIEL_OWNED_CACHE_PREFIX")
-        || access("/private/var/db/oriel-owned-cache-marker", F_OK)) return 2;
+    if (setrlimit(RLIMIT_CORE, &core) || !getenv("POMLET_OWNED_CACHE_PREFIX")
+        || access("/private/var/db/pomlet-owned-cache-marker", F_OK)) return 2;
     alarm(60);
 
     pid_t child;
     if (argc == 1) {
-        if (mkdir("/private/var/db/oriel-image-lifetime", 0700)) return 2;
+        if (mkdir("/private/var/db/pomlet-image-lifetime", 0700)) return 2;
         stage("loaded");
         child = fork();
         if (child < 0) return 2;
@@ -32,7 +32,7 @@ int main(int argc, char **argv) {
             stage("child");
             _exit(0);
         }
-        while (access("/private/var/db/oriel-image-lifetime/child-ready", F_OK)) usleep(20000);
+        while (access("/private/var/db/pomlet-image-lifetime/child-ready", F_OK)) usleep(20000);
         stage("forked");
         char pid[16];
         snprintf(pid, sizeof(pid), "%d", child);

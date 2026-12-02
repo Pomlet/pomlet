@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
-oriel_swiftc "$@"
+pomlet_swift_build_init
+pomlet_swiftc "$@"

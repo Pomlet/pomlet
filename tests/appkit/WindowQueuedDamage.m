@@ -46,7 +46,7 @@ int main(void) {
             return 20;
         }
 
-        Class hook = objc_allocateClassPair(object_getClass(frame), "OrielWindowDamageFrameHook", 0);
+        Class hook = objc_allocateClassPair(object_getClass(frame), "PomletWindowDamageFrameHook", 0);
         class_addMethod(hook, @selector(displayIfNeeded), (IMP)displayHook, "v@:");
         objc_registerClassPair(hook);
         Class original = object_setClass(frame, hook);

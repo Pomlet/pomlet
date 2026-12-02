@@ -1,5 +1,5 @@
 import AppKit
-#if ORIEL_SWIFTUI_SDK
+#if POMLET_SWIFTUI_SDK
 import SwiftUI
 #else
 @testable import SwiftUI
@@ -16,14 +16,14 @@ import SwiftUI
             (view as? NSTextField).map { [$0] } ?? view.subviews.flatMap(labels)
         }
 
-        let directory = URL(fileURLWithPath: "/private/tmp/oriel-localized-\(UUID().uuidString).bundle")
+        let directory = URL(fileURLWithPath: "/private/tmp/pomlet-localized-\(UUID().uuidString).bundle")
         let resources = directory.appendingPathComponent("Contents/Resources", isDirectory: true)
         try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let info = """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.oriel.localized-probe</string><key>CFBundlePackageType</key><string>BNDL</string><key>CFBundleDevelopmentRegion</key><string>en</string></dict></plist>
+        <plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.pomlet.localized-probe</string><key>CFBundlePackageType</key><string>BNDL</string><key>CFBundleDevelopmentRegion</key><string>en</string></dict></plist>
         """
         try info.write(to: directory.appendingPathComponent("Contents/Info.plist"), atomically: true, encoding: .utf8)
         let strings = """

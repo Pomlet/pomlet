@@ -11,7 +11,7 @@ func message(_ text: String) {
 struct Main {
     static func main() {
         message("SEMAPHORE ENTER")
-        let queue = DispatchQueue(label: "oriel.semaphore.delayed-signal")
+        let queue = DispatchQueue(label: "pomlet.semaphore.delayed-signal")
 
         var earlySuccesses = 0
         var expirations = 0

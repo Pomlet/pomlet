@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install a Darling build tree and package it as the Oriel runtime image.
+"""Install a Darling build tree and package it as the Pomlet runtime image.
 
  The install and library scan run in the
 offline build image; only `podman build` fetches Ubuntu packages.
@@ -27,7 +27,7 @@ cd /out/root
   find ."$PREFIX"/libexec/darling -type f -size +4k -exec "$ELFDEP" {} \; 2>/dev/null | tr ' ' '\n' | grep . | sort -u |
     while read -r lib; do ldconfig -p | awk -v l="$lib" '$1 == l && /x86-64/ {print $NF; exit}'; done
 } | sort -u | while read -r lib; do dpkg -S "$(readlink -f "$lib")" 2>/dev/null || dpkg -S "$lib" 2>/dev/null; done |
-  cut -d: -f1 | sort -u > /out/oriel-packages.txt
+  cut -d: -f1 | sort -u > /out/pomlet-packages.txt
 '''
 
 
@@ -35,8 +35,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path, help='configured and built CMake directory')
     parser.add_argument('--output', type=Path, required=True, help='new staging directory')
-    parser.add_argument('--tag', default='localhost/oriel-runtime:latest')
-    parser.add_argument('--builder', default='localhost/oriel-darling-build:latest')
+    parser.add_argument('--tag', default='localhost/pomlet-runtime:latest')
+    parser.add_argument('--builder', default='localhost/pomlet-darling-build:latest')
     parser.add_argument('--cpus', default='2')
     parser.add_argument('--install-only', action='store_true', help='stop after installing into OUTPUT/root, e.g. for nix/runtime-image.nix')
     args = parser.parse_args()

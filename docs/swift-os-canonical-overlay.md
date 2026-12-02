@@ -5,11 +5,11 @@
 `libswiftos` stub into a new staging directory. It never installs into a running
 Darling prefix and refuses to replace an existing output directory.
 
-Build with `ORIEL_ENABLE_SWIFT_OS_RUNTIME=ON` and the shared Darwin compiler inputs.
+Build with `POMLET_ENABLE_SWIFT_OS_RUNTIME=ON` and the shared Darwin compiler inputs.
 Then stage three libraries using a Mach-O linker and the existing lipo tool:
 
 ```nu
-tools/stage-swift-os-overlay --provider debbuild/src/external/swift/libOrielOSLog.dylib --legacy /path/to/audited/libswiftos.dylib --output /tmp/os-overlay --linker /path/to/ld64.lld --lipo debbuild/src/external/cctools-port/cctools/misc/lipo
+tools/stage-swift-os-overlay --provider debbuild/src/external/swift/libPomletOSLog.dylib --legacy /path/to/audited/libswiftos.dylib --output /tmp/os-overlay --linker /path/to/ld64.lld --lipo debbuild/src/external/cctools-port/cctools/misc/lipo
 ```
 
 The tool derives exports from the genuine provider and removes only overlapping
@@ -29,7 +29,7 @@ Darling loader accepts for the empty facade. A legacy i386 slice is preserved in
 the canonical fat image with its existing supported exports; the new Swift os
 provider is x86_64 only. Unsupported legacy APIs remain legacy stubs.
 
-The resulting directory contains `libswiftos.dylib`, `libOrielOSLog.dylib`, and
+The resulting directory contains `libswiftos.dylib`, `libPomletOSLog.dylib`, and
 `libswiftosLegacy.dylib`. Deploy all three together under `/usr/lib/swift` in a
 stopped, backed-up prefix. Avoid an older same-named provider in
 `DYLD_LIBRARY_PATH`: basename overrides can shadow the adjacent dependency.

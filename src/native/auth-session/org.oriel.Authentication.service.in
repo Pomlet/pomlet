@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=org.oriel.Authentication
-Exec=@CMAKE_INSTALL_FULL_BINDIR@/oriel-auth-session --callback-service

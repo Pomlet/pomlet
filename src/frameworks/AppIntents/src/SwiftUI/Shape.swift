@@ -32,7 +32,7 @@ public struct TrimmedPath { let path: CGPath }
 @_silgen_name("CGColorEqualToColor") private func nativeShapeColorsEqual(_ lhs: CGColor, _ rhs: CGColor) -> Bool
 
 @frozen public struct Path: Equatable, @unchecked Sendable {
-    @_objcRuntimeName(OrielSwiftUIPathBox) public final class PathBox {
+    @_objcRuntimeName(PomletSwiftUIPathBox) public final class PathBox {
         let path: CGPath
         init(_ path: CGPath) { self.path = path }
     }

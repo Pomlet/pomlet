@@ -37,7 +37,7 @@ int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
         BrowserColumnDelegate *delegate = [BrowserColumnDelegate new];
-        NSString *name = [NSString stringWithFormat:@"org.oriel.tests.browser.%@",
+        NSString *name = [NSString stringWithFormat:@"org.pomlet.tests.browser.%@",
                 [[NSProcessInfo processInfo] globallyUniqueString]];
         NSString *key = [@"NSBrowser ColumnWidths " stringByAppendingString:name];
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];

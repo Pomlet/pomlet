@@ -148,7 +148,7 @@ NSFont *NSFontAttributeInDictionary(NSDictionary *dictionary) {
 }
 
 // The NSKern value of a run, 0 when absent or not a
-// finite number. Oriel 2004abf0.
+// finite number. Pomlet 2004abf0.
 CGFloat NSKernAttributeInDictionary(NSDictionary *dictionary) {
     id value = [dictionary objectForKey: NSKernAttributeName];
     if (![value respondsToSelector: @selector(doubleValue)])

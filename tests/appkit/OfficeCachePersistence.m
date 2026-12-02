@@ -41,7 +41,7 @@ static BOOL transfer(int descriptor, void *buffer, size_t length, BOOL writing) 
 static BOOL cacheRoundTrip(SecKeychainRef keychain, const unsigned char bytes[32], BOOL save, BOOL scoped) {
     NSError *error = nil;
     id cache = [[[NSClassFromString(@"MSAIMSIDMacKeychainTokenCache") alloc]
-        initWithGroup:@"oriel.owned.persistence" trustedApplications:nil error:&error] autorelease];
+        initWithGroup:@"pomlet.owned.persistence" trustedApplications:nil error:&error] autorelease];
     printf("OFFICE PERSISTENCE cacheCreated=%d errorCode=%ld\n", cache != nil, (long)error.code);
     if (!cache || error) return NO;
 
@@ -114,8 +114,8 @@ int main(int argc, const char **argv) {
     alarm(30);
     setvbuf(stdout, NULL, _IOLBF, 0);
     @autoreleasepool {
-        if (!getenv("ORIEL_OWNED_CACHE_PREFIX") ||
-            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/oriel-owned-cache-marker"]) return 2;
+        if (!getenv("POMLET_OWNED_CACHE_PREFIX") ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/pomlet-owned-cache-marker"]) return 2;
         if (![[NSBundle bundleWithPath:@"/Applications/Microsoft Word 16.113.4.app/Contents/Frameworks/mso30.framework"] load]) return 2;
         SecKeychainSetUserInteractionAllowed(false);
         unsigned char password[32], secret[32];
@@ -144,7 +144,7 @@ int main(int argc, const char **argv) {
             return ok ? 0 : 1;
         }
         if (argc != 1 && !withoutDefault && !createDefault) return 2;
-        char directory[] = "/private/tmp/oriel-office-cache-XXXXXX";
+        char directory[] = "/private/tmp/pomlet-office-cache-XXXXXX";
         if (!mkdtemp(directory)) return 1;
         NSString *path = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:@"owned.keychain"];
         BOOL random = SecRandomCopyBytes(kSecRandomDefault, 32, password) == errSecSuccess &&

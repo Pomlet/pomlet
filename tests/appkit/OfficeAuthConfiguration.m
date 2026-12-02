@@ -21,7 +21,7 @@ int main(void) {
         if (!library) return 2;
 
         NSUUID *client = [NSUUID UUID];
-        NSString *redirect = @"oriel-test://callback";
+        NSString *redirect = @"pomlet-test://callback";
         NSString *scope = @"https://example.invalid/.default";
         Class aadType = NSClassFromString(@"MALAadConfiguration");
         Class msaType = NSClassFromString(@"MALMsaConfiguration");

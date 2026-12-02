@@ -25,7 +25,7 @@ static void portal_open(GDBusConnection *connection, const char *sender, const c
     g_assert_true(g_variant_lookup(options, "handle_token", "&s", &token));
     opened++;
     if (g_str_has_suffix(url, "/fail")) {
-        g_dbus_method_invocation_return_dbus_error(invocation, "org.oriel.Test.Failed", "Synthetic failure");
+        g_dbus_method_invocation_return_dbus_error(invocation, "org.pomlet.Test.Failed", "Synthetic failure");
         g_variant_unref(options);
         return;
     }
@@ -39,10 +39,10 @@ static void portal_open(GDBusConnection *connection, const char *sender, const c
     g_dbus_node_info_unref(info);
     g_dbus_method_invocation_return_value(invocation, g_variant_new("(o)", handle));
     if (g_str_has_suffix(url, "/early")) {
-        const char *uris[] = {"oriel-auth://done?code=owned-only", NULL};
+        const char *uris[] = {"pomlet-auth://done?code=owned-only", NULL};
         GVariantBuilder platform;
         g_variant_builder_init(&platform, G_VARIANT_TYPE_VARDICT);
-        g_dbus_connection_call(bus, "org.oriel.Authentication", "/org/oriel/Authentication",
+        g_dbus_connection_call(bus, "org.pomlet.Authentication", "/org/pomlet/Authentication",
             "org.freedesktop.Application", "Open", g_variant_new("(^as@a{sv})", uris,
             g_variant_builder_end(&platform)), NULL, G_DBUS_CALL_FLAGS_NO_AUTO_START, 3000, NULL, NULL, NULL);
     } else if (!g_str_has_suffix(url, "/hold")) {
@@ -68,7 +68,7 @@ int main(int argc, char **argv)
     bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
     if (!bus) return 2;
     if (argc == 2 && !strcmp(argv[1], "--callback-desktop"))
-        return g_app_info_launch_default_for_uri("oriel-auth://done?code=owned-only", NULL, NULL) ? 0 : 1;
+        return g_app_info_launch_default_for_uri("pomlet-auth://done?code=owned-only", NULL, NULL) ? 0 : 1;
     if (argc == 2 && !strcmp(argv[1], "--stats")) {
         GVariant *result = g_dbus_connection_call_sync(bus, "org.freedesktop.portal.Desktop",
             "/org/freedesktop/portal/desktop", "org.freedesktop.DBus.Properties", "GetAll",
@@ -85,10 +85,10 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && g_str_has_prefix(argv[1], "--callback-")) {
         const char *uris[] = {!strcmp(argv[1], "--callback-good") ?
-            "oriel-auth://done?code=owned-only" : "unrelated-auth://done?code=owned-only", NULL};
+            "pomlet-auth://done?code=owned-only" : "unrelated-auth://done?code=owned-only", NULL};
         GVariantBuilder platform;
         g_variant_builder_init(&platform, G_VARIANT_TYPE_VARDICT);
-        GVariant *result = g_dbus_connection_call_sync(bus, "org.oriel.Authentication", "/org/oriel/Authentication",
+        GVariant *result = g_dbus_connection_call_sync(bus, "org.pomlet.Authentication", "/org/pomlet/Authentication",
             "org.freedesktop.Application", "Open", g_variant_new("(^as@a{sv})", uris,
                 g_variant_builder_end(&platform)), NULL, G_DBUS_CALL_FLAGS_NO_AUTO_START, 3000, NULL, NULL);
         if (result) g_variant_unref(result);
@@ -111,7 +111,7 @@ int main(int argc, char **argv)
     static const GDBusInterfaceVTable vtable = {.method_call = portal_open, .get_property = property};
     g_assert_cmpuint(g_dbus_connection_register_object(bus, "/org/freedesktop/portal/desktop",
         info->interfaces[0], &vtable, NULL, NULL, NULL), >, 0);
-    puts("ORIEL_TEST_PORTAL_READY");
+    puts("POMLET_TEST_PORTAL_READY");
     fflush(stdout);
     g_main_loop_run(g_main_loop_new(NULL, FALSE));
     return 0;

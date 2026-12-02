@@ -6,7 +6,7 @@
 #include <stdlib.h>
 
 // Existing Darling convenience constructors; not a native private-API oracle.
-@interface NSEvent (OrielOwnedDefaultConstructors)
+@interface NSEvent (PomletOwnedDefaultConstructors)
 - (instancetype)initWithType:(NSEventType)type location:(NSPoint)location
                modifierFlags:(NSEventModifierFlags)flags window:(NSWindow *)window;
 + (instancetype)mouseEventWithType:(NSEventType)type location:(NSPoint)location

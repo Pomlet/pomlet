@@ -1,4 +1,4 @@
-#import "../include/CoreUI/OrielAssetCatalog.h"
+#import "../include/CoreUI/PomletAssetCatalog.h"
 #include "../AssetCatalog/CheckedCatalog.h"
 
 #include <algorithm>
@@ -6,43 +6,43 @@
 #include <utility>
 #include <sys/stat.h>
 
-NSString* const OrielAssetCatalogErrorDomain = @"org.oriel.CoreUI.AssetCatalog";
+NSString* const PomletAssetCatalogErrorDomain = @"org.pomlet.CoreUI.AssetCatalog";
 
 namespace {
 
 const NSUInteger archiveLimit = 64 * 1024 * 1024;
 
-void setError(NSError** error, OrielAssetCatalogError code)
+void setError(NSError** error, PomletAssetCatalogError code)
 {
     if (error)
-        *error = [NSError errorWithDomain:OrielAssetCatalogErrorDomain code:code userInfo:nil];
+        *error = [NSError errorWithDomain:PomletAssetCatalogErrorDomain code:code userInfo:nil];
 }
 
-OrielAssetCatalogError mappedError(car::CatalogError error)
+PomletAssetCatalogError mappedError(car::CatalogError error)
 {
     switch (error) {
-    case car::CatalogError::InvalidArgument: return OrielAssetCatalogInvalidArgument;
-    case car::CatalogError::NotCatalog: return OrielAssetCatalogNotCatalog;
-    case car::CatalogError::NotFound: return OrielAssetCatalogNotFound;
-    case car::CatalogError::Malformed: return OrielAssetCatalogMalformed;
-    case car::CatalogError::Unsupported: return OrielAssetCatalogUnsupported;
-    case car::CatalogError::AmbiguousVariant: return OrielAssetCatalogAmbiguousVariant;
-    case car::CatalogError::LimitExceeded: return OrielAssetCatalogLimitExceeded;
-    case car::CatalogError::DecodeFailed: return OrielAssetCatalogDecodeFailed;
-    case car::CatalogError::None: return OrielAssetCatalogMalformed;
+    case car::CatalogError::InvalidArgument: return PomletAssetCatalogInvalidArgument;
+    case car::CatalogError::NotCatalog: return PomletAssetCatalogNotCatalog;
+    case car::CatalogError::NotFound: return PomletAssetCatalogNotFound;
+    case car::CatalogError::Malformed: return PomletAssetCatalogMalformed;
+    case car::CatalogError::Unsupported: return PomletAssetCatalogUnsupported;
+    case car::CatalogError::AmbiguousVariant: return PomletAssetCatalogAmbiguousVariant;
+    case car::CatalogError::LimitExceeded: return PomletAssetCatalogLimitExceeded;
+    case car::CatalogError::DecodeFailed: return PomletAssetCatalogDecodeFailed;
+    case car::CatalogError::None: return PomletAssetCatalogMalformed;
     }
-    return OrielAssetCatalogMalformed;
+    return PomletAssetCatalogMalformed;
 }
 
 NSDictionary* fingerprint(const struct stat& status, NSError** error)
 {
     if (!S_ISREG(status.st_mode) || status.st_size < 0) {
-        setError(error, OrielAssetCatalogIO);
+        setError(error, PomletAssetCatalogIO);
         return nil;
     }
 
     if (uint64_t(status.st_size) > archiveLimit) {
-        setError(error, OrielAssetCatalogLimitExceeded);
+        setError(error, PomletAssetCatalogLimitExceeded);
         return nil;
     }
 
@@ -57,13 +57,13 @@ NSDictionary* fingerprint(const struct stat& status, NSError** error)
 NSDictionary* fingerprint(NSURL* url, NSError** error)
 {
     if (!url || ![url isFileURL]) {
-        setError(error, OrielAssetCatalogInvalidArgument);
+        setError(error, PomletAssetCatalogInvalidArgument);
         return nil;
     }
 
     struct stat status;
     if (stat([[url path] fileSystemRepresentation], &status) != 0) {
-        setError(error, OrielAssetCatalogIO);
+        setError(error, PomletAssetCatalogIO);
         return nil;
     }
     return fingerprint(status, error);
@@ -73,7 +73,7 @@ NSDictionary* fingerprint(NSFileHandle* handle, NSError** error)
 {
     struct stat status;
     if (fstat([handle fileDescriptor], &status) != 0) {
-        setError(error, OrielAssetCatalogIO);
+        setError(error, PomletAssetCatalogIO);
         return nil;
     }
     return fingerprint(status, error);
@@ -93,7 +93,7 @@ CGImageRef createImage(const car::RasterRepresentation& representation, NSError*
         kCGColorSpaceSRGB : kCGColorSpaceGenericGrayGamma2_2;
     CGColorSpaceRef space = CGColorSpaceCreateWithName(name);
     if (!space) {
-        setError(error, OrielAssetCatalogUnsupported);
+        setError(error, PomletAssetCatalogUnsupported);
         return NULL;
     }
 
@@ -103,7 +103,7 @@ CGImageRef createImage(const car::RasterRepresentation& representation, NSError*
         if (data)
             CFRelease(data);
         CGColorSpaceRelease(space);
-        setError(error, OrielAssetCatalogDecodeFailed);
+        setError(error, PomletAssetCatalogDecodeFailed);
         return NULL;
     }
 
@@ -120,18 +120,18 @@ CGImageRef createImage(const car::RasterRepresentation& representation, NSError*
     CFRelease(data);
     CGColorSpaceRelease(space);
     if (!image)
-        setError(error, OrielAssetCatalogDecodeFailed);
+        setError(error, PomletAssetCatalogDecodeFailed);
 
     return image;
 }
 
 }
 
-@interface OrielCatalogRepresentation ()
+@interface PomletCatalogRepresentation ()
 - (instancetype)initWithImage:(CGImageRef)image pointSize:(CGSize)size scale:(CGFloat)scale;
 @end
 
-@implementation OrielCatalogRepresentation
+@implementation PomletCatalogRepresentation
 
 - (instancetype)initWithImage:(CGImageRef)image pointSize:(CGSize)size scale:(CGFloat)scale
 {
@@ -155,25 +155,25 @@ CGImageRef createImage(const car::RasterRepresentation& representation, NSError*
 
 @end
 
-struct OrielAssetCatalogStorage {
+struct PomletAssetCatalogStorage {
     NSURL* url;
     NSDictionary* fingerprint;
     std::unique_ptr<car::CheckedCatalog> reader;
 
-    OrielAssetCatalogStorage(NSURL* source, NSDictionary* identity,
+    PomletAssetCatalogStorage(NSURL* source, NSDictionary* identity,
         std::unique_ptr<car::CheckedCatalog> catalog)
         : url([source copy]), fingerprint([identity copy]), reader(std::move(catalog))
     {
     }
 
-    ~OrielAssetCatalogStorage()
+    ~PomletAssetCatalogStorage()
     {
         [fingerprint release];
         [url release];
     }
 };
 
-@implementation OrielAssetCatalog
+@implementation PomletAssetCatalog
 
 + (instancetype)catalogAtURL:(NSURL*)url error:(NSError**)error
 {
@@ -183,7 +183,7 @@ struct OrielAssetCatalogStorage {
 
     NSFileHandle* handle = [NSFileHandle fileHandleForReadingAtPath:[url path]];
     if (!handle) {
-        setError(error, OrielAssetCatalogIO);
+        setError(error, PomletAssetCatalogIO);
         return nil;
     }
 
@@ -196,18 +196,18 @@ struct OrielAssetCatalogStorage {
             snapshot = [handle readDataOfLength:archiveLimit + 1];
             completed = fingerprint(handle, error);
         } else if (opened) {
-            setError(error, OrielAssetCatalogChangedDuringRead);
+            setError(error, PomletAssetCatalogChangedDuringRead);
         }
     } @catch (NSException* exception) {
         (void)exception;
-        setError(error, OrielAssetCatalogIO);
+        setError(error, PomletAssetCatalogIO);
         snapshot = nil;
     } @finally {
         @try {
             [handle closeFile];
         } @catch (NSException* exception) {
             (void)exception;
-            setError(error, OrielAssetCatalogIO);
+            setError(error, PomletAssetCatalogIO);
             snapshot = nil;
         }
     }
@@ -220,7 +220,7 @@ struct OrielAssetCatalogStorage {
 
     if (![before isEqualToDictionary:after] || ![opened isEqualToDictionary:completed] ||
         [snapshot length] != [[before objectForKey:@"size"] unsignedLongLongValue]) {
-        setError(error, OrielAssetCatalogChangedDuringRead);
+        setError(error, PomletAssetCatalogChangedDuringRead);
         return nil;
     }
 
@@ -235,12 +235,12 @@ struct OrielAssetCatalogStorage {
         return nil;
     }
 
-    OrielAssetCatalog* result = [[self alloc] init];
+    PomletAssetCatalog* result = [[self alloc] init];
     if (!result) {
-        setError(error, OrielAssetCatalogDecodeFailed);
+        setError(error, PomletAssetCatalogDecodeFailed);
         return nil;
     }
-    result->_storage = new OrielAssetCatalogStorage(url, before, std::move(reader));
+    result->_storage = new PomletAssetCatalogStorage(url, before, std::move(reader));
     if (error)
         *error = nil;
 
@@ -261,7 +261,7 @@ struct OrielAssetCatalogStorage {
     }
 }
 
-- (OrielCatalogRepresentation*)representationNamed:(NSString*)name
+- (PomletCatalogRepresentation*)representationNamed:(NSString*)name
                                   scaleHundredths:(NSUInteger)scale
                                            error:(NSError**)error
 {
@@ -270,7 +270,7 @@ struct OrielAssetCatalogStorage {
         const NSUInteger byteCount = [name lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
         if (!_storage || !utf8 || !byteCount || byteCount > 1024 ||
             strnlen(utf8, byteCount) != byteCount || scale > UINT32_MAX) {
-            setError(error, OrielAssetCatalogInvalidArgument);
+            setError(error, PomletAssetCatalogInvalidArgument);
             return nil;
         }
 
@@ -288,7 +288,7 @@ struct OrielAssetCatalogStorage {
         const CGFloat factor = CGFloat(raster.scaleHundredths) / 100;
         const CGSize pointSize = CGSizeMake(CGFloat(raster.bitmap.geometry.width) / factor,
             CGFloat(raster.bitmap.geometry.height) / factor);
-        OrielCatalogRepresentation* result = [[OrielCatalogRepresentation alloc]
+        PomletCatalogRepresentation* result = [[PomletCatalogRepresentation alloc]
             initWithImage:image pointSize:pointSize scale:factor];
         CGImageRelease(image);
         if (error)
@@ -299,7 +299,7 @@ struct OrielAssetCatalogStorage {
 }
 
 - (CGColorRef)copyColorNamed:(NSString*)name
-                    appearance:(OrielCatalogColorAppearance)appearance
+                    appearance:(PomletCatalogColorAppearance)appearance
                          error:(NSError**)error
 {
     @synchronized(self) {
@@ -307,16 +307,16 @@ struct OrielAssetCatalogStorage {
         const NSUInteger byteCount = [name lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
         if (!_storage || !utf8 || !byteCount || byteCount > 1024 ||
             strnlen(utf8, byteCount) != byteCount) {
-            setError(error, OrielAssetCatalogInvalidArgument);
+            setError(error, PomletAssetCatalogInvalidArgument);
             return NULL;
         }
 
-        if (appearance != OrielCatalogColorAppearanceDefault &&
-            appearance != OrielCatalogColorAppearanceDarkAqua) {
-            setError(error, OrielAssetCatalogUnsupported);
+        if (appearance != PomletCatalogColorAppearanceDefault &&
+            appearance != PomletCatalogColorAppearanceDarkAqua) {
+            setError(error, PomletAssetCatalogUnsupported);
             return NULL;
         }
-        const car::NamedColorAppearance selection = appearance == OrielCatalogColorAppearanceDarkAqua ?
+        const car::NamedColorAppearance selection = appearance == PomletCatalogColorAppearanceDarkAqua ?
             car::NamedColorAppearance::DarkAqua : car::NamedColorAppearance::Default;
         car::NamedColor color;
         car::CatalogError parseError;
@@ -326,12 +326,12 @@ struct OrielAssetCatalogStorage {
         }
 
         if (color.colorSpace != car::NamedColorSpace::SRGB) {
-            setError(error, OrielAssetCatalogUnsupported);
+            setError(error, PomletAssetCatalogUnsupported);
             return NULL;
         }
         CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
         if (!space) {
-            setError(error, OrielAssetCatalogUnsupported);
+            setError(error, PomletAssetCatalogUnsupported);
             return NULL;
         }
         const CGFloat components[] = { CGFloat(color.components[0]), CGFloat(color.components[1]),
@@ -339,7 +339,7 @@ struct OrielAssetCatalogStorage {
         CGColorRef result = CGColorCreate(space, components);
         CGColorSpaceRelease(space);
         if (!result) {
-            setError(error, OrielAssetCatalogDecodeFailed);
+            setError(error, PomletAssetCatalogDecodeFailed);
             return NULL;
         }
         if (error)

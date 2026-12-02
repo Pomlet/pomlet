@@ -32,7 +32,7 @@ transfer result does not establish the cause of that startup delay.
 Compile `tests/appkit/LayerAnimationAdoption.m` with the configured Linux Darwin
 SDK clang, linking AppKit, QuartzCore and CoreGraphics, as described by the
 existing SDK fixture build instructions. Install it as
-`/private/var/oriel-tests/layer-animation-adoption/AnimationAdoption` in the owned
+`/private/var/pomlet-tests/layer-animation-adoption/AnimationAdoption` in the owned
 prefix. Isolated AppKit/QuartzCore frameworks and resource links belong under
 its `candidate` directory. The private 24-bit X server must share the actual
 Darling application's IPC namespace, or have MIT-SHM disabled.
@@ -40,8 +40,8 @@ Darling application's IPC namespace, or have MIT-SHM disabled.
 Run from Nushell against the existing owned container:
 
 ```nu
-let prefix = (podman volume inspect oriel-darling-prefix | from json | get 0.Mountpoint)
-python3 tests/appkit/layer_animation_adoption.py --prefix $prefix --display :100 --evidence-dir /tmp/oriel-adoption-evidence -- podman exec oriel-darling-baseline sh -lc 'DPREFIX=/prefix DARLING_NOOVERLAYFS=1 darling shell /usr/bin/env DISPLAY=:100 DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_FRAMEWORK_PATH=/private/var/oriel-tests/layer-animation-adoption/candidate /private/var/oriel-tests/layer-animation-adoption/AnimationAdoption'
+let prefix = (podman volume inspect pomlet-darling-prefix | from json | get 0.Mountpoint)
+python3 tests/appkit/layer_animation_adoption.py --prefix $prefix --display :100 --evidence-dir /tmp/pomlet-adoption-evidence -- podman exec pomlet-darling-baseline sh -lc 'DPREFIX=/prefix DARLING_NOOVERLAYFS=1 darling shell /usr/bin/env DISPLAY=:100 DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_FRAMEWORK_PATH=/private/var/pomlet-tests/layer-animation-adoption/candidate /private/var/pomlet-tests/layer-animation-adoption/AnimationAdoption'
 ```
 
 The runner reuses the existing X capture helper with this fixture's window

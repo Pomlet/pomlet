@@ -19,7 +19,7 @@ static unsigned delegateReleases;
 
 int main(void) {
     @autoreleasepool {
-        NSMutableString *name = [[NSMutableString alloc] initWithString:@"oriel-offscreen-index"];
+        NSMutableString *name = [[NSMutableString alloc] initWithString:@"pomlet-offscreen-index"];
         CSSearchableIndex *named = [[CSSearchableIndex alloc] initWithName:name];
         assert(named != nil);
         CSSearchableIndex *protected = [[CSSearchableIndex alloc] initWithName:name protectionClass:@"NSFileProtectionComplete"];

@@ -14,7 +14,7 @@ use crate::desktop;
 use crate::session::Session;
 use crate::setup;
 
-const STAGING: &str = "/private/tmp/oriel-install";
+const STAGING: &str = "/private/tmp/pomlet-install";
 
 /// Progress as one desktop notification that is updated in place; silent without a daemon.
 struct Progress {
@@ -25,7 +25,7 @@ impl Progress {
     fn start(enabled: bool, package: &str) -> Progress {
         let handle = enabled.then(|| {
             Notification::new()
-                .appname("Oriel")
+                .appname("Pomlet")
                 .summary(&format!("Installing {package}"))
                 .body("This can take a few minutes.")
                 .icon("system-software-install")
@@ -70,7 +70,7 @@ fn install_package(container: &Runtime, package: &str) -> Result<()> {
 
 /// Attaches the image, copies its applications to /Applications and installs its packages.
 fn install_image(container: &Runtime, image: &str) -> Result<()> {
-    let mount = format!("/private/tmp/oriel-mount-{}", std::process::id());
+    let mount = format!("/private/tmp/pomlet-mount-{}", std::process::id());
     container::run(
         container
             .darling(["/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", &mount, image])
@@ -137,9 +137,9 @@ pub fn install(profile: &Path, package: &Path, notify: bool) -> Result<ExitCode>
             let body = if changed.is_empty() {
                 "No application changed; the installed versions are current.".to_owned()
             } else {
-                format!("{}. Open them from the application menu or with `oriel open --app NAME`.", changed.join(", "))
+                format!("{}. Open them from the application menu or with `pomlet open --app NAME`.", changed.join(", "))
             };
-            println!("oriel: installed {name}: {body}");
+            println!("pomlet: installed {name}: {body}");
             progress.finish(&format!("Installed {name}"), &body, "system-software-install");
             Ok(ExitCode::SUCCESS)
         }

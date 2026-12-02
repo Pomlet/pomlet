@@ -4,7 +4,7 @@ import CoreText
 
 @frozen public enum TextAlignment: Hashable, CaseIterable { case leading, center, trailing }
 
-@_objcRuntimeName(OrielSwiftUIFontBox) public final class AnyFontBox {
+@_objcRuntimeName(PomletSwiftUIFontBox) public final class AnyFontBox {
     let size: CGFloat
     let weight: Font.Weight
     let design: Font.Design
@@ -131,7 +131,7 @@ import CoreText
     }
 }
 
-@_objcRuntimeName(OrielSwiftUITextStorage) public class AnyTextStorage {
+@_objcRuntimeName(PomletSwiftUITextStorage) public class AnyTextStorage {
     public let content: String
     public init(_ content: String) { self.content = content }
 }
@@ -146,7 +146,7 @@ private final class AttributedTextStorage: AnyTextStorage {
     }
 }
 
-@_objcRuntimeName(OrielSwiftUITextModifier) public class AnyTextModifier {}
+@_objcRuntimeName(PomletSwiftUITextModifier) public class AnyTextModifier {}
 
 @frozen public struct Text: Equatable, View {
     @frozen public enum Storage {

@@ -60,7 +60,7 @@ int main(void) {
     CFRelease(tag);
     CFRelease(known);
     check(UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension,
-                                                CFSTR("oriel-unknown-809"), NULL) == NULL,
+                                                CFSTR("pomlet-unknown-809"), NULL) == NULL,
           "unknown identifier not fabricated");
     check(UTTypeCreatePreferredIdentifierForTag(NULL, CFSTR("txt"), NULL) == NULL,
           "NULL tag class");
@@ -73,11 +73,11 @@ int main(void) {
           "owned error for NULL bundle");
     CFRelease(error);
     error = (CFErrorRef)url;
-    check(LSCopyApplicationURLsForBundleIdentifier(CFSTR("org.oriel.missing809"), &error) == NULL &&
+    check(LSCopyApplicationURLsForBundleIdentifier(CFSTR("org.pomlet.missing809"), &error) == NULL &&
               error && CFErrorGetCode(error) == kLSApplicationNotFoundErr,
           "owned nohandler error");
     CFRelease(error);
-    check(LSCopyApplicationURLsForBundleIdentifier(CFSTR("org.oriel.missing809"), NULL) == NULL,
+    check(LSCopyApplicationURLsForBundleIdentifier(CFSTR("org.pomlet.missing809"), NULL) == NULL,
           "nohandler optional error pointer");
     LSLaunchURLSpec spec = {0};
     CFURLRef launched = (CFURLRef)url;

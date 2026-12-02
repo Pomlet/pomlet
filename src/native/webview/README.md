@@ -1,7 +1,7 @@
 # Native WebKit transport
 
 This Linux helper reuses WebKitGTK 6.0 outside the Mach-O process. `WKWebView`
-connects to the host launcher through a private Unix socket. The `oriel` launcher passes its listener as descriptor 3 to one native host; that host
+connects to the host launcher through a private Unix socket. The `pomlet` launcher passes its listener as descriptor 3 to one native host; that host
 accepts view and data-store lease connections. `protocol.h` defines
 version-11 bounded big-endian frames; never log their contents or put navigation data on
 command lines.
@@ -79,9 +79,9 @@ session bus. The portal must have a compatible credential provider; installing
 an ordinary desktop portal package alone does not supply one. This experimental
 API is documented at
 https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.experimental.Credential.html.
-No provider is installed or desktop configuration changed by building Oriel.
+No provider is installed or desktop configuration changed by building Pomlet.
 When a private D-Bus session wraps the host, pass its desktop bus address via
-`--credential-bus-address`; this sets `ORIEL_WEBVIEW_CREDENTIAL_BUS_ADDRESS` for
+`--credential-bus-address`; this sets `POMLET_WEBVIEW_CREDENTIAL_BUS_ADDRESS` for
 the helper's portal client without moving WebKit onto the desktop bus.
 
 The host checks the current HTTPS origin and validates the relying-party ID
@@ -92,7 +92,7 @@ and view closure cancel work and close submitted portal requests. Missing
 providers report unavailable capabilities and reject ceremonies with
 NotSupportedError. Requests, assertions, credential IDs and errors are never
 logged. The portal/provider performs the actual authenticator operation;
-Oriel forwards the result to the same document.
+Pomlet forwards the result to the same document.
 
 The `native-webview-passkeys` test runs the actual extension and renderer on a
 private display/bus with a manufactured portal. It checks binary request/result
@@ -191,7 +191,7 @@ Headless Weston retains scene/rendering coverage: this installed Xwayland report
 EI setup failure and does not move its synthetic pointer, so that test does not
 claim keyboard/pointer coverage. Actual Word input remains a separate workflow.
 Disposable TLS keys stay in temporary files. Public HTTPS can be
-checked explicitly with `ORIEL_WEBVIEW_PUBLIC_TLS=1`; the default tests use only
+checked explicitly with `POMLET_WEBVIEW_PUBLIC_TLS=1`; the default tests use only
 local servers. The Cocoa fixture additionally checks asynchronous response allow/cancel,
 duplicate replies and response metadata. It also closes the original Cocoa
 window, waits detached, reparents the loaded view to a new window and verifies

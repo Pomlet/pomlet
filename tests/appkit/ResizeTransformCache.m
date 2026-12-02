@@ -26,7 +26,7 @@ static void CheckParent(NSView *parent, const char *stage) {
     checks++;
 }
 
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
 static void CheckContext(NSView *child) {
     id context = object_getIvar(child, class_getInstanceVariable([NSView class], "_layerContext"));
     Require(context != nil, "unlayered parent leaves child as a context root");
@@ -97,7 +97,7 @@ int main(void) {
     Require(parent.frame.size.height == 855 && child.frame.size.height == 855,
             "first resize preserves normal autoresizing");
 
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     CheckContext(child);
 #endif
     nestedResize = YES;
@@ -106,7 +106,7 @@ int main(void) {
     Require(parent.frame.size.height == 900 && child.frame.size.height == 900,
             "nested resize preserves latest frames");
     CheckParent(parent, "final");
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     CheckContext(child);
 #endif
     armed = NO;

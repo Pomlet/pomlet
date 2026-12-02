@@ -5,7 +5,7 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-#ifndef ORIEL_NATIVE
+#ifndef POMLET_NATIVE
 #include <platform/string.h>
 static size_t dispatches;
 
@@ -29,7 +29,7 @@ static void require(int result, const char *message) {
 }
 
 static void fill(void *destination, const void *pattern, size_t width, size_t length) {
-#ifdef ORIEL_NATIVE
+#ifdef POMLET_NATIVE
     if (width == 4) memset_pattern4(destination, pattern, length);
     if (width == 8) memset_pattern8(destination, pattern, length);
     if (width == 16) memset_pattern16(destination, pattern, length);
@@ -111,12 +111,12 @@ static void guards(void) {
             require(destination[page - length - 1] == 0x69, "guard left canary");
         }
         printf("OWNED guard pattern%zu byte controls complete\n", width);
-#ifndef ORIEL_NATIVE
+#ifndef POMLET_NATIVE
         dispatches = 0;
         fill(NULL, NULL, width, 0);
         require(dispatches == 0, "zero length avoids memmove dispatch");
 #endif
-#ifndef ORIEL_NATIVE
+#ifndef POMLET_NATIVE
         fill(destination + page, source + page, width, 0);
 #else
         fill(destination + page, pattern, width, 0);
@@ -149,7 +149,7 @@ static void large(void) {
     const int values[] = {0, 1, 127, 128, 255, 256, -1};
     for (size_t which = 0; which < 7; which++) {
         scalarSet(storage, 0xB7, 4097 + 32);
-#ifdef ORIEL_NATIVE
+#ifdef POMLET_NATIVE
         void *result = memset(storage + 13, values[which], 4097);
 #else
         void *result = _platform_memset(storage + 13, values[which], 4097);
@@ -164,7 +164,7 @@ static void large(void) {
     puts("PASS large and odd fills, ordinary memset byte conversion");
 }
 
-#ifndef ORIEL_NATIVE
+#ifndef POMLET_NATIVE
 static void complexity(void) {
     unsigned char pattern[16] = {7};
     unsigned char *bytes = malloc(4194304);
@@ -200,7 +200,7 @@ int main(int argc, char **argv) {
     matrix();
     guards();
     large();
-#ifndef ORIEL_NATIVE
+#ifndef POMLET_NATIVE
     if (argc == 1 || strcmp(argv[1], "--bytes-only") != 0) complexity();
 #else
     (void)argc;

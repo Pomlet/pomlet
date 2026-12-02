@@ -1,7 +1,7 @@
 # Private desktop clipboard
 
 Clipboard forwarding is currently disabled after host applications crashed when
-images were copied. Keep `~/.local/state/oriel-dev/app/clipboard.disabled` present;
+images were copied. Keep `~/.local/state/pomlet-dev/app/clipboard.disabled` present;
 the wrapper then waits for the application to exit without starting a clipboard helper.
 The private-desktop launcher also defaults to no clipboard bridge.
 
@@ -37,7 +37,7 @@ Use the existing build resource limits. No system installation or user service
 is required. Then, in Nushell:
 
 ```nu
-with-env { ORIEL_CLIPBOARD_HELPER: /path/to/clipferry/target/release/clipferry } { just app-clipboard }
+with-env { POMLET_CLIPBOARD_HELPER: /path/to/clipferry/target/release/clipferry } { just app-clipboard }
 ```
 
 `--backend xclipglue` can be passed directly to `python3 tools/app-clipboard`

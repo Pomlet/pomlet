@@ -135,7 +135,7 @@ int main(void) {
             checkEvents(@[@"origin", @"size", @"parent-note", @"child-note"]);
         }
 
-#ifdef ORIEL_TEST_EXCEPTION_RECOVERY
+#ifdef POMLET_TEST_EXCEPTION_RECOVERY
         parent.throwsOrigin = YES;
         BOOL threw = NO;
         @try {
@@ -162,7 +162,7 @@ int main(void) {
 
         [events release];
         events = nil;
-#ifdef ORIEL_TEST_EXCEPTION_RECOVERY
+#ifdef POMLET_TEST_EXCEPTION_RECOVERY
         fprintf(stderr, "FRAME SETTER DISPATCH/CHILD/NOTIFICATION/EXCEPTION RECOVERY PASS\n");
 #else
         fprintf(stderr, "FRAME SETTER DISPATCH/CHILD/NOTIFICATION PASS\n");

@@ -18,7 +18,7 @@ private final class Marker: NSView {
         container.addSubview(inner)
         inner.addSubview(child)
         let window = NSWindow(contentRect: CGRect(x: 32, y: 32, width: 300, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.title = "Oriel Frame Overflow Test"
+        window.title = "Pomlet Frame Overflow Test"
         window.contentView = root
         if CommandLine.arguments.contains("--oracle") {
             for clipped in [false, true] {
@@ -39,7 +39,7 @@ private final class Marker: NSView {
         var previous = ""
         let deadline = Date(timeIntervalSinceNow: 60)
         while Date() < deadline {
-            let phase = (try? String(contentsOfFile: "/private/var/oriel-tests/window-clips/phase.txt", encoding: .utf8)) ?? ""
+            let phase = (try? String(contentsOfFile: "/private/var/pomlet-tests/window-clips/phase.txt", encoding: .utf8)) ?? ""
             if phase != previous {
                 if phase == "done" { break }
                 if phase == "clip" { container.clipsToBounds = true }

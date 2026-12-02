@@ -13,7 +13,7 @@ from pathlib import Path
 
 def load_export_tool():
     path = Path(__file__).resolve().with_name("remove-stub-exports")
-    loader = importlib.machinery.SourceFileLoader("oriel_remove_exports", str(path))
+    loader = importlib.machinery.SourceFileLoader("pomlet_remove_exports", str(path))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
@@ -142,18 +142,18 @@ def main():
             helper.remove_exports(legacy, offset, overlap)
         if exports(legacy, offset, length, helper) != {k: v for k, v in before.items() if k not in supplied}:
             raise ValueError("Unrelated legacy exports changed")
-    set_install_name(provider, "@loader_path/libOrielOSLog.dylib")
+    set_install_name(provider, "@loader_path/libPomletOSLog.dylib")
     set_install_name(legacy, "@loader_path/libswiftosLegacy.dylib")
 
     with tempfile.TemporaryDirectory(dir=args.output.parent, prefix=".os-overlay-") as temporary:
         stage = Path(temporary)
-        (stage / "libOrielOSLog.dylib").write_bytes(provider)
+        (stage / "libPomletOSLog.dylib").write_bytes(provider)
         (stage / "libswiftosLegacy.dylib").write_bytes(legacy)
         wrapper = stage / "libswiftos-x86_64.dylib"
         subprocess.run([str(args.linker), "-arch", "x86_64", "-platform_version", "macos",
                         args.minimum_os_version, args.sdk_version, "-no_fixup_chains", "-dylib",
                         "-install_name", "/usr/lib/swift/libswiftos.dylib",
-                        "-reexport_library", str(stage / "libOrielOSLog.dylib"),
+                        "-reexport_library", str(stage / "libPomletOSLog.dylib"),
                         "-reexport_library", str(stage / "libswiftosLegacy.dylib"),
                         "-o", str(wrapper)], check=True)
         canonical = stage / "libswiftos.dylib"
@@ -170,7 +170,7 @@ def main():
             shutil.copy2(wrapper, canonical)
         publish = stage / "publish"
         publish.mkdir()
-        for name in ("libOrielOSLog.dylib", "libswiftosLegacy.dylib", "libswiftos.dylib"):
+        for name in ("libPomletOSLog.dylib", "libswiftosLegacy.dylib", "libswiftos.dylib"):
             shutil.copy2(stage / name, publish / name)
         os.rename(publish, args.output)
     print(f"Staged canonical os overlay in {args.output}; legacy exports preserved")

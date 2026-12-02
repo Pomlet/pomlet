@@ -3,9 +3,9 @@
 Run offline on Linux with the native C/C++ toolchain and CMake:
 
 ```nu
-cmake -S tests/libelfloader -B /tmp/oriel-wrapper-tests -DCMAKE_BUILD_TYPE=Debug
-cmake --build /tmp/oriel-wrapper-tests -j2
-ctest --test-dir /tmp/oriel-wrapper-tests --output-on-failure
+cmake -S tests/libelfloader -B /tmp/pomlet-wrapper-tests -DCMAKE_BUILD_TYPE=Debug
+cmake --build /tmp/pomlet-wrapper-tests -j2
+ctest --test-dir /tmp/pomlet-wrapper-tests --output-on-failure
 ```
 
 CMake builds the production wrapgen program and a tiny owned ELF shared library. A custom command runs the real generator; the test includes that generated source after removing only Mach-O assembler metadata and replacing its ELF-name section with the same string. No lifecycle implementation is copied into the fixture. The real callback-table header is used, with owned callbacks and distinct handles.

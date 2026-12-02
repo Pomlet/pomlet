@@ -507,7 +507,7 @@ int main(void)
             [NSURLSessionConfiguration ephemeralSessionConfiguration]];
         BOOL cancelAPI = [probe respondsToSelector:@selector(invalidateAndCancel)];
         printf("SESSION INVALIDATION cancelAPI=%d\n", cancelAPI);
-        if (getenv("ORIEL_SESSION_INVALIDATION_PAUSE")) {
+        if (getenv("POMLET_SESSION_INVALIDATION_PAUSE")) {
             printf("SESSION INVALIDATION beforeCasesPause=45 pid=%d\n", getpid());
             sleep(45);
         }

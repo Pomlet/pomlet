@@ -11,7 +11,7 @@ struct sockaddr_un __dserver_socket_address_data;
 int __dserver_main_thread_socket_fd = -1;
 
 __attribute__((visibility("default")))
-int oriel_false_exec(struct elf_calls *calls) {
+int pomlet_false_exec(struct elf_calls *calls) {
     memcpy(&__dserver_socket_address_data, calls->dserver_socket_address(), sizeof(__dserver_socket_address_data));
     __dserver_main_thread_socket_fd = calls->dserver_per_thread_socket();
     int listener[2];

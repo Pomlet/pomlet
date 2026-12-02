@@ -25,7 +25,7 @@ static void waitForMarker(NSString *path) {
 int main(int argc, const char **argv) {
     assert(argc == 3);
     @autoreleasepool {
-        setenv("ORIEL_URL_TEST_ENV", "inherited-ok", 1);
+        setenv("POMLET_URL_TEST_ENV", "inherited-ok", 1);
         NSString *bundlePath = [NSString stringWithUTF8String:argv[1]];
         NSString *secondPath = [NSString stringWithUTF8String:argv[2]];
         NSString *marker = [bundlePath stringByAppendingPathComponent:@"Contents/MacOS/Probe.launched"];
@@ -56,7 +56,7 @@ int main(int argc, const char **argv) {
             assert(![[NSWorkspace sharedWorkspace] openURL:missing]);
             assert(![[NSWorkspace sharedWorkspace] openURL:nil]);
             assert(![[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"relative"]]);
-            assert(![[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://oriel.invalid/no-network"]]);
+            assert(![[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://pomlet.invalid/no-network"]]);
 
             NSString *plain = [bundlePath stringByAppendingString:@".txt"];
             [@"plain file" writeToFile:plain atomically:YES encoding:NSUTF8StringEncoding error:NULL];
@@ -67,14 +67,14 @@ int main(int argc, const char **argv) {
             chmod([invalid fileSystemRepresentation], 0700);
             assert(launch([invalid fileSystemRepresentation], NULL) != noErr);
             assert(launch([plain fileSystemRepresentation], NULL) != noErr);
-            assert(launch("/private/var/oriel-tests/workspace-url/missing-executable", NULL) != noErr);
+            assert(launch("/private/var/pomlet-tests/workspace-url/missing-executable", NULL) != noErr);
             puts("PASS invalid URL/non-app/ENOEXEC and unsupported web failures");
 
             NSString *executable = [secondPath stringByAppendingPathComponent:@"Contents/MacOS/Probe"];
             assert(unlink([marker fileSystemRepresentation]) == 0 || errno == ENOENT);
             LSApplicationParameters parameters = {0};
             NSArray *arguments = @[executable, @"explicit-✓"];
-            NSDictionary *environment = @{@"ORIEL_URL_TEST_ENV":@"explicit-✓"};
+            NSDictionary *environment = @{@"POMLET_URL_TEST_ENV":@"explicit-✓"};
             parameters.argv = (CFArrayRef)arguments;
             parameters.environment = (CFDictionaryRef)environment;
             assert(launch([executable fileSystemRepresentation], &parameters) == noErr);

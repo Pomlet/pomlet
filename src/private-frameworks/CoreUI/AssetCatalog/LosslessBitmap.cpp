@@ -1,13 +1,13 @@
 // C++ facade over the Rust dmp2 decoder.
 #include "LosslessBitmap.h"
 
-#include "oriel_asset_catalog.h"
+#include "pomlet_asset_catalog.h"
 
 namespace car {
 
 namespace {
 
-bool finish(uint32_t status, oriel_car_raster* raster, DecodedBitmap* output, LosslessError* error)
+bool finish(uint32_t status, pomlet_car_raster* raster, DecodedBitmap* output, LosslessError* error)
 {
     if (status != 0) {
         *error = LosslessError(status);
@@ -17,7 +17,7 @@ bool finish(uint32_t status, oriel_car_raster* raster, DecodedBitmap* output, Lo
     output->geometry = {raster->width, raster->height};
     output->format = RasterFormat(raster->format);
     output->pixels.assign(raster->pixels, raster->pixels + raster->length);
-    oriel_car_raster_free(raster);
+    pomlet_car_raster_free(raster);
     *error = LosslessError::None;
     return true;
 }
@@ -33,8 +33,8 @@ bool decode(const uint8_t* bytes, size_t byteCount, BitmapGeometry geometry,
         return false;
     }
 
-    oriel_car_raster raster;
-    uint32_t status = oriel_car_decode_dmp2(bytes, byteCount, geometry.width, geometry.height,
+    pomlet_car_raster raster;
+    uint32_t status = pomlet_car_decode_dmp2(bytes, byteCount, geometry.width, geometry.height,
         uint32_t(format), allMethods, &raster);
     return finish(status, &raster, output, error);
 }
@@ -64,9 +64,9 @@ bool CropBottomOrigin(const DecodedBitmap& atlas, BottomOriginRect rectangle,
         return false;
     }
 
-    oriel_car_raster raster;
-    oriel_car_rect rect = {rectangle.x, rectangle.y, rectangle.width, rectangle.height};
-    uint32_t status = oriel_car_crop(atlas.pixels.data(), atlas.pixels.size(), atlas.geometry.width,
+    pomlet_car_raster raster;
+    pomlet_car_rect rect = {rectangle.x, rectangle.y, rectangle.width, rectangle.height};
+    uint32_t status = pomlet_car_crop(atlas.pixels.data(), atlas.pixels.size(), atlas.geometry.width,
         atlas.geometry.height, uint32_t(atlas.format), rect, &raster);
     return finish(status, &raster, output, error);
 }

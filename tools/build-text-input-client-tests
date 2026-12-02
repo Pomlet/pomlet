@@ -2,27 +2,27 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 fixture="$repo_root/tests/appkit/TextInputClient.m"
 probe="$output_dir/TextInputClient-sdk-test"
 owned_probe="$output_dir/TextInputClient-darling-test"
-oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" -framework AppKit -o "$probe"
-oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc -DORIEL_DARLING_INPUT "$fixture" -framework AppKit -o "$owned_probe"
-oriel_verify_native "$probe"
+pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" -framework AppKit -o "$probe"
+pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc -DPOMLET_DARLING_INPUT "$fixture" -framework AppKit -o "$owned_probe"
+pomlet_verify_native "$probe"
 
 fixture="$repo_root/tests/appkit/TextInputCoordinates.m"
 probe="$output_dir/TextInputCoordinates-sdk-test"
 owned_probe="$output_dir/TextInputCoordinates-darling-test"
-oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" -framework AppKit -o "$probe"
-oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc -DORIEL_DARLING_INPUT "$fixture" -framework AppKit -o "$owned_probe"
-oriel_verify_native "$probe"
+pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" -framework AppKit -o "$probe"
+pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc -DPOMLET_DARLING_INPUT "$fixture" -framework AppKit -o "$owned_probe"
+pomlet_verify_native "$probe"

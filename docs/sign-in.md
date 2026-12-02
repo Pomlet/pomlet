@@ -1,9 +1,9 @@
 # Sign-in
 
 macOS apps show sign-in pages either in an embedded web view or in
-the system browser. Oriel has a native helper for each, and `oriel open` starts
-both with every launch; the Nix package ships them in `libexec/oriel`. You
-enter credentials in the page; Oriel does not read or log them.
+the system browser. Pomlet has a native helper for each, and `pomlet open` starts
+both with every launch; the Nix package ships them in `libexec/pomlet`. You
+enter credentials in the page; Pomlet does not read or log them.
 
 ## Embedded web view
 
@@ -18,10 +18,10 @@ Word 16.113 signs in this way.
 
 `ASWebAuthenticationSession` opens the page in the default browser through the
 OpenURI portal, so the browser's password managers and passkeys work. The
-broker `oriel-auth-session` (`src/native/auth-session`) owns the D-Bus name
-`org.oriel.Authentication`; the app reaches it through the socket in
+broker `pomlet-auth-session` (`src/native/auth-session`) owns the D-Bus name
+`org.pomlet.Authentication`; the app reaches it through the socket in
 `DARLING_AUTH_SESSION_SOCKET`. The browser's redirect to the app's callback
-scheme returns through the desktop entry `org.oriel.Authentication.desktop`,
+scheme returns through the desktop entry `org.pomlet.Authentication.desktop`,
 which D-Bus-activates the broker without URL arguments. The app checks state,
 PKCE and the response itself.
 
@@ -37,11 +37,11 @@ browser keeps its tab.
 
 ## Keeping the sign-in
 
-Word keeps its tokens in the keychain. `oriel setup` creates a managed
-keychain, and `oriel open` starts `oriel-keystore` (`src/native/keystore`),
+Word keeps its tokens in the keychain. `pomlet setup` creates a managed
+keychain, and `pomlet open` starts `pomlet-keystore` (`src/native/keystore`),
 which holds the keychain's class keys in the Secret Service
-(`org.darlinghq.Oriel.Keybag`) or, without one, in a 0600 file under
-`~/.local/state/oriel/keystore`. Without the helper, apps lose their sign-in.
+(`org.darlinghq.Pomlet.Keybag`) or, without one, in a 0600 file under
+`~/.local/state/pomlet/keystore`. Without the helper, apps lose their sign-in.
 
 ## Tests
 

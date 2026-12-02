@@ -67,7 +67,7 @@ int main(void)
         assert(releases == 1);
 
         NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
-            [@"oriel-tiff-" stringByAppendingString:[[NSUUID UUID] UUIDString]]];
+            [@"pomlet-tiff-" stringByAppendingString:[[NSUUID UUID] UUIDString]]];
         assert([encoded writeToFile:path atomically:NO]);
         source = CGImageSourceCreateWithURL((CFURLRef)[NSURL fileURLWithPath:path], NULL);
         assert(unlink(path.fileSystemRepresentation) == 0);

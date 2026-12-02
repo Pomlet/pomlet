@@ -55,7 +55,7 @@ struct Main {
 
         let combinedData = try! Data(contentsOf: URL(fileURLWithPath: directory + "/combined.icns"))
         let combined = CGImageSourceCreateWithData(combinedData as CFData, nil)!
-        if ProcessInfo.processInfo.environment["ORIEL_ICNS_STRICT"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_ICNS_STRICT"] == "1" {
             require(CGImageSourceGetCount(combined) == kinds.count, "combined retained representations")
         }
 
@@ -68,7 +68,7 @@ struct Main {
             let data = try! Data(contentsOf: URL(fileURLWithPath: directory + "/" + name + ".icns"))
             if let source = CGImageSourceCreateWithData(data as CFData, nil) {
                 // ARGB support is deliberately outside this PNG feature.
-                if name != "argb" && ProcessInfo.processInfo.environment["ORIEL_ICNS_STRICT"] == "1" {
+                if name != "argb" && ProcessInfo.processInfo.environment["POMLET_ICNS_STRICT"] == "1" {
                     require(CGImageSourceGetCount(source) == 0, name + " rejected")
                 }
             }

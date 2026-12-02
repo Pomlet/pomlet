@@ -121,10 +121,10 @@ int main(void)
         }
         panel.allowedContentTypes = @[];
         assert(popup.hidden && panel.showsContentTypes);
-        id unknown = [types importedTypeWithIdentifier:@"org.oriel.unnamed-format"];
+        id unknown = [types importedTypeWithIdentifier:@"org.pomlet.unnamed-format"];
         assert([unknown localizedDescription] == nil);
         panel.allowedContentTypes = @[unknown];
-        assert([popup.itemTitles[0] isEqualToString:@"org.oriel.unnamed-format"]);
+        assert([popup.itemTitles[0] isEqualToString:@"org.pomlet.unnamed-format"]);
         panel.allowedContentTypes = @[word, text];
         assert(!popup.hidden && popup.numberOfItems == 2);
         NSSize size = panel.contentView.bounds.size;

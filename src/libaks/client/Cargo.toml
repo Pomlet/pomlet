@@ -1,15 +1,15 @@
 [package]
-name = "oriel-aks"
+name = "pomlet-aks"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "The device keybag calls of Darling's libaks, answered by oriel-keystore on the host"
+description = "The device keybag calls of Darling's libaks, answered by pomlet-keystore on the host"
 
 [lib]
 crate-type = ["staticlib"]
 
 [dependencies]
-oriel-keystore-protocol = { path = "../../native/keystore/protocol" }
+pomlet-keystore-protocol = { path = "../../native/keystore/protocol" }
 
 [profile.release]
 panic = "abort"

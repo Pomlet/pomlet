@@ -17,22 +17,22 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--log", required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r"/tmp/oriel-owned-cache-[0-9a-f]{12}", args.prefix):
+    if not re.fullmatch(r"/tmp/pomlet-owned-cache-[0-9a-f]{12}", args.prefix):
         parser.error("requires an owned disposable prefix")
 
     pid = subprocess.check_output(["podman", "inspect", "--format", "{{.State.Pid}}",
-                                   "oriel-darling-baseline"], text=True).strip()
+                                   "pomlet-darling-baseline"], text=True).strip()
     if not pid.isdecimal() or int(pid) <= 0:
         raise RuntimeError("test runtime is not running")
     root = Path("/proc") / pid / "root" / args.prefix.lstrip("/")
-    marker = root / "private/var/db/oriel-owned-cache-marker"
+    marker = root / "private/var/db/pomlet-owned-cache-marker"
     if root.is_symlink() or marker.is_symlink() or not marker.is_file():
         raise RuntimeError("owned prefix marker missing")
     directory = root / "private/var/db"
-    ready = directory / "oriel-pinned-signing-ready"
-    go = directory / "oriel-pinned-signing-go"
-    validated = directory / "oriel-pinned-signing-validated"
-    tampered = directory / "oriel-pinned-signing-tampered"
+    ready = directory / "pomlet-pinned-signing-ready"
+    go = directory / "pomlet-pinned-signing-go"
+    validated = directory / "pomlet-pinned-signing-validated"
+    tampered = directory / "pomlet-pinned-signing-tampered"
     if any(path.exists() for path in (ready, go, validated, tampered)):
         raise RuntimeError("test gates already exist; use a fresh owned fixture")
 
@@ -47,16 +47,16 @@ def main():
                     raise RuntimeError("pinned fixture did not become ready; see " + args.log)
                 time.sleep(0.05)
 
-            executable = directory / "oriel-owned-word.app/Contents/MacOS/Microsoft Word"
-            replacement = executable.with_name("oriel-owned-replacement")
-            backup = executable.with_name("oriel-owned-pinned-original")
+            executable = directory / "pomlet-owned-word.app/Contents/MacOS/Microsoft Word"
+            replacement = executable.with_name("pomlet-owned-replacement")
+            backup = executable.with_name("pomlet-owned-pinned-original")
             if executable.is_symlink() or replacement.exists() or backup.exists():
                 raise RuntimeError("unexpected owned executable state")
             shutil.copyfile(executable, replacement)
             shutil.copymode(executable, replacement)
 
             # Existing bounded Mach-O parser; public executable code only.
-            sys.path.insert(0, "/tmp/oriel-callback1103")
+            sys.path.insert(0, "/tmp/pomlet-callback1103")
             from static_office import Image
 
             def alter_code(path):

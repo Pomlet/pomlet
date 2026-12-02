@@ -45,7 +45,7 @@ int main(int argc, const char **argv)
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
     NSData *archive = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[1]]];
     assert(archive != nil);
-    char pattern[] = "/tmp/oriel-native-colors-XXXXXX";
+    char pattern[] = "/tmp/pomlet-native-colors-XXXXXX";
     char *temporary = mkdtemp(pattern);
     assert(temporary != NULL);
     NSString *root = [NSString stringWithUTF8String:temporary];
@@ -54,7 +54,7 @@ int main(int argc, const char **argv)
     NSString *resources = [contents stringByAppendingPathComponent:@"Resources"];
     assert([[NSFileManager defaultManager] createDirectoryAtPath:resources
             withIntermediateDirectories:YES attributes:nil error:NULL]);
-    NSDictionary *info = @{ @"CFBundleIdentifier": @"org.oriel.tests.native-colors", @"CFBundlePackageType": @"BNDL" };
+    NSDictionary *info = @{ @"CFBundleIdentifier": @"org.pomlet.tests.native-colors", @"CFBundlePackageType": @"BNDL" };
     assert([info writeToFile:[contents stringByAppendingPathComponent:@"Info.plist"] atomically:YES]);
     NSBundle *bundle = [NSBundle bundleWithPath:bundlePath];
     assert(bundle != nil);
@@ -83,7 +83,7 @@ int main(int argc, const char **argv)
                    44.0 / 255, 60.0 / 255, 133.0 / 255, 1);
         assert([NSColor colorNamed:@"cornFlowerShade30" bundle:bundle] == nil);
         assert([NSColor colorNamed:@"borderColor" bundle:bundle] == nil);
-        assert([NSColor colorNamed:@"oriel-missing-color" bundle:bundle] == nil);
+        assert([NSColor colorNamed:@"pomlet-missing-color" bundle:bundle] == nil);
         for (unsigned index = 0; index < 8; ++index)
             expectRGBA([NSColor colorNamed:@"AvatarView/borderColor" bundle:bundle],
                        200.0 / 255, 200.0 / 255, 200.0 / 255, 1);

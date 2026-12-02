@@ -72,14 +72,14 @@ The shared `tools/darwin-swiftc` wrapper and provider recipes accept these
 environment variables. Paths below are paths inside the build container:
 
 ```text
-ORIEL_SWIFTC=/work/toolchain/usr/bin/swiftc
-ORIEL_SWIFT_CLANG=/work/toolchain/usr/bin/clang
-ORIEL_DARWIN_SDK=/work/MacOSX26.2.sdk
-ORIEL_SWIFT_RESOURCE_DIR=/work/darwin-resource
-ORIEL_SWIFT_MODULE_CACHE=/work/module-cache-darwin
-ORIEL_DARWIN_LINKER=/nix/store/q08c7w8vs651a0mw4zcmk0blgjdfsyja-lld-21.1.8/bin/ld64.lld
-ORIEL_SWIFT_TARGET=x86_64-apple-macosx14.0
-ORIEL_SWIFT_MODE=build
+POMLET_SWIFTC=/work/toolchain/usr/bin/swiftc
+POMLET_SWIFT_CLANG=/work/toolchain/usr/bin/clang
+POMLET_DARWIN_SDK=/work/MacOSX26.2.sdk
+POMLET_SWIFT_RESOURCE_DIR=/work/darwin-resource
+POMLET_SWIFT_MODULE_CACHE=/work/module-cache-darwin
+POMLET_DARWIN_LINKER=/nix/store/q08c7w8vs651a0mw4zcmk0blgjdfsyja-lld-21.1.8/bin/ld64.lld
+POMLET_SWIFT_TARGET=x86_64-apple-macosx14.0
+POMLET_SWIFT_MODE=build
 ```
 
 `build` produces provider libraries. `build-tests` also compiles Mach-O fixtures.
@@ -87,7 +87,7 @@ Neither mode executes the resulting binaries on Linux. `verify` is reserved for
 native macOS execution; Darling verification is an explicit runtime operation.
 
 Use a cached rootless Ubuntu 24.04 image containing the Swift compiler's host
-dependencies. The proven images are `localhost/oriel-darling-build:latest` and
+dependencies. The proven images are `localhost/pomlet-darling-build:latest` and
 `ghcr.io/catthehacker/ubuntu:act-24.04`. Plain `ubuntu:24.04` lacks
 `libncurses.so.6`. Mount the input directory at `/work`, the source repository
 separately, and `/nix/store` read only. Limit memory and memory plus swap to 8 GiB.
@@ -119,7 +119,7 @@ For a C fixture linked with the bundled Linux Clang, use
 
 ## Runnable evidence
 
-The Linux compiler emitted `libOrielCrossFrameworks.dylib`, importing Foundation,
+The Linux compiler emitted `libPomletCrossFrameworks.dylib`, importing Foundation,
 Dispatch and ObjectiveC with genuine Swift metadata and an NSObject subclass.
 Linux Clang emitted `LoadProbe`, which loads the dylib and calls its exported
 probe in Darling. The probe checks synthesized Equatable, String/Date storage,
@@ -131,8 +131,8 @@ and exited zero. This used the current compatibility provider set and flat
 namespace configuration; it proves this toolchain can produce working Darwin
 Swift code in the existing runtime, rather than complete SDK implementation.
 
-Evidence artifacts remain under `/tmp/oriel-session-linux-swift-toolchain`:
-`Frameworks.swift`, `LoadProbe.c`, `libOrielCrossFrameworks.dylib`, `LoadProbe`,
+Evidence artifacts remain under `/tmp/pomlet-session-linux-swift-toolchain`:
+`Frameworks.swift`, `LoadProbe.c`, `libPomletCrossFrameworks.dylib`, `LoadProbe`,
 `run-probe.sh`, successful compile/link logs and `SHA256SUMS`. The dylib SHA256 is
 `c63d82b6f9a43b2b8215b9c52ae8aebc3ffa6ef9af8c16bd61ff6abe67481d18`.
 The runtime log is the owned Darling prefix's `linux-toolchain-load.log`.

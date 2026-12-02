@@ -2,7 +2,7 @@
 
 An actual Word resize stack sample entered `NSProcessInfo.environment` from
 `nativeControllerContent`. Every recursive hosting visit copied the complete
-environment dictionary to inspect `ORIEL_SWIFTUI_TRACE_HOSTS`, even when tracing
+environment dictionary to inspect `POMLET_SWIFTUI_TRACE_HOSTS`, even when tracing
 was disabled.
 
 The lookup now uses `getenv`, as the other SwiftUI diagnostic paths already do.
@@ -22,7 +22,7 @@ existing `ScaleDamage` SDK regression also passed with tracing enabled, emitting
 36 host trace lines. Provider exports are unchanged. The offline incremental
 Debug build recompiled `Hosting.swift` with the existing SwiftPM cache.
 
-Evidence and benchmark source: `/tmp/oriel-session-host-trace820`. Runtime SHA256:
+Evidence and benchmark source: `/tmp/pomlet-session-host-trace820`. Runtime SHA256:
 `3cd4d60d0e3845c67eedab7b8536a9e1ca0937f66eafeac26f8bd2d0932cee48`.
 Repeated alpha-mask clipping remains a separate measured resize cost; this
 change does not establish a fix for Word's blank frames.

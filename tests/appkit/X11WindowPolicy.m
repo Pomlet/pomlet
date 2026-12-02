@@ -151,7 +151,7 @@ static void checkLateModality(void) {
 
     for (unsigned phase = 0; phase < 3; ++phase) {
         // The window manager hints follow the window's AppKit modality, which -setModal: announces;
-        // the old fixture made a plain window modal by the call alone (Oriel 27d677df9).
+        // the old fixture made a plain window modal by the call alone (Pomlet 27d677df9).
         if (phase) {
             dialog->_lateSheet = phase == 1;
             [platform setModal:phase == 1];

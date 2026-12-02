@@ -1,5 +1,5 @@
 [package]
-name = "oriel-passkey-extension"
+name = "pomlet-passkey-extension"
 description = "WebKit web-process extension exposing the passkey bridge to secure main documents"
 edition.workspace = true
 version.workspace = true

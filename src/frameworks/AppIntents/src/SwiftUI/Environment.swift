@@ -77,7 +77,7 @@ public struct EnvironmentValues {
 
     public var _buttonBorderShape: ButtonBorderShape = .automatic
 
-    // Oriel does not feed window key state into the environment, so views see the key state unless a
+    // Pomlet does not feed window key state into the environment, so views see the key state unless a
     // modifier sets another.
     public var controlActiveState: ControlActiveState = .key
 

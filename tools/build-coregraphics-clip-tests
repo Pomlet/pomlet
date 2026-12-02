@@ -2,15 +2,15 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 # Public pixel controls run on macOS. Private coverage identity/resize checks
@@ -18,18 +18,18 @@ fi
 for fixture_name in ClipRestorePixels ClipRectangleTail ClipBoundingBox ClipSnapshotReuse; do
     fixture="$repo_root/tests/coregraphics/$fixture_name.m"
     sdk_probe="$output_dir/$fixture_name-sdk-test"
-    oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" \
+    pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" \
         -framework CoreGraphics -o "$sdk_probe"
-    oriel_verify_native "$sdk_probe"
+    pomlet_verify_native "$sdk_probe"
 
     if [[ $(uname -s) == Linux && $fixture_name != ClipBoundingBox ]]; then
-        onyx_runtime=${ORIEL_ONYX_RUNTIME:-"$repo_root/debbuild/src/external/cocotron/Onyx2D/Onyx2D"}
+        onyx_runtime=${POMLET_ONYX_RUNTIME:-"$repo_root/debbuild/src/external/cocotron/Onyx2D/Onyx2D"}
         if [[ ! -f $onyx_runtime ]]; then
             echo "Onyx2D link input is missing: $onyx_runtime" >&2
             exit 1
         fi
 
-        oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc -DORIEL_OWNED_CLIP \
+        pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc -DPOMLET_OWNED_CLIP \
             -I "$repo_root/src/external/cocotron/Onyx2D/include" "$fixture" \
             "$onyx_runtime" -framework CoreGraphics -framework Foundation \
             -o "$output_dir/$fixture_name-owned-test"

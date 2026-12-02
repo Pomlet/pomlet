@@ -21,7 +21,7 @@ int main(void)
             request.HTTPMethod = @"POST";
             request.HTTPShouldHandleCookies = NO;
             [request setValue:@"application/x-www-form-urlencoded" forHTTPHeaderField:@"Content-Type"];
-            request.HTTPBody = [@"grant_type=authorization_code&client_id=00000000-0000-4000-8000-000000000001&code=oriel-owned-invalid-code&redirect_uri=msauth.com.microsoft.Word%3A%2F%2Fauth"
+            request.HTTPBody = [@"grant_type=authorization_code&client_id=00000000-0000-4000-8000-000000000001&code=pomlet-owned-invalid-code&redirect_uri=msauth.com.microsoft.Word%3A%2F%2Fauth"
                 dataUsingEncoding:NSUTF8StringEncoding];
             dispatch_semaphore_t completed = dispatch_semaphore_create(0);
             __block NSData *body = nil;

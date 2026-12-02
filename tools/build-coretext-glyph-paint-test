@@ -2,24 +2,24 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 font_path=${2:-}
 mkdir -p "$output_dir"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 probe="$output_dir/GlyphPaint-sdk-test"
-oriel_darwin_clang "${link_flags[@]}" -DORIEL_DEJAVU_CONTROL=1 "$repo_root/tests/coretext/GlyphPaint.m" \
+pomlet_darwin_clang "${link_flags[@]}" -DPOMLET_DEJAVU_CONTROL=1 "$repo_root/tests/coretext/GlyphPaint.m" \
     -framework Foundation -framework CoreText -framework CoreGraphics \
     -framework CoreFoundation -o "$probe"
 
-if [[ $ORIEL_SWIFT_MODE == verify ]]; then
+if [[ $POMLET_SWIFT_MODE == verify ]]; then
     if [[ ! -f $font_path ]]; then
         echo 'Native verification requires the owned DejaVuSans.ttf asset path as the second argument.' >&2
         exit 1
@@ -27,9 +27,9 @@ if [[ $ORIEL_SWIFT_MODE == verify ]]; then
     for mode in white half copy-half global-half zero multiply; do
         pixel_file="$output_dir/GlyphPaint-sdk-test-$mode.rgba"
         if [[ $mode == zero ]]; then
-            oriel_verify_native "$probe" "$font_path" "$pixel_file" "$mode"
+            pomlet_verify_native "$probe" "$font_path" "$pixel_file" "$mode"
         else
-            oriel_verify_native "$probe" "$font_path" "$pixel_file" "$mode"
+            pomlet_verify_native "$probe" "$font_path" "$pixel_file" "$mode"
         fi
     done
 fi

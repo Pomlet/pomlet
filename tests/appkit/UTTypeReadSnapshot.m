@@ -39,7 +39,7 @@ int main(void) {
             "PRAGMA journal_mode=WAL;"
             "CREATE TABLE uti(id INTEGER PRIMARY KEY,type_identifier TEXT COLLATE NOCASE);"
             "CREATE TABLE uti_conforms(uti INTEGER,conforms_to TEXT COLLATE NOCASE);"
-            "INSERT INTO uti VALUES(1,'org.oriel.snapshot');"
+            "INSERT INTO uti VALUES(1,'org.pomlet.snapshot');"
             "INSERT INTO uti_conforms VALUES(1,'public.image');",
             NULL, NULL, NULL) == SQLITE_OK);
         registry = [[FMDatabaseQueue databaseQueueWithPath:path] retain];
@@ -52,8 +52,8 @@ int main(void) {
         [registry inDatabase:^(FMDatabase *db) {
             sqlite3_trace_v2([db sqliteHandle], SQLITE_TRACE_PROFILE, changeParent, NULL);
         }];
-        BOOL original = UTTypeConformsTo(CFSTR("org.oriel.snapshot"), CFSTR("public.data"));
-        BOOL next = UTTypeConformsTo(CFSTR("org.oriel.snapshot"), CFSTR("public.data"));
+        BOOL original = UTTypeConformsTo(CFSTR("org.pomlet.snapshot"), CFSTR("public.data"));
+        BOOL next = UTTypeConformsTo(CFSTR("org.pomlet.snapshot"), CFSTR("public.data"));
         __block BOOL released = NO;
         [registry inDatabase:^(FMDatabase *db) {
             sqlite3_trace_v2([db sqliteHandle], 0, NULL, NULL);
@@ -62,7 +62,7 @@ int main(void) {
         [registry inDatabase:^(FMDatabase *db) {
             assert([db beginDeferredTransaction]);
         }];
-        UTTypeConformsTo(CFSTR("org.oriel.snapshot"), CFSTR("public.data"));
+        UTTypeConformsTo(CFSTR("org.pomlet.snapshot"), CFSTR("public.data"));
         __block BOOL preserved = NO;
         [registry inDatabase:^(FMDatabase *db) {
             preserved = sqlite3_get_autocommit([db sqliteHandle]) == 0;

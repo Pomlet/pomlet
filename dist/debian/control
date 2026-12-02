@@ -1,4 +1,4 @@
-Source: oriel
+Source: pomlet
 Section: otherosfs
 Priority: optional
 Maintainer: DaniD3v <sch220233@spengergasse.at>
@@ -7,11 +7,11 @@ Build-Depends: debhelper-compat (= 13), cargo-web | cargo (>= 1.89), rustc-web |
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
 
-Package: oriel
+Package: pomlet
 Architecture: amd64
 Depends: ${shlibs:Depends}, ${misc:Depends}, dbus-daemon, desktop-file-utils, glib-networking, podman, xdg-utils
 Description: install and run macOS applications in a Darling runtime container
- Oriel installs macOS .pkg and .dmg packages into a Darling runtime container,
+ Pomlet installs macOS .pkg and .dmg packages into a Darling runtime container,
  adds their applications to the desktop and opens files and URLs in them. This
  package holds the launcher and its native web view, sign-in and keystore
  helpers.

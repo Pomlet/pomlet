@@ -79,7 +79,7 @@ int main(void) {
 
     NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 32, 16)
             styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
-    window.title = @"oriel-frame-presentation-fixture";
+    window.title = @"pomlet-frame-presentation-fixture";
     window.releasedWhenClosed = NO;
     [window orderFront:nil];
     PaintView *view = [[PaintView alloc] initWithFrame:NSMakeRect(0, 0, 32, 16)];
@@ -94,7 +94,7 @@ int main(void) {
     Require(flushes - beforeDisplay == 1, "normal backed display presents once for root");
     fputs("FRAME DISPLAY READY\n", stderr);
     fflush(stderr);
-    Require(WaitFor(@"/private/tmp/oriel-frame-presentation-timer", NO), "display capture completed");
+    Require(WaitFor(@"/private/tmp/pomlet-frame-presentation-timer", NO), "display capture completed");
 
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -114,7 +114,7 @@ int main(void) {
             (unsigned long)(flushes - beforeTimer), (unsigned long)(attachedFrames - beforeFrames));
     fputs("FRAME TIMER READY\n", stderr);
     fflush(stderr);
-    Require(WaitFor(@"/private/tmp/oriel-frame-presentation-offscreen", YES), "timer capture completed");
+    Require(WaitFor(@"/private/tmp/pomlet-frame-presentation-offscreen", YES), "timer capture completed");
 
     NSUInteger beforeOffscreen = flushes;
     uint8_t pixels[32 * 16 * 4] = {0};
@@ -142,7 +142,7 @@ int main(void) {
     fputs("FRAME OFFSCREEN DRAW/NO PRESENTATION PASS\n", stderr);
     fputs("FRAME OFFSCREEN READY\n", stderr);
     fflush(stderr);
-    Require(WaitFor(@"/private/tmp/oriel-frame-presentation-finish", YES), "final capture completed");
+    Require(WaitFor(@"/private/tmp/pomlet-frame-presentation-finish", YES), "final capture completed");
 
     Require(attachedFrames > beforeFrames, "scheduled timer frames ran");
     Require(flushes - beforeTimer == attachedFrames - beforeFrames,

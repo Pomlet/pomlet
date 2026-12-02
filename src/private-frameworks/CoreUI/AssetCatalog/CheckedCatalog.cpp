@@ -1,14 +1,14 @@
 // C++ facade over the Rust catalog reader.
 #include "CheckedCatalog.h"
 
-#include "oriel_asset_catalog.h"
+#include "pomlet_asset_catalog.h"
 
 namespace car {
 
 struct CheckedCatalog::Impl {
-    oriel_car_catalog* catalog;
+    pomlet_car_catalog* catalog;
 
-    ~Impl() { oriel_car_free(catalog); }
+    ~Impl() { pomlet_car_free(catalog); }
 };
 
 namespace {
@@ -28,7 +28,7 @@ bool succeed(CatalogError* error)
 }
 
 // Moves the pixels into C++ ownership.
-RasterRepresentation adopt(oriel_car_raster* raster)
+RasterRepresentation adopt(pomlet_car_raster* raster)
 {
     RasterRepresentation representation;
     representation.scaleHundredths = raster->scale_hundredths;
@@ -37,7 +37,7 @@ RasterRepresentation adopt(oriel_car_raster* raster)
     representation.colorSpace = representation.bitmap.format == RasterFormat::GA8
         ? RasterColorSpace::GenericGrayGamma22 : RasterColorSpace::SRGB;
     representation.bitmap.pixels.assign(raster->pixels, raster->pixels + raster->length);
-    oriel_car_raster_free(raster);
+    pomlet_car_raster_free(raster);
     return representation;
 }
 
@@ -50,8 +50,8 @@ CheckedCatalog::~CheckedCatalog() = default;
 std::unique_ptr<CheckedCatalog> CheckedCatalog::Open(std::vector<uint8_t> immutableArchive,
     CatalogError* error)
 {
-    oriel_car_catalog* catalog;
-    uint32_t status = oriel_car_open(immutableArchive.data(), immutableArchive.size(), &catalog);
+    pomlet_car_catalog* catalog;
+    uint32_t status = pomlet_car_open(immutableArchive.data(), immutableArchive.size(), &catalog);
     if (status != 0) {
         fail(error, status);
         return nullptr;
@@ -76,7 +76,7 @@ bool CheckedCatalog::colorNamed(const std::string& utf8Name, NamedColorAppearanc
         return fail(error, uint32_t(CatalogError::InvalidArgument));
 
     double components[4];
-    uint32_t status = oriel_car_color(impl_->catalog, utf8Name.data(), utf8Name.size(), dark,
+    uint32_t status = pomlet_car_color(impl_->catalog, utf8Name.data(), utf8Name.size(), dark,
         components);
     if (status != 0)
         return fail(error, status);
@@ -93,9 +93,9 @@ bool CheckedCatalog::representationsNamed(const std::string& utf8Name,
     if (!output)
         return fail(error, uint32_t(CatalogError::InvalidArgument));
 
-    oriel_car_raster rasters[2];
+    pomlet_car_raster rasters[2];
     size_t count;
-    uint32_t status = oriel_car_representations(impl_->catalog, utf8Name.data(), utf8Name.size(),
+    uint32_t status = pomlet_car_representations(impl_->catalog, utf8Name.data(), utf8Name.size(),
         rasters, &count);
     if (status != 0)
         return fail(error, status);
@@ -113,8 +113,8 @@ bool CheckedCatalog::representationNamed(const std::string& utf8Name, uint32_t s
     if (!output)
         return fail(error, uint32_t(CatalogError::InvalidArgument));
 
-    oriel_car_raster raster;
-    uint32_t status = oriel_car_representation(impl_->catalog, utf8Name.data(), utf8Name.size(),
+    pomlet_car_raster raster;
+    uint32_t status = pomlet_car_representation(impl_->catalog, utf8Name.data(), utf8Name.size(),
         scaleHundredths, &raster);
     if (status != 0)
         return fail(error, status);

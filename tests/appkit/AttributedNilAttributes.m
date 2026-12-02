@@ -20,15 +20,15 @@ static void check(BOOL value, NSString *reason) {
 
 int main(void) {
     @autoreleasepool {
-        NSMutableAttributedString *source = [[NSMutableAttributedString alloc] initWithString:@"abcdef" attributes:@{@"OrielKey":@"original"}];
+        NSMutableAttributedString *source = [[NSMutableAttributedString alloc] initWithString:@"abcdef" attributes:@{@"PomletKey":@"original"}];
         [source setAttributes:nil range:NSMakeRange(2, 2)];
         NSRange range;
         check([source attributesAtIndex:2 effectiveRange:&range].count == 0, @"nil clears selected attributes");
         check(NSEqualRanges(range, NSMakeRange(2, 2)), @"clear preserves run boundaries");
-        check([[[source attributesAtIndex:1 effectiveRange:NULL] objectForKey:@"OrielKey"] isEqual:@"original"], @"preceding attributes remain");
-        check([[[source attributesAtIndex:4 effectiveRange:NULL] objectForKey:@"OrielKey"] isEqual:@"original"], @"following attributes remain");
+        check([[[source attributesAtIndex:1 effectiveRange:NULL] objectForKey:@"PomletKey"] isEqual:@"original"], @"preceding attributes remain");
+        check([[[source attributesAtIndex:4 effectiveRange:NULL] objectForKey:@"PomletKey"] isEqual:@"original"], @"following attributes remain");
         [source setAttributes:nil range:NSMakeRange(0, 0)];
-        check([[[source attributesAtIndex:0 effectiveRange:NULL] objectForKey:@"OrielKey"] isEqual:@"original"], @"zero length changes nothing");
+        check([[[source attributesAtIndex:0 effectiveRange:NULL] objectForKey:@"PomletKey"] isEqual:@"original"], @"zero length changes nothing");
         CFAttributedStringSetAttributes((CFMutableAttributedStringRef)source, CFRangeMake(0, 6), NULL, true);
         for (NSUInteger index = 0; index < source.length; ++index) {
             check([source attributesAtIndex:index effectiveRange:NULL].count == 0, @"public CF nil replacement clears attributes");
@@ -46,7 +46,7 @@ int main(void) {
         NSMutableAttributedString *retained;
         @autoreleasepool {
             AttributeOwner *owner = [[AttributeOwner alloc] initWithCounter:&destroyed];
-            retained = [[NSMutableAttributedString alloc] initWithString:@"owned" attributes:@{@"OrielOwner":owner}];
+            retained = [[NSMutableAttributedString alloc] initWithString:@"owned" attributes:@{@"PomletOwner":owner}];
             [owner release];
         }
         check(destroyed == 0, @"attributed string retains its attribute owner");

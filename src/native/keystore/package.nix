@@ -1,7 +1,7 @@
 { lib, rustPlatform, pkg-config, libsecret, glib }:
 
 rustPlatform.buildRustPackage {
-  pname = "oriel-keystore";
+  pname = "pomlet-keystore";
   version = "0.1.0";
 
   src = lib.fileset.toSource {
@@ -13,9 +13,9 @@ rustPlatform.buildRustPackage {
   buildInputs = [ libsecret glib ];
 
   meta = {
-    description = "Keeps the keychain class keys of Oriel's Darling runtime in the Linux Secret Service";
+    description = "Keeps the keychain class keys of Pomlet's Darling runtime in the Linux Secret Service";
     license = lib.licenses.gpl3Plus;
     platforms = lib.platforms.linux;
-    mainProgram = "oriel-keystore";
+    mainProgram = "pomlet-keystore";
   };
 }

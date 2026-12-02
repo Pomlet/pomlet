@@ -11,11 +11,11 @@ import RectCases
         precondition(MemoryLayout<CGRect>.offset(of: \.size) == 16)
         precondition(_typeName(CGRect.self, qualified: true) == "__C.CGRect")
 
-        for index in 0..<OrielRectEqualityCaseCount() {
-            let lhs = OrielRectEqualityLHS(index)
-            let rhs = OrielRectEqualityRHS(index)
-            let expected = OrielRectEqualityExpected(index)
-            let name = String(cString: OrielRectEqualityName(index))
+        for index in 0..<PomletRectEqualityCaseCount() {
+            let lhs = PomletRectEqualityLHS(index)
+            let rhs = PomletRectEqualityRHS(index)
+            let expected = PomletRectEqualityExpected(index)
+            let name = String(cString: PomletRectEqualityName(index))
             precondition((lhs == rhs) == expected, "direct CGRect equality: \(name)")
             precondition(same(lhs, rhs) == expected, "generic CGRect equality: \(name)")
             precondition(same([lhs], [rhs]) == expected, "array CGRect equality: \(name)")
@@ -23,6 +23,6 @@ import RectCases
             precondition(same([0: lhs, 1: CGRect.zero], [1: CGRect.zero, 0: rhs]) == expected,
                          "dictionary CGRect equality: \(name)")
         }
-        print("CGRECT SDK EQUALITY PASS \(OrielRectEqualityCaseCount()) CASES")
+        print("CGRECT SDK EQUALITY PASS \(PomletRectEqualityCaseCount()) CASES")
     }
 }

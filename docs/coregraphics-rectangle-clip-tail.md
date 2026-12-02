@@ -16,9 +16,9 @@ additional coverage snapshot stack.
 
 `tools/build-coregraphics-clip-tests OUTPUT` builds both existing restore controls
 and `ClipRectangleTail` SDK/owned fixtures. The shared Darwin compiler environment
-selects the Linux compiler, SDK and linker. On macOS `ORIEL_SWIFT_MODE=verify`
+selects the Linux compiler, SDK and linker. On macOS `POMLET_SWIFT_MODE=verify`
 runs only the genuine SDK controls; the owned subclass runs only in Darling.
-`ORIEL_ONYX_RUNTIME` selects the owned link input. Darling deployment is separate.
+`POMLET_ONYX_RUNTIME` selects the owned link input. Darling deployment is separate.
 
 Eight nested rectangle save/draw/restore rounds replace coverage 16 times in the
 baseline, zero times in the candidate. Every colored child, nested child and

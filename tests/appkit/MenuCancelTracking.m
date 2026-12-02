@@ -38,7 +38,7 @@ static NSView *trackingView;
     check(++waits <= 2, "tracking must not remain blocked");
     check(trackingView.selectedItemIndex == 0, "enabled item is highlighted before cancellation");
     if (throwFromWait)
-        [NSException raise:@"OrielTrackingException" format:@"Owned fixture exception"];
+        [NSException raise:@"PomletTrackingException" format:@"Owned fixture exception"];
     return [NSApp nextEventMatchingMask:mask untilDate:[NSDate dateWithTimeIntervalSinceNow:0.6]
                                inMode:NSEventTrackingRunLoopMode dequeue:YES];
 }
@@ -61,11 +61,11 @@ static TrackingWindow *trackingWindow;
 @end
 
 static void checkActiveLoop(BOOL withoutAnimation, BOOL throwFromWait) {
-    Class testClass = NSClassFromString(@"OrielTrackingSurface");
+    Class testClass = NSClassFromString(@"PomletTrackingSurface");
     if (testClass == Nil) {
         Class base = NSClassFromString(@"NSMenuView");
         check(base != Nil && [base instancesRespondToSelector:@selector(trackForEvent:)], "Darling tracking view is present");
-        testClass = objc_allocateClassPair(base, "OrielTrackingSurface", 0);
+        testClass = objc_allocateClassPair(base, "PomletTrackingSurface", 0);
         unsigned count = 0;
         Method *methods = class_copyMethodList([TrackingSurface class], &count);
         for (unsigned i = 0; i < count; i++)
@@ -119,7 +119,7 @@ static void checkActiveLoop(BOOL withoutAnimation, BOOL throwFromWait) {
     @catch (NSException *error) {
         if (!throwFromWait)
             @throw;
-        raised = [error.name isEqual:@"OrielTrackingException"];
+        raised = [error.name isEqual:@"PomletTrackingException"];
     }
     NSTimeInterval elapsed = [NSDate timeIntervalSinceReferenceDate] - start;
     [timer invalidate];

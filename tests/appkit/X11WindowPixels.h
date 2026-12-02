@@ -6,10 +6,10 @@
 #include <stdint.h>
 
 // Darling platform hooks, used only on the private 24-bit TrueColor Xvfb display.
-@interface NSWindow (OrielX11Fixture)
+@interface NSWindow (PomletX11Fixture)
 - (id)platformWindow;
 @end
-@interface NSObject (OrielX11FixtureHandle)
+@interface NSObject (PomletX11FixtureHandle)
 - (unsigned long)windowHandle;
 @end
 

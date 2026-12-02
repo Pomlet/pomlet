@@ -54,7 +54,7 @@ static void waitForKey(NSRunLoopMode mode, unsigned short code, NSRunLoopMode ne
     assert(elapsed >= 0.02 && elapsed < 2);
 }
 
-@interface NSObject (OrielDisplayControl)
+@interface NSObject (PomletDisplayControl)
 + (id) currentDisplay;
 @end
 
@@ -77,8 +77,8 @@ static void checkOwnedResources(void) {
     CFRunLoopRef runLoop = CFRunLoopGetCurrent();
     assert(CFRunLoopContainsSource(runLoop, source, kCFRunLoopDefaultMode));
     assert(CFRunLoopContainsTimer(runLoop, timer, kCFRunLoopDefaultMode));
-    assert(!CFRunLoopContainsSource(runLoop, source, CFSTR("OrielEventWakeControlMode")));
-    assert(!CFRunLoopContainsTimer(runLoop, timer, CFSTR("OrielEventWakeControlMode")));
+    assert(!CFRunLoopContainsSource(runLoop, source, CFSTR("PomletEventWakeControlMode")));
+    assert(!CFRunLoopContainsTimer(runLoop, timer, CFSTR("PomletEventWakeControlMode")));
 
     id temporary = [[displayClass alloc] init];
     assert(temporary != nil);
@@ -108,9 +108,9 @@ int main(int argc, char **argv) {
 
         waitForKey(NSDefaultRunLoopMode, 12, nil);
         waitForKey(NSDefaultRunLoopMode, 13, nil);
-        waitForKey(@"OrielEventWakeControlMode", 14, nil);
-        waitForKey(@"OrielEventWakeControlMode", 16, @"OrielEventWakeControlMode");
-        waitForKey(NSDefaultRunLoopMode, 17, @"OrielEventWakeControlMode");
+        waitForKey(@"PomletEventWakeControlMode", 14, nil);
+        waitForKey(@"PomletEventWakeControlMode", 16, @"PomletEventWakeControlMode");
+        waitForKey(NSDefaultRunLoopMode, 17, @"PomletEventWakeControlMode");
         waitForKey(NSDefaultRunLoopMode, 15, nil);
 
         CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();

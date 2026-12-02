@@ -15,7 +15,7 @@ import time
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 broker, peer = map(str, map(Path, sys.argv[1:3]))
 if '--inside' not in sys.argv:
-    with tempfile.TemporaryDirectory(prefix='oriel-auth-bus-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='pomlet-auth-bus-') as temporary:
         config = Path(temporary) / 'bus.conf'
         config.write_text('<busconfig><type>session</type><listen>unix:tmpdir=' + temporary +
             '</listen><policy context="default"><allow own="*"/><allow send_destination="*"/>'
@@ -23,7 +23,7 @@ if '--inside' not in sys.argv:
             '<allow receive_sender="*"/><allow receive_sender="*" receive_requested_reply="false"/>'
             '</policy></busconfig>')
         environment = dict(os.environ)
-        environment.pop('ORIEL_AUTH_BUS_ADDRESS', None)
+        environment.pop('POMLET_AUTH_BUS_ADDRESS', None)
         subprocess.run(['dbus-run-session', '--config-file=' + str(config), '--', sys.executable,
             __file__, broker, peer, '--inside'], env=environment, check=True, timeout=35)
     sys.exit(0)
@@ -43,7 +43,7 @@ class Client:
         else:
             self.socket.sendall(frame)
 
-    def start(self, path='success', flags=0, scheme=b'oriel-auth', url=None):
+    def start(self, path='success', flags=0, scheme=b'pomlet-auth', url=None):
         url = url if url is not None else ('https://example.test/' + path).encode()
         payload = struct.pack('!IIIII', 1, flags, 0, len(url), len(scheme)) + url + scheme
         self.send(1, payload, fragmented=True)
@@ -83,18 +83,18 @@ def wait_stats(index, minimum):
         time.sleep(0.02)
 
 
-with tempfile.TemporaryDirectory(prefix='oriel-auth-session-') as temporary:
+with tempfile.TemporaryDirectory(prefix='pomlet-auth-session-') as temporary:
     root = Path(temporary)
     applications = root / 'data/applications'
     configuration = root / 'config'
     applications.mkdir(parents=True)
     configuration.mkdir()
-    (applications / 'org.oriel.Authentication.desktop').write_text(
-        '[Desktop Entry]\nType=Application\nName=Oriel fixture\n'
+    (applications / 'org.pomlet.Authentication.desktop').write_text(
+        '[Desktop Entry]\nType=Application\nName=Pomlet fixture\n'
         'DBusActivatable=true\nExec=' + broker + ' --callback-service\n'
-        'MimeType=x-scheme-handler/oriel-auth;\n')
+        'MimeType=x-scheme-handler/pomlet-auth;\n')
     (configuration / 'mimeapps.list').write_text(
-        '[Default Applications]\nx-scheme-handler/oriel-auth=org.oriel.Authentication.desktop;\n')
+        '[Default Applications]\nx-scheme-handler/pomlet-auth=org.pomlet.Authentication.desktop;\n')
     os.environ.update(XDG_DATA_HOME=str(root / 'data'), XDG_DATA_DIRS=str(root / 'data'),
         XDG_CONFIG_HOME=str(configuration), XDG_CONFIG_DIRS=str(configuration))
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -107,11 +107,11 @@ with tempfile.TemporaryDirectory(prefix='oriel-auth-session-') as temporary:
     clients = []
     try:
         assert select.select([portal.stdout], [], [], 5)[0]
-        assert portal.stdout.readline().strip() == 'ORIEL_TEST_PORTAL_READY'
+        assert portal.stdout.readline().strip() == 'POMLET_TEST_PORTAL_READY'
         child = subprocess.Popen([broker, '--serve'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, close_fds=False, preexec_fn=lambda: os.dup2(duplicate, 3, inheritable=True))
         assert select.select([child.stdout], [], [], 5)[0]
-        assert child.stdout.readline().strip() == 'ORIEL_AUTH_SESSION_READY'
+        assert child.stdout.readline().strip() == 'POMLET_AUTH_SESSION_READY'
         collision = subprocess.run([broker, '--callback-service'], stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, timeout=3)
         assert collision.returncode == 2 and not collision.stderr
@@ -126,27 +126,27 @@ with tempfile.TemporaryDirectory(prefix='oriel-auth-session-') as temporary:
         assert a.receive() == (101, 0, b'')
         command('--callback-bad', success=False)
         command('--callback-good')
-        assert a.receive() == (102, 0, b'oriel-auth://done?code=owned-only')
+        assert a.receive() == (102, 0, b'pomlet-auth://done?code=owned-only')
         command('--callback-good', success=False)
         a.close()
         print('AUTH BROKER PASS fragmented start, callback matching, one completion')
         a = connect()
-        a.start(scheme=b'ORIEL-AUTH')
+        a.start(scheme=b'POMLET-AUTH')
         assert a.receive() == (101, 0, b'')
         command('--callback-good')
-        assert a.receive() == (102, 0, b'oriel-auth://done?code=owned-only')
+        assert a.receive() == (102, 0, b'pomlet-auth://done?code=owned-only')
         a.close()
         print('AUTH BROKER PASS case-insensitive callback scheme registration')
         a = connect()
         a.start()
         assert a.receive() == (101, 0, b'')
         command('--callback-desktop')
-        assert a.receive() == (102, 0, b'oriel-auth://done?code=owned-only')
+        assert a.receive() == (102, 0, b'pomlet-auth://done?code=owned-only')
         a.close()
         print('AUTH BROKER PASS actual desktop D-Bus URI dispatch without argv placeholders')
 
-        for flags, scheme, url, expected in [(1, b'oriel-auth', None, 2),
-                (0, b'https', None, 3), (0, b'oriel-auth', b'http://example.test/', 3),
+        for flags, scheme, url, expected in [(1, b'pomlet-auth', None, 2),
+                (0, b'https', None, 3), (0, b'pomlet-auth', b'http://example.test/', 3),
                 (0, b'unregistered-auth', None, 1)]:
             a = connect()
             a.start(flags=flags, scheme=scheme, url=url)
@@ -184,7 +184,7 @@ with tempfile.TemporaryDirectory(prefix='oriel-auth-session-') as temporary:
         a = connect()
         a.start(path='early')
         assert a.receive() == (101, 0, b'')
-        assert a.receive() == (102, 0, b'oriel-auth://done?code=owned-only')
+        assert a.receive() == (102, 0, b'pomlet-auth://done?code=owned-only')
         a.close()
         a = connect()
         a.socket.sendall(struct.pack('!III', 128 * 1024 + 1, 1, 7))
@@ -214,7 +214,7 @@ with tempfile.TemporaryDirectory(prefix='oriel-auth-session-') as temporary:
         stderr=subprocess.PIPE, text=True)
     try:
         assert select.select([inactive.stdout], [], [], 5)[0]
-        assert inactive.stdout.readline().strip() == 'ORIEL_AUTH_SESSION_READY'
+        assert inactive.stdout.readline().strip() == 'POMLET_AUTH_SESSION_READY'
         command('--callback-good', success=False)
         inactive.wait(timeout=7)
         assert inactive.returncode == 0 and not inactive.stderr.read()
@@ -246,7 +246,7 @@ with tempfile.TemporaryDirectory(prefix='oriel-auth-session-') as temporary:
                 line, buffered = buffered.split(b'\n', 1)
                 if line.startswith(b'CHILD '):
                     child_pid = int(line.split()[1])
-                elif line == b'ORIEL_AUTH_SESSION_READY':
+                elif line == b'POMLET_AUTH_SESSION_READY':
                     ready = True
         assert ready and child_pid
         descriptor = os.pidfd_open(child_pid)

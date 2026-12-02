@@ -13,7 +13,7 @@ private final class NativeMatchedTransactionBox: NSObject {
 }
 
 private enum NativeMatchedAnimationScope {
-    private static let key = "org.oriel.SwiftUI.matchedAnimationTransaction"
+    private static let key = "org.pomlet.SwiftUI.matchedAnimationTransaction"
     private static let generationLock = NSLock()
     static var generation: UInt64 = 0
 

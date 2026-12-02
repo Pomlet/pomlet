@@ -24,7 +24,7 @@ A write before any read discards the closure without evaluating it. A stored
 `.value` reads back unchanged. Like our `State`, it has no view-graph storage:
 copies share a single value box.
 
-`with-env {ORIEL_SWIFT_MODE: build-tests} { tools/build-swiftui-runtime OUTPUT LazyState-test }`
+`with-env {POMLET_SWIFT_MODE: build-tests} { tools/build-swiftui-runtime OUTPUT LazyState-test }`
 builds the fixture. It checks single lazy evaluation, shared copies, the
 binding, a write that skips evaluation, a stored value, and the 24-byte size.
 The last two checks need an extracted macOS SDK and have not run yet; Word

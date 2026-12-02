@@ -74,7 +74,7 @@ class XCapture:
             title = c.c_char_p()
             if self.x.XFetchName(self.display, window, c.byref(title)) and title.value:
                 try:
-                    if title.value == b"OrielChildRetentionOracle":
+                    if title.value == b"PomletChildRetentionOracle":
                         found.append(window)
                 finally:
                     self.x.XFree(title)

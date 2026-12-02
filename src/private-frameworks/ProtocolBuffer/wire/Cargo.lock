@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "oriel-pb-wire"
+name = "pomlet-pb-wire"
 version = "0.1.0"

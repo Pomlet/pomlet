@@ -1,3 +1,3 @@
 fn main() -> std::process::ExitCode {
-    oriel_native_webview::main()
+    pomlet_native_webview::main()
 }

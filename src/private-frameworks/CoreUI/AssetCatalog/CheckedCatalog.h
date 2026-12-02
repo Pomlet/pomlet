@@ -1,5 +1,5 @@
-#ifndef ORIEL_CHECKED_CATALOG_H
-#define ORIEL_CHECKED_CATALOG_H
+#ifndef POMLET_CHECKED_CATALOG_H
+#define POMLET_CHECKED_CATALOG_H
 
 #include "LosslessBitmap.h"
 

@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
 #import <Foundation/Foundation.h>
 #import <Onyx2D/O2Context_builtin.h>
 #import <Onyx2D/O2GraphicsState.h>
@@ -41,7 +41,7 @@
 
 static CGContextRef makeContext(unsigned char *pixels, CGColorSpaceRef rgb) {
     memset(pixels, 0, PIXEL_BYTES);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     O2Surface *surface = [[O2Surface alloc] initWithBytes:pixels width:WIDTH
             height:HEIGHT bitsPerComponent:8 bytesPerRow:ROW_BYTES
             colorSpace:(O2ColorSpaceRef)rgb bitmapInfo:kCGImageAlphaPremultipliedLast];
@@ -113,7 +113,7 @@ static void unchanged(CGColorSpaceRef rgb, CGImageRef mask, int useMask) {
         pathClip(second);
     }
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     ClipReplayProbe *probe = (id)second;
     unsigned before = [probe replayCount];
     id coverage = [[probe coverage] retain];
@@ -125,7 +125,7 @@ static void unchanged(CGColorSpaceRef rgb, CGImageRef mask, int useMask) {
         CGContextSetRGBFillColor(second, 0, 0, 0, 1);
         CGContextRestoreGState(second);
     }
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     fprintf(stderr, "unchanged mask=%d replays=%u\n", useMask, [probe replayCount] - before);
     assert([probe replayCount] == before);
     assert([probe coverage] == coverage);
@@ -149,7 +149,7 @@ static void nestedClip(CGColorSpaceRef rgb, CGImageRef mask) {
     pathClip(first);
     pathClip(second);
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     unsigned before = [(ClipReplayProbe *)second replayCount];
 #endif
     CGContextSaveGState(second);
@@ -158,7 +158,7 @@ static void nestedClip(CGColorSpaceRef rgb, CGImageRef mask) {
     CGContextClipToMask(second, CGRectMake(0, 0, WIDTH, HEIGHT), mask);
     CGContextRestoreGState(second);
     CGContextRestoreGState(second);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     assert([(ClipReplayProbe *)second replayCount] == before + 4);
 #endif
     fill(first);
@@ -182,11 +182,11 @@ static void nestedAntialias(CGColorSpaceRef rgb) {
     CGContextClipToRect(second, CGRectMake(10, 8, 30, 25));
     CGContextRestoreGState(second);
     CGContextSetShouldAntialias(second, true);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     unsigned before = [(ClipReplayProbe *)second replayCount];
 #endif
     CGContextRestoreGState(second);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     assert([(ClipReplayProbe *)second replayCount] == before + 1);
 #endif
     fill(first);
@@ -198,7 +198,7 @@ static void nestedAntialias(CGColorSpaceRef rgb) {
     CGContextRelease(second);
 }
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
 static void resizeInvalidates(CGColorSpaceRef rgb) {
     unsigned char pixels[PIXEL_BYTES];
     CGContextRef context = makeContext(pixels, rgb);
@@ -222,7 +222,7 @@ static void resizeInvalidates(CGColorSpaceRef rgb) {
 #endif
 
 int main(void) {
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 #endif
     CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
@@ -231,12 +231,12 @@ int main(void) {
     unchanged(rgb, mask, 1);
     nestedClip(rgb, mask);
     nestedAntialias(rgb);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     resizeInvalidates(rgb);
 #endif
     CGImageRelease(mask);
     CGColorSpaceRelease(rgb);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     [pool drain];
 #endif
     puts("ClipRestorePixels PASS");

@@ -1,8 +1,8 @@
-#ifdef ORIEL_OWNED_PROVIDER
-#define NSOperation OrielOwnedOperation
-#define NSOperationQueue OrielOwnedOperationQueue
-#define NSInvocationOperation OrielOwnedInvocationOperation
-#define NSBlockOperation OrielOwnedBlockOperation
+#ifdef POMLET_OWNED_PROVIDER
+#define NSOperation PomletOwnedOperation
+#define NSOperationQueue PomletOwnedOperationQueue
+#define NSInvocationOperation PomletOwnedInvocationOperation
+#define NSBlockOperation PomletOwnedBlockOperation
 #endif
 #import <Foundation/Foundation.h>
 #import <dispatch/dispatch.h>
@@ -53,7 +53,7 @@ int main(int argc, const char **argv) {
                 assert(operation == nil);
                 puts("OPERATION INVALID SELECTOR NIL PASS");
             } @catch (NSException *exception) {
-#ifdef ORIEL_NATIVE
+#ifdef POMLET_NATIVE
                 assert([exception.name isEqualToString:NSInvalidArgumentException]);
                 puts("OPERATION INVALID SELECTOR NATIVE INVALID ARGUMENT EXCEPTION");
 #else

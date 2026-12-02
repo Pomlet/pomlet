@@ -15,7 +15,7 @@ public struct ButtonRole: Equatable, Sendable {
     public static let close = ButtonRole(value: 3)
 }
 
-// The shape of a bordered button's bezel. Oriel's bordered buttons are native NSButtons, which keep
+// The shape of a bordered button's bezel. Pomlet's bordered buttons are native NSButtons, which keep
 // AppKit's bezel, so the environment value only reaches views that read it.
 public struct ButtonBorderShape: Equatable, Sendable {
     private enum Kind: Equatable, Sendable {
@@ -108,7 +108,7 @@ extension PrimitiveButtonStyleConfiguration.Label: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [content] }
 }
 
-// macOS 26's Liquid Glass styles. Oriel has no glass material, so they draw AppKit's bordered bezel.
+// macOS 26's Liquid Glass styles. Pomlet has no glass material, so they draw AppKit's bordered bezel.
 public struct GlassButtonStyle: PrimitiveButtonStyle {
     public init() {}
 

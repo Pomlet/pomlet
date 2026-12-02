@@ -1,7 +1,7 @@
 { lib, stdenv, cmake, pkg-config, glib, python3, dbus }:
 
 stdenv.mkDerivation {
-  pname = "oriel-auth-session";
+  pname = "pomlet-auth-session";
   version = "0.1.0";
 
   src = lib.cleanSource ./.;
@@ -18,9 +18,9 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Oriel system-browser authentication and D-Bus callback broker";
+    description = "Pomlet system-browser authentication and D-Bus callback broker";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
-    mainProgram = "oriel-auth-session";
+    mainProgram = "pomlet-auth-session";
   };
 }

@@ -5,7 +5,7 @@
 #import <OpenGL/gl.h>
 #import <OpenGL/glext.h>
 
-#ifdef ORIEL_DARLING_CONTEXT
+#ifdef POMLET_DARLING_CONTEXT
 @interface CALayerContext : NSObject
 - (instancetype)initWithFrame:(CGRect)rect;
 - (CGLContextObj)glContext;
@@ -17,7 +17,7 @@
 
 int main(void) {
     @autoreleasepool {
-#ifdef ORIEL_DARLING_CONTEXT
+#ifdef POMLET_DARLING_CONTEXT
         (void)[NSApplication sharedApplication];
         CALayerContext *owner = [[CALayerContext alloc] initWithFrame:CGRectMake(0, 0, 60, 40)];
         CGLContextObj context = owner.glContext;
@@ -104,7 +104,7 @@ int main(void) {
                                                    CGRectGetMaxY(layers[2].bounds));
                     CGPoint end = [layers[2] convertPoint:endPoint toLayer:layers[0]];
                     unsigned char pixels[60 * 40 * 4] = {0};
-#ifdef ORIEL_DARLING_CONTEXT
+#ifdef POMLET_DARLING_CONTEXT
                     [owner setLayer:layers[0]];
                     [owner render];
 #else
@@ -167,7 +167,7 @@ int main(void) {
                     assert(rect.origin.x == (geometry ? 11 : 13));
                     assert(rect.origin.y == MIN(zeroY[geometry][bits], endY[geometry][bits]));
                     assert(rect.size.width == 10 && rect.size.height == 6);
-#ifdef ORIEL_DARLING_CONTEXT
+#ifdef POMLET_DARLING_CONTEXT
                     [owner setLayer:nil];
 #else
                     renderer.layer = nil;
@@ -184,7 +184,7 @@ int main(void) {
         glDeleteFramebuffersEXT(1, &framebuffer);
         glDeleteRenderbuffersEXT(1, &color);
         CGLSetCurrentContext(NULL);
-#ifdef ORIEL_DARLING_CONTEXT
+#ifdef POMLET_DARLING_CONTEXT
         [owner invalidate];
         [owner release];
 #else

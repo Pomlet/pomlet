@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.13)
-project(OrielWrapperLifecycleTests C CXX)
+project(PomletWrapperLifecycleTests C CXX)
 
 get_filename_component(repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 find_package(Threads REQUIRED)

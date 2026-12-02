@@ -24,11 +24,11 @@ add_framework(CoreUI
     VERSION ${FRAMEWORK_VERSION}
 
     OBJECTS
-        $<TARGET_OBJECTS:oriel_asset_codec>
-        $<TARGET_OBJECTS:oriel_asset_catalog>
+        $<TARGET_OBJECTS:pomlet_asset_codec>
+        $<TARGET_OBJECTS:pomlet_asset_catalog>
 
     SOURCES
-        src/OrielAssetCatalog.mm
+        src/PomletAssetCatalog.mm
         src/CoreUI.m
         src/_CUIThemeSVGRendition.m
         src/CUINamedModel.m
@@ -188,7 +188,7 @@ add_framework(CoreUI
         cxx
 )
 
-darling_link_cargo_staticlib(CoreUI AssetCatalog oriel_asset_catalog)
+darling_link_cargo_staticlib(CoreUI AssetCatalog pomlet_asset_catalog)
 # The Rust reader's C ABI and internals stay private to CoreUI.
 set_property(TARGET CoreUI APPEND_STRING PROPERTY LINK_FLAGS
     " -Wl,-unexported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/AssetCatalog/rust-unexported.txt")
@@ -201,6 +201,6 @@ target_compile_options(CoreUI PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-fvisibility-inlines-hidden>
 )
 
-set_source_files_properties(src/OrielAssetCatalog.mm PROPERTIES
+set_source_files_properties(src/PomletAssetCatalog.mm PROPERTIES
     COMPILE_OPTIONS "-fvisibility=hidden"
 )

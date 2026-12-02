@@ -19,7 +19,7 @@ and the asynchronous generation guard.
 The provider adds only the public `withAnimation` export and removes no exports.
 The offline incremental container build took 11.28 seconds with two cores and
 3 GiB memory. Build and SDK evidence is under
-`/tmp/oriel-session-with-animation816`; the runtime SHA256 is
+`/tmp/pomlet-session-with-animation816`; the runtime SHA256 is
 `46260a334574c03d78ae951ddc9388a97dcae3b169418e6d9c59cf9257eb210e`.
 
 Word 16.113.4 launches with this provider. Its generated AppIntents compatibility

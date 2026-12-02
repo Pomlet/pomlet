@@ -206,7 +206,7 @@ pub fn find(prefix: &Path, query: &str) -> Result<Bundle> {
     installed(prefix)
         .into_iter()
         .find(matches)
-        .with_context(|| format!("no installed application matches {query:?}; see `oriel status`"))
+        .with_context(|| format!("no installed application matches {query:?}; see `pomlet status`"))
 }
 
 /// The application for a URL: the first one that declares its scheme.

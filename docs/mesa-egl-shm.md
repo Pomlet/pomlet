@@ -27,19 +27,19 @@ Build dependencies belong in an isolated container; the tool does not install
 packages. A 3 GiB capped build with two compiler jobs was verified.
 
 ```nu
-with-env {ORIEL_MESA_SOURCE_CACHE: "/tmp/mesa-source-cache", ORIEL_MESA_TEST_CALLBACKS: "1"} {
+with-env {POMLET_MESA_SOURCE_CACHE: "/tmp/mesa-source-cache", POMLET_MESA_TEST_CALLBACKS: "1"} {
     ./tools/build-mesa-egl-compat /tmp/mesa-egl-build
 }
 ```
 
-ORIEL_MESON selects an existing Meson executable. ORIEL_MESA_GALLIUM selects a
+POMLET_MESON selects an existing Meson executable. POMLET_MESA_GALLIUM selects a
 copied native Gallium library when building in an isolated container. Both its
 soname and SHA256 must match the pinned Ubuntu x86-64 library. The source
 archives and Ubuntu patch archive are checksum verified; Ubuntu's seven patches
 are applied before the compatibility patch. Archives and binaries are not
 tracked. Source archives may be reused offline through the explicit cache path.
 
-The separate build-only Meson option oriel-existing-gallium links the existing
+The separate build-only Meson option pomlet-existing-gallium links the existing
 Gallium library. Only the EGL frontend and its small utility/loader dependencies
 are built; llvmpipe/LLVM are retained from the installed library. The output
 includes libEGL_mesa.so.0, vendor.json and an input/output manifest. This recipe
@@ -50,7 +50,7 @@ Different Mesa versions or Gallium builds require renewed ABI verification.
 
 Select the candidate using GLVND's __EGL_VENDOR_LIBRARY_FILENAMES. The JSON
 library_path must be an absolute Linux path visible to the native ELF loader,
-for example /prefix/private/var/oriel-tests/mesa-egl/libEGL_mesa.so.0 inside
+for example /prefix/private/var/pomlet-tests/mesa-egl/libEGL_mesa.so.0 inside
 Darling's container. A Darwin framework search path does not select native Mesa.
 Verify the actual application's /proc/PID/maps and library hash, rather than
 assuming the environment selected it.
@@ -70,11 +70,11 @@ not used as the presentation oracle for this EGL path.
 LayerPresentation.m creates an independent real CALayerContext and X11
 subwindow so pending NSView bitmap drawing cannot overwrite its image tiles.
 Run it only on a private Xvfb. It waits for
-/private/tmp/oriel-presentation-flush before swapping and
-/private/tmp/oriel-presentation-finish before cleanup, allowing actual X capture
+/private/tmp/pomlet-presentation-flush before swapping and
+/private/tmp/pomlet-presentation-finish before cleanup, allowing actual X capture
 before and after. capture-presentation.py accepts the private display and output
 JSON path; --expect-colors checks one GL child and both exact color counts.
-ORIEL_X11_LIBRARY may select an existing native X11 library on hosts without
+POMLET_X11_LIBRARY may select an existing native X11 library on hosts without
 a default loader path. The Objective-C fixture must link the built QuartzCore library and its existing
 private CALayerContext/CGSubWindow headers in addition to public SDK frameworks.
 

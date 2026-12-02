@@ -23,7 +23,7 @@
 #include <stdint.h>
 #include <string.h>
 
-static vImage_Error OrielValidateBuffer(const vImage_Buffer *buffer, size_t bytesPerPixel, int requireData) {
+static vImage_Error PomletValidateBuffer(const vImage_Buffer *buffer, size_t bytesPerPixel, int requireData) {
     if (buffer == NULL || (requireData && buffer->data == NULL))
         return kvImageNullPointerArgument;
     if (buffer->width > SIZE_MAX / bytesPerPixel)
@@ -42,7 +42,7 @@ static vImage_Error OrielValidateBuffer(const vImage_Buffer *buffer, size_t byte
     return kvImageNoError;
 }
 
-static int Oriel8888BuffersOverlap(const vImage_Buffer *src, const vImage_Buffer *dest) {
+static int Pomlet8888BuffersOverlap(const vImage_Buffer *src, const vImage_Buffer *dest) {
     if (src->width == 0 || src->height == 0 || dest->width == 0 || dest->height == 0)
         return 0;
     uintptr_t source = (uintptr_t)src->data;
@@ -65,10 +65,10 @@ vImage_Error vImageDilate_ARGBFFFF(const vImage_Buffer *src,
     if (kernel_height == 0 || kernel_width == 0 ||
         (kernel_height & 1) == 0 || (kernel_width & 1) == 0)
         return kvImageInvalidKernelSize;
-    vImage_Error error = OrielValidateBuffer(src, 16, 1);
+    vImage_Error error = PomletValidateBuffer(src, 16, 1);
     if (error != kvImageNoError)
         return error;
-    error = OrielValidateBuffer(dest, 16, 1);
+    error = PomletValidateBuffer(dest, 16, 1);
     if (error != kvImageNoError)
         return error;
     if (srcOffsetToROI_X > src->width || dest->width > src->width - srcOffsetToROI_X ||
@@ -102,12 +102,12 @@ vImage_Error vImageDilate_ARGBFFFF(const vImage_Buffer *src,
     return 0;
 }
 
-static vImage_Error OrielValidate8888Buffers(const vImage_Buffer *src,
+static vImage_Error PomletValidate8888Buffers(const vImage_Buffer *src,
                                              const vImage_Buffer *dest) {
-    vImage_Error error = OrielValidateBuffer(src, 4, 1);
+    vImage_Error error = PomletValidateBuffer(src, 4, 1);
     if (error != kvImageNoError)
         return error;
-    error = OrielValidateBuffer(dest, 4, 1);
+    error = PomletValidateBuffer(dest, 4, 1);
     if (error != kvImageNoError)
         return error;
     if (src->width != dest->width || src->height != dest->height)
@@ -119,7 +119,7 @@ vImage_Error vImagePremultiplyData_RGBA8888(const vImage_Buffer *src,
                                             const vImage_Buffer *dest,
                                             vImage_Flags flags) {
     (void)flags;
-    vImage_Error error = OrielValidate8888Buffers(src, dest);
+    vImage_Error error = PomletValidate8888Buffers(src, dest);
     if (error != 0) return error;
     if (src->width == 0 || src->height == 0) return kvImageNoError;
     for (vImagePixelCount y = 0; y < src->height; ++y) {
@@ -139,7 +139,7 @@ vImage_Error vImageUnpremultiplyData_RGBA8888(const vImage_Buffer *src,
                                               const vImage_Buffer *dest,
                                               vImage_Flags flags) {
     (void)flags;
-    vImage_Error error = OrielValidate8888Buffers(src, dest);
+    vImage_Error error = PomletValidate8888Buffers(src, dest);
     if (error != 0) return error;
     if (src->width == 0 || src->height == 0) return kvImageNoError;
     for (vImagePixelCount y = 0; y < src->height; ++y) {
@@ -161,9 +161,9 @@ vImage_Error vImageVerticalReflect_ARGB8888(const vImage_Buffer *src,
                                            const vImage_Buffer *dest,
                                            vImage_Flags flags) {
     (void)flags;
-    vImage_Error error = OrielValidate8888Buffers(src, dest);
+    vImage_Error error = PomletValidate8888Buffers(src, dest);
     if (error != 0) return error;
-    if (Oriel8888BuffersOverlap(src, dest))
+    if (Pomlet8888BuffersOverlap(src, dest))
         return kvImageOutOfPlaceOperationRequired;
     if (src->width == 0 || src->height == 0)
         return kvImageNoError;
@@ -180,7 +180,7 @@ vImage_Error vImageHistogramCalculation_ARGB8888(const vImage_Buffer *src,
                                                   vImagePixelCount *histogram[4],
                                                   vImage_Flags flags) {
     (void)flags;
-    vImage_Error error = OrielValidateBuffer(src, 4, 1);
+    vImage_Error error = PomletValidateBuffer(src, 4, 1);
     if (error != kvImageNoError)
         return error;
     if (histogram == NULL)
@@ -208,17 +208,17 @@ vImage_Error vImageRotate90_ARGB8888(const vImage_Buffer *src,
                                      const Pixel_8888 backColor,
                                      vImage_Flags flags) {
     (void)flags;
-    vImage_Error error = OrielValidateBuffer(src, 4, 1);
+    vImage_Error error = PomletValidateBuffer(src, 4, 1);
     if (error != kvImageNoError)
         return error;
-    error = OrielValidateBuffer(dest, 4, 1);
+    error = PomletValidateBuffer(dest, 4, 1);
     if (error != kvImageNoError)
         return error;
     if (backColor == NULL)
         return kvImageNullPointerArgument;
     if (rotationConstant > 3)
         return kvImageInvalidParameter;
-    if (Oriel8888BuffersOverlap(src, dest))
+    if (Pomlet8888BuffersOverlap(src, dest))
         return kvImageOutOfPlaceOperationRequired;
 
     // Coordinates are doubled offsets from the centre so that half-pixel centres stay integral.
@@ -258,7 +258,7 @@ vImage_Error vImageMatrixMultiply_ARGB8888(const vImage_Buffer *src,
                                            const int32_t *post_bias,
                                            vImage_Flags flags) {
     (void)flags;
-    vImage_Error error = OrielValidate8888Buffers(src, dest);
+    vImage_Error error = PomletValidate8888Buffers(src, dest);
     if (error != kvImageNoError)
         return error;
     if (matrix == NULL)

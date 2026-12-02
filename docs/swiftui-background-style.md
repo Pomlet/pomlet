@@ -15,7 +15,7 @@ The hosted model currently reports zero safe-area insets. Requested edge flags
 are retained; nonzero safe-area extension remains unsupported by the hosting
 model. Repaint/reflow behavior is a separate workflow.
 
-`with-env {ORIEL_SWIFT_MODE: build-tests} { tools/build-swiftui-runtime OUTPUT }` builds
+`with-env {POMLET_SWIFT_MODE: build-tests} { tools/build-swiftui-runtime OUTPUT }` builds
 `BackgroundStyleValues-sdk-test` and `BackgroundStyle-test`. The SDK value test
 constructs/copies the full nested composition without an application or window,
 checks explicit edge flags and reference cleanup. The owned test checks solid,

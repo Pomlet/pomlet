@@ -22,7 +22,7 @@ marker. Other architectures, DWARF processing and exception policy are
 unchanged. No new public ABI is exported.
 
 `tools/build-swift-async-unwind-test` builds two genuine SDK consumers with the
-shared Linux Darwin toolchain helper. `ORIEL_SWIFT_MODE=verify` additionally
+shared Linux Darwin toolchain helper. `POMLET_SWIFT_MODE=verify` additionally
 runs native controls. The Swift fixture uses actual compiler-generated async
 frames both before and after `Task.yield`; no test writes a synthetic tag. The
 C probe bounds its read-only discovery walk to the current pthread's stack,

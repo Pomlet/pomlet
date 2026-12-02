@@ -1,5 +1,5 @@
 #import <AppKit/AppKit.h>
-#if defined(ORIEL_PRIVATE_QUERY)
+#if defined(POMLET_PRIVATE_QUERY)
 #import "NSViewFittingSize.h"
 #endif
 #include <stdio.h>
@@ -19,7 +19,7 @@
 @end
 
 static NSSize fit(NSView *view) {
-#if defined(ORIEL_PRIVATE_QUERY)
+#if defined(POMLET_PRIVATE_QUERY)
     NSSize size;
     NSError *error = nil;
     if (!NSViewCalculateFittingSize(view, &size, &error)) {

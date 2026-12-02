@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <assert.h>
 
-#include <OrielUnwindProbe/OrielUnwindProbe.h>
+#include <PomletUnwindProbe/PomletUnwindProbe.h>
 
-__attribute__((noinline)) int OrielUnwindProbe(int expectAsyncTag)
+__attribute__((noinline)) int PomletUnwindProbe(int expectAsyncTag)
 {
     uintptr_t top = (uintptr_t)pthread_get_stackaddr_np(pthread_self());
     uintptr_t bottom = top - pthread_get_stacksize_np(pthread_self());

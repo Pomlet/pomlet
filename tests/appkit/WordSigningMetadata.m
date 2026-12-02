@@ -24,7 +24,7 @@ int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     signal(SIGALRM, deadline);
     alarm(90);
-    if (!getenv("ORIEL_OWNED_CACHE_PREFIX") || access("/private/var/db/oriel-owned-cache-marker", F_OK)) return 2;
+    if (!getenv("POMLET_OWNED_CACHE_PREFIX") || access("/private/var/db/pomlet-owned-cache-marker", F_OK)) return 2;
     Boolean codeOnly = argc == 2 && !strcmp(argv[1], "--code-only");
     Boolean unsignedControl = argc == 2 && !strcmp(argv[1], "--unsigned");
     Boolean tamperedControl = argc == 2 && !strcmp(argv[1], "--tampered");
@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
     // account storage or a running process's authentication data.
     CFStringRef ownPath = unsignedControl ? CFStringCreateWithCString(NULL, argv[0], kCFStringEncodingUTF8) : NULL;
     CFStringRef selected = unsignedControl ? ownPath : tamperedControl || copyControl ?
-        CFSTR("/private/var/db/oriel-owned-word.app") : CFSTR("/Applications/Microsoft Word 16.113.4.app");
+        CFSTR("/private/var/db/pomlet-owned-word.app") : CFSTR("/Applications/Microsoft Word 16.113.4.app");
     CFURLRef path = CFURLCreateWithFileSystemPath(NULL, selected, kCFURLPOSIXPathStyle, !unsignedControl);
     SecStaticCodeRef code = NULL;
     OSStatus created = SecStaticCodeCreateWithPath(path, kSecCSDefaultFlags, &code);
@@ -51,8 +51,8 @@ int main(int argc, char **argv) {
 
     SecRequirementRef requirement = NULL;
     OSStatus parsed = SecRequirementCreateWithString(CFSTR("anchor apple generic"), 0, &requirement);
-    const char *gate = getenv("ORIEL_OWNED_SIGNING_TRACE_GATE");
-    if (gate && strcmp(gate, "/private/var/db/oriel-owned-signing-trace-go")) return 2;
+    const char *gate = getenv("POMLET_OWNED_SIGNING_TRACE_GATE");
+    if (gate && strcmp(gate, "/private/var/db/pomlet-owned-signing-trace-go")) return 2;
     if (gate) {
         puts("WORD SIGNATURE traceReady=1");
         unsigned ticks = 0;

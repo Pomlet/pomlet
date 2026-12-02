@@ -33,7 +33,7 @@ used in this fixture.
 ## Word774 checkpoint
 
 The independently committed ownership and root-coordinate providers launched
-Word16.113.26091740 on DISPLAY=:0 in the oriel workspace. The owned document
+Word16.113.26091740 on DISPLAY=:0 in the pomlet workspace. The owned document
 continues displaying its upright paragraph; no uncaught exception was observed.
 The marketing popup remains visibly clipped at its tiled525x966 size. This is
 a verified API/bitmap correction, with no claimed complete Word layout or
@@ -49,7 +49,7 @@ compiled policy discriminator and individual CGFloat? field getters, rather
 than a presumed Swift enum layout. The depth7 width1064 is consistent with
 that authored minimum, while the desktop had tiled the actual window to525.
 
-Floating only this owned popup in the oriel workspace and resizing it to
+Floating only this owned popup in the pomlet workspace and resizing it to
 1064x850 gives content1064x827 and removes the negative269.5 child origin.
 After asynchronous redraw, its headline and rounded blue card are centered
 and unclipped. The first capture retained the old525-wide drawing and a black
@@ -59,7 +59,7 @@ in this compositor check. The popup still lacks complete content, and document
 editing, saving and reopening remain unproven.
 
 The immutable geometry, exact policy fields, compositor state and owned-window
-captures are in /tmp/oriel-session-word774-root-layout. A separate public native
+captures are in /tmp/pomlet-session-word774-root-layout. A separate public native
 SDK comparison finds NSHostingController defaults to sizingOptions.standardBounds
 (raw7), with fitting/intrinsic size1064x810 for this minimum-frame control.
 Darling's empty default and missing public sizeThatFits(in:) are separate API

@@ -9,9 +9,9 @@ import AppKit
         let colorView = host.view.subviews[0]
         host.rootView = blue
         precondition(host.view.subviews[0] === colorView)
-        if ProcessInfo.processInfo.environment["ORIEL_COLOR_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_COLOR_WINDOW"] == "1" {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 120), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel color rendering probe"
+            window.title = "Pomlet color rendering probe"
             window.contentView = host.view
             window.orderFront(nil)
             window.display()

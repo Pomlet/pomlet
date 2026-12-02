@@ -13,14 +13,14 @@ preceding call as release of `NSColor._pattern`, after `CGColorRelease`.
 
 Compile `tests/appkit/PatternColorLifetime.m` against the macOS SDK with manual
 reference counting (the default Objective-C mode), linking AppKit. For the Darling
-regression also define `ORIEL_OWNED`. Run the unmodified binary on native macOS;
+regression also define `POMLET_OWNED`. Run the unmodified binary on native macOS;
 run the owned binary with the candidate AppKit selected by `DYLD_FRAMEWORK_PATH`.
 Neither fixture opens a window or flushes a graphics context.
 
 Example Linux cross-build using the provisioned SDK and linker:
 
 ```nu
-clang -target x86_64-apple-macosx14.0 -isysroot $env.ORIEL_DARWIN_SDK -fuse-ld=$env.ORIEL_DARWIN_LINKER -Wl,-platform_version,macos,14.0,26.2 -framework AppKit -DORIEL_OWNED tests/appkit/PatternColorLifetime.m -o /tmp/PatternColorLifetime-owned
+clang -target x86_64-apple-macosx14.0 -isysroot $env.POMLET_DARWIN_SDK -fuse-ld=$env.POMLET_DARWIN_LINKER -Wl,-platform_version,macos,14.0,26.2 -framework AppKit -DPOMLET_OWNED tests/appkit/PatternColorLifetime.m -o /tmp/PatternColorLifetime-owned
 ```
 
 The fixture checks caller-owned image survival after a nested color pool drains,

@@ -54,7 +54,7 @@ static void checkSystemLabelColor(void) {
 int main(void) { @autoreleasepool {
     [NSApplication sharedApplication];
     __block unsigned calls=0;
-    NSColor *color=[NSColor colorWithName:@"org.oriel.provider-regression"
+    NSColor *color=[NSColor colorWithName:@"org.pomlet.provider-regression"
         dynamicProvider:^NSColor *(NSAppearance *appearance) {
             calls++;
             NSString *best=[appearance bestMatchFromAppearancesWithNames:

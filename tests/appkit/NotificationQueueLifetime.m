@@ -19,10 +19,10 @@ static BOOL check(unsigned scenario, NSPostingStyle style)
     NSNotificationQueue *queue = [[NSNotificationQueue alloc] init];
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     QueuedSender *sender = [[QueuedSender alloc] init];
-    NSNotification *notification = [[NSNotification alloc] initWithName:@"OrielQueueLifetime"
+    NSNotification *notification = [[NSNotification alloc] initWithName:@"PomletQueueLifetime"
                                                                object:sender userInfo:nil];
     [sender release];
-    NSArray *modes = scenario == 1 ? @[] : @[@"OrielNeverEnteredNotificationMode"];
+    NSArray *modes = scenario == 1 ? @[] : @[@"PomletNeverEnteredNotificationMode"];
     [queue enqueueNotification:notification postingStyle:style
                  coalesceMask:NSNotificationNoCoalescing forModes:modes];
     [notification release];
@@ -30,7 +30,7 @@ static BOOL check(unsigned scenario, NSPostingStyle style)
         [queue release];
         queue = nil;
     } else {
-        [queue dequeueNotificationsMatching:[NSNotification notificationWithName:@"OrielQueueLifetime" object:nil]
+        [queue dequeueNotificationsMatching:[NSNotification notificationWithName:@"PomletQueueLifetime" object:nil]
                                coalesceMask:NSNotificationCoalescingOnName];
     }
     [pool drain];

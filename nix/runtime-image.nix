@@ -1,4 +1,4 @@
-# Oriel runtime image built with Nix.
+# Pomlet runtime image built with Nix.
 # The image holds only nix/darling.nix and what it needs at run time. Build with `just runtime-image-nix`.
 { lib, dockerTools, writeTextDir, makeFontsConf, bashInteractive, coreutils, xdg-user-dirs, dejavu_fonts, mesa
 , darling }:
@@ -19,7 +19,7 @@ let
   group = writeTextDir "etc/group" "root:x:0:\nnogroup:x:65534:\n";
 in
 dockerTools.buildLayeredImage {
-  name = "localhost/oriel-runtime";
+  name = "localhost/pomlet-runtime";
   tag = "nix";
   contents = [ bashInteractive coreutils xdg-user-dirs ];
 

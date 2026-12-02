@@ -23,7 +23,7 @@ def main():
     config_home = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=os.environ.get(
-        "ORIEL_TEST_PROFILE", config_home / "oriel/appkit-test.json"))
+        "POMLET_TEST_PROFILE", config_home / "pomlet/appkit-test.json"))
     parser.add_argument("--clang-flag", action="append",
                         help="override profile compiler flags; repeat for each argument")
     parser.add_argument("fixture", help="basename of tests/appkit/NAME.m")
@@ -48,8 +48,8 @@ def main():
             parser.error("runtime environment must map variable names to strings")
 
     run_id = uuid.uuid4().hex
-    destination = f"/private/var/oriel-tests/fixtures/{run_id}"
-    with tempfile.TemporaryDirectory(prefix="oriel-appkit-") as scratch:
+    destination = f"/private/var/pomlet-tests/fixtures/{run_id}"
+    with tempfile.TemporaryDirectory(prefix="pomlet-appkit-") as scratch:
         command = ["podman", "run", "--rm", "--pull=never", "--network=none",
                    "--user", "0", "--cpus=1", "--cpu-shares=128",
                    "--memory=2g", "--memory-swap=2g",
@@ -58,11 +58,11 @@ def main():
             command += ["-v", f"{source}:{target}:ro"]
         for key, value in build["environment"].items():
             command += ["-e", f"{key}={value}"]
-        command += ["-e", "ORIEL_SWIFT_MODE=build-tests", build["image"],
+        command += ["-e", "POMLET_SWIFT_MODE=build-tests", build["image"],
                     "bash", "/src/mnt/tools/build-appkit-fixture", args.fixture, "/work", *compiler_flags]
 
         # Share the existing build lock with the component build commands.
-        with open("/tmp/oriel-appkit-build.lock", "a") as lock:
+        with open("/tmp/pomlet-appkit-build.lock", "a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             print(f"Building {args.fixture}", flush=True)
             run(*command)
@@ -98,7 +98,7 @@ def main():
 
 
 def run_on_host(runtime, environment, binary, destination, args):
-    """Runs the fixture in a host Darling prefix, as `oriel setup --host` writes its profile."""
+    """Runs the fixture in a host Darling prefix, as `pomlet setup --host` writes its profile."""
     prefix = Path(runtime["prefix"])
     directory = prefix / destination.removeprefix("/")
     directory.mkdir(parents=True)

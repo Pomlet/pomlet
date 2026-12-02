@@ -24,8 +24,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build', type=Path, default=REPO / 'build', help='built CMake directory')
     parser.add_argument('--root', type=Path, help='staged runtime root (default: BUILD/runtime/root)')
-    parser.add_argument('--image', default='localhost/oriel-runtime:latest')
-    parser.add_argument('--builder', default='localhost/oriel-darling-build:latest')
+    parser.add_argument('--image', default='localhost/pomlet-runtime:latest')
+    parser.add_argument('--builder', default='localhost/pomlet-darling-build:latest')
     parser.add_argument('--display', help='private X11 display to pass through, e.g. :91')
     parser.add_argument('--framework', action='append', default=[], help='extra framework to link')
     parser.add_argument('--clang-flag', action='append', default=[], help='extra compiler argument; repeat for each')
@@ -51,7 +51,7 @@ def main():
     language = {'.c': 'c', '.m': 'objective-c'}[source.suffix]
     binary = source.stem
 
-    with tempfile.TemporaryDirectory(prefix='oriel-darling-test-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='pomlet-darling-test-') as scratch:
         linker = '/build/cmake/src/external/cctools-port/cctools/ld64/src'
         compile_command = [
             'clang', '-target', 'x86_64-apple-darwin20', '-mmacosx-version-min=11.0', '-isysroot', SDK,
@@ -73,7 +73,7 @@ def main():
                         '-v', f'{darwin}:/darwin-root:ro', '-v', f'{scratch}:/work',
                         args.builder, *compile_command], check=True)
 
-        container = f'oriel-test-{uuid.uuid4().hex[:12]}'
+        container = f'pomlet-test-{uuid.uuid4().hex[:12]}'
         create = ['podman', 'run', '-d', '--rm', '--pull=never', '--name', container, '--network=none',
                   '--privileged', '--security-opt', 'unmask=all', '--cpus=2', '--memory=2g', '--memory-swap=2g',
                   '--ulimit', 'core=0', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
@@ -109,7 +109,7 @@ def main():
             linux = '/Volumes/SystemRoot'
             # Some Darling shells exit 0 whatever the program returns, so the status goes through a file.
             script = (f'cd {linux}/src/mnt/{relative.parent} || exit 1\n/usr/bin/env "$@"\n'
-                      'status=$?\necho $status > /private/var/oriel-test-status\nexit $status')
+                      'status=$?\necho $status > /private/var/pomlet-test-status\nexit $status')
             try:
                 subprocess.run(['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1',
                                 container, 'darling', 'shell', '/bin/bash', '-c', script, 'test',
@@ -117,7 +117,7 @@ def main():
             except subprocess.TimeoutExpired:
                 print(f'TIMEOUT after {args.timeout}s', file=sys.stderr)
                 return 124
-            result = subprocess.run(['podman', 'exec', container, 'cat', '/prefix/private/var/oriel-test-status'],
+            result = subprocess.run(['podman', 'exec', container, 'cat', '/prefix/private/var/pomlet-test-status'],
                                     capture_output=True, text=True)
             status = int(result.stdout) if result.returncode == 0 and result.stdout.strip().isdigit() else 125
         finally:

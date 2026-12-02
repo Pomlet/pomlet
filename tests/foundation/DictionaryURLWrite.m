@@ -5,7 +5,7 @@
 
 int main(void) {
     @autoreleasepool {
-        char directory[] = "/tmp/oriel-dictionary-write.XXXXXX";
+        char directory[] = "/tmp/pomlet-dictionary-write.XXXXXX";
         assert(mkdtemp(directory));
         NSString *path = [NSString stringWithUTF8String:directory];
         NSURL *url = [NSURL fileURLWithPath:[path stringByAppendingPathComponent:@"metadata.plist"]];

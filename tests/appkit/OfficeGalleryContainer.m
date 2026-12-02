@@ -20,7 +20,7 @@
 @property(retain) NSImage *alternateImage;
 @end
 @implementation ContainerSource
-- (NSString *)identifier { return @"OrielGalleryFixture"; }
+- (NSString *)identifier { return @"PomletGalleryFixture"; }
 - (NSString *)title { return @"Fixture"; }
 - (NSUInteger)categoryCount { return 1; }
 - (NSString *)categoryTitle:(NSUInteger)category { return @"Fixture"; }

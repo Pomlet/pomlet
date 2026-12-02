@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ${ORIEL_SWIFT_MODE:-build} == verify ]]; then
+if [[ ${POMLET_SWIFT_MODE:-build} == verify ]]; then
     echo 'DefaultEventTimestamps uses Darling-owned constructors; build it and run it separately in Darling.' >&2
     exit 1
 fi
-ORIEL_SWIFT_MODE=${ORIEL_SWIFT_MODE:-build}
+POMLET_SWIFT_MODE=${POMLET_SWIFT_MODE:-build}
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER" -Xlinker -platform_version -Xlinker macos
-        -Xlinker "$ORIEL_MACOS_DEPLOYMENT_TARGET" -Xlinker "$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER" -Xlinker -platform_version -Xlinker macos
+        -Xlinker "$POMLET_MACOS_DEPLOYMENT_TARGET" -Xlinker "$POMLET_DARWIN_SDK_VERSION")
 fi
-oriel_darwin_clang -UNDEBUG "$repo_root/tests/appkit/DefaultEventTimestamps.m" \
+pomlet_darwin_clang -UNDEBUG "$repo_root/tests/appkit/DefaultEventTimestamps.m" \
     "${link_flags[@]}" -framework AppKit -framework Foundation \
     -o "$output_dir/DefaultEventTimestamps-owned-test"

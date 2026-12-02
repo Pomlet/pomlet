@@ -13,7 +13,7 @@ This change retains the existing root position policy; exact detached native roo
 position equivalence is not claimed.
 
 `tools/build-appkit-layer-flip-tests OUTPUT` builds the public SDK control using
-the shared Darwin compiler environment. `ORIEL_SWIFT_MODE=verify` on macOS also
+the shared Darwin compiler environment. `POMLET_SWIFT_MODE=verify` on macOS also
 runs it offscreen. Darling staging is separate and requires the genuine QuartzCore
 geometryFlipped/contentsAreFlipped implementation before this AppKit feature.
 

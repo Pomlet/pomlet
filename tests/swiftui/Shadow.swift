@@ -69,7 +69,7 @@ import AppKit
             let alpha=Int(bytes[10*blur.bytesPerRow+(x-Int(container.paintBounds().minX))*4+3])
             precondition(abs(alpha-expected)<=2)
         }
-        if ProcessInfo.processInfo.environment["ORIEL_RENDERED_SUBTREE_TEST"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_RENDERED_SUBTREE_TEST"] == "1" {
             let root=NSView(frame:CGRect(x:0,y:0,width:30,height:30))
             container.frame=CGRect(x:10,y:10,width:10,height:10);child.frame=container.bounds
             child.paint = .solid(NSColor.red)

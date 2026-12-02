@@ -14,7 +14,7 @@ public struct SymbolRenderingMode: Sendable {
     public static let palette = Self(storage: .palette)
 }
 
-@_objcRuntimeName(OrielSwiftUIImageProviderBox) public final class AnyImageProviderBox {
+@_objcRuntimeName(PomletSwiftUIImageProviderBox) public final class AnyImageProviderBox {
     enum Source {
         case native(NSImage)
         case named(String, Bundle?)
@@ -97,7 +97,7 @@ private enum NativeSystemSymbolTrace {
     private static var constructedNames: Set<String> = []
 
     static var enabled: Bool {
-        guard let value = getenv("ORIEL_SWIFTUI_TRACE") else { return false }
+        guard let value = getenv("POMLET_SWIFTUI_TRACE") else { return false }
         return value[0] == 49 && value[1] == 0
     }
 
@@ -860,7 +860,7 @@ private enum NativeSymbolResolution {
 
 @MainActor private enum NativeSymbolResolver {
     static let resource: NativeSymbolResource = {
-        let path = getenv("ORIEL_SWIFTUI_SYMBOL_CATALOG").map { String(cString: $0) }
+        let path = getenv("POMLET_SWIFTUI_SYMBOL_CATALOG").map { String(cString: $0) }
         return .load(path: path)
     }()
 
@@ -981,7 +981,7 @@ private enum NativeSymbolResolution {
     }
 }
 
-// Oriel's own simple drawings for the system symbols applications' default views use,
+// Pomlet's own simple drawings for the system symbols applications' default views use,
 // for when no exported symbol catalog is configured. Coordinates are points at 13 pt, y down.
 private enum NativeSymbolBuiltins {
     static func document(_ key: NativeSymbolKey) -> NativeSymbolDocument? {

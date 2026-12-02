@@ -2,11 +2,11 @@
 #include <stdio.h>
 
 int main(void) {
-    for (size_t i = 0; i < OrielRectEqualityCaseCount(); ++i) {
-        bool actual = CGRectEqualToRect(OrielRectEqualityLHS(i), OrielRectEqualityRHS(i));
-        if (actual != OrielRectEqualityExpected(i)) {
+    for (size_t i = 0; i < PomletRectEqualityCaseCount(); ++i) {
+        bool actual = CGRectEqualToRect(PomletRectEqualityLHS(i), PomletRectEqualityRHS(i));
+        if (actual != PomletRectEqualityExpected(i)) {
             fprintf(stderr, "CGRECT C EQUALITY FAIL %s: %d expected %d\n",
-                OrielRectEqualityName(i), actual, OrielRectEqualityExpected(i));
+                PomletRectEqualityName(i), actual, PomletRectEqualityExpected(i));
             return 1;
         }
     }

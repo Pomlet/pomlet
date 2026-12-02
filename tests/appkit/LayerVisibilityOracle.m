@@ -165,7 +165,7 @@ int main(int argc, const char **argv)
     NSApplication *app = [NSApplication sharedApplication];
     NSWindow *window = [[QuietWindow alloc] initWithContentRect:NSMakeRect(80, 80, 740, 300)
             styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-    [window setTitle:@"OrielLayerVisibilityOracle"];
+    [window setTitle:@"PomletLayerVisibilityOracle"];
     [window setReleasedWhenClosed:NO];
     SolidView *root = [[SolidView alloc] initWithFrame:NSMakeRect(0, 0, 740, 300) red:NO];
     [window setContentView:root];

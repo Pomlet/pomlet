@@ -21,7 +21,7 @@ def main():
     owner = paste = None
     try:
         for repeats in [1, 2000]:
-            payload = ('Oriel synthetic host to private — λ\n' * repeats).encode()
+            payload = ('Pomlet synthetic host to private — λ\n' * repeats).encode()
             owner = subprocess.Popen(
                 ['wl-copy', '--foreground', '--type', 'text/plain;charset=utf-8'],
                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -29,11 +29,11 @@ def main():
             owner.stdin.write(payload)
             owner.stdin.close()
             pump([ep], .7)
-            convert(ep.d, ep.selection, ep.a('UTF8_STRING'), ep.a('ORIEL_FIXTURE'), ep.window, 0)
+            convert(ep.d, ep.selection, ep.a('UTF8_STRING'), ep.a('POMLET_FIXTURE'), ep.window, 0)
             flush(ep.d)
             assert pump([ep], 5, ep) == payload, 'Host to private synthetic paste failed'
 
-            payload = ('Oriel synthetic private to host — λ\n' * repeats).encode()
+            payload = ('Pomlet synthetic private to host — λ\n' * repeats).encode()
             ep.own(payload)
             pump([ep], .7)
             paste = subprocess.Popen(

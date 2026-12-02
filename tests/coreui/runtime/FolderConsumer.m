@@ -1,4 +1,4 @@
-#import "OrielAssetCatalog.h"
+#import "PomletAssetCatalog.h"
 #import <AppKit/AppKit.h>
 #import <CommonCrypto/CommonDigest.h>
 
@@ -25,7 +25,7 @@ int main(int argc, const char** argv)
     NSString* name = [[[NSString alloc] initWithData:key encoding:NSASCIIStringEncoding] autorelease];
     assert([name hasPrefix:@"TcidAssets/"] && ![name containsString:@".."]);
     NSError* error = nil;
-    OrielAssetCatalog* catalog = [OrielAssetCatalog catalogAtURL:[bundle URLForResource:@"Assets" withExtension:@"car"] error:&error];
+    PomletAssetCatalog* catalog = [PomletAssetCatalog catalogAtURL:[bundle URLForResource:@"Assets" withExtension:@"car"] error:&error];
     assert(catalog && !error);
 
     const unsigned sizes[] = {32, 80};
@@ -34,7 +34,7 @@ int main(int argc, const char** argv)
         "03047c2b96cbd695df8330925b417ad825ef8329fb8b40711c6758bc92871b3b"
     };
     for (unsigned i = 0; i < 2; ++i) {
-        OrielCatalogRepresentation* rep = [catalog representationNamed:name scaleHundredths:100 * (i + 1) error:&error];
+        PomletCatalogRepresentation* rep = [catalog representationNamed:name scaleHundredths:100 * (i + 1) error:&error];
         assert(rep && !error && rep.scale == i + 1);
         assert(rep.pointSize.width == (i ? 40 : 32) && rep.pointSize.height == rep.pointSize.width);
         assert(CGImageGetWidth(rep.image) == sizes[i] && CGImageGetHeight(rep.image) == sizes[i]);

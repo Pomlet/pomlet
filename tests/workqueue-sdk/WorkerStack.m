@@ -37,7 +37,7 @@ int main(void) {
                 sample.worker = identifier;
                 sample.tick = mach_absolute_time();
                 sample.marker = (uintptr_t)&stackMarker;
-                assert(![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/oriel-tests/oriel-no-such-file-worker-stack"]);
+                assert(![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/pomlet-tests/pomlet-no-such-file-worker-stack"]);
             }
             dispatch_semaphore_signal(completed);
         });

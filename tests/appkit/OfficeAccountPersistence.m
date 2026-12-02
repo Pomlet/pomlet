@@ -19,12 +19,12 @@
 - (NSString *)read:(NSString *)key;
 @end
 
-static NSString *const recordKey = @"oriel-owned-account-record";
+static NSString *const recordKey = @"pomlet-owned-account-record";
 static NSString *const recordValue = @"{\"fixture\":\"owned-persistence-only\"}";
 
 static BOOL roundTrip(BOOL save) {
     id store = [[NSClassFromString(@"MOAAccountStore") alloc]
-        initWithAccessGroup:@"oriel.owned.account.persistence" andService:@"oriel-owned-account-store"];
+        initWithAccessGroup:@"pomlet.owned.account.persistence" andService:@"pomlet-owned-account-store"];
     if (!store) return NO;
     BOOL written = !save || [store write:recordKey accountTitle:@"Owned fixture" value:recordValue];
     // Only this fixture's known record is read and compared inside the process.
@@ -42,8 +42,8 @@ int main(int argc, char **argv) {
     alarm(45);
 
     @autoreleasepool {
-        if (!getenv("ORIEL_OWNED_CACHE_PREFIX") ||
-            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/oriel-owned-cache-marker"])
+        if (!getenv("POMLET_OWNED_CACHE_PREFIX") ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/pomlet-owned-cache-marker"])
             return 2;
         BOOL reopen = argc == 2 && !strcmp(argv[1], "--read");
         if (argc != 1 && !reopen) return 2;
@@ -57,7 +57,7 @@ int main(int argc, char **argv) {
         if (previous) CFRelease(previous);
         if (existing != errSecNoDefaultKeychain) return 2;
 
-        char directory[] = "/private/tmp/oriel-office-account-XXXXXX";
+        char directory[] = "/private/tmp/pomlet-office-account-XXXXXX";
         if (!mkdtemp(directory)) return 2;
         NSString *path = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:@"owned.keychain"];
         unsigned char password[32] = {0};

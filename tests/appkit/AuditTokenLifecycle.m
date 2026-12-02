@@ -19,8 +19,8 @@ static int sameCredentials(const audit_token_t *left, const audit_token_t *right
 
 int main(int argc, char **argv) {
     struct rlimit core = {0, 0};
-    if (setrlimit(RLIMIT_CORE, &core) || !getenv("ORIEL_OWNED_CACHE_PREFIX")
-        || access("/private/var/db/oriel-owned-cache-marker", F_OK)) return 2;
+    if (setrlimit(RLIMIT_CORE, &core) || !getenv("POMLET_OWNED_CACHE_PREFIX")
+        || access("/private/var/db/pomlet-owned-cache-marker", F_OK)) return 2;
     alarm(30);
 
     audit_token_t parent;
@@ -42,7 +42,7 @@ int main(int argc, char **argv) {
         audit_token_t forked;
         if (!readToken(&forked) || write(channel[1], &forked, sizeof(forked)) != sizeof(forked)) _exit(2);
 
-        execl("/private/var/oriel-audit-token-missing/executable", "missing", (char *)NULL);
+        execl("/private/var/pomlet-audit-token-missing/executable", "missing", (char *)NULL);
         if (errno != ENOENT || !readToken(&forked)
             || write(channel[1], &forked, sizeof(forked)) != sizeof(forked)) _exit(2);
 

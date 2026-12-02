@@ -24,7 +24,7 @@ int main(int argc, char **argv)
         const void *values[] = {application};
         CFArrayRef applications = CFArrayCreate(NULL, values, 1, &kCFTypeArrayCallBacks);
         SecAccessRef access = NULL;
-        OSStatus createStatus = SecAccessCreate(CFSTR("Oriel owned access fixture"), applications, &access);
+        OSStatus createStatus = SecAccessCreate(CFSTR("Pomlet owned access fixture"), applications, &access);
         printf("SECURITY ACCESS createStatus=%d accessPresent=%d\n",
             (int)createStatus, access != NULL);
         BOOL passed = createStatus == errSecSuccess && access;

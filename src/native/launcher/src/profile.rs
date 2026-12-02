@@ -1,4 +1,4 @@
-//! The launcher profile, `~/.config/oriel/profile.json`.
+//! The launcher profile, `~/.config/pomlet/profile.json`.
 //!
 //! Development settings that the diagnostics in `tools/app-session` use (a pinned executable, a
 //! test document, nested displays and workspace placement) are kept but ignored here.
@@ -68,7 +68,7 @@ impl Profile {
 
     pub fn load(path: &Path) -> Result<Profile> {
         let text = fs::read_to_string(path)
-            .with_context(|| format!("cannot read the profile {}; run `oriel setup`", path.display()))?;
+            .with_context(|| format!("cannot read the profile {}; run `pomlet setup`", path.display()))?;
         let profile: Profile =
             serde_json::from_str(&text).with_context(|| format!("invalid profile {}", path.display()))?;
         if let Some(key) = profile.runtime.environment.keys().find(|key| !valid_variable(key)) {

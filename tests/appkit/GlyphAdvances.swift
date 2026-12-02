@@ -12,7 +12,7 @@ import AppKit
         manager.addTextContainer(container)
         storage.addLayoutManager(manager)
         _ = manager.glyphRange(for: container)
-        let glyph = withExtendedLifetime(storage) { orielFirstLayoutGlyph(manager) }
+        let glyph = withExtendedLifetime(storage) { pomletFirstLayoutGlyph(manager) }
         precondition(glyph != 0)
         func image(_ matrix: CGAffineTransform, _ advance: CGSize, _ sequential: Bool, _ ctm: CGAffineTransform) -> [UInt8] {
             let w = 180, h = 180
@@ -26,12 +26,12 @@ import AppKit
                 context.textMatrix = matrix
                 context.textPosition = CGPoint(x: 70, y: 70)
                 if sequential {
-                    orielShowGlyphsWithAdvances(context, [glyph, glyph], [advance, .zero], 2)
+                    pomletShowGlyphsWithAdvances(context, [glyph, glyph], [advance, .zero], 2)
                 } else {
-                    orielShowGlyphsWithAdvances(context, [glyph], [.zero], 1)
+                    pomletShowGlyphsWithAdvances(context, [glyph], [.zero], 1)
                     let offset = CGPoint(x: advance.width, y: advance.height)
                     context.textPosition = CGPoint(x: 70+offset.x, y: 70+offset.y)
-                    orielShowGlyphsWithAdvances(context, [glyph], [.zero], 1)
+                    pomletShowGlyphsWithAdvances(context, [glyph], [.zero], 1)
                 }
             }
             return result

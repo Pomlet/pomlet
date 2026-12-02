@@ -41,14 +41,14 @@ Python's standard zlib; proprietary Word resources are not committed.
 
 Generate controls with `python tests/imageio/icns/generate.py OUTPUT_DIRECTORY`.
 Compile the SDK fixtures with `tools/darwin-swiftc -parse-as-library tests/imageio/icns/ICNS.swift -o ICNS` and the corresponding ActualIcons.swift.
-Run ICNS with the generated directory. On Darling set ORIEL_ICNS_STRICT=1 and
+Run ICNS with the generated directory. On Darling set POMLET_ICNS_STRICT=1 and
 stage the candidate Onyx2D.framework under a process-private DYLD_FRAMEWORK_PATH.
 Run ActualIcons with paths to real ICNS resources; compare TEXT output against
 the original framework. Use the project's existing owned prefix and providers.
 
 The isolated cached backend build replaces only O2ImageSource_ICNS.m.o among 91
 objects. Preserve all other 90 object hashes and current exports. Its build is
-serialized by /tmp/oriel-appkit-build.lock and capped at two CPUs and 3 GiB
+serialized by /tmp/pomlet-appkit-build.lock and capped at two CPUs and 3 GiB
 memory plus swap. Neither central libraries nor the repository are modified by
 these gates.
 

@@ -35,7 +35,7 @@ int main(void) {
         pthread_t callerThread = pthread_self();
         id weakIndex = nil;
         @autoreleasepool {
-            CSSearchableIndex *index = [[CSSearchableIndex alloc] initWithName:@"oriel-requests-test"];
+            CSSearchableIndex *index = [[CSSearchableIndex alloc] initWithName:@"pomlet-requests-test"];
             objc_storeWeak(&weakIndex, index);
             CompletionCaptureProbe *capture = [[[CompletionCaptureProbe alloc] init] autorelease];
             [index indexSearchableItems:@[] completionHandler:nil];

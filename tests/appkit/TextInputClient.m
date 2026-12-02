@@ -136,7 +136,7 @@ int main(void) {
         [first release];
         [second release];
         require(destroyedClients == 2, "contexts do not retain clients after pool drain");
-#ifdef ORIEL_DARLING_INPUT
+#ifdef POMLET_DARLING_INPUT
         require(a.client == nil && b.client == nil, "dead clients safely zeroed");
         require(![a handleEvent:key(NSEventTypeKeyDown, @"q", 0)], "dead client does not consume");
 #endif
@@ -160,7 +160,7 @@ int main(void) {
             require(legacy.callbacks.count == 1 && [legacy.callbacks[0] isEqualToString:@"q"],
                     "legacy insertion callback");
         }
-#ifdef ORIEL_DARLING_INPUT
+#ifdef POMLET_DARLING_INPUT
         [legacy.callbacks removeAllObjects];
         [legacy interpretKeyEvents:@[key(NSEventTypeKeyDown, @"q", 0),
                                       key(NSEventTypeKeyDown, @"\x01", 0),

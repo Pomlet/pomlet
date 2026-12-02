@@ -106,7 +106,7 @@ final class SuppliedDelegate: NSObject, CALayerDelegate {
             if bounds.width == 2 {
                 precondition(pixels[3] == (opaque ? 255 : 128), "native opacity alpha")
             }
-#if ORIEL_CALAYER_OWNED_CONTENTS
+#if POMLET_CALAYER_OWNED_CONTENTS
             // The owned provider stores a public CGImage; native Core Animation may use private contents objects.
             let supplied = layer.contents as! CGImage
             precondition(supplied.width == width && supplied.height == height)
@@ -145,7 +145,7 @@ final class SuppliedDelegate: NSObject, CALayerDelegate {
                      supplied.recorder!.images.isEmpty && !supplied.needsDisplay(), "displayLayer bypasses all bitmap drawing")
         supplied.delegate = nil
         subclass.delegate = nil
-#if ORIEL_CALAYER_OWNED_CONTENTS
+#if POMLET_CALAYER_OWNED_CONTENTS
         let tiny = CALayer()
         let tinyRecorder = Recorder()
         tinyRecorder.skipPainting = true

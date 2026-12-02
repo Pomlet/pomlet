@@ -1,4 +1,4 @@
-#import "OrielAssetCatalog.h"
+#import "PomletAssetCatalog.h"
 #import <AppKit/AppKit.h>
 #import <CommonCrypto/CommonDigest.h>
 #include <assert.h>
@@ -27,7 +27,7 @@ int main(int argc, const char** argv)
     assert([name hasPrefix:@"TcidAssets/"] && ![name containsString:@".."]);
     NSURL* url = [bundle URLForResource:@"Assets" withExtension:@"car"];
     NSError* error = nil;
-    OrielAssetCatalog* catalog = [OrielAssetCatalog catalogAtURL:url error:&error];
+    PomletAssetCatalog* catalog = [PomletAssetCatalog catalogAtURL:url error:&error];
     assert(catalog && !error);
     static const char* hashes[] = {
         "9d2ba70fa0573820f2921a30ed9f40debe06a475ffcb2d4b2c6396c7375f7b94",
@@ -35,7 +35,7 @@ int main(int argc, const char** argv)
     };
     CGImageRef sources[2] = {NULL, NULL};
     for (unsigned index = 0; index < 2; ++index) {
-        OrielCatalogRepresentation* value = [catalog representationNamed:name scaleHundredths:100 * (index + 1) error:&error];
+        PomletCatalogRepresentation* value = [catalog representationNamed:name scaleHundredths:100 * (index + 1) error:&error];
         assert(value && !error && value.pointSize.width == 18 && value.pointSize.height == 18);
         assert(CGImageGetWidth(value.image) == 18 * (index + 1));
         assert(CGImageGetHeight(value.image) == 18 * (index + 1));

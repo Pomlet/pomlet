@@ -1,5 +1,5 @@
 import AppKit
-#if ORIEL_SWIFTUI_SDK
+#if POMLET_SWIFTUI_SDK
 import SwiftUI
 #else
 @testable import SwiftUI
@@ -46,7 +46,7 @@ private struct SizedReader: NSViewRepresentable {
     @MainActor static func main() {
         fputs("OPENURL ENTER\n", stderr)
         fflush(stderr)
-        let url = URL(string: "https://example.invalid/oriel-test")!
+        let url = URL(string: "https://example.invalid/pomlet-test")!
         let replacement = URL(string: "https://example.invalid/replacement")!
         var events: [String] = []
         for (result, accepted) in [(OpenURLAction.Result.handled, true), (.discarded, false)] {

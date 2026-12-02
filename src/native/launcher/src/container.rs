@@ -212,7 +212,7 @@ impl Runtime {
                 match fs::read_link(format!("/proc/{pid}/ns/mnt")) {
                     Ok(namespace) => Ok(Some(Group::MountNamespace(namespace))),
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-                    Err(error) => Err(error).context("cannot inspect the Darling server; Oriel supports a rootless host Darling only"),
+                    Err(error) => Err(error).context("cannot inspect the Darling server; Pomlet supports a rootless host Darling only"),
                 }
             }
         }
@@ -287,7 +287,7 @@ impl Container {
         // The container environment may contain secrets, so only these fields are retrieved.
         let template = r#"{"State":{"Pid":{{.State.Pid}},"Running":{{.State.Running}}},"Id":{{json .ID}},"Mounts":{{json .Mounts}},"HostConfig":{"NanoCpus":{{.HostConfig.NanoCpus}},"Memory":{{.HostConfig.Memory}}}}"#;
         let text = output(podman().args(["inspect", "--format", template, &self.name]))
-            .with_context(|| format!("container {} does not exist; run `oriel setup`", self.name))?;
+            .with_context(|| format!("container {} does not exist; run `pomlet setup`", self.name))?;
         Ok(serde_json::from_str(&text)?)
     }
 
@@ -344,6 +344,6 @@ impl Container {
                 return Ok(format!("/{}", relative.display()));
             }
         }
-        bail!("{} is outside the directories shared with the container; rerun `oriel setup`", host.display())
+        bail!("{} is outside the directories shared with the container; rerun `pomlet setup`", host.display())
     }
 }

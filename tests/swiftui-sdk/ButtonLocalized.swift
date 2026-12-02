@@ -32,7 +32,7 @@ private final class ButtonOwner { var calls = 0 }
                 (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(buttons)
             }
             let controls = buttons(host.view)
-            #if ORIEL_DARLING
+            #if POMLET_DARLING
             precondition(controls.count == 2, "both localized buttons mount genuine NSButtons")
             @MainActor func labels(_ view: NSView) -> [String] {
                 (view as? NSTextField).map { [$0.stringValue] } ?? view.subviews.flatMap(labels)

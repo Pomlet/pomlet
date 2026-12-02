@@ -1,12 +1,12 @@
 [package]
-name = "oriel-keystore"
+name = "pomlet-keystore"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
 description = "Keeps the class keys of Darling's AppleKeyStore in the Linux Secret Service"
 
 [dependencies]
-oriel-keystore-protocol = { path = "protocol" }
+pomlet-keystore-protocol = { path = "protocol" }
 aes-kw = { version = "0.2", features = ["alloc"] }
 hkdf = "0.12"
 sha2 = "0.10"

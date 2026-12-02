@@ -13,7 +13,7 @@ int main(int argc, char **argv) {
 
     @autoreleasepool {
         NSMutableData *expected = [NSMutableData data];
-        NSData *pattern = [@"oriel compressed response\n" dataUsingEncoding:NSUTF8StringEncoding];
+        NSData *pattern = [@"pomlet compressed response\n" dataUsingEncoding:NSUTF8StringEncoding];
         for (unsigned i = 0; i < 1024; i++) [expected appendData:pattern];
 
         struct { const char *name; BOOL success; BOOL empty; } cases[] = {

@@ -84,16 +84,16 @@ int main(void) {
         CGPathRef path = CGPathCreateWithRect(rectangle, NULL);
         CFMutableDictionaryRef attributes = CFDictionaryCreateMutable(NULL, 0,
             &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-        CFDictionarySetValue(attributes, CFSTR("oriel-frame-probe"), CFSTR("snapshot"));
+        CFDictionarySetValue(attributes, CFSTR("pomlet-frame-probe"), CFSTR("snapshot"));
         CTFrameRef frame = CTFramesetterCreateFrame(setter, CFRangeMake(0, 0), path, attributes);
         assert(frame != NULL && CTFrameGetPath(frame) == path);
         assert(CFGetTypeID(frame) == CTFrameGetTypeID() && CTFrameGetTypeID() != CTFramesetterGetTypeID());
         assert(CTFrameGetFrameAttributes(frame) == attributes);
         CFDictionaryRemoveAllValues(attributes);
         assert(CFDictionaryGetCount(CTFrameGetFrameAttributes(frame)) == 0);
-        CFDictionarySetValue(attributes, CFSTR("oriel-frame-probe"), CFSTR("snapshot"));
-        assert(CFDictionaryGetValue(CTFrameGetFrameAttributes(frame), CFSTR("oriel-frame-probe")) != NULL);
-        assert(CFEqual(CFDictionaryGetValue(CTFrameGetFrameAttributes(frame), CFSTR("oriel-frame-probe")), CFSTR("snapshot")));
+        CFDictionarySetValue(attributes, CFSTR("pomlet-frame-probe"), CFSTR("snapshot"));
+        assert(CFDictionaryGetValue(CTFrameGetFrameAttributes(frame), CFSTR("pomlet-frame-probe")) != NULL);
+        assert(CFEqual(CFDictionaryGetValue(CTFrameGetFrameAttributes(frame), CFSTR("pomlet-frame-probe")), CFSTR("snapshot")));
         CFRelease(attributes); CGPathRelease(path);
         CFRange requested = CTFrameGetStringRange(frame), visible = CTFrameGetVisibleStringRange(frame);
         assert(requested.location == 0 && requested.length == length && visible.location == 0 && visible.length == length);
@@ -127,7 +127,7 @@ int main(void) {
             CTRunGetPositions(run, CFRangeMake(0, 0), positions);
             assert(indices[0] >= range.location && indices[0] < range.location + range.length);
             assert(isfinite(advances[0].width) && isfinite(positions[0].x));
-#ifdef ORIEL_DARLING
+#ifdef POMLET_DARLING
             assert(CTRunGetStringIndicesPtr(run) != NULL && CTRunGetAdvancesPtr(run) != NULL && CTRunGetPositionsPtr(run) != NULL);
             assert(CTRunGetStringIndicesPtr(run)[0] == indices[0]);
 #endif
@@ -147,7 +147,7 @@ int main(void) {
         CGSize zeroConstraint = CTFramesetterSuggestFrameSizeWithConstraints(setter,
             CFRangeMake(0, 0), NULL, CGSizeZero, &fit);
         assert(zeroConstraint.width > 0 && zeroConstraint.height > 0 && fit.length == length);
-#ifdef ORIEL_DARLING
+#ifdef POMLET_DARLING
         CGMutablePathRef nonrect = CGPathCreateMutable();
         CGPathMoveToPoint(nonrect, NULL, 0, 0); CGPathAddLineToPoint(nonrect, NULL, 60, 0);
         CGPathAddLineToPoint(nonrect, NULL, 30, 60); CGPathCloseSubpath(nonrect);

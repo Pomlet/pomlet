@@ -1,7 +1,7 @@
 { lib, stdenv, rustPlatform, pkg-config, glib, webkitgtk_6_0, libX11, libxkbcommon }:
 
 rustPlatform.buildRustPackage {
-  pname = "oriel-native-webview";
+  pname = "pomlet-native-webview";
   version = "0.1.0";
 
   src = lib.cleanSource ./.;
@@ -16,13 +16,13 @@ rustPlatform.buildRustPackage {
   installPhase = ''
     runHook preInstall
     release=target/${stdenv.hostPlatform.rust.cargoShortTarget}/release
-    install -Dm755 $release/darling-native-webview -t $out/libexec/oriel
-    install -Dm644 $release/liboriel_passkey_extension.so -t $out/libexec/oriel/web-process-extensions
+    install -Dm755 $release/darling-native-webview -t $out/libexec/pomlet
+    install -Dm644 $release/libpomlet_passkey_extension.so -t $out/libexec/pomlet/web-process-extensions
     runHook postInstall
   '';
 
   meta = {
-    description = "Native WebKitGTK views for Oriel's Darling WebKit bridge";
+    description = "Native WebKitGTK views for Pomlet's Darling WebKit bridge";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
   };

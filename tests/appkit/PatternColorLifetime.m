@@ -48,13 +48,13 @@ int main(void) {
     [image release];
     [inner drain];
 
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     require(imageDeallocations == 1, "retained color owns image after caller release");
     require([color patternImage] == image, "retained pattern identity");
 #endif
     require(NSEqualSizes([[color patternImage] size], NSMakeSize(12, 6)), "retained pattern usable");
     [color release];
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     require(imageDeallocations == 2, "retained color releases image exactly once");
 #endif
 
@@ -67,7 +67,7 @@ int main(void) {
     [image release];
     [inner drain];
 
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     require(imageDeallocations == 3, "unretained pattern color pool cleanup");
 #endif
 

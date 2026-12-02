@@ -12,7 +12,7 @@ import subprocess
 import time
 
 
-def x_capture(display_name, library, output, window_title="oriel-frame-presentation-fixture"):
+def x_capture(display_name, library, output, window_title="pomlet-frame-presentation-fixture"):
     x = ctypes.CDLL(library)
     pointer = ctypes.c_void_p
     integer = ctypes.c_int
@@ -121,7 +121,7 @@ def main():
     marker_dir = args.prefix / "private/tmp"
     assert marker_dir.is_dir(), "Darling prefix private/tmp must exist"
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
-    markers = {stage: marker_dir / f"oriel-frame-presentation-{stage}"
+    markers = {stage: marker_dir / f"pomlet-frame-presentation-{stage}"
                for stage in ["timer", "offscreen", "finish"]}
     for marker in markers.values():
         marker.unlink(missing_ok=True)

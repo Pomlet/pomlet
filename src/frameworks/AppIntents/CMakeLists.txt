@@ -32,11 +32,11 @@ add_framework(AppIntents
 # Current applications strongly link these frameworks, which Darling does not implement yet. Each one is an empty
 # framework that re-exports AppIntents, which defines the symbols applications import from them (stub-libraries.txt). The
 # targets are <name>_stand_in, since libAccessibility already has the target name Accessibility.
-set(ORIEL_STAND_INS PhotosUI _StoreKit_SwiftUI)
+set(POMLET_STAND_INS PhotosUI _StoreKit_SwiftUI)
 if (NOT SWIFT_TOOLCHAIN_FOUND)
-	list(APPEND ORIEL_STAND_INS Accessibility CoreTransferable SwiftUI WidgetKit)
+	list(APPEND POMLET_STAND_INS Accessibility CoreTransferable SwiftUI WidgetKit)
 endif()
-foreach(stand_in ${ORIEL_STAND_INS})
+foreach(stand_in ${POMLET_STAND_INS})
 	add_framework(${stand_in}
 		FAT
 		CURRENT_VERSION
@@ -55,7 +55,7 @@ foreach(stand_in ${ORIEL_STAND_INS})
 	add_dependencies(${stand_in}_stand_in AppIntents)
 endforeach()
 
-# SwiftUI.framework: Oriel's SwiftUI over AppKit views (src/SwiftUI), with the public type and metadata
+# SwiftUI.framework: Pomlet's SwiftUI over AppKit views (src/SwiftUI), with the public type and metadata
 # names apps bind. It needs the Swift toolchain, like the overlays it imports.
 if (SWIFT_TOOLCHAIN_FOUND)
 	set(DARLING_SWIFT_STDLIB_MODULES "${CMAKE_SOURCE_DIR}/src/external/swift/stdlib-modules")
@@ -67,7 +67,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 		MODULES AppKit Combine CoreText CoreGraphics os Foundation Dispatch CoreFoundation ObjectiveC Darwin
 		FLAGS
 			-Xcc -fmodule-map-file=${CMAKE_SOURCE_DIR}/src/external/swift/overlays/shims/overlay-shims.modulemap
-			-Xcc -fmodule-map-file=${CMAKE_CURRENT_SOURCE_DIR}/SwiftPM/OrielOSLog/module.modulemap
+			-Xcc -fmodule-map-file=${CMAKE_CURRENT_SOURCE_DIR}/SwiftPM/PomletOSLog/module.modulemap
 			-Xcc -I${CMAKE_SOURCE_DIR}/src/frameworks/CoreServices/include
 		LIBRARIES AppKit Foundation
 		# Apple declares ForEach in SwiftUICore, so its unconstrained SwiftUI extensions mangle with an extension

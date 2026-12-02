@@ -1,5 +1,5 @@
 #import <AppKit/AppKit.h>
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
 #import "NSViewFittingSize.h"
 #endif
 #include <math.h>
@@ -39,7 +39,7 @@ static void check(NSButton *button, const char *phase) {
     NSEdgeInsets insets = button.alignmentRectInsets;
     require(NSEqualSizes(intrinsic, NSMakeSize(MAX(cell.width - insets.left - insets.right, 0),
             MAX(cell.height - insets.top - insets.bottom, 0))), "standard button intrinsic matches cell metrics");
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
     NSError *error = nil;
     NSSize fitting;
     require(NSViewCalculateFittingSize(button, &fitting, &error), "private fitting query succeeds");

@@ -58,7 +58,7 @@ static void *moveWorker(void *raw) {
 int main(int argc, char **argv) {
     assert(argc == 2);
     /* Explicit runtime guard: this is not a native Trash integration test. */
-    assert(getenv("ORIEL_DARLING") && strcmp(getenv("ORIEL_DARLING"), "1") == 0);
+    assert(getenv("POMLET_DARLING") && strcmp(getenv("POMLET_DARLING"), "1") == 0);
     char home[PATH_MAX];
     assert(snprintf(home, sizeof(home), "%s/trash-no-replace.XXXXXX", argv[1]) < sizeof(home));
     assert(mkdtemp(home) != NULL);

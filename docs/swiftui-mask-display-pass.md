@@ -37,13 +37,13 @@ production rotation implementation is included.
 
 ## Verification
 
-`ORIEL_SWIFT_MODE=build-tests tools/build-swiftui-runtime <output-dylib>` builds
+`POMLET_SWIFT_MODE=build-tests tools/build-swiftui-runtime <output-dylib>` builds
 MaskReuse-test and MaskPixels-sdk-test with the existing probes. The owned probe
 checks 12 requests produce one raster image, identical nonvacuous pixels, next-pass
 rerender, updates/geometry/budgets, nesting/reentry, system palette changes,
 resolution context restoration, custom callback ordering and released controllers.
 
-`ORIEL_SWIFT_MODE=build-tests tools/build-mask-display-tests <output-directory>`
+`POMLET_SWIFT_MODE=build-tests tools/build-mask-display-tests <output-directory>`
 builds the private Darling traversal control and the genuine native system-color
 context control. Native verify mode runs the latter without Darling hooks. The
 traversal control covers inherited dispatch, override-before-super reentry,
@@ -60,6 +60,6 @@ uniform gray. The main document remained blank; readable document content and
 editing are still unverified. This demonstrates reuse in Word without proving
 that drawing is responsive or that device mask coverage work is eliminated.
 
-Optional `ORIEL_SWIFTUI_TRACE_MASKS=1` prints at most 128 attached-provider records
+Optional `POMLET_SWIFTUI_TRACE_MASKS=1` prints at most 128 attached-provider records
 with hit/miss/uncached/budget, shape/style type, revision and geometry. It records
 no glyph or document values.

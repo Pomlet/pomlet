@@ -75,7 +75,7 @@ int main(int argc, char **argv) {
             styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
         [window setReleasedWhenClosed:NO];
         WKWebViewConfiguration *config = [[[NSClassFromString(@"WKWebViewConfiguration") alloc] init] autorelease];
-        config.applicationNameForUserAgent = @"OrielOAuthFixture/1.0";
+        config.applicationNameForUserAgent = @"PomletOAuthFixture/1.0";
         config.websiteDataStore = [NSClassFromString(@"WKWebsiteDataStore") nonPersistentDataStore];
         WKWebView *view = [[NSClassFromString(@"WKWebView") alloc]
             initWithFrame:NSMakeRect(0, 0, 600, 400) configuration:config];

@@ -13,7 +13,7 @@ helper = source[start:end]
 harness = Path(__file__).with_name("exit-status-test.c.in").read_text()
 test = harness.replace("/* SHELL_EXIT_STATUS_HELPER */", helper)
 
-with tempfile.TemporaryDirectory(prefix="oriel-shellspawn-status-") as directory:
+with tempfile.TemporaryDirectory(prefix="pomlet-shellspawn-status-") as directory:
     path = Path(directory)
     (path / "test.c").write_text(test)
     subprocess.run([os.environ.get("CC", "cc"), "-Wall", "-Wextra", "-Werror", str(path / "test.c"), "-o", str(path / "test")], check=True)

@@ -49,11 +49,11 @@ establish a Word startup speedup or visual improvement.
 Build fixtures with the established Darwin compiler environment:
 
 ```nu
-$env.ORIEL_SWIFT_MODE = 'build-tests'
+$env.POMLET_SWIFT_MODE = 'build-tests'
 ./tools/build-coregraphics-clip-tests /tmp/clip-tests
 ```
 
-On macOS, `ORIEL_SWIFT_MODE=verify` builds and runs only the genuine SDK control.
-On Linux, `ORIEL_ONYX_RUNTIME` can select the link input for private subclass
+On macOS, `POMLET_SWIFT_MODE=verify` builds and runs only the genuine SDK control.
+On Linux, `POMLET_ONYX_RUNTIME` can select the link input for private subclass
 symbols. Run Linux-built fixtures separately in Darling, selecting the reviewed
 candidate with `DYLD_FRAMEWORK_PATH`; this builder never deploys it.

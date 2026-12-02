@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.13)
-project(OrielAssetCodecTests C CXX)
+project(PomletAssetCodecTests C CXX)
 
 get_filename_component(repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(codec "${repo_root}/src/external/lzfse/src")
 set(asset_catalog "${repo_root}/src/private-frameworks/CoreUI/AssetCatalog")
 include("${repo_root}/cmake/darling_cargo.cmake")
-cargo_staticlib(asset_catalog_rust "${asset_catalog}" oriel_asset_catalog)
+cargo_staticlib(asset_catalog_rust "${asset_catalog}" pomlet_asset_catalog)
 
 add_library(owned_lzfse STATIC
     "${codec}/lzfse_decode.c"

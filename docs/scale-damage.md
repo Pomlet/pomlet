@@ -13,14 +13,14 @@ hide/show, view identity and a host resize. The offline Debug provider build
 recompiled `Animation.swift` using the existing SwiftPM cache. Its exported
 symbols are unchanged.
 
-Word 16.113.4 loads the candidate from `/private/var/oriel-tests/scale-damage819`.
+Word 16.113.4 loads the candidate from `/private/var/pomlet-tests/scale-damage819`.
 A targeted document width change also resized its tiled popup. In the candidate
 run, the popup was uniform at the first capture, 2.48 seconds after the request;
 it contained content at 4.47 seconds. Word used 8.55 CPU seconds during the
 8.63-second observation. The baseline also used nearly a full core. These runs
 do not establish a sustained Word performance improvement or a black-frame fix.
-Both runs restored the document width and left windows in `oriel`.
+Both runs restored the document width and left windows in `pomlet`.
 
 Build, regression and live measurement evidence:
-`/tmp/oriel-session-scale-damage819`. Runtime SHA256:
+`/tmp/pomlet-session-scale-damage819`. Runtime SHA256:
 `e016d50b68c1ac467617ec8e4713211a5da4b05ae9f3779c25043b5be704c97e`.

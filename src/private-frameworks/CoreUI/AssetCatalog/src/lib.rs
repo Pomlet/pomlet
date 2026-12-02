@@ -1,7 +1,7 @@
 //! Checked reader for compiled asset catalogs (`.car` files): named colors,
 //! 1x/2x rasters and their dmp2 bitmap streams.
 //!
-//! From the Oriel CoreUI specs in docs/, the public xcbuild format
+//! From the Pomlet CoreUI specs in docs/, the public xcbuild format
 //! headers and statistics of observed catalogs. Every structure is bounds-
 //! and consistency-checked before use; anything unexpected is an error.
 

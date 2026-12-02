@@ -261,8 +261,8 @@ COMPATIBILITY_FUNCTION("_$s7SwiftUI9TextFieldVA2A0C0VRszrlE_5value9formatter16on
 
 /* SwiftUI's internal `Log.runtimeIssues: OSLog` getter, which applications import. It
  * returns a +1 log object, as a Swift getter does. */
-os_log_t OrielSwiftUIRuntimeIssuesLog(void) __asm__("_$s7SwiftUI3LogO013runtimeIssuesC0So9OS_os_logCvgZ");
-os_log_t OrielSwiftUIRuntimeIssuesLog(void)
+os_log_t PomletSwiftUIRuntimeIssuesLog(void) __asm__("_$s7SwiftUI3LogO013runtimeIssuesC0So9OS_os_logCvgZ");
+os_log_t PomletSwiftUIRuntimeIssuesLog(void)
 {
     return os_log_create("com.apple.runtime-issues", "SwiftUI");
 }

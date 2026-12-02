@@ -74,7 +74,7 @@ import AppKit
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("catalog.json")
         try Data(nativeSymbolProviderCatalog.utf8).write(to: url)
-        setenv("ORIEL_SWIFTUI_SYMBOL_CATALOG", url.path, 1)
+        setenv("POMLET_SWIFTUI_SYMBOL_CATALOG", url.path, 1)
         guard case .available(let catalog) = NativeSymbolResource.load(path: url.path) else { fatalError("bounded catalog load") }
         guard case .unavailable = NativeSymbolResource.load(path: nil) else { fatalError("missing catalog") }
 

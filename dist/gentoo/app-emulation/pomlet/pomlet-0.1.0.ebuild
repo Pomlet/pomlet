@@ -1,5 +1,5 @@
-# Oriel launcher and native helpers.
-# The Darling runtime is a container image that `oriel setup` pulls.
+# Pomlet launcher and native helpers.
+# The Darling runtime is a container image that `pomlet setup` pulls.
 
 EAPI=8
 
@@ -8,11 +8,11 @@ RUST_MIN_VER="1.89.0"
 inherit cargo cmake xdg
 
 DESCRIPTION="Install and run macOS applications on Linux in a Darling runtime container"
-SRC_URI="oriel-native-${PV}.tar.gz"
-S="${WORKDIR}/oriel-native-${PV}"
+SRC_URI="pomlet-native-${PV}.tar.gz"
+S="${WORKDIR}/pomlet-native-${PV}"
 RESTRICT="fetch"
 
-# The keystore is GPL-3+, the rest of Oriel MIT; the others belong to the vendored crates.
+# The keystore is GPL-3+, the rest of Pomlet MIT; the others belong to the vendored crates.
 LICENSE="MIT GPL-3+ Apache-2.0 BSD MPL-2.0 Unicode-3.0 ZLIB"
 SLOT="0"
 KEYWORDS="~amd64"
@@ -60,7 +60,7 @@ src_configure() {
 }
 
 src_compile() {
-	export ORIEL_LIBEXEC_DIR="${EPREFIX}/usr/libexec/oriel"
+	export POMLET_LIBEXEC_DIR="${EPREFIX}/usr/libexec/pomlet"
 	cargo_src_compile --manifest-path launcher/Cargo.toml
 	cargo_src_compile --manifest-path keystore/Cargo.toml
 
@@ -76,8 +76,8 @@ src_test() {
 
 src_install() {
 	# Each crate builds in its own target directory.
-	dobin "launcher/$(cargo_target_dir)/oriel" "keystore/$(cargo_target_dir)/oriel-keystore"
-	domenu launcher/data/oriel-installer.desktop
+	dobin "launcher/$(cargo_target_dir)/pomlet" "keystore/$(cargo_target_dir)/pomlet-keystore"
+	domenu launcher/data/pomlet-installer.desktop
 
 	local component
 	for component in "${COMPONENTS[@]}"; do

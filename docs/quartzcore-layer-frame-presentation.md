@@ -38,7 +38,7 @@ windows are moved or focused.
 ## Run the owned X gate
 
 Install the Linux-built fixture as
-`/private/var/oriel-tests/layer-frame-presentation/FramePresentation` in the
+`/private/var/pomlet-tests/layer-frame-presentation/FramePresentation` in the
 Darling prefix. Put the isolated AppKit/QuartzCore frameworks, including their
 required resource links, under its `candidate` directory. Start the private
 24-bit X server on `:100` in the actual Darling application's IPC namespace;
@@ -46,11 +46,11 @@ a host X server with MIT-SHM disabled also works. The runner does not provision
 frameworks, build the fixture, or start an X server.
 
 From the repository, run this Nushell command against the existing owned
-`oriel-darling-baseline` container:
+`pomlet-darling-baseline` container:
 
 ```nu
-let prefix = (podman volume inspect oriel-darling-prefix | from json | get 0.Mountpoint)
-python3 tests/appkit/layer_frame_presentation.py --prefix $prefix --display :100 --evidence-dir /tmp/oriel-frame-evidence -- podman exec oriel-darling-baseline sh -lc 'DPREFIX=/prefix DARLING_NOOVERLAYFS=1 darling shell /usr/bin/env DISPLAY=:100 DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_FRAMEWORK_PATH=/private/var/oriel-tests/layer-frame-presentation/candidate /private/var/oriel-tests/layer-frame-presentation/FramePresentation'
+let prefix = (podman volume inspect pomlet-darling-prefix | from json | get 0.Mountpoint)
+python3 tests/appkit/layer_frame_presentation.py --prefix $prefix --display :100 --evidence-dir /tmp/pomlet-frame-evidence -- podman exec pomlet-darling-baseline sh -lc 'DPREFIX=/prefix DARLING_NOOVERLAYFS=1 darling shell /usr/bin/env DISPLAY=:100 DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_FRAMEWORK_PATH=/private/var/pomlet-tests/layer-frame-presentation/candidate /private/var/pomlet-tests/layer-frame-presentation/FramePresentation'
 ```
 
 If libX11 is unavailable to Python's normal library lookup, add

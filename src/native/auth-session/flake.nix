@@ -1,5 +1,5 @@
 {
-  description = "Oriel system-browser authentication broker";
+  description = "Pomlet system-browser authentication broker";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 

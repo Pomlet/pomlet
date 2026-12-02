@@ -77,7 +77,7 @@ int main(void) { @autoreleasepool {
     sync(sender->connection, False);
     while (nextQueuedEvent()) {}
 
-    NSString *mode = @"OrielOwnedNativeWakeup";
+    NSString *mode = @"PomletOwnedNativeWakeup";
     NSTimer *expose = [NSTimer timerWithTimeInterval:0.05 target:sender
         selector:@selector(expose:) userInfo:nil repeats:NO];
     NSTimer *fallback = [NSTimer timerWithTimeInterval:1 target:sender

@@ -595,7 +595,7 @@ public struct GeometryProxy {
         self.view = view
     }
 
-    // Oriel has no coordinateSpace(name:) modifier, so a name resolves to the global space, as an unknown name does
+    // Pomlet has no coordinateSpace(name:) modifier, so a name resolves to the global space, as an unknown name does
     // in SwiftUI. The global space is the window's content view with a top-left origin.
     public func frame(in coordinateSpace: CoordinateSpace) -> CGRect {
         let local = CGRect(origin: .zero, size: bounds.size)

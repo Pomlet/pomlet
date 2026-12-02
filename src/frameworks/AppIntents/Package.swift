@@ -2,19 +2,19 @@
 import PackageDescription
 
 let package = Package(
-    name: "OrielSwiftUIRuntime",
+    name: "PomletSwiftUIRuntime",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "OrielSwiftUIRuntime", type: .dynamic, targets: ["SwiftUI"]),
+        .library(name: "PomletSwiftUIRuntime", type: .dynamic, targets: ["SwiftUI"]),
     ],
     targets: [
-        .systemLibrary(name: "OrielOSLog", path: "SwiftPM/OrielOSLog"),
+        .systemLibrary(name: "PomletOSLog", path: "SwiftPM/PomletOSLog"),
         // AppKit SDK 26.2 imports SwiftUICore without using its declarations.
         // Keep SDK SwiftUI implementations outside this replacement module.
         .target(name: "SwiftUICore", path: "SwiftPM/SwiftUICore",
                 swiftSettings: [.unsafeFlags(["-enable-library-evolution"])]),
         .target(name: "SwiftUI", dependencies: [
-                    "OrielOSLog", "SwiftUICore",
+                    "PomletOSLog", "SwiftUICore",
                 ],
                 path: "src/SwiftUI",
                 swiftSettings: [.unsafeFlags([

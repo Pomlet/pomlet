@@ -1,6 +1,6 @@
 @testable import SwiftUI
 import AppKit
-#if ORIEL_NATIVE
+#if POMLET_NATIVE
 #endif
 
 @main struct Main {
@@ -11,7 +11,7 @@ import AppKit
             Color(.sRGB, red: 0, green: 1, blue: 0, opacity: 1).frame(width: 100, height: 300),
             Color.blue.frame(width: 100, height: 300)
         )) }).background(Color.white)
-#if ORIEL_NATIVE
+#if POMLET_NATIVE
         let view = NSHostingView(rootView: ScrollView(.vertical, showsIndicators: false) { content }.frame(width: 120, height: 80))
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 120, height: 80), styleMask: [], backing: .buffered, defer: false)
         window.contentView = view
@@ -28,7 +28,7 @@ import AppKit
         }
         let scroll = find(view)!
         let document = scroll.documentView!
-#if ORIEL_NATIVE
+#if POMLET_NATIVE
         let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
         view.cacheDisplay(in: view.bounds, to: bitmap)
         let color = bitmap.colorAt(x: bitmap.pixelsWide/2, y: bitmap.pixelsHigh/2)!.usingColorSpace(.deviceRGB)!
@@ -47,7 +47,7 @@ import AppKit
 #endif
         let dominant = red > green && red > blue ? "red" : blue > red && blue > green ? "blue" : "other"
         fputs("SCROLL TOP docClass=\(type(of: document)) docFrame=\(document.frame) flipped=\(document.isFlipped) clip=\(scroll.contentView.bounds) dominant=\(dominant) rgb=\(red),\(green),\(blue)\n", stderr)
-#if ORIEL_NATIVE
+#if POMLET_NATIVE
         precondition(dominant == "red", "native SwiftUI initially shows first/top stripe")
 #else
         precondition(dominant == "red" && document.isFlipped, "SwiftUI scroll initially shows top stripe")

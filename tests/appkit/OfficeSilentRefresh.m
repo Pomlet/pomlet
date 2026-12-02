@@ -21,8 +21,8 @@ int main(void) {
     @autoreleasepool {
         // This standalone probe has no application identity. Never run it in
         // the real prefix or substitute an identity/credential-store provider.
-        if (!getenv("ORIEL_OWNED_CACHE_PREFIX") ||
-            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/oriel-owned-cache-marker"])
+        if (!getenv("POMLET_OWNED_CACHE_PREFIX") ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/pomlet-owned-cache-marker"])
             return 2;
 
         puts("SILENT REFRESH phase=isolated");

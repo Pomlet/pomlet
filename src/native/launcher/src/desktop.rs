@@ -1,7 +1,7 @@
 //! Desktop entries and icons for the installed applications, and the package installer handler.
 //!
 //! Each application gets `<bundle identifier>.desktop`, the name Wayland compositors derive from
-//! its app_id. Entries carry `X-Oriel-Bundle`, so entries of removed applications are found again.
+//! its app_id. Entries carry `X-Pomlet-Bundle`, so entries of removed applications are found again.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -16,9 +16,9 @@ use crate::apps::{self, Bundle};
 use crate::paths;
 use crate::session::{self, Session};
 
-const BUNDLE_KEY: &str = "X-Oriel-Bundle";
-const INSTALLER_KEY: &str = "X-Oriel-Installer";
-const INSTALLER_ENTRY: &str = "oriel-installer.desktop";
+const BUNDLE_KEY: &str = "X-Pomlet-Bundle";
+const INSTALLER_KEY: &str = "X-Pomlet-Installer";
+const INSTALLER_ENTRY: &str = "pomlet-installer.desktop";
 pub const INSTALLER_TYPES: [&str; 3] = ["application/x-xar", "application/vnd.apple.installer+xml", "application/x-apple-diskimage"];
 const ICON_SIZES: [u32; 7] = [16, 32, 48, 64, 128, 256, 512];
 
@@ -43,7 +43,7 @@ fn exec_command() -> Result<String> {
     let command = paths::command();
     let text = command.to_string_lossy();
     if !text.chars().all(|c| c.is_ascii_alphanumeric() || "/._+-".contains(c)) {
-        bail!("the oriel command {text:?} needs quoting in desktop entries; install it under a plain path");
+        bail!("the pomlet command {text:?} needs quoting in desktop entries; install it under a plain path");
     }
     Ok(text.into_owned())
 }
@@ -102,7 +102,7 @@ fn remove_icons(identifier: &str) {
     }
 }
 
-/// Entries written by Oriel: (path, bundle identifier or None for the installer).
+/// Entries written by Pomlet: (path, bundle identifier or None for the installer).
 fn managed() -> Vec<(PathBuf, Option<String>)> {
     let mut found = Vec::new();
     for entry in fs::read_dir(applications()).into_iter().flatten().flatten() {
@@ -122,8 +122,8 @@ fn managed() -> Vec<(PathBuf, Option<String>)> {
 
 /// The entry of the launcher before per-application entries.
 fn remove_legacy() {
-    let _ = fs::remove_file(applications().join("oriel-word.desktop"));
-    remove_icons("oriel-word");
+    let _ = fs::remove_file(applications().join("pomlet-word.desktop"));
+    remove_icons("pomlet-word");
 }
 
 /// Whether a package installed the installer entry in one of the system data directories.
@@ -138,11 +138,11 @@ fn packaged_installer() -> bool {
 fn write_installer(path: &Path, command: &str) -> Result<()> {
     write_entry(
         path,
-        "oriel-installer",
+        "pomlet-installer",
         &[
             ("Type", "Application".to_owned()),
             ("Name", "macOS Package Installer".to_owned()),
-            ("Comment", "Install macOS applications through Oriel".to_owned()),
+            ("Comment", "Install macOS applications through Pomlet".to_owned()),
             ("Exec", format!("{command} install --notify %f")),
             ("Icon", "system-software-install".to_owned()),
             ("Terminal", "false".to_owned()),
@@ -178,7 +178,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
         let mut fields = vec![
             ("Type", "Application".to_owned()),
             ("Name", bundle.name.clone()),
-            ("Comment", format!("{} for Mac through Oriel", bundle.name)),
+            ("Comment", format!("{} for Mac through Pomlet", bundle.name)),
             ("Exec", format!("{command} open --app {} %u", bundle.identifier)),
             ("Icon", icon),
             ("Terminal", "false".to_owned()),
@@ -197,7 +197,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
         write_entry(&applications().join(format!("{}.desktop", bundle.identifier)), &bundle.identifier, &fields)?;
         names.push(bundle.name);
     }
-    // Distribution packages ship data/oriel-installer.desktop; a user copy would shadow it.
+    // Distribution packages ship data/pomlet-installer.desktop; a user copy would shadow it.
     let installer = applications().join(INSTALLER_ENTRY);
     if packaged_installer() {
         if managed().iter().any(|(path, bundle)| bundle.is_none() && *path == installer) {
@@ -280,12 +280,12 @@ fn without_entries(text: &str, names: &BTreeSet<String>) -> String {
 pub fn command(profile: &Path, remove_entries: bool) -> Result<ExitCode> {
     if remove_entries {
         remove()?;
-        println!("oriel: removed the desktop entries");
+        println!("pomlet: removed the desktop entries");
         return Ok(ExitCode::SUCCESS);
     }
     let session = Session::load(profile)?;
-    let names = sync(&session.prefix().context("the container is missing; run `oriel setup`")?)?;
-    println!("oriel: desktop entries for {}", if names.is_empty() { "no applications".into() } else { names.join(", ") });
+    let names = sync(&session.prefix().context("the container is missing; run `pomlet setup`")?)?;
+    println!("pomlet: desktop entries for {}", if names.is_empty() { "no applications".into() } else { names.join(", ") });
     Ok(ExitCode::SUCCESS)
 }
 
@@ -304,8 +304,8 @@ mod tests {
 
     #[test]
     fn removed_entries_leave_the_associations() {
-        let names = BTreeSet::from(["oriel-installer.desktop".to_owned(), "com.example.Editor.desktop".to_owned()]);
-        let text = "[Default Applications]\napplication/x-xar=oriel-installer.desktop\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=com.example.Editor.desktop;org.gnome.TextEditor.desktop;\n";
+        let names = BTreeSet::from(["pomlet-installer.desktop".to_owned(), "com.example.Editor.desktop".to_owned()]);
+        let text = "[Default Applications]\napplication/x-xar=pomlet-installer.desktop\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=com.example.Editor.desktop;org.gnome.TextEditor.desktop;\n";
         let expected = "[Default Applications]\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=org.gnome.TextEditor.desktop;\n";
         assert_eq!(without_entries(text, &names), expected);
     }

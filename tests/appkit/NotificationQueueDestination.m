@@ -24,7 +24,7 @@ static BOOL check(NSNotificationQueue *queue, DeliveryProbe *destination,
 {
     unsigned expected = destination.deliveries + 1;
     unsigned otherBefore = other.deliveries;
-    [queue enqueueNotification:[NSNotification notificationWithName:@"OrielQueueDestination" object:nil]
+    [queue enqueueNotification:[NSNotification notificationWithName:@"PomletQueueDestination" object:nil]
                  postingStyle:style coalesceMask:NSNotificationNoCoalescing forModes:nil];
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:0.2];
     while (destination.deliveries < expected && [deadline timeIntervalSinceNow] > 0)
@@ -45,9 +45,9 @@ int main(void)
         DeliveryProbe *privateProbe = [[DeliveryProbe alloc] init];
         DeliveryProbe *defaultProbe = [[DeliveryProbe alloc] init];
         [privateCenter addObserver:privateProbe selector:@selector(receive:)
-                            name:@"OrielQueueDestination" object:nil];
+                            name:@"PomletQueueDestination" object:nil];
         [defaultCenter addObserver:defaultProbe selector:@selector(receive:)
-                            name:@"OrielQueueDestination" object:nil];
+                            name:@"PomletQueueDestination" object:nil];
         NSNotificationQueue *queue = [[NSNotificationQueue alloc] initWithNotificationCenter:privateCenter];
         CFRunLoopSourceContext context = { .perform = keepAlive };
         CFRunLoopSourceRef source = CFRunLoopSourceCreate(NULL, 0, &context);

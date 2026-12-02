@@ -25,7 +25,7 @@ import zlib
 
 helper, library, output_directory, certificate, key = sys.argv[1:6]
 xtst_library = sys.argv[6] if len(sys.argv) == 7 else None
-private_display = os.environ.get("ORIEL_NATIVE_TEST_DISPLAY")
+private_display = os.environ.get("POMLET_NATIVE_TEST_DISPLAY")
 assert private_display and os.environ.get("DISPLAY") == private_display != ":0", \
     "Use the runner-owned private display"
 directory = Path(output_directory)
@@ -93,7 +93,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         requests.append(self.path)
         header_seen.append(self.headers.get("X-Fixture", ""))
         application_agent_seen.append((self.path,
-            self.headers.get('User-Agent', '').endswith(' OrielNativeFixture/1.0')))
+            self.headers.get('User-Agent', '').endswith(' PomletNativeFixture/1.0')))
         if self.path == '/redirect-callback':
             self.send_response(302)
             self.send_header('Location', '/callback?code=owned-fixture-only')
@@ -295,15 +295,15 @@ try:
             png_chunk(b'IDAT', zlib.compress(pixels)) + png_chunk(b'IEND', b''))
         # A child drawable can contain pixels while its compositor scene is
         # blank. Verify the actual private Weston output when that backend runs.
-        if os.environ.get('ORIEL_WESTON_SCREENSHOOTER'):
+        if os.environ.get('POMLET_WESTON_SCREENSHOOTER'):
             deadline = time.monotonic() + 8
             with tempfile.TemporaryDirectory(dir=directory, prefix='scene-') as scene_directory:
                 scene_directory = Path(scene_directory)
                 while True:
-                    subprocess.run([os.environ['ORIEL_WESTON_SCREENSHOOTER']], cwd=scene_directory,
+                    subprocess.run([os.environ['POMLET_WESTON_SCREENSHOOTER']], cwd=scene_directory,
                         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
                     scene = max(scene_directory.glob('wayland-screenshot*.png'), key=lambda p: p.stat().st_mtime_ns)
-                    marked = int(subprocess.check_output([os.environ['ORIEL_SCENE_PIXELS'],
+                    marked = int(subprocess.check_output([os.environ['POMLET_SCENE_PIXELS'],
                         str(scene), '0x1183dd'], text=True))
                     shutil.copy2(scene, directory / 'compositor-render.png')
                     if marked >= 10000:
@@ -401,7 +401,7 @@ try:
         name, value = b'X-Fixture', b'header-pass-through'
         request = (struct.pack('!II', len(uri), 1) + uri +
             struct.pack('!II', len(name), len(value)) + name + value)
-        engine.send(11, b'OrielNativeFixture/1.0')
+        engine.send(11, b'PomletNativeFixture/1.0')
         engine.send(7, request, fragmented=True)
         engine.finish_load()
         assert '/allowed' in requests and '/blocked' not in requests
@@ -504,7 +504,7 @@ try:
 
     with Engine() as engine:
         engine.create()
-        if os.environ.get('ORIEL_WEBVIEW_PUBLIC_TLS') == '1':
+        if os.environ.get('POMLET_WEBVIEW_PUBLIC_TLS') == '1':
             engine.send(2, b'https://example.com/')
             engine.finish_load()
         engine.send(2, ('https://127.0.0.1:%d/tls-untrusted' % tls_server.server_port).encode())

@@ -51,35 +51,35 @@ int main(void) {
             assert(([db executeUpdate:@"CREATE TABLE uti_tag(uti INTEGER,tag TEXT,value TEXT COLLATE NOCASE)"]));
             assert(([db executeUpdate:@"CREATE TABLE uti_icon(uti INTEGER,file TEXT)"]));
         }];
-        addType(@"org.oriel.root", @[]);
-        addType(@"org.oriel.left", @[@"org.oriel.root"]);
-        addType(@"org.oriel.right", @[@"org.oriel.root"]);
-        addType(@"org.oriel.leaf", @[@"org.oriel.left", @"org.oriel.right"]);
-        addType(@"org.oriel.quote'leaf", @[@"org.oriel.leaf"]);
-        addType(@"org.oriel.cycle-a", @[@"org.oriel.cycle-b"]);
-        addType(@"org.oriel.cycle-b", @[@"ORG.ORIEL.CYCLE-A"]);
-        checkParents(@"org.oriel.leaf", @[@"org.oriel.left", @"org.oriel.right"]);
-        checkParents(@"ORG.ORIEL.ROOT", @[]);
-        checkParents(@"org.oriel.unknown", nil);
-        check(@"org.oriel.leaf", @"org.oriel.left", YES);
-        check(@"org.oriel.leaf", @"org.oriel.root", YES);
-        check(@"ORG.ORIEL.LEAF", @"ORG.ORIEL.ROOT", YES);
-        check(@"org.oriel.root", @"org.oriel.leaf", NO);
-        check(@"org.oriel.leaf", @"org.oriel.unknown", NO);
-        check(@"org.oriel.quote'leaf", @"org.oriel.root", YES);
-        check(@"org.oriel.cycle-a", @"org.oriel.root", NO);
-        check(@"org.oriel.cycle-a", @"org.oriel.cycle-b", YES);
-        check(@"org.oriel.unknown", @"ORG.ORIEL.UNKNOWN", YES);
+        addType(@"org.pomlet.root", @[]);
+        addType(@"org.pomlet.left", @[@"org.pomlet.root"]);
+        addType(@"org.pomlet.right", @[@"org.pomlet.root"]);
+        addType(@"org.pomlet.leaf", @[@"org.pomlet.left", @"org.pomlet.right"]);
+        addType(@"org.pomlet.quote'leaf", @[@"org.pomlet.leaf"]);
+        addType(@"org.pomlet.cycle-a", @[@"org.pomlet.cycle-b"]);
+        addType(@"org.pomlet.cycle-b", @[@"ORG.POMLET.CYCLE-A"]);
+        checkParents(@"org.pomlet.leaf", @[@"org.pomlet.left", @"org.pomlet.right"]);
+        checkParents(@"ORG.POMLET.ROOT", @[]);
+        checkParents(@"org.pomlet.unknown", nil);
+        check(@"org.pomlet.leaf", @"org.pomlet.left", YES);
+        check(@"org.pomlet.leaf", @"org.pomlet.root", YES);
+        check(@"ORG.POMLET.LEAF", @"ORG.POMLET.ROOT", YES);
+        check(@"org.pomlet.root", @"org.pomlet.leaf", NO);
+        check(@"org.pomlet.leaf", @"org.pomlet.unknown", NO);
+        check(@"org.pomlet.quote'leaf", @"org.pomlet.root", YES);
+        check(@"org.pomlet.cycle-a", @"org.pomlet.root", NO);
+        check(@"org.pomlet.cycle-a", @"org.pomlet.cycle-b", YES);
+        check(@"org.pomlet.unknown", @"ORG.POMLET.UNKNOWN", YES);
 
         // A new imported declaration must affect the next call in this process.
-        addType(@"org.oriel.cycle-b", @[@"org.oriel.root"]);
-        check(@"org.oriel.cycle-a", @"org.oriel.root", YES);
+        addType(@"org.pomlet.cycle-b", @[@"org.pomlet.root"]);
+        check(@"org.pomlet.cycle-a", @"org.pomlet.root", YES);
         [registry inDatabase:^(FMDatabase *db) {
-            assert(([db executeUpdate:@"DELETE FROM uti_conforms WHERE conforms_to=?", @"org.oriel.root"]));
+            assert(([db executeUpdate:@"DELETE FROM uti_conforms WHERE conforms_to=?", @"org.pomlet.root"]));
         }];
-        checkParents(@"org.oriel.left", @[]);
-        check(@"org.oriel.leaf", @"org.oriel.root", NO);
-        check(@"org.oriel.cycle-a", @"org.oriel.root", NO);
+        checkParents(@"org.pomlet.left", @[]);
+        check(@"org.pomlet.leaf", @"org.pomlet.root", NO);
+        check(@"org.pomlet.cycle-a", @"org.pomlet.root", NO);
 
         CFStringRef word = CFSTR("org.openxmlformats.wordprocessingml.document");
         CFArrayRef extensions = UTTypeCopyAllTagsWithClass(word, kUTTagClassFilenameExtension);
@@ -99,15 +99,15 @@ int main(void) {
             CFSTR("docx"), CFSTR("public.directory")) == NULL);
 
         // Registered declarations override builtins and stay live between calls.
-        addType((NSString *)word, @[@"org.oriel.root"]);
+        addType((NSString *)word, @[@"org.pomlet.root"]);
         [registry inDatabase:^(FMDatabase *db) {
             assert(([db executeUpdate:@"INSERT INTO uti_tag SELECT id,?,? FROM uti WHERE type_identifier=?",
-                (NSString *)kUTTagClassFilenameExtension, @"orieldoc", (NSString *)word]));
+                (NSString *)kUTTagClassFilenameExtension, @"pomletdoc", (NSString *)word]));
         }];
         extensions = UTTypeCopyAllTagsWithClass(word, kUTTagClassFilenameExtension);
-        assert([(NSArray *)extensions isEqualToArray:@[@"orieldoc"]]);
+        assert([(NSArray *)extensions isEqualToArray:@[@"pomletdoc"]]);
         CFRelease(extensions);
-        assert(UTTypeConformsTo(word, CFSTR("org.oriel.root")));
+        assert(UTTypeConformsTo(word, CFSTR("org.pomlet.root")));
         assert(!UTTypeConformsTo(word, CFSTR("public.data")));
         assert(UTTypeCreateAllIdentifiersForTag(kUTTagClassFilenameExtension, CFSTR("docx"), NULL) == NULL);
         [registry inDatabase:^(FMDatabase *db) {

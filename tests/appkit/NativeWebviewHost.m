@@ -5,7 +5,7 @@
 
 // Driven by the Linux browser probe on a private display. The companion receives
 // only the native child-window identifier and signals completion with a file.
-@interface NSWindow (OrielNativeBrowserFixture)
+@interface NSWindow (PomletNativeBrowserFixture)
 - (id)platformWindow;
 @end
 

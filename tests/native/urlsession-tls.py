@@ -74,7 +74,7 @@ def main():
         results.append(entry)
         print(json.dumps(entry), flush=True)
 
-    parent = prefix / 'private/var/oriel-tests'
+    parent = prefix / 'private/var/pomlet-tests'
     parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='owned-tls-', dir=parent) as temporary:
         private = Path(temporary)

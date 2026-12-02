@@ -27,7 +27,7 @@ int main(void) {
         [NSApplication sharedApplication];
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
         for (NSNumber *axis in @[@NO, @YES]) {
-            NSString *name = [NSString stringWithFormat:@"org.oriel.tests.split.%@",
+            NSString *name = [NSString stringWithFormat:@"org.pomlet.tests.split.%@",
                     [[NSProcessInfo processInfo] globallyUniqueString]];
             NSString *key = [@"NSSplitView Subview Frames " stringByAppendingString:name];
             NSSplitView *split = makeSplit(axis.boolValue);

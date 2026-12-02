@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <dlfcn.h>
 
-@interface NSFont (OrielLegacyGlyphs)
+@interface NSFont (PomletLegacyGlyphs)
 - (NSUInteger)getGlyphs:(NSGlyph *)glyphs forCharacters:(unichar *)characters length:(NSUInteger)length;
 @end
 

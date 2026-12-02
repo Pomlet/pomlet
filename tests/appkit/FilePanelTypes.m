@@ -280,7 +280,7 @@ static void checkOpenRanges(NSWindow *parent)
 {
     NSString *root = directory();
     NSFileManager *manager = [NSFileManager defaultManager];
-    for (NSString *name in @[@"first.oriel-a", @"middle.oriel-b", @"last.oriel-c"])
+    for (NSString *name in @[@"first.pomlet-a", @"middle.pomlet-b", @"last.pomlet-c"])
         assert([[@"Owned range file\n" dataUsingEncoding:NSUTF8StringEncoding]
             writeToFile:[root stringByAppendingPathComponent:name] atomically:YES]);
     NSOpenPanel *panel = [NSOpenPanel openPanel];
@@ -336,8 +336,8 @@ int main(void)
         [parent makeKeyAndOrderFront:nil];
         checkSave(parent, @[@"docx"], nil, @"new report", NO, nil, @"new report.docx");
         checkSave(parent, @[@"docx"], nil, @"report.DOCX", NO, nil, @"report.DOCX");
-        checkSave(parent, @[@"docx"], nil, @"release.oriel-unregistered-1027", NO, nil,
-            @"release.oriel-unregistered-1027.docx");
+        checkSave(parent, @[@"docx"], nil, @"release.pomlet-unregistered-1027", NO, nil,
+            @"release.pomlet-unregistered-1027.docx");
         checkSave(parent, @[@"docx"], nil, @"report.txt", NO, @"Use .docx", @"report.docx");
         checkSave(parent, @[@"docx"], nil, @"report.txt", NO, @"Cancel", nil);
         checkSave(parent, @[@"docx"], nil, @"report.txt", YES, @"Use .txt", @"report.txt");

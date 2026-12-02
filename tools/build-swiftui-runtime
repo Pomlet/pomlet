@@ -2,10 +2,10 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
-runtime_output=${1:-"$repo_root/debbuild/compat/libOrielSwiftUIRuntime.dylib"}
+runtime_output=${1:-"$repo_root/debbuild/compat/libPomletSwiftUIRuntime.dylib"}
 if (( $# > 0 )); then shift; fi
 requested_products=("$@")
 
@@ -37,7 +37,7 @@ for product in "${requested_products[@]}"; do
         *-sdk-test) name=${product%-sdk-test}; suite=swiftui-sdk ;;
         *-test)
             name=${product%-test}; suite=swiftui
-            if [[ $ORIEL_SWIFT_CONFIGURATION != debug ]]; then
+            if [[ $POMLET_SWIFT_CONFIGURATION != debug ]]; then
                 echo 'Owned fixtures require the Debug configuration for @testable imports.' >&2
                 exit 1
             fi
@@ -53,42 +53,42 @@ done
 mkdir -p "$(dirname "$runtime_output")"
 
 provider_output_dir=$(cd "$(dirname "$runtime_output")" && pwd)
-oriel_swift_package_build "$repo_root/src/frameworks/AppIntents" OrielSwiftUIRuntime \
-    "${ORIEL_SWIFT_SCRATCH_PATH:-$repo_root/debbuild/compat/.swiftpm/SwiftUI}"
-cp "$ORIEL_SWIFT_BIN_PATH/libOrielSwiftUIRuntime.dylib" "$runtime_output"
-oriel_swift_package_copy_module SwiftUI "$provider_output_dir"
+pomlet_swift_package_build "$repo_root/src/frameworks/AppIntents" PomletSwiftUIRuntime \
+    "${POMLET_SWIFT_SCRATCH_PATH:-$repo_root/debbuild/compat/.swiftpm/SwiftUI}"
+cp "$POMLET_SWIFT_BIN_PATH/libPomletSwiftUIRuntime.dylib" "$runtime_output"
+pomlet_swift_package_copy_module SwiftUI "$provider_output_dir"
 
-if [[ $ORIEL_SWIFT_MODE == build ]] && (( ${#requested_products[@]} == 0 )); then exit 0; fi
+if [[ $POMLET_SWIFT_MODE == build ]] && (( ${#requested_products[@]} == 0 )); then exit 0; fi
 
 # The test-only private-import provider is built once and reused by native targets.
 # Keep it and its executables separate from the production provider artifacts.
 owned_output_dir="$provider_output_dir/owned-tests"
-owned_scratch_path=${ORIEL_SWIFT_OWNED_SCRATCH_PATH:-${ORIEL_SWIFT_SCRATCH_PATH:-$repo_root/debbuild/compat/.swiftpm/SwiftUI}/owned-tests}
+owned_scratch_path=${POMLET_SWIFT_OWNED_SCRATCH_PATH:-${POMLET_SWIFT_SCRATCH_PATH:-$repo_root/debbuild/compat/.swiftpm/SwiftUI}/owned-tests}
 owned_package_flags=(-Xswiftc -enable-private-imports)
 if [[ $(uname -s) != Darwin ]]; then
     owned_package_flags+=(--disable-get-task-allow-entitlement)
 fi
 if (( ${#requested_products[@]} == 0 )); then
-    if [[ $ORIEL_SWIFT_CONFIGURATION != debug ]]; then
+    if [[ $POMLET_SWIFT_CONFIGURATION != debug ]]; then
         echo 'Owned fixtures require the Debug configuration for @testable imports.' >&2
         exit 1
     fi
-    oriel_swift_package_build "$repo_root/tests" "" "$owned_scratch_path" "${owned_package_flags[@]}"
+    pomlet_swift_package_build "$repo_root/tests" "" "$owned_scratch_path" "${owned_package_flags[@]}"
 fi
 for runtime_test in "$repo_root"/tests/swiftui/*.swift "$repo_root"/tests/swiftui-shared/*.swift; do
     product="$(basename "$runtime_test" .swift)-test"
     if ! fixture_selected "$product"; then continue; fi
-    if [[ $ORIEL_SWIFT_CONFIGURATION != debug ]]; then
+    if [[ $POMLET_SWIFT_CONFIGURATION != debug ]]; then
         echo 'Owned fixtures require the Debug configuration for @testable imports.' >&2
         exit 1
     fi
     if (( ${#requested_products[@]} > 0 )); then
-        oriel_swift_package_build "$repo_root/tests" "$product" "$owned_scratch_path" "${owned_package_flags[@]}"
+        pomlet_swift_package_build "$repo_root/tests" "$product" "$owned_scratch_path" "${owned_package_flags[@]}"
     fi
     mkdir -p "$owned_output_dir"
-    cp "$ORIEL_SWIFT_BIN_PATH/$product" "$owned_output_dir/"
-    cp "$ORIEL_SWIFT_BIN_PATH/libOrielSwiftUIRuntime.dylib" "$owned_output_dir/"
-    oriel_verify_native "$owned_output_dir/$product"
+    cp "$POMLET_SWIFT_BIN_PATH/$product" "$owned_output_dir/"
+    cp "$POMLET_SWIFT_BIN_PATH/libPomletSwiftUIRuntime.dylib" "$owned_output_dir/"
+    pomlet_verify_native "$owned_output_dir/$product"
 done
 
 # SDK probes exercise the public binary interface and run in Darling.
@@ -96,7 +96,7 @@ for sdk_test in "$repo_root"/tests/swiftui-sdk/*.swift "$repo_root"/tests/swiftu
     product="$(basename "$sdk_test" .swift)-sdk-test"
     if ! fixture_selected "$product"; then continue; fi
     sdk_probe="$(dirname "$runtime_output")/$(basename "$sdk_test" .swift)-sdk-test"
-    sdk_flags=(-D ORIEL_SWIFTUI_SDK)
+    sdk_flags=(-D POMLET_SWIFTUI_SDK)
     if [[ $(basename "$sdk_test") == RuntimeIssuesLog.swift ]]; then
         sdk_flags+=(-O)
     fi
@@ -106,9 +106,9 @@ for sdk_test in "$repo_root"/tests/swiftui-sdk/*.swift "$repo_root"/tests/swiftu
     fi
 
     if [[ $(basename "$sdk_test") == NamedAccessibilityActions.swift || $(basename "$sdk_test") == SymbolRenderingMode.swift || $(basename "$sdk_test") == ButtonLocalized.swift ]]; then
-        sdk_flags+=(-D ORIEL_DARLING)
+        sdk_flags+=(-D POMLET_DARLING)
     fi
 
-    oriel_swiftc -parse-as-library \
+    pomlet_swiftc -parse-as-library \
         ${sdk_flags[@]+"${sdk_flags[@]}"} "$sdk_test" -o "$sdk_probe"
 done

@@ -27,7 +27,7 @@ static void collect(void *info, const CGPathElement *element) {
     }
 }
 
-void OrielArcSeed(CGMutablePathRef path) {
+void PomletArcSeed(CGMutablePathRef path) {
     CGPathMoveToPoint(path, NULL, 4, 5);
 }
 
@@ -49,11 +49,11 @@ static size_t raster(CGPathRef path, unsigned char *pixels) {
     return coverage;
 }
 
-bool OrielArcCheck(CGPathRef path, CGPoint center, CGFloat radius,
+bool PomletArcCheck(CGPathRef path, CGPoint center, CGFloat radius,
                    CGFloat start, CGFloat end, bool clockwise,
                    CGAffineTransform transform, bool seeded) {
     CGMutablePathRef reference = CGPathCreateMutable();
-    if (seeded) OrielArcSeed(reference);
+    if (seeded) PomletArcSeed(reference);
     CGPathAddArc(reference, &transform, center.x, center.y, radius, start, end, clockwise);
     struct Elements actual = {0}, expected = {0};
     CGPathApply(path, &actual, collect);

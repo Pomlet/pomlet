@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
 #import <Onyx2D/O2Image.h>
 static O2ImageFunction_read_a8u originalReader;
 static unsigned reads;
@@ -78,7 +78,7 @@ int main(void) {
     CGContextSetInterpolationQuality(cached, kCGInterpolationHigh);
     CGContextSetInterpolationQuality(reference, kCGInterpolationHigh);
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     originalReader = ((O2Image *)image)->_read_a8u;
     ((O2Image *)image)->_read_a8u = countRead;
     draw(cached, image, 0, 0);
@@ -105,7 +105,7 @@ int main(void) {
         }
     }
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     // Preserve Darling's existing reads from externally owned provider storage.
     unsigned char external[64];
     maskBytes(external, 17);

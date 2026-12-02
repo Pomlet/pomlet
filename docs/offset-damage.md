@@ -21,12 +21,12 @@ provider has no added or removed exports relative to the previous live provider.
 It builds offline in 10.83 seconds using the existing container/SwiftPM cache,
 with Debug compilation, two CPU cores and 3 GiB build memory.
 
-Evidence and artifacts: `/tmp/oriel-session-redraw814`. Private Word launcher:
-`/tmp/oriel-word-doc-run-offset814.sh`. This regression establishes damage behavior;
+Evidence and artifacts: `/tmp/pomlet-session-redraw814`. Private Word launcher:
+`/tmp/pomlet-word-doc-run-offset814.sh`. This regression establishes damage behavior;
 it does not prove that Word's active animations become idle or that resize black
 frames are fixed.
 
-Word 16.113.4 launches with the candidate in `oriel`. A transient startup sample
+Word 16.113.4 launches with the candidate in `pomlet`. A transient startup sample
 was approximately 8% of a core, but a later sample with the upgrade-plan popup
 mapped again reached approximately 99%. No sustained Word CPU reduction is
 established. The source trace also shows each child focus reconstructing all

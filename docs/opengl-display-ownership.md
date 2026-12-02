@@ -44,7 +44,7 @@ EGL/X11 libraries, and the Darling ObjC headers for the weak-owner controls.
 
 Build with `tools/build-opengl-display-ownership-tests`, using the compiler and
 SDK settings in [Darwin Swift builds](darwin-swift-builds.md). The OpenGL link
-input must contain the new ownership APIs; `ORIEL_OPENGL_LIBRARY` can select a
+input must contain the new ownership APIs; `POMLET_OPENGL_LIBRARY` can select a
 rebuilt provider instead of the default cached build. Run the resulting controls
 in Darling with the matching OpenGL and X11 backend providers.
 

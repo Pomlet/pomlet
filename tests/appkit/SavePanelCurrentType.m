@@ -104,10 +104,10 @@ int main(void)
         panel.allowedFileTypes = @[@"txt"];
         assert(same(panel.currentContentType, @"public.plain-text"));
         id data = [types importedTypeWithIdentifier:@"public.data"];
-        id custom = [types importedTypeWithIdentifier:@"org.oriel.local-type" conformingToType:data];
+        id custom = [types importedTypeWithIdentifier:@"org.pomlet.local-type" conformingToType:data];
         panel.allowedContentTypes = @[custom];
         panel.currentContentType = custom;
-        assert(same(panel.currentContentType, @"org.oriel.local-type"));
+        assert(same(panel.currentContentType, @"org.pomlet.local-type"));
         id item = [types importedTypeWithIdentifier:@"public.item"];
         @try { panel.currentContentType = item; assert(!"Invalid type accepted"); }
         @catch (NSException *exception) { assert([exception.name isEqualToString:NSInvalidArgumentException]); }

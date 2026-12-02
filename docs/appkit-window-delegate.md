@@ -44,4 +44,4 @@ unmapped while the owned document stayed visible with its upright paragraph.
 This satisfies the deployed close gate for the earlier dangling-delegate fault.
 It does not establish editing, saving or reopening, and much of the document
 window's surrounding UI remains blank. Scratch evidence is retained under
-`/tmp/oriel-session-word771-window-events/validation.json`.
+`/tmp/pomlet-session-word771-window-events/validation.json`.

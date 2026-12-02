@@ -1,6 +1,6 @@
-# Oriel launcher and native helpers.
-# The Darling runtime is a container image that `oriel setup` pulls.
-pkgname=oriel
+# Pomlet launcher and native helpers.
+# The Darling runtime is a container image that `pomlet setup` pulls.
+pkgname=pomlet
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='Install and run macOS applications on Linux in a Darling runtime container'
@@ -9,12 +9,12 @@ license=(MIT GPL-3.0-or-later)
 depends=(dbus desktop-file-utils glib-networking glib2 gtk4 json-glib libsecret libsoup3 libx11 podman webkitgtk-6.0 xdg-utils)
 makedepends=(cargo cmake pkgconf)
 options=(!lto)
-source=("oriel-native-$pkgver.tar.gz")
+source=("pomlet-native-$pkgver.tar.gz")
 sha256sums=('dda2c9fafd8a095e1dc4877846406bb20df38292cd50aa6d91b6b1edd114a49a')
 
 build() {
-  cd "oriel-native-$pkgver"
-  export CARGO_TARGET_DIR=target ORIEL_LIBEXEC_DIR=/usr/lib/oriel
+  cd "pomlet-native-$pkgver"
+  export CARGO_TARGET_DIR=target POMLET_LIBEXEC_DIR=/usr/lib/pomlet
   cargo build --frozen --release --manifest-path launcher/Cargo.toml
   cargo build --frozen --release --manifest-path keystore/Cargo.toml
 
@@ -26,14 +26,14 @@ build() {
 }
 
 check() {
-  cd "oriel-native-$pkgver"
+  cd "pomlet-native-$pkgver"
   CARGO_TARGET_DIR=target cargo test --frozen --release --manifest-path launcher/Cargo.toml
 }
 
 package() {
-  cd "oriel-native-$pkgver"
-  install -Dm755 target/release/oriel target/release/oriel-keystore -t "$pkgdir/usr/bin"
-  install -Dm644 launcher/data/oriel-installer.desktop -t "$pkgdir/usr/share/applications"
+  cd "pomlet-native-$pkgver"
+  install -Dm755 target/release/pomlet target/release/pomlet-keystore -t "$pkgdir/usr/bin"
+  install -Dm644 launcher/data/pomlet-installer.desktop -t "$pkgdir/usr/share/applications"
 
   for component in webview auth-session; do
     DESTDIR="$pkgdir" cmake --install "build-$component"

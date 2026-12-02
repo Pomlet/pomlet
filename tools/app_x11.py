@@ -27,7 +27,7 @@ class _WindowAttributes(c.Structure):
 
 
 def library(name, soname):
-    override = os.environ.get('ORIEL_' + name.upper() + '_LIBRARY')
+    override = os.environ.get('POMLET_' + name.upper() + '_LIBRARY')
     candidates = [override] if override else [ctypes.util.find_library(name), soname]
     if not override:
         # Nixpkgs names the X libraries in lower case now (libx11, libxcomposite).
@@ -38,7 +38,7 @@ def library(name, soname):
             return c.CDLL(candidate)
         except OSError:
             continue
-    raise RuntimeError(f'Cannot load {name}; set ORIEL_{name.upper()}_LIBRARY to its library path')
+    raise RuntimeError(f'Cannot load {name}; set POMLET_{name.upper()}_LIBRARY to its library path')
 
 
 def chunk(kind, data):

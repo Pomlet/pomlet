@@ -8,7 +8,7 @@ use crate::diagnostics::{Diag, Diagnostics};
 
 const MAX_PIXELS: i64 = 2_000_000;
 const GRID: usize = 32;
-const PROBE_WORLD: &str = "oriel-probe";
+const PROBE_WORLD: &str = "pomlet-probe";
 
 pub async fn run(view: &WebView, diagnostics: &Diagnostics) {
     if !diagnostics.render_budget_left() {

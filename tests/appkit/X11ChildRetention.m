@@ -5,12 +5,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef void *OrielCGLWindowRef;
-extern OrielCGLWindowRef CGLGetWindow(void *nativeWindow);
-extern CGLError CGLContextMakeCurrentAndAttachToWindow(CGLContextObj, OrielCGLWindowRef);
-extern void CGLDestroyWindow(OrielCGLWindowRef);
+typedef void *PomletCGLWindowRef;
+extern PomletCGLWindowRef CGLGetWindow(void *nativeWindow);
+extern CGLError CGLContextMakeCurrentAndAttachToWindow(CGLContextObj, PomletCGLWindowRef);
+extern void CGLDestroyWindow(PomletCGLWindowRef);
 
-@interface NSObject (OrielBackendChild)
+@interface NSObject (PomletBackendChild)
 - (id)platformWindow;
 - (id)createSubWindowWithFrame:(CGRect)frame;
 - (void *)nativeWindow;
@@ -28,7 +28,7 @@ extern void CGLDestroyWindow(OrielCGLWindowRef);
     NSWindow *_window;
     id _child;
     CGLContextObj _context;
-    OrielCGLWindowRef _drawable;
+    PomletCGLWindowRef _drawable;
     CGRect _frame;
     const char *_path;
     long _offset;
@@ -149,14 +149,14 @@ int main(int argc, char **argv) {
     [NSApplication sharedApplication];
     NSWindow *window = [[RetentionWindow alloc] initWithContentRect:NSMakeRect(60, 60, 700, 500)
         styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-    [window setTitle:@"OrielChildRetentionOracle"];
+    [window setTitle:@"PomletChildRetentionOracle"];
     [window setReleasedWhenClosed:NO];
 
     Controller *controller = [[Controller alloc] initWithWindow:window commands:argv[1]];
     [NSTimer scheduledTimerWithTimeInterval:.05 target:controller selector:@selector(poll:)
         userInfo:nil repeats:YES];
     [window orderFront:nil];
-    fprintf(stderr, "CHILD ready title=OrielChildRetentionOracle\n");
+    fprintf(stderr, "CHILD ready title=PomletChildRetentionOracle\n");
     fflush(stderr);
     [NSApp run];
 

@@ -31,7 +31,7 @@ use crate::store::Store;
 use crate::x11::Embedded;
 
 const POLICY_TIMEOUT: Duration = Duration::from_secs(30);
-const SCRIPT_HANDLER: &str = "orielScript";
+const SCRIPT_HANDLER: &str = "pomletScript";
 /// Queued output above which a staged view holds back its next frame.
 const MAX_QUEUED: usize = 8 << 20;
 const QUEUE_POLL: Duration = Duration::from_millis(4);

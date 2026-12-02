@@ -31,7 +31,7 @@ therefore proves a Darling workflow only, not native input parity or a native
 button-routing regression. The primitive factory fixture provides native event
 metadata evidence independently. No product event routing is changed here.
 
-Use tools/build-swiftui-button-mouse-test with ORIEL_SWIFT_MODE=build or
+Use tools/build-swiftui-button-mouse-test with POMLET_SWIFT_MODE=build or
 build-tests and the existing Darwin Swift build environment. The thin builder
 only compiles and explicitly rejects verify mode; its default is build on both
 Linux and macOS. Run the executable separately in Darling with the current
@@ -51,4 +51,4 @@ or native Mac input parity.
 The separate “Compare benefits with your free plan” text is a heading with no
 button ancestor. Several real controls overflow the narrow popup's visible area;
 that layout defect must not be diagnosed as a generic failure to deliver clicks.
-Evidence is in `/tmp/oriel-session-input830`.
+Evidence is in `/tmp/pomlet-session-input830`.

@@ -18,9 +18,9 @@ private struct TestClip: Shape {
         host.rootView = Color.red.clipShape(TestClip(oval: false))
         precondition(clip.subviews[0] === child && clip.hitTest(CGPoint(x: 2, y: 2)) != nil)
         host.rootView = Color.blue.clipShape(TestClip(oval: true))
-        if ProcessInfo.processInfo.environment["ORIEL_CLIP_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_CLIP_WINDOW"] == "1" {
             let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 320, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel ellipse clipping"
+            window.title = "Pomlet ellipse clipping"
             window.contentView = host.view
             window.orderFront(nil)
             window.display()

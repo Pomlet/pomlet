@@ -12,7 +12,7 @@ static void check(BOOL condition, const char *message) {
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
-        NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:@"org.oriel.tests.CenteredIdentifiers"];
+        NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:@"org.pomlet.tests.CenteredIdentifiers"];
         check(toolbar.centeredItemIdentifier == nil, "no default legacy identifier");
         check(toolbar.centeredItemIdentifiers != nil && toolbar.centeredItemIdentifiers.count == 0,
               "default empty set");

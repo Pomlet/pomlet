@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-#if ORIEL_SWIFTUI_SDK
+#if POMLET_SWIFTUI_SDK
 import SwiftUI
 #else
 @testable import SwiftUI
@@ -84,7 +84,7 @@ struct EqualEvents: Publisher, Equatable {
             var host: NSHostingController? = NSHostingController(rootView: content(first, 0))
             flush(host!.view)
             let initialField = field(host!.view)
-            #if !ORIEL_NATIVE_SDK
+            #if !POMLET_NATIVE_SDK
             precondition(initialField != nil)
             #endif
             first.delivery?(1)
@@ -92,7 +92,7 @@ struct EqualEvents: Publisher, Equatable {
             flush(host!.view)
             first.delivery?(2)
             precondition(first.subscriptions == 1 && first.cancellations == 0 && values == [1,12])
-            #if !ORIEL_NATIVE_SDK
+            #if !POMLET_NATIVE_SDK
             precondition(field(host!.view) === initialField, "unchanged child identity")
             #endif
             host!.rootView = content(first, 10, color: true)

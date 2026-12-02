@@ -25,7 +25,7 @@ static void check(BOOL value, const char *name) {
 // The errno launchd answers a GETJOB for a label it does not know, or -1 when the request failed.
 static int getMissingJob(void) {
     launch_data_t request = launch_data_alloc(LAUNCH_DATA_DICTIONARY);
-    launch_data_dict_insert(request, launch_data_new_string("org.oriel.tests.no-such-job"), LAUNCH_KEY_GETJOB);
+    launch_data_dict_insert(request, launch_data_new_string("org.pomlet.tests.no-such-job"), LAUNCH_KEY_GETJOB);
     launch_data_t reply = launch_msg(request);
     launch_data_free(request);
     if (reply == NULL)

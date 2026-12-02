@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use aes_kw::KekAes256;
 use hkdf::Hkdf;
 use sha2::Sha256;
-use oriel_keystore_protocol::{
+use pomlet_keystore_protocol::{
     MAX_PAYLOAD, OP_STATE, OP_UNWRAP, OP_UUID, OP_WRAP, STATUS_BAD_ARGUMENT, STATUS_DECODE, STATUS_LOCKED, STATUS_OK,
 };
 use zeroize::Zeroizing;
@@ -100,7 +100,7 @@ impl Keybag {
             }
             Err(_) => {}
         }
-        eprintln!("oriel-keystore: no Secret Service; keeping the keychain key in {}", self.state.display());
+        eprintln!("pomlet-keystore: no Secret Service; keeping the keychain key in {}", self.state.display());
         let secret = random_secret()?;
         let mut file = fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(self.key_file()).ok()?;
         file.write_all(encode_hex(&secret[..]).as_bytes()).ok()?;
@@ -165,14 +165,14 @@ fn derive<const N: usize>(secret: &Secret, info: &[u8]) -> Zeroizing<[u8; N]> {
 // Each key class has its own key-encryption key, so a key wrapped for one class does not unwrap
 // as another.
 fn class_kek(secret: &Secret, class: u32) -> KekAes256 {
-    let mut info = b"org.darlinghq.Oriel.Keybag class ".to_vec();
+    let mut info = b"org.darlinghq.Pomlet.Keybag class ".to_vec();
     info.extend_from_slice(&class.to_be_bytes());
     let key = derive::<32>(secret, &info);
     KekAes256::from(*key)
 }
 
 fn bag_uuid(secret: &Secret) -> [u8; 16] {
-    let mut uuid = *derive::<16>(secret, b"org.darlinghq.Oriel.Keybag uuid");
+    let mut uuid = *derive::<16>(secret, b"org.darlinghq.Pomlet.Keybag uuid");
     uuid[6] = uuid[6] & 0x0f | 0x40;
     uuid[8] = uuid[8] & 0x3f | 0x80;
     uuid
@@ -266,7 +266,7 @@ fn listen(socket: &Path) -> io::Result<UnixListener> {
 
 fn run(socket: &Path, keybag: Keybag) -> io::Result<()> {
     let listener = listen(socket)?;
-    println!("ORIEL_KEYSTORE_READY");
+    println!("POMLET_KEYSTORE_READY");
     io::stdout().flush()?;
 
     let keybag = Arc::new(keybag);
@@ -276,21 +276,21 @@ fn run(socket: &Path, keybag: Keybag) -> io::Result<()> {
         // SAFETY: getuid cannot fail.
         let uid = peer_uid(&stream);
         if uid != Some(unsafe { libc::getuid() }) {
-            eprintln!("oriel-keystore: refused a connection from uid {uid:?}");
+            eprintln!("pomlet-keystore: refused a connection from uid {uid:?}");
             continue;
         }
 
         let (keybag, cache) = (keybag.clone(), cache.clone());
         std::thread::spawn(move || {
             if let Err(error) = serve(stream, &keybag, &cache) {
-                eprintln!("oriel-keystore: dropped a request: {error}");
+                eprintln!("pomlet-keystore: dropped a request: {error}");
             }
         });
     }
     Ok(())
 }
 
-const USAGE: &str = "usage: oriel-keystore --keybag ID --state-directory DIR (--socket PATH | --backend | --forget)";
+const USAGE: &str = "usage: pomlet-keystore --keybag ID --state-directory DIR (--socket PATH | --backend | --forget)";
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
@@ -333,7 +333,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("oriel-keystore: {error}");
+            eprintln!("pomlet-keystore: {error}");
             ExitCode::FAILURE
         }
     }
@@ -348,7 +348,7 @@ mod tests {
     }
 
     fn scratch(name: &str) -> Keybag {
-        let state = std::env::temp_dir().join(format!("oriel-keystore-test-{}-{name}", std::process::id()));
+        let state = std::env::temp_dir().join(format!("pomlet-keystore-test-{}-{name}", std::process::id()));
         Keybag { id: "test".into(), state }
     }
 

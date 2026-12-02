@@ -31,7 +31,7 @@ if options.test_input and (options.fixture != 'webview.py' or not options.xtst_l
 fixture = Path(__file__).with_name(options.fixture)
 output = Path(options.output_directory).resolve()
 output.mkdir(parents=True, exist_ok=True)
-with tempfile.TemporaryDirectory(prefix='oriel-native-webview-') as temporary:
+with tempfile.TemporaryDirectory(prefix='pomlet-native-webview-') as temporary:
     private = Path(temporary)
     certificate, key = private / 'fixture.pem', private / 'fixture.key'
     subprocess.run([options.openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory(prefix='oriel-native-webview-') as temporary:
     config.write_text('<busconfig><type>session</type><listen>unix:tmpdir=' + temporary +
         '</listen><policy context="default"><allow own="*"/>'
         '<allow send_destination="*"/><allow receive_sender="*"/></policy></busconfig>')
-    socket_name = 'oriel-native-webview-' + str(os.getpid())
+    socket_name = 'pomlet-native-webview-' + str(os.getpid())
     desktop_log = output / 'desktop.log'
     desktop_log.unlink(missing_ok=True)
     if options.weston:
@@ -74,14 +74,14 @@ with tempfile.TemporaryDirectory(prefix='oriel-native-webview-') as temporary:
                 if time.monotonic() >= deadline:
                     raise TimeoutError('Private desktop readiness expired')
                 time.sleep(0.05)
-            environment = dict(os.environ, DISPLAY=f':{number}', ORIEL_NATIVE_TEST_DISPLAY=f':{number}', GDK_BACKEND='x11',
-                GSK_RENDERER='cairo', GTK_A11Y='none', GIO_USE_VFS='local', XDG_CURRENT_DESKTOP='oriel-test')
+            environment = dict(os.environ, DISPLAY=f':{number}', POMLET_NATIVE_TEST_DISPLAY=f':{number}', GDK_BACKEND='x11',
+                GSK_RENDERER='cairo', GTK_A11Y='none', GIO_USE_VFS='local', XDG_CURRENT_DESKTOP='pomlet-test')
             for name in ('WAYLAND_DISPLAY', 'WAYLAND_SOCKET', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
                 environment.pop(name, None)
             if options.weston:
                 environment.update(WAYLAND_DISPLAY=socket_name,
-                    ORIEL_WESTON_SCREENSHOOTER=str(options.weston.with_name('weston-screenshooter')),
-                    ORIEL_SCENE_PIXELS=str(options.scene_pixels))
+                    POMLET_WESTON_SCREENSHOOTER=str(options.weston.with_name('weston-screenshooter')),
+                    POMLET_SCENE_PIXELS=str(options.scene_pixels))
             subprocess.run(['dbus-run-session', '--config-file=' + str(config), '--',
                 sys.executable, str(fixture), str(Path(options.helper).resolve()), options.x11_library,
                 str(output), str(certificate), str(key),

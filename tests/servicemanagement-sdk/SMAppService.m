@@ -42,12 +42,12 @@ int main(void) {
         require(error.code == kSMErrorServiceUnavailable, "unsupported backend is unavailable");
         require(main.status == SMAppServiceStatusNotRegistered, "registration failure preserves status");
 
-        checkMissing([SMAppService loginItemServiceWithIdentifier:@"invalid.oriel.missing.helper.800"], kSMErrorToolNotValid);
-        checkMissing([SMAppService agentServiceWithPlistName:@"invalid.oriel.missing.agent.800.plist"], kSMErrorJobPlistNotFound);
-        checkMissing([SMAppService daemonServiceWithPlistName:@"invalid.oriel.missing.daemon.800.plist"], kSMErrorJobPlistNotFound);
+        checkMissing([SMAppService loginItemServiceWithIdentifier:@"invalid.pomlet.missing.helper.800"], kSMErrorToolNotValid);
+        checkMissing([SMAppService agentServiceWithPlistName:@"invalid.pomlet.missing.agent.800.plist"], kSMErrorJobPlistNotFound);
+        checkMissing([SMAppService daemonServiceWithPlistName:@"invalid.pomlet.missing.daemon.800.plist"], kSMErrorJobPlistNotFound);
         checkMissing([SMAppService agentServiceWithPlistName:@"../Info.plist"], kSMErrorJobPlistNotFound);
         require([SMAppService statusForLegacyURL:[NSURL URLWithString:@"https://example.invalid/job.plist"]] == SMAppServiceStatusNotFound, "nonfile legacy URL is absent");
-        require([SMAppService statusForLegacyURL:[NSURL fileURLWithPath:@"/Library/LaunchAgents/invalid.oriel.missing.800.plist"]] == SMAppServiceStatusNotFound, "missing legacy plist is absent");
+        require([SMAppService statusForLegacyURL:[NSURL fileURLWithPath:@"/Library/LaunchAgents/invalid.pomlet.missing.800.plist"]] == SMAppServiceStatusNotFound, "missing legacy plist is absent");
 
         dispatch_semaphore_t done = dispatch_semaphore_create(0);
         __block NSUInteger calls = 0;

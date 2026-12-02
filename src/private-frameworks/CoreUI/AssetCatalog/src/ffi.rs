@@ -1,4 +1,4 @@
-//! The C ABI declared in `oriel_asset_catalog.h`.
+//! The C ABI declared in `pomlet_asset_catalog.h`.
 //!
 //! Functions return 0 or an error code and write outputs only on success.
 
@@ -72,15 +72,15 @@ impl From<bitmap::Error> for u32 {
 /// # Safety
 /// `archive` is valid for `length` bytes and `output` for a write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_open(archive: *const u8, length: usize, output: *mut *mut Catalog) -> u32 {
+pub unsafe extern "C" fn pomlet_car_open(archive: *const u8, length: usize, output: *mut *mut Catalog) -> u32 {
     let archive = unsafe { bytes(archive, length) };
     status(Catalog::open(archive), |catalog| unsafe { output.write(Box::into_raw(Box::new(catalog))) })
 }
 
 /// # Safety
-/// `catalog` came from `oriel_car_open` and is not used afterwards.
+/// `catalog` came from `pomlet_car_open` and is not used afterwards.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_free(catalog: *mut Catalog) {
+pub unsafe extern "C" fn pomlet_car_free(catalog: *mut Catalog) {
     drop(unsafe { Box::from_raw(catalog) });
 }
 
@@ -88,7 +88,7 @@ pub unsafe extern "C" fn oriel_car_free(catalog: *mut Catalog) {
 /// `catalog` is open, `name` is valid for `length` bytes and `output` for
 /// four writes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_color(
+pub unsafe extern "C" fn pomlet_car_color(
     catalog: *const Catalog,
     name: *const u8,
     length: usize,
@@ -106,7 +106,7 @@ pub unsafe extern "C" fn oriel_car_color(
 /// `catalog` is open and not used concurrently, `name` is valid for `length`
 /// bytes, `output` for two writes and `count` for one.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_representations(
+pub unsafe extern "C" fn pomlet_car_representations(
     catalog: *mut Catalog,
     name: *const u8,
     length: usize,
@@ -123,9 +123,9 @@ pub unsafe extern "C" fn oriel_car_representations(
 }
 
 /// # Safety
-/// As for `oriel_car_representations`, with `output` valid for one write.
+/// As for `pomlet_car_representations`, with `output` valid for one write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_representation(
+pub unsafe extern "C" fn pomlet_car_representation(
     catalog: *mut Catalog,
     name: *const u8,
     length: usize,
@@ -139,7 +139,7 @@ pub unsafe extern "C" fn oriel_car_representation(
 /// # Safety
 /// `raster` was written by this library and its pixels are not used afterwards.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_raster_free(raster: *mut CRaster) {
+pub unsafe extern "C" fn pomlet_car_raster_free(raster: *mut CRaster) {
     let raster = unsafe { &mut *raster };
     drop(unsafe { Box::from_raw(ptr::slice_from_raw_parts_mut(raster.pixels, raster.length)) });
     raster.pixels = ptr::null_mut();
@@ -151,7 +151,7 @@ pub unsafe extern "C" fn oriel_car_raster_free(raster: *mut CRaster) {
 /// # Safety
 /// `body` is valid for `length` bytes or null, and `output` for a write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_decode_dmp2(
+pub unsafe extern "C" fn pomlet_car_decode_dmp2(
     body: *const u8,
     length: usize,
     width: u32,
@@ -174,7 +174,7 @@ pub unsafe extern "C" fn oriel_car_decode_dmp2(
 /// # Safety
 /// `pixels` is valid for `length` bytes and `output` for a write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oriel_car_crop(
+pub unsafe extern "C" fn pomlet_car_crop(
     pixels: *const u8,
     length: usize,
     width: u32,

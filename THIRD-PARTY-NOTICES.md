@@ -1,7 +1,7 @@
 # Third-party material in this repository
 
 Submodules under `src/external` carry their own licences, as noted within each of them. Material
-that is part of this repository itself and under neither the GNU GPL 3.0 nor, for Oriel's own
+that is part of this repository itself and under neither the GNU GPL 3.0 nor, for Pomlet's own
 components, the MIT License (README) is listed here.
 
 ## Nimbus Sans (URW++ base 35 fonts), `src/fonts/nimbus-sans`

@@ -245,11 +245,11 @@ private struct NativeMaskResolvedColor: Equatable {
 
     private func traceMaskReuse(_ outcome: String, pass: NSObject, shape: NativeShapeView?) {
         guard window != nil, nativeMaskReuseTraceCount < 128,
-              let enabled = getenv("ORIEL_SWIFTUI_TRACE_MASKS"), String(cString: enabled) == "1" else { return }
+              let enabled = getenv("POMLET_SWIFTUI_TRACE_MASKS"), String(cString: enabled) == "1" else { return }
         nativeMaskReuseTraceCount += 1
         let provider = Unmanaged.passUnretained(self).toOpaque()
         let token = Unmanaged.passUnretained(pass).toOpaque()
-        fputs("ORIEL MASK reuse=\(outcome) provider=\(provider) pass=\(token) kind=\(shape?.maskReuseKind ?? "other-view") eligible=\(shape?.reusableMask ?? false) bounds=\(bounds) revision=\(shape?.rasterRevision ?? 0)\n", stderr)
+        fputs("POMLET MASK reuse=\(outcome) provider=\(provider) pass=\(token) kind=\(shape?.maskReuseKind ?? "other-view") eligible=\(shape?.reusableMask ?? false) bounds=\(bounds) revision=\(shape?.rasterRevision ?? 0)\n", stderr)
     }
 
     @objc(_darlingAlphaMaskImageForDisplayPass:) func maskImage(in pass: NSObject) -> CGImage? {

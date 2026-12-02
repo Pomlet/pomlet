@@ -47,7 +47,7 @@ typedef struct {
     NSRect usedRect;
     NSPoint location;
     // The origin of the whole line, which glyph locations
-    // are relative to in the public API. Oriel 3a520c18.
+    // are relative to in the public API. Pomlet 3a520c18.
     NSPoint lineOrigin;
     NSTextContainer *container;
     BOOL leftToRight;
@@ -517,7 +517,7 @@ static inline NSGlyphFragment *fragmentAtGlyphIndex(NSLayoutManager *self,
                           length: characterRange.length];
         // Reorder the glyph
         // NSGlyph is 32 bits; the NSUInteger reorder
-        // would swap pairs of glyphs and run past the buffer. Oriel 198c2eb2.
+        // would swap pairs of glyphs and run past the buffer. Pomlet 198c2eb2.
         NSBidiHelperReorderGlyphs(baseLevel, glyphs, bidiLevels,
                                   characterRange.length);
     } else {
@@ -645,7 +645,7 @@ static inline NSGlyphFragment *fragmentAtGlyphIndex(NSLayoutManager *self,
 static CGFloat _glyphRunWidth(NSFont *font, const NSGlyph *glyphs, NSInteger length);
 
 // NSKern adds its value to the advance of every glyph of
-// the run, in place of the font's pair kerning. Oriel 2004abf0.
+// the run, in place of the font's pair kerning. Pomlet 2004abf0.
 static CGFloat _kernedGlyphRunWidth(NSFont *font, const NSGlyph *glyphs,
                                     NSInteger length, BOOL kerned, CGFloat extraAdvance)
 {
@@ -678,14 +678,14 @@ static CGFloat _kernedGlyphRunWidth(NSFont *font, const NSGlyph *glyphs,
             [_textStorage attributesAtIndex: characters.location effectiveRange: NULL]);
 }
 
-- (void) _orielSetLineOrigin: (NSPoint) origin forGlyphRange: (NSRange) range {
+- (void) _pomletSetLineOrigin: (NSPoint) origin forGlyphRange: (NSRange) range {
     NSGlyphFragment *fragment = fragmentForGlyphRange(self, range);
     if (fragment)
         fragment->lineOrigin = origin;
 }
 
 // The container location the typesetter set, for the typesetter's own use.
-- (NSPoint) _orielFragmentOriginForGlyphAtIndex: (NSUInteger) glyphIndex {
+- (NSPoint) _pomletFragmentOriginForGlyphAtIndex: (NSUInteger) glyphIndex {
     NSGlyphFragment *fragment = fragmentAtGlyphIndex(self, glyphIndex, NULL);
     return fragment ? fragment->location : NSZeroPoint;
 }
@@ -714,7 +714,7 @@ static CGFloat _kernedGlyphRunWidth(NSFont *font, const NSGlyph *glyphs,
 #endif
 
     // Like AppKit, relative to the line fragment.
-    // Oriel 3a520c18.
+    // Pomlet 3a520c18.
     NSPoint location = fragment->location;
     location.x -= fragment->lineOrigin.x;
     location.y -= fragment->lineOrigin.y;
@@ -739,7 +739,7 @@ static CGFloat _kernedGlyphRunWidth(NSFont *font, const NSGlyph *glyphs,
         }
     } else if (!fragment->leftToRight && effectiveRange.length > 1) {
         // A right-to-left run starts at its visually first
-        // glyph, so add the glyphs drawn before this one. Oriel 3a520c18.
+        // glyph, so add the glyphs drawn before this one. Pomlet 3a520c18.
         if (effectiveRange.length > SIZE_MAX / sizeof(NSUInteger))
             [NSException raise: NSMallocException format: @"Glyph position buffers are too large"];
 
@@ -2805,7 +2805,7 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
                 // before accounting for the glyph at this boundary.
                 BOOL ignore = NO;
                 // NSKern replaces the pair kerning, as the
-                // typesetter laid it out. Oriel 2004abf0.
+                // typesetter laid it out. Pomlet 2004abf0.
                 if (kerned) {
                     if (glyph != NSNullGlyph)
                         partWidth += [font advancementForGlyph: glyph].width + extraAdvance;
@@ -2834,7 +2834,7 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
                     glyph = NSNullGlyph;
                 }
                 // NSKern replaces the pair kerning, as the
-                // typesetter laid it out. Oriel 2004abf0.
+                // typesetter laid it out. Pomlet 2004abf0.
                 if (kerned) {
                     if (glyph != NSNullGlyph)
                         partWidth += [font advancementForGlyph: glyph].width + extraAdvance;

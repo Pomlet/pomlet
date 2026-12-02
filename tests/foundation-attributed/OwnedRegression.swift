@@ -1,7 +1,7 @@
 import Foundation
 private enum Tag: AttributedStringKey {
     typealias Value = String
-    static let name = "org.oriel.test.tag"
+    static let name = "org.pomlet.test.tag"
 }
 private struct Scope: AttributeScope { var tag: Tag }
 @main struct Regression {

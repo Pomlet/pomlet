@@ -1,6 +1,6 @@
 # Application-specific hacks
 
-Oriel is meant to be a generic macOS compatibility layer, but so far it has been
+Pomlet is meant to be a generic macOS compatibility layer, but so far it has been
 driven by one application, Microsoft Word for Mac (Office 16.11x). This file
 lists the places that exist only for Office or that implement just as much as
 Office needs. Each entry gives the place, what it does and what a generic fix
@@ -36,5 +36,5 @@ when the generic fix lands.
 
 | Hack | Where | Generic fix |
 | --- | --- | --- |
-| Profiles with a `word` section load as `applications`; `~/.config/oriel/word.json`, `word/keychain` and `oriel-word.desktop` move to neutral names once. | `src/native/launcher/src/profile.rs`, `paths.rs`, `desktop.rs` | Drop once no installation predates the generic launcher. |
+| Profiles with a `word` section load as `applications`; `~/.config/pomlet/word.json`, `word/keychain` and `pomlet-word.desktop` move to neutral names once. | `src/native/launcher/src/profile.rs`, `paths.rs`, `desktop.rs` | Drop once no installation predates the generic launcher. |
 | The default keychain keeps a Word-era file name. | `src/native/keychain.m` | Migrate the keychain list entry, then rename. |

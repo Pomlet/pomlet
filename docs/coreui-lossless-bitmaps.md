@@ -1,6 +1,6 @@
 # Lossless catalog bitmap decoder
 
-CoreUI owns the private `oriel_asset_codec` object library (FAT objects consumed through the existing framework OBJECTS interface). It uses bundled LZFSE and returns owned top-first BGRA8/GA8 bytes. It does not load catalogs, construct images, or impersonate private Apple classes.
+CoreUI owns the private `pomlet_asset_codec` object library (FAT objects consumed through the existing framework OBJECTS interface). It uses bundled LZFSE and returns owned top-first BGRA8/GA8 bytes. It does not load catalogs, construct images, or impersonate private Apple classes.
 
 `DecodeLosslessDmp2` accepts a bounded CELM body: wrapper version 1, format 2/4, one dmp2 method 3/version 1/encoding 10 stream, matching dimensions. Input and output are capped at 1 MiB. Bundled decoder state must report end-of-stream, complete source consumption and exactly the expected output length. Failure leaves the caller's output unchanged. `CropBottomOrigin` validates containment before copying rows; neither operation borrows source storage.
 

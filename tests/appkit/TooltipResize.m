@@ -30,7 +30,7 @@ int main(void) {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
     [NSApplication sharedApplication];
     NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(100,100,240,100) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
-    window.title = @"Oriel isolated tooltip fixture";
+    window.title = @"Pomlet isolated tooltip fixture";
     window.acceptsMouseMovedEvents = YES;
     NSView *view=[[TooltipView alloc] initWithFrame:NSZeroRect];
     [window.contentView addSubview:view];

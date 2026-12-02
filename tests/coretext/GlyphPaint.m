@@ -9,7 +9,7 @@
 
 #define W 612
 #define H 25
-#ifdef ORIEL_DEJAVU_CONTROL
+#ifdef POMLET_DEJAVU_CONTROL
 static const CGGlyph glyphs[] = {43,72,79,79,82,3,73,85,82,80,3,39,68,85,79,76};
 #define EXPECTED_GLYPH_COUNT 6253
 #else

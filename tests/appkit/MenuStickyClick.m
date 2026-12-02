@@ -41,7 +41,7 @@ int main(void) {
         [NSApplication sharedApplication];
         Class base = NSClassFromString(@"NSMenuView");
         check(base != Nil, "Darling menu view exists");
-        Class surface = objc_allocateClassPair(base, "OrielStickyClickSurface", 0);
+        Class surface = objc_allocateClassPair(base, "PomletStickyClickSurface", 0);
         unsigned count = 0;
         Method *methods = class_copyMethodList([ClickSurface class], &count);
         for (unsigned i = 0; i < count; ++i)

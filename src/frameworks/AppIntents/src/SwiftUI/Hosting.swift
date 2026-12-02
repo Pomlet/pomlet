@@ -352,7 +352,7 @@ extension _ConditionalContent: HostingContent where TrueContent: View, FalseCont
     _ value: Value, depth: Int = 0, bounds: CGRect = .zero, useImplicitRootLayout: Bool = false
 ) -> (any NSViewControllerRepresentable)? {
     precondition(depth < 256, "View body nesting exceeds the hosting limit")
-    if let enabled = getenv("ORIEL_SWIFTUI_TRACE_HOSTS"), String(cString: enabled) == "1" {
+    if let enabled = getenv("POMLET_SWIFTUI_TRACE_HOSTS"), String(cString: enabled) == "1" {
         print("SwiftUI hosting depth=\(depth) view=\(Value.self)")
         fflush(nil)
     }

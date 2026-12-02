@@ -22,8 +22,8 @@ int main(int argc, char **argv) {
     if (argc != 1 && !unavailable) return 2;
 
     @autoreleasepool {
-        if (!getenv("ORIEL_OWNED_CACHE_PREFIX") ||
-            access("/private/var/db/oriel-owned-cache-marker", F_OK)) return 2;
+        if (!getenv("POMLET_OWNED_CACHE_PREFIX") ||
+            access("/private/var/db/pomlet-owned-cache-marker", F_OK)) return 2;
         if (![[NSBundle bundleWithPath:@"/Applications/Microsoft Word 16.113.4.app/Contents/Frameworks/mso30.framework"] load])
             return 2;
         [NSClassFromString(@"MSALInternal") sharedStartup];

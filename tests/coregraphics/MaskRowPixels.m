@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef ORIEL_OWNED_MASK_ROWS
+#ifdef POMLET_OWNED_MASK_ROWS
 #import <Onyx2D/O2Image.h>
 static unsigned decoderCalls;
 static unsigned maximumRead;
@@ -58,7 +58,7 @@ static CGImageRef makeImage(CGColorSpaceRef space, unsigned width, int gray) {
                                    kCGImageAlphaLast, provider, NULL, false, kCGRenderingIntentDefault);
     CGDataProviderRelease(provider);
     assert(image);
-#ifdef ORIEL_OWNED_MASK_ROWS
+#ifdef POMLET_OWNED_MASK_ROWS
     ((O2Image *)image)->_read_a8u = borrowedAlpha;
 #endif
     return image;
@@ -108,11 +108,11 @@ int main(int argc, const char **argv) {
             CGImageRef image = makeImage(space, widths[sample], gray);
             for (int reflected = 0; reflected < 2; reflected++) {
                 for (int linear = 0; linear < 2; linear++) {
-#ifdef ORIEL_OWNED_MASK_ROWS
+#ifdef POMLET_OWNED_MASK_ROWS
                     decoderCalls = maximumRead = 0;
 #endif
                     render(space, image, reflected, linear ? kCGInterpolationLow : kCGInterpolationNone);
-#ifdef ORIEL_OWNED_MASK_ROWS
+#ifdef POMLET_OWNED_MASK_ROWS
                     assert(decoderCalls > 0);
                     if (expectRows)
                         assert(maximumRead == (widths[sample] <= 4096 ? widths[sample] : 1));

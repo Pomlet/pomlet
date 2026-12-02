@@ -5,13 +5,13 @@ against the provisioned macOS SDK. Build it with the existing interactive fixtur
 builder:
 
 ```nu
-tools/build-appkit-layer-visibility-tests /tmp/oriel-resize-fixtures
+tools/build-appkit-layer-visibility-tests /tmp/pomlet-resize-fixtures
 ```
 
 Run `ResizePresentationOracle-sdk-test COMMAND_FILE` with the selected Darling
 providers. The command file must exist. Append `resize`, `redraw`, or `quit`, each
 followed by a newline. The fixture never requests key/main window status. Keep its
-`OrielResizeOracle` window on the test workspace using the host window rule.
+`PomletResizeOracle` window on the test workspace using the host window rule.
 
 The initial content is 681 by 480; `resize` requests 1516 by 966. In this backend,
 the corresponding native windows measured 681 by 503 and 1516 by 989. Vertical
@@ -50,7 +50,7 @@ blank draw. Do not replace it with a blanket extra swap or claim that a presenta
 backend change fixes the rendering defect.
 
 Reproduction artifacts, pixel records, raw frame chains, source patch, ABI review,
-and build logs are in `/tmp/oriel-session-presentation824`. These scratch artifacts
+and build logs are in `/tmp/pomlet-session-presentation824`. These scratch artifacts
 are local evidence, not installed build inputs. The Word goal remains incomplete:
 resize stability, responsiveness, editing, saving, and reopening still need real
 workflow verification.
@@ -92,7 +92,7 @@ The earlier opaque gray CPU overwrite has a separate verified correction in
 [AppKit layer updates](appkit-update-layer.md). Whole-app resize stability,
 layout, input coverage, editing, save, and reopen remain incomplete. Native pixel
 captures, geometry, gravity readback, and logs are in
-`/tmp/oriel-session-input830/gravity-build`.
+`/tmp/pomlet-session-input830/gravity-build`.
 
 ## Distinguishing drawing from a blocked flush
 
@@ -120,7 +120,7 @@ CPU samples measured 30%, 95%, and 27% of one core, respectively. The always-0
 candidate was rejected and its production source change removed. The runtime
 control was restored to interval 1. The oracle result does not establish whole-app
 resize completion. Candidate source, timing logs, and native pixel records are in
-`/tmp/oriel-session-input831`.
+`/tmp/pomlet-session-input831`.
 
 Querying EGL surface dimensions before binding was also tested. A longer control
 showed both that candidate and the baseline eventually presenting the same bands;
@@ -150,5 +150,5 @@ policy. These measurements do not establish that all input, editing, saving, or
 resize rendering works.
 
 Source, build logs, native pixel records, and timing data are in
-`/tmp/oriel-session-input831/expose-no-prepaint` and
-`/tmp/oriel-session-input832`.
+`/tmp/pomlet-session-input831/expose-no-prepaint` and
+`/tmp/pomlet-session-input832`.

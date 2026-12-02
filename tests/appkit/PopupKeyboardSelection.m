@@ -16,7 +16,7 @@
 static void parkPointerOutside(void)
 {
     // This fixture runs on its own Xvfb display; leave its pointer away from the menu.
-    const char *privateDisplay = getenv("ORIEL_PRIVATE_XVFB");
+    const char *privateDisplay = getenv("POMLET_PRIVATE_XVFB");
     assert(privateDisplay != NULL && strcmp(privateDisplay, "1") == 0);
     void *(*openDisplay)(const char *) = dlsym(RTLD_DEFAULT, "XOpenDisplay");
     unsigned long (*rootWindow)(void *) = dlsym(RTLD_DEFAULT, "XDefaultRootWindow");

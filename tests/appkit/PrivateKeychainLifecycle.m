@@ -37,7 +37,7 @@ static BOOL matchesOwnItem(SecKeychainRef keychain, const unsigned char secret[4
 {
     UInt32 length = 0;
     void *data = NULL;
-    OSStatus found = SecKeychainFindGenericPassword(keychain, 18, "oriel-private-test",
+    OSStatus found = SecKeychainFindGenericPassword(keychain, 18, "pomlet-private-test",
                                                    7, "fixture", &length, &data, NULL);
     BOOL equal = found == errSecSuccess && length == 48 &&
                  data != NULL && memcmp(data, secret, 48) == 0;
@@ -112,7 +112,7 @@ int main(int argc, const char **argv)
         if (argc == 3 && strcmp(argv[1], "--reopen") == 0)
             return reopen(argv[2]);
 
-        char directory[] = "/private/tmp/oriel-private-keychain-XXXXXX";
+        char directory[] = "/private/tmp/pomlet-private-keychain-XXXXXX";
         if (mkdtemp(directory) == NULL)
             return 1;
 
@@ -137,7 +137,7 @@ int main(int argc, const char **argv)
                                     password, false, NULL, &keychain), "create"))
             goto cleanup;
 
-        if (!check(SecKeychainAddGenericPassword(keychain, 18, "oriel-private-test",
+        if (!check(SecKeychainAddGenericPassword(keychain, 18, "pomlet-private-test",
                                                 7, "fixture", sizeof(secret), secret,
                                                 &item), "add-own-item") ||
             !check(SecKeychainLock(keychain), "lock"))

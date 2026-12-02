@@ -25,9 +25,9 @@ int main(void) {
         center.suspended = NO;
 
         __block NSUInteger calls = 0;
-        id first = [center addObserverForName:@"org.oriel.tests.DistributedCenterIdentity"
+        id first = [center addObserverForName:@"org.pomlet.tests.DistributedCenterIdentity"
                 object:nil queue:nil usingBlock:^(NSNotification *notification) { ++calls; }];
-        id second = [center addObserverForName:@"org.oriel.tests.DistributedCenterIdentity"
+        id second = [center addObserverForName:@"org.pomlet.tests.DistributedCenterIdentity"
                 object:nil queue:nil usingBlock:^(NSNotification *notification) { ++calls; }];
         check(first != nil && second != nil, "observer tokens exist");
         check(first != second, "registrations have distinct tokens");

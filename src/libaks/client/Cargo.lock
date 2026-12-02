@@ -3,12 +3,12 @@
 version = 4
 
 [[package]]
-name = "oriel-aks"
+name = "pomlet-aks"
 version = "0.1.0"
 dependencies = [
- "oriel-keystore-protocol",
+ "pomlet-keystore-protocol",
 ]
 
 [[package]]
-name = "oriel-keystore-protocol"
+name = "pomlet-keystore-protocol"
 version = "0.1.0"

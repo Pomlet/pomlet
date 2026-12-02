@@ -80,7 +80,7 @@ def main():
 
     class Handler(BaseHTTPRequestHandler):
         def agent(self):
-            agents.append(self.headers.get('User-Agent', '').endswith(' OrielOAuthFixture/1.0'))
+            agents.append(self.headers.get('User-Agent', '').endswith(' PomletOAuthFixture/1.0'))
 
         def do_GET(self):
             self.agent()
@@ -137,7 +137,7 @@ def main():
         stack.callback(http.server_close)
         threading.Thread(target=http.serve_forever, daemon=True).start()
         stack.callback(http.shutdown)
-        parent = prefix / 'private/var/oriel-tests'
+        parent = prefix / 'private/var/pomlet-tests'
         parent.mkdir(parents=True, exist_ok=True)
         private = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='owned-oauth-', dir=parent)))
         endpoint = '/' + str((private / 'engine.sock').relative_to(prefix))
@@ -145,7 +145,7 @@ def main():
             if not Path(f'/tmp/.X{n}-lock').exists() and not Path(f'/tmp/.X11-unix/X{n}').exists())
         display = f':{number}'
         environment = dict(os.environ, DISPLAY=display, GDK_BACKEND='x11', GSK_RENDERER='cairo',
-            GTK_A11Y='none', GIO_USE_VFS='local', XDG_CURRENT_DESKTOP='oriel-test',
+            GTK_A11Y='none', GIO_USE_VFS='local', XDG_CURRENT_DESKTOP='pomlet-test',
             LIBGL_ALWAYS_SOFTWARE='1', LP_NUM_THREADS='1',
             DARLING_NATIVE_WEBVIEW_DIAGNOSTIC_FILE=str(output / 'numeric-events.jsonl'))
         for key in ('WAYLAND_DISPLAY', 'WAYLAND_SOCKET', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):

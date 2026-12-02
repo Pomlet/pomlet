@@ -17,7 +17,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--backend', choices=['clipferry', 'xclipglue'],
                         default='clipferry' if os.environ.get('WAYLAND_DISPLAY') else 'xclipglue')
-    parser.add_argument('--helper', default=os.environ.get('ORIEL_CLIPBOARD_HELPER'))
+    parser.add_argument('--helper', default=os.environ.get('POMLET_CLIPBOARD_HELPER'))
     args = parser.parse_args()
     api = runpy.run_path(str(Path(__file__).with_name('app-session')))
     session = api['Session'](api['default_profile']())
@@ -26,7 +26,7 @@ def main():
         str(installed) if args.backend == 'clipferry' and installed.is_file()
         else shutil.which(args.backend))
     if not args.helper or not Path(args.helper).is_file():
-        parser.error('Set ORIEL_CLIPBOARD_HELPER to the selected backend executable')
+        parser.error('Set POMLET_CLIPBOARD_HELPER to the selected backend executable')
 
     host = os.environ.get('DISPLAY')
     if not session.nested or host == session.display:

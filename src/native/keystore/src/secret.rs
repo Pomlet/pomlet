@@ -42,7 +42,7 @@ extern "C" {
     fn g_error_free(error: *mut GError);
 }
 
-const SCHEMA_NAME: &CStr = c"org.darlinghq.Oriel.Keybag";
+const SCHEMA_NAME: &CStr = c"org.darlinghq.Pomlet.Keybag";
 const ATTRIBUTE: &CStr = c"keybag";
 
 fn schema() -> Schema {
@@ -93,7 +93,7 @@ pub fn lookup(keybag: &str) -> Result<Option<Zeroizing<String>>, String> {
 
 pub fn store(keybag: &str, secret: &str) -> Result<(), String> {
     let schema = schema();
-    let label = c_string(&format!("Oriel keychain key ({keybag})"))?;
+    let label = c_string(&format!("Pomlet keychain key ({keybag})"))?;
     let keybag = c_string(keybag)?;
     let secret = Zeroizing::new(c_string(secret)?.into_bytes_with_nul());
     let mut error = ptr::null_mut();

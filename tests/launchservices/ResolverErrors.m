@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 static void inspect(CFStringRef type, const char *label, int mode, int expectedResult) {
-    CFErrorRef sentinel = CFErrorCreate(NULL, CFSTR("oriel.test"), -777, NULL);
+    CFErrorRef sentinel = CFErrorCreate(NULL, CFSTR("pomlet.test"), -777, NULL);
     CFErrorRef error = mode == 2 ? sentinel : NULL;
     CFURLRef result = LSCopyDefaultApplicationURLForContentType(type, kLSRolesAll,
                                                                mode == 0 ? NULL : &error);
@@ -35,7 +35,7 @@ int main(void) {
     @autoreleasepool {
         for (int mode = 0; mode < 3; mode++) {
             inspect(CFSTR("public.plain-text"), "known", mode, 1);
-            inspect(CFSTR("org.oriel.no-such-document-type"), "unknown", mode, 0);
+            inspect(CFSTR("org.pomlet.no-such-document-type"), "unknown", mode, 0);
         }
     }
     return 0;

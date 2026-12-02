@@ -46,7 +46,7 @@ impl Failure {
 }
 
 pub async fn connect() -> Result<gio::DBusConnection, glib::Error> {
-    match std::env::var("ORIEL_WEBVIEW_CREDENTIAL_BUS_ADDRESS") {
+    match std::env::var("POMLET_WEBVIEW_CREDENTIAL_BUS_ADDRESS") {
         Ok(address) => {
             let flags = gio::DBusConnectionFlags::AUTHENTICATION_CLIENT
                 | gio::DBusConnectionFlags::MESSAGE_BUS_CONNECTION;

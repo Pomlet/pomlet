@@ -14,20 +14,20 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--log", required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r"/tmp/oriel-owned-cache-[0-9a-f]{12}", args.prefix):
+    if not re.fullmatch(r"/tmp/pomlet-owned-cache-[0-9a-f]{12}", args.prefix):
         parser.error("requires an owned disposable prefix")
 
-    container = "oriel-darling-baseline"
+    container = "pomlet-darling-baseline"
 
     def remote(*command, check=True):
         return subprocess.run(["podman", "exec", container, *command], check=check,
                               capture_output=True, text=True, timeout=10)
 
-    remote("test", "-f", args.prefix + "/private/var/db/oriel-owned-cache-marker")
+    remote("test", "-f", args.prefix + "/private/var/db/pomlet-owned-cache-marker")
     server = remote("cat", args.prefix + "/.init.pid").stdout.strip()
     if not server.isdecimal():
         raise RuntimeError("invalid owned server PID")
-    control = args.prefix + "/private/var/db/oriel-image-lifetime/"
+    control = args.prefix + "/private/var/db/pomlet-image-lifetime/"
     with Path(args.log).open("w") as log:
         process = subprocess.Popen(["python3", args.runner, "--config", args.config,
                                     "ExecutableImageLifetime"], stdout=log, stderr=subprocess.STDOUT)
@@ -43,7 +43,7 @@ def main():
                 remote("touch", control + name + "-go")
 
             ready("loaded")
-            binary = remote("find", args.prefix + "/private/var/oriel-owned-cache-fixtures",
+            binary = remote("find", args.prefix + "/private/var/pomlet-owned-cache-fixtures",
                             "-name", "ExecutableImageLifetime-sdk-test", "-type", "f").stdout.splitlines()
             if len(binary) != 1:
                 raise RuntimeError("expected exactly one staged fixture")

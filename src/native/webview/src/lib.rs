@@ -62,7 +62,7 @@ pub fn main() -> ExitCode {
     }
 
     // The Wayland app ID and X11 class of own windows, for window manager rules.
-    glib::set_prgname(Some("oriel-webview"));
+    glib::set_prgname(Some("pomlet-webview"));
     // Pages on Wayland render into the shm-only stage, where GSK's GPU
     // renderers only probe and fall back.
     if std::env::var_os("WAYLAND_DISPLAY").is_some() && std::env::var_os("GSK_RENDERER").is_none() {

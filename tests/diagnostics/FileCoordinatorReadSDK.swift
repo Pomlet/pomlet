@@ -11,7 +11,7 @@ func message(_ text: String) {
 struct Main {
     static func main() {
         let url = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("oriel-owned-file-coordinator-" + UUID().uuidString)
+            .appendingPathComponent("pomlet-owned-file-coordinator-" + UUID().uuidString)
         let expected = Data("owned coordinator regression\n".utf8)
         try! expected.write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }

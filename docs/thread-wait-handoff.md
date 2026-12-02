@@ -30,7 +30,7 @@ sequences (`early=10`, `expired=11`) against the candidate daemon.
 The owned Word container was restarted while Word was closed, with the previous
 daemon saved for rollback. The running candidate executable SHA-256 is
 `682c004d0efe8a36a8dfbb98c39bc0f9b2b111dd23bf95da028e6be369686297`.
-Scratch evidence and the backup are in `/tmp/oriel-session-suspend-handoff813`.
+Scratch evidence and the backup are in `/tmp/pomlet-session-suspend-handoff813`.
 
 The previously blocked private modal candidate now delivers its timer callbacks,
 but its nested-session check still hangs. That AppKit change is not promoted.

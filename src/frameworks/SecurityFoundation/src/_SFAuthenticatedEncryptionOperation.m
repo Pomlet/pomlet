@@ -19,11 +19,11 @@
 
 #import <SecurityFoundation/_SFAuthenticatedEncryptionOperation.h>
 #import <SecurityFoundation/SFCryptoServicesErrors.h>
-#import "OrielSFCrypto.h"
+#import "PomletSFCrypto.h"
 
 NSString* const SFCryptoServicesErrorDomain = @"SFCryptoServicesErrorDomain";
 
-void OrielSFSetError(NSError** error, int status)
+void PomletSFSetError(NSError** error, int status)
 {
 	if (!error) {
 		return;
@@ -31,15 +31,15 @@ void OrielSFSetError(NSError** error, int status)
 
 	NSString* description;
 	switch (status) {
-	case OrielSFCryptoBadArgument:
+	case PomletSFCryptoBadArgument:
 		description = @"Invalid key, data or ciphertext";
 		break;
-	case OrielSFCryptoNotAuthentic:
+	case PomletSFCryptoNotAuthentic:
 		description = @"The ciphertext failed authentication";
 		break;
 	default:
 		description = @"The cryptographic operation failed";
-		status = OrielSFCryptoFailed;
+		status = PomletSFCryptoFailed;
 		break;
 	}
 	*error = [NSError errorWithDomain:SFCryptoServicesErrorDomain code:status userInfo:@{NSLocalizedDescriptionKey: description}];
@@ -76,18 +76,18 @@ void OrielSFSetError(NSError** error, int status)
 - (SFAuthenticatedCiphertext*)encrypt:(NSData*)data withKey:(SFAESKey*)key additionalAuthenticatedData:(NSData*)aad error:(NSError**)error
 {
 	NSData* keyData = key.keyData;
-	if (!data || keyData.length != ORIEL_SF_AES256_KEY_LENGTH) {
-		OrielSFSetError(error, OrielSFCryptoBadArgument);
+	if (!data || keyData.length != POMLET_SF_AES256_KEY_LENGTH) {
+		PomletSFSetError(error, PomletSFCryptoBadArgument);
 		return nil;
 	}
 
 	NSMutableData* ciphertext = [NSMutableData dataWithLength:data.length];
-	NSMutableData* initializationVector = [NSMutableData dataWithLength:ORIEL_SF_IV_LENGTH];
-	NSMutableData* authenticationCode = [NSMutableData dataWithLength:ORIEL_SF_TAG_LENGTH];
-	int status = oriel_sf_gcm_seal(keyData.bytes, keyData.length, aad.bytes, aad.length, data.bytes, data.length,
+	NSMutableData* initializationVector = [NSMutableData dataWithLength:POMLET_SF_IV_LENGTH];
+	NSMutableData* authenticationCode = [NSMutableData dataWithLength:POMLET_SF_TAG_LENGTH];
+	int status = pomlet_sf_gcm_seal(keyData.bytes, keyData.length, aad.bytes, aad.length, data.bytes, data.length,
 		ciphertext.mutableBytes, initializationVector.mutableBytes, authenticationCode.mutableBytes);
-	if (status != OrielSFCryptoOK) {
-		OrielSFSetError(error, status);
+	if (status != PomletSFCryptoOK) {
+		PomletSFSetError(error, status);
 		return nil;
 	}
 
@@ -102,8 +102,8 @@ void OrielSFSetError(NSError** error, int status)
 - (NSData*)decrypt:(SFAuthenticatedCiphertext*)ciphertext withKey:(SFAESKey*)key additionalAuthenticatedData:(NSData*)aad error:(NSError**)error
 {
 	NSData* keyData = key.keyData;
-	if (![ciphertext isKindOfClass:[SFAuthenticatedCiphertext class]] || keyData.length != ORIEL_SF_AES256_KEY_LENGTH) {
-		OrielSFSetError(error, OrielSFCryptoBadArgument);
+	if (![ciphertext isKindOfClass:[SFAuthenticatedCiphertext class]] || keyData.length != POMLET_SF_AES256_KEY_LENGTH) {
+		PomletSFSetError(error, PomletSFCryptoBadArgument);
 		return nil;
 	}
 
@@ -111,11 +111,11 @@ void OrielSFSetError(NSError** error, int status)
 	NSData* initializationVector = ciphertext.initializationVector;
 	NSData* authenticationCode = ciphertext.authenticationCode;
 	NSMutableData* plaintext = [NSMutableData dataWithLength:body.length];
-	int status = oriel_sf_gcm_open(keyData.bytes, keyData.length, aad.bytes, aad.length,
+	int status = pomlet_sf_gcm_open(keyData.bytes, keyData.length, aad.bytes, aad.length,
 		initializationVector.bytes, initializationVector.length, body.bytes, body.length,
 		authenticationCode.bytes, authenticationCode.length, plaintext.mutableBytes);
-	if (status != OrielSFCryptoOK) {
-		OrielSFSetError(error, status);
+	if (status != PomletSFCryptoOK) {
+		PomletSFSetError(error, status);
 		return nil;
 	}
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
@@ -10,19 +10,19 @@ mkdir -p "$output_dir"
 fixture="$repo_root/tests/libplatform/PatternFill.c"
 platform="$repo_root/src/external/libplatform/src/string/generic"
 
-"${CC:-cc}" -O2 -fno-builtin -Dmemset=oriel_test_memset \
-    -Dbzero=oriel_test_bzero -D__bzero=oriel_test___bzero \
+"${CC:-cc}" -O2 -fno-builtin -Dmemset=pomlet_test_memset \
+    -Dbzero=pomlet_test_bzero -D__bzero=pomlet_test___bzero \
     -I"$repo_root/tests/libplatform/include" "$fixture" \
     "$platform/memset_pattern.c" "$platform/bzero.c" \
     -o "$output_dir/PatternFill-instrumented-test"
 
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 probe="$output_dir/PatternFill-sdk-test"
-oriel_darwin_clang "${link_flags[@]}" -O2 -fno-builtin -DORIEL_NATIVE \
+pomlet_darwin_clang "${link_flags[@]}" -O2 -fno-builtin -DPOMLET_NATIVE \
     "$fixture" -o "$probe"
-oriel_verify_native "$probe"
+pomlet_verify_native "$probe"

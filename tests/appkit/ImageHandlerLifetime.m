@@ -99,7 +99,7 @@ static void runWorker(void) {
 
 int main(void) {
     @autoreleasepool {
-        if (getenv("ORIEL_IMAGE_INITIALIZE_APP") != NULL) {
+        if (getenv("POMLET_IMAGE_INITIALIZE_APP") != NULL) {
             [NSApplication sharedApplication];
         }
         dispatch_semaphore_t finished = dispatch_semaphore_create(0);
@@ -109,7 +109,7 @@ int main(void) {
             }
             dispatch_semaphore_signal(finished);
         });
-        if (getenv("ORIEL_IMAGE_PUMP_MAIN") != NULL) {
+        if (getenv("POMLET_IMAGE_PUMP_MAIN") != NULL) {
             NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:30];
             BOOL completed = NO;
             while ([deadline timeIntervalSinceNow] > 0) {

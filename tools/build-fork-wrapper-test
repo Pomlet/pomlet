@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
@@ -10,5 +10,5 @@ mkdir -p "$output_dir"
 
 # Run separately in a disposable Darling process. The control temporarily lowers
 # its process limit and calls the existing kernel wrapper without client handlers.
-oriel_darwin_clang -UNDEBUG "$repo_root/tests/startup/ForkWrapper.c" \
+pomlet_darwin_clang -UNDEBUG "$repo_root/tests/startup/ForkWrapper.c" \
     -o "$output_dir/ForkWrapper-sdk-test"

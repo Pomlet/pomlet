@@ -100,7 +100,7 @@ let privateFixtures: Set<String> = [
     "VisualEffectMeasurement",
 ]
 let package = Package(
-    name: "OrielOwnedSwiftUIControls",
+    name: "PomletOwnedSwiftUIControls",
     platforms: [.macOS(.v14)],
     products: fixtures.map {
         .executable(name: $0.name + "-test", targets: ["Owned" + $0.name])
@@ -115,7 +115,7 @@ let package = Package(
         if fixture.name == "MaskReuse" { settings.append(.define("MASK_PASS_CANDIDATE")) }
         return .executableTarget(
             name: "Owned" + fixture.name,
-            dependencies: [.product(name: "OrielSwiftUIRuntime", package: "appintents")],
+            dependencies: [.product(name: "PomletSwiftUIRuntime", package: "appintents")],
             path: fixture.directory,
             exclude: fixtures.filter { $0.directory == fixture.directory && $0.source != fixture.source }.map(\.source),
             sources: [fixture.source],

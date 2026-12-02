@@ -12,16 +12,16 @@ if [[ $# != 1 ]]; then
 fi
 
 output_dir=$(realpath -m "$1")
-source_cache=${ORIEL_MESA_SOURCE_CACHE:-"$output_dir/archives"}
-gallium=${ORIEL_MESA_GALLIUM:-"/usr/lib/x86_64-linux-gnu/libgallium-$package_version.so"}
-meson=${ORIEL_MESON:-meson}
+source_cache=${POMLET_MESA_SOURCE_CACHE:-"$output_dir/archives"}
+gallium=${POMLET_MESA_GALLIUM:-"/usr/lib/x86_64-linux-gnu/libgallium-$package_version.so"}
+meson=${POMLET_MESON:-meson}
 
 if [[ $(uname -m) != x86_64 ]]; then
     echo "This recipe requires the pinned x86-64 Ubuntu Gallium library." >&2
     exit 2
 fi
 if [[ -e "$output_dir/source" || -e "$output_dir/build" ]]; then
-    echo "Use a fresh output directory; source archives may be reused through ORIEL_MESA_SOURCE_CACHE." >&2
+    echo "Use a fresh output directory; source archives may be reused through POMLET_MESA_SOURCE_CACHE." >&2
     exit 2
 fi
 
@@ -81,8 +81,8 @@ patch --batch --directory "$source_dir" -p1 -i "$repo_root/tools/patches/mesa-26
     -Dllvm=disabled -Dglx=disabled -Dglvnd=enabled -Degl=enabled \
     -Dgbm=disabled -Dgles1=disabled -Dgles2=enabled \
     -Dgallium-va=disabled -Dvalgrind=disabled \
-    -Dlmsensors=disabled -Dbuild-tests=false -Doriel-existing-gallium="$gallium"
-ninja -C "$output_dir/build" -j "${ORIEL_MESA_JOBS:-2}" src/egl/libEGL_mesa.so.0.0.0
+    -Dlmsensors=disabled -Dbuild-tests=false -Dpomlet-existing-gallium="$gallium"
+ninja -C "$output_dir/build" -j "${POMLET_MESA_JOBS:-2}" src/egl/libEGL_mesa.so.0.0.0
 cp "$output_dir/build/src/egl/libEGL_mesa.so.0.0.0" "$output_dir/libEGL_mesa.so.0"
 
 python3 - "$output_dir" "$gallium" "$package_version" <<'PY'
@@ -106,7 +106,7 @@ gallium = Path(sys.argv[2])
 }, indent=2) + '\n')
 PY
 
-if [[ ${ORIEL_MESA_TEST_CALLBACKS:-0} == 1 ]]; then
+if [[ ${POMLET_MESA_TEST_CALLBACKS:-0} == 1 ]]; then
     python3 "$repo_root/tools/test-mesa-egl-callbacks" "$output_dir/build" "$source_dir" \
         "$repo_root/tests/mesa-egl/X11ShmCallbacks.c" "$output_dir/X11ShmCallbacks"
 fi

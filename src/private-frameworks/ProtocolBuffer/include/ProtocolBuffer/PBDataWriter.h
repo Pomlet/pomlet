@@ -24,7 +24,7 @@
 
 @interface PBDataWriter : NSObject {
 @public
-	struct OrielPBWriter* _state;
+	struct PomletPBWriter* _state;
 }
 
 - (NSData*)immutableData;

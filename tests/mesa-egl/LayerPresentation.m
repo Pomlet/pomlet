@@ -49,7 +49,7 @@ int main(void) {
     [CATransaction setDisableActions:YES];
     NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 32, 16)
         styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
-    window.title = @"oriel-presentation-fixture";
+    window.title = @"pomlet-presentation-fixture";
     window.releasedWhenClosed = NO;
     [window orderFront:nil];
     CALayerContext *context = [[CALayerContext alloc] initWithFrame:CGRectMake(0, 0, 32, 16)];
@@ -84,7 +84,7 @@ int main(void) {
     logPixels("before", GL_FRONT);
     fputs("PRESENTATION BEFORE READY\n", stderr);
     fflush(stderr);
-    if (!waitFor(@"/private/tmp/oriel-presentation-flush"))
+    if (!waitFor(@"/private/tmp/pomlet-presentation-flush"))
         return 21;
     void *egl = dlopen("/usr/lib/native/libEGL.dylib", RTLD_NOW);
     void *(*getDisplay)(void) = dlsym(egl, "eglGetCurrentDisplay");
@@ -113,7 +113,7 @@ int main(void) {
     logPixels("afterCGL", GL_BACK);
     logPixels("afterCGL", GL_FRONT);
     fprintf(stderr, "PRESENTATION EGL afterCGLFlushError=%x\n", getError());
-    if (getenv("ORIEL_PRESENT_DIRECT_SWAP") != NULL) {
+    if (getenv("POMLET_PRESENT_DIRECT_SWAP") != NULL) {
         unsigned swapped = swapBuffers(getDisplay(), getSurface(0x3059));
         fprintf(stderr, "PRESENTATION EGL directSwap=%u afterDirectError=%x\n", swapped, getError());
     }
@@ -122,7 +122,7 @@ int main(void) {
     logPixels("after", GL_FRONT);
     fputs("PRESENTATION AFTER READY\n", stderr);
     fflush(stderr);
-    if (!waitFor(@"/private/tmp/oriel-presentation-finish"))
+    if (!waitFor(@"/private/tmp/pomlet-presentation-finish"))
         return 22;
     [context invalidate];
     [context setLayer:nil];

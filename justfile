@@ -1,14 +1,14 @@
 
-# Run the user-facing launcher, e.g. `just oriel open ~/report.docx` or `just oriel doctor`.
+# Run the user-facing launcher, e.g. `just pomlet open ~/report.docx` or `just pomlet doctor`.
 [group('launcher')]
 [positional-arguments]
-oriel *args:
+pomlet *args:
     @cargo run --quiet --release --manifest-path src/native/launcher/Cargo.toml -- "$@"
 
 # Build the launcher and native sign-in helpers with Nix.
 [group('launcher')]
-oriel-package:
-    nix-build nix -A oriel
+pomlet-package:
+    nix-build nix -A pomlet
 
 # Pack the launcher and native helpers of a commit, with vendored crates, as the source of the distribution packages.
 [group('launcher')]
@@ -18,40 +18,40 @@ native-source rev="HEAD" output="build/dist":
     version=$(git show '{{rev}}:src/native/launcher/Cargo.toml' | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
-    tree="$work/oriel-native-$version"
+    tree="$work/pomlet-native-$version"
     mkdir -p "$tree/.cargo" '{{output}}'
     git archive '{{rev}}' src/native/launcher src/native/webview src/native/auth-session src/native/keystore | tar -x --strip-components=2 -C "$tree"
     git show '{{rev}}:LICENSE' > "$tree/keystore/COPYING"
     cargo vendor --locked --versioned-dirs --manifest-path "$tree/launcher/Cargo.toml" --sync "$tree/keystore/Cargo.toml" --sync "$tree/webview/Cargo.toml" "$tree/vendor" \
         | sed "s|$tree/||" > "$tree/.cargo/config.toml"
-    archive="$(realpath '{{output}}')/oriel-native-$version.tar.gz"
-    tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct '{{rev}}')" -C "$work" -c "oriel-native-$version" | gzip -n > "$archive"
+    archive="$(realpath '{{output}}')/pomlet-native-$version.tar.gz"
+    tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct '{{rev}}')" -C "$work" -c "pomlet-native-$version" | gzip -n > "$archive"
     sha256sum "$archive"
 
 # Build the Ubuntu 26.04 image (clang 21, which upstream's WebKit port needs) that compiles Darling.
 [group('build')]
 build-image:
-    podman build --build-arg BASE_IMAGE=docker.io/library/ubuntu:26.04 --tag localhost/oriel-darling-build:latest --file ci/Debian.Dockerfile debian
+    podman build --build-arg BASE_IMAGE=docker.io/library/ubuntu:26.04 --tag localhost/pomlet-darling-build:latest --file ci/Debian.Dockerfile debian
 
 # Fetch the Git LFS files of the swift and icu submodules: the prebuilt swift.org runtime and the ICU data.
 [group('build')]
 lfs-fetch:
     git_dir="$(git rev-parse --path-format=absolute --git-common-dir)"; \
     podman run --rm --userns keep-id -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -v "$git_dir:$git_dir" -w "$PWD" \
-        localhost/oriel-darling-build:latest \
+        localhost/pomlet-darling-build:latest \
         sh -ec 'for m in src/external/swift src/external/icu; do git -C "$m" lfs pull; done'
 
 # Builds incrementally into the checkout's one `build` directory. Every checkout shares one ccache
-# (~/.cache/oriel-ccache, at most 2 GB), as all mount at the same paths; as in upstream CI, file
+# (~/.cache/pomlet-ccache, at most 2 GB), as all mount at the same paths; as in upstream CI, file
 # times are ignored so fresh checkouts hit. The profile applies when `build` is first configured:
 # release (-O2 -g) or dev (-O1, line tables only: smaller objects and quicker links, backtraces
 # still show functions and lines).
 [doc('Fetch LFS files, then compile Darling incrementally into ./build inside the build image (hours the first time).')]
 [group('build')]
-build $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/oriel-darling-build:latest": lfs-fetch
-    mkdir -p build "$HOME/.cache/oriel-ccache"
+build $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/pomlet-darling-build:latest": lfs-fetch
+    mkdir -p build "$HOME/.cache/pomlet-ccache"
     podman run --rm --network none --cpus "$jobs" --memory "$memory" --userns keep-id -u "$(id -u):$(id -g)" \
-        -v "$PWD:/src/mnt" -v "$PWD/build:/build/cmake" -v "$HOME/.cache/oriel-ccache:/ccache" \
+        -v "$PWD:/src/mnt" -v "$PWD/build:/build/cmake" -v "$HOME/.cache/pomlet-ccache:/ccache" \
         -e JOBS="$jobs" -e PROFILE="$profile" -e CCACHE_DIR=/ccache -e CCACHE_MAXSIZE=2G -e CCACHE_COMPILERCHECK=content \
         -e CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime -w /src/mnt \
         "$image" sh -ec ' \
@@ -66,11 +66,11 @@ build $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/oriel-d
 
 # Install a built Darling tree and package it as the runtime image.
 [group('build')]
-runtime-image build="build" output="build/runtime" tag="localhost/oriel-runtime:latest":
+runtime-image build="build" output="build/runtime" tag="localhost/pomlet-runtime:latest":
     rm -rf "{{output}}"
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --tag "{{tag}}"
 
-# Install a built Darling tree with Nix so it runs on the host, for `oriel setup --host --darling OUTPUT/darling/bin/darling`.
+# Install a built Darling tree with Nix so it runs on the host, for `pomlet setup --host --darling OUTPUT/darling/bin/darling`.
 [group('build')]
 darling-nix build="build" output="build/runtime-nix":
     rm -rf "{{output}}"
@@ -90,38 +90,38 @@ app-layer +packages:
     NIXPKGS_ALLOW_UNFREE=1 nix-build nix -A app-layer -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
         --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg macPackages "[ $stored]" -o build/app-layers/capture
     capture=$(readlink -f build/app-layers/capture)
-    layer=$(nix store add-path --name "oriel-app-$name" "$capture")
+    layer=$(nix store add-path --name "pomlet-app-$name" "$capture")
     nix-store --add-root "build/app-layers/$name" --realise "$layer" > /dev/null
     rm build/app-layers/capture
     nix store delete "$capture" > /dev/null 2>&1 || true
     echo "$layer"
 
 # Needs darling-nix first. Install the result with `nix profile install ./result`.
-[doc('Join the launcher, Darling and app layers into one package, e.g. `just oriel-bundle result build/app-layers/App`.')]
+[doc('Join the launcher, Darling and app layers into one package, e.g. `just pomlet-bundle result build/app-layers/App`.')]
 [group('build')]
 [positional-arguments]
-oriel-bundle output *layers:
+pomlet-bundle output *layers:
     #!/usr/bin/env bash
     set -euo pipefail
     output=$1
     shift
     stored=$(for layer in "$@"; do printf '(builtins.storePath %s) ' "$(readlink -f "$layer")"; done)
-    nix-build nix -A oriel-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
+    nix-build nix -A pomlet-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
         --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg appLayers "[ $stored]" -o "$output"
 
-# Package a built Darling tree as a Nix-built runtime image, loaded as localhost/oriel-runtime:nix.
+# Package a built Darling tree as a Nix-built runtime image, loaded as localhost/pomlet-runtime:nix.
 [group('build')]
 runtime-image-nix build="build" output="build/runtime-nix": (darling-nix build output)
     nix-build nix -A runtime-image -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/image"
     podman load -i "{{output}}/image"
 
-# Build the runtime image and print, not run, the commands that publish it to a repository like ghcr.io/owner/oriel-runtime.
+# Build the runtime image and print, not run, the commands that publish it to a repository like ghcr.io/owner/pomlet-runtime.
 [group('build')]
 release version repository build="build": (runtime-image build)
-    @echo 'podman push localhost/oriel-runtime:latest docker://{{repository}}:{{version}} --digestfile {{build}}/runtime.digest'
+    @echo 'podman push localhost/pomlet-runtime:latest docker://{{repository}}:{{version}} --digestfile {{build}}/runtime.digest'
     @echo 'Then pin RELEASE_IMAGE in src/native/launcher/src/setup.rs to {{repository}}@<digest from {{build}}/runtime.digest>.'
 
-# After an upstream sync of a submodule, list the Oriel hunks of the old tips that no longer exist (TSV).
+# After an upstream sync of a submodule, list the Pomlet hunks of the old tips that no longer exist (TSV).
 [group('build')]
 sync-lost-hunks repo upstream +refs:
     python3 tools/find-lost-hunks {{quote(repo)}} {{quote(upstream)}} {{refs}}
@@ -139,7 +139,7 @@ private-display sway="sway" display=":97":
     @tools/private-display {{quote(sway)}} {{quote(display)}}
 
 # The app-* recipes act on the application named by APP (bundle name or identifier) or by the profile's
-# applications.app; the profile is ORIEL_TEST_PROFILE or ~/.config/oriel-dev/app.json.
+# applications.app; the profile is POMLET_TEST_PROFILE or ~/.config/pomlet-dev/app.json.
 
 # Inspect the application's process, workspace and resource limits in one call.
 [group('app-dev')]
@@ -390,7 +390,7 @@ xpc-connection-test:
     @python3 tools/run-appkit-test ConnectionSendRights workloop
 
 # Fixtures that exercise code of an installed Microsoft Office (Word) in the configured cohort. They test
-# Oriel against that one application's private classes, not generic behaviour; see docs/app-specific-hacks.md.
+# Pomlet against that one application's private classes, not generic behaviour; see docs/app-specific-hacks.md.
 
 # Exercise the installed Word menu resource and its outlet initialization.
 [group('office-specific')]

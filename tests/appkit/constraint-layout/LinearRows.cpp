@@ -3,7 +3,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
-using namespace oriel_layout;
+using namespace pomlet_layout;
 
 static void close(double actual, double expected, const char *name) {
     if (!std::isfinite(actual) || std::abs(actual - expected) > 1e-7) {

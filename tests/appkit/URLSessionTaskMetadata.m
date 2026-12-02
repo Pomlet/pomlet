@@ -8,7 +8,7 @@
 static void deliver(id receiver, SEL selector, NSURLRequest *request, NSOperationQueue *queue,
                     void (^completion)(NSURLResponse *, NSData *, NSError *)) {
     BOOL success = [request.URL.host isEqualToString:@"success"];
-    NSData *data = success ? [@"oriel" dataUsingEncoding:NSUTF8StringEncoding] : nil;
+    NSData *data = success ? [@"pomlet" dataUsingEncoding:NSUTF8StringEncoding] : nil;
     NSURLResponse *response = success ? [[[NSURLResponse alloc] initWithURL:request.URL MIMEType:@"text/plain"
         expectedContentLength:data.length textEncodingName:nil] autorelease] : nil;
     NSError *error = success ? nil : [NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorUnsupportedURL userInfo:nil];
@@ -51,7 +51,7 @@ int main(void) {
         if (!method) return 2;
         IMP original = method_setImplementation(method, (IMP)deliver);
 
-        NSURL *url = [NSURL URLWithString:@"oriel-task://success/"];
+        NSURL *url = [NSURL URLWithString:@"pomlet-task://success/"];
         NSURLSession *session = [NSURLSession sharedSession];
         NSURLSessionDataTask *first = [session dataTaskWithURL:url];
         NSURLSessionDataTask *second = [session dataTaskWithURL:url];
@@ -59,7 +59,7 @@ int main(void) {
         printf("Task identifiers nonzero and distinct: %d\n", identifiers);
 
         BOOL success = checkRequest(session, url, YES);
-        BOOL failure = checkRequest(session, [NSURL URLWithString:@"oriel-task://failure/"], NO);
+        BOOL failure = checkRequest(session, [NSURL URLWithString:@"pomlet-task://failure/"], NO);
 
         method_setImplementation(method, original);
         return identifiers && success && failure ? 0 : 2;

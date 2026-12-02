@@ -1,4 +1,4 @@
-//! The device keybag of Darling's AppleKeyStore. oriel-keystore on the host
+//! The device keybag of Darling's AppleKeyStore. pomlet-keystore on the host
 //! (src/native/keystore) wraps item keys with class keys that never enter Darling; while it cannot be
 //! reached the keybag reads as locked. The C declarations are in ../include/libaks.h.
 
@@ -8,7 +8,7 @@ use std::os::unix::net::UnixStream;
 use std::sync::atomic::{compiler_fence, Ordering};
 use std::time::Duration;
 
-use oriel_keystore_protocol as protocol;
+use pomlet_keystore_protocol as protocol;
 
 type KernReturn = c_int;
 type KeybagHandle = i32;

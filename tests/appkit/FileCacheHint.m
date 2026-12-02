@@ -6,8 +6,8 @@
 #include <unistd.h>
 
 int main(void) {
-    if (!getenv("ORIEL_OWNED_CACHE_PREFIX") || access("/private/var/db/oriel-owned-cache-marker", F_OK)) return 2;
-    char path[] = "/private/tmp/oriel-cache-hint-XXXXXX";
+    if (!getenv("POMLET_OWNED_CACHE_PREFIX") || access("/private/var/db/pomlet-owned-cache-marker", F_OK)) return 2;
+    char path[] = "/private/tmp/pomlet-cache-hint-XXXXXX";
     int fd = mkstemp(path);
     if (fd < 0) return 2;
     const char content[] = "owned-cache-hint-data";

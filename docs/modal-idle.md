@@ -29,13 +29,13 @@ Earlier bounded runs against the stalled old daemon could not deliver timers.
 One later run was also terminated before completing nested-session checks. Those
 are not passing evidence. The unchanged complete run exits successfully against
 the current daemon; the instrumented run independently completes the same checks.
-Evidence is under `/tmp/oriel-session-suspend-handoff813`, with SDK logs inside
-the owned prefix at `/private/var/oriel-tests/modal-idle810/original-final813.log`.
+Evidence is under `/tmp/pomlet-session-suspend-handoff813`, with SDK logs inside
+the owned prefix at `/private/var/pomlet-tests/modal-idle810/original-final813.log`.
 
 This addresses idle modal scheduling. Black frame presentation, slow drawing,
 and usable Word editing require separate real application verification.
 
-Word 16.113.4 launches with this private AppKit candidate in `oriel`. Its popup
+Word 16.113.4 launches with this private AppKit candidate in `pomlet`. Its popup
 can produce content, but the process still consumes approximately one CPU core.
 A bounded read-only main-thread stack snapshot finds text measurement and
 scheduled child drawing. The SDK idle improvement therefore does not establish

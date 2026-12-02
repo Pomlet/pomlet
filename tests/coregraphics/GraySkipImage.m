@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef ORIEL_OWNED_GRAY_SKIP
+#ifdef POMLET_OWNED_GRAY_SKIP
 #import <Onyx2D/O2Image.h>
 #endif
 
@@ -69,7 +69,7 @@ static void draw(CGImageRef image, CGColorSpaceRef rgb, CGBlendMode mode,
     CGContextRelease(context);
 }
 
-#ifdef ORIEL_OWNED_GRAY_SKIP
+#ifdef POMLET_OWNED_GRAY_SKIP
 static void shortProvider(CGColorSpaceRef gray) {
     const unsigned char shortBytes[] = {32, 0, 96, 64, 160, 128, 224, 7};
     CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, shortBytes, sizeof(shortBytes), NULL);
@@ -124,7 +124,7 @@ int main(void) {
     }
     CGImageRelease(reference);
     CGImageRelease(copy);
-#ifdef ORIEL_OWNED_GRAY_SKIP
+#ifdef POMLET_OWNED_GRAY_SKIP
     shortProvider(gray);
     fprintf(stderr, "GRAY SKIP SHORT PROVIDER PASS\n");
 #endif

@@ -193,7 +193,7 @@ public extension DynamicProperty {
     mutating func update() {}
 }
 
-private enum OrielNamespaceIdentity {
+private enum PomletNamespaceIdentity {
     static let lock = NSLock()
     static var next = 1
     static func allocate() -> Int {
@@ -208,7 +208,7 @@ private enum OrielNamespaceIdentity {
 @frozen @propertyWrapper public struct Namespace: DynamicProperty, Sendable {
     @usableFromInline internal var id: Int
     public init() { id = 0 }
-    public var wrappedValue: ID { ID(id: id == 0 ? OrielNamespaceIdentity.allocate() : id) }
+    public var wrappedValue: ID { ID(id: id == 0 ? PomletNamespaceIdentity.allocate() : id) }
     @frozen public struct ID: Hashable {
         @usableFromInline internal let id: Int
     }
@@ -281,7 +281,7 @@ internal struct NativeNamespaceContent<Value: View>: NativeTransparentContent {
             for offset in offsets {
                 let namespace = bytes.baseAddress!.advanced(by: offset).assumingMemoryBound(to: Namespace.self)
                 guard namespace.pointee.id == 0 else { continue }
-                let identifier = identifiers[offset] ?? OrielNamespaceIdentity.allocate()
+                let identifier = identifiers[offset] ?? PomletNamespaceIdentity.allocate()
                 identifiers[offset] = identifier
                 namespace.pointee.id = identifier
             }

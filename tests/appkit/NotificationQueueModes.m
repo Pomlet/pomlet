@@ -2,7 +2,7 @@
 #import <CoreFoundation/CoreFoundation.h>
 #include <stdio.h>
 
-static NSString *const alternateMode = @"OrielNotificationMode";
+static NSString *const alternateMode = @"PomletNotificationMode";
 
 @interface ModeProbe : NSObject {
     unsigned _defaultDeliveries;
@@ -30,7 +30,7 @@ static NSString *const alternateMode = @"OrielNotificationMode";
             _order = [[NSMutableArray alloc] init];
         [_order addObject:notification.object];
     }
-    if ([notification.name isEqualToString:@"OrielNotificationDefault"])
+    if ([notification.name isEqualToString:@"PomletNotificationDefault"])
         ++_defaultDeliveries;
     else
         ++_alternateDeliveries;
@@ -45,9 +45,9 @@ static BOOL check(NSPostingStyle style)
     NSNotificationQueue *queue = [[NSNotificationQueue alloc] initWithNotificationCenter:center];
     ModeProbe *probe = [[ModeProbe alloc] init];
     [center addObserver:probe selector:@selector(receive:) name:nil object:nil];
-    [queue enqueueNotification:[NSNotification notificationWithName:@"OrielNotificationDefault" object:nil]
+    [queue enqueueNotification:[NSNotification notificationWithName:@"PomletNotificationDefault" object:nil]
                  postingStyle:style coalesceMask:NSNotificationNoCoalescing forModes:@[NSDefaultRunLoopMode]];
-    [queue enqueueNotification:[NSNotification notificationWithName:@"OrielNotificationAlternate" object:nil]
+    [queue enqueueNotification:[NSNotification notificationWithName:@"PomletNotificationAlternate" object:nil]
                  postingStyle:style coalesceMask:NSNotificationNoCoalescing forModes:@[alternateMode]];
 
     CFRunLoopRunInMode((CFStringRef)alternateMode, 0.02, false);
@@ -56,7 +56,7 @@ static BOOL check(NSPostingStyle style)
     BOOL complete = probe.defaultDeliveries == 1 && probe.alternateDeliveries == 1;
     printf("NOTIFICATION MODES style=%lu isolated=%d complete=%d\n",
            (unsigned long)style, isolated, complete);
-    NSNotification *reused = [NSNotification notificationWithName:@"OrielNotificationAlternate" object:nil];
+    NSNotification *reused = [NSNotification notificationWithName:@"PomletNotificationAlternate" object:nil];
     [queue enqueueNotification:reused postingStyle:style
                  coalesceMask:NSNotificationNoCoalescing forModes:@[NSDefaultRunLoopMode]];
     [queue dequeueNotificationsMatching:reused coalesceMask:NSNotificationCoalescingOnName];
@@ -87,12 +87,12 @@ static BOOL check(NSPostingStyle style)
     BOOL cancelledAll = probe.alternateDeliveries == before;
     printf("NOTIFICATION CANCEL ALL style=%lu removedAll=%d\n", (unsigned long)style, cancelledAll);
 
-    NSString *lateMode = [NSString stringWithFormat:@"OrielLateCommonMode%lu", (unsigned long)style];
+    NSString *lateMode = [NSString stringWithFormat:@"PomletLateCommonMode%lu", (unsigned long)style];
     CFRunLoopSourceContext lateContext = { .perform = keepAlive };
     CFRunLoopSourceRef lateSource = CFRunLoopSourceCreate(NULL, 0, &lateContext);
     CFRunLoopAddSource(CFRunLoopGetCurrent(), lateSource, (CFStringRef)lateMode);
     for (unsigned i = 0; i < 5; ++i)
-        [queue enqueueNotification:[NSNotification notificationWithName:@"OrielNotificationAlternate" object:@(i)]
+        [queue enqueueNotification:[NSNotification notificationWithName:@"PomletNotificationAlternate" object:@(i)]
                      postingStyle:style coalesceMask:NSNotificationNoCoalescing forModes:@[NSRunLoopCommonModes]];
     CFRunLoopAddCommonMode(CFRunLoopGetCurrent(), (CFStringRef)lateMode);
     CFRunLoopRunInMode((CFStringRef)lateMode, 0.02, false);

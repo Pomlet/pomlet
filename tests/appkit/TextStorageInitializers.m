@@ -62,18 +62,18 @@ int main(void) {
         [center addObserver:observer selector:@selector(observe:) name:NSTextStorageDidProcessEditingNotification object:nil];
         [center addObserver:observer selector:@selector(observe:) name:NSTextStorageWillProcessEditingNotification object:nil];
         NSMutableString *string = [NSMutableString stringWithString:@"😀é text"];
-        NSMutableDictionary *attributes = [NSMutableDictionary dictionaryWithObject:@"first" forKey:@"OrielAttribute"];
+        NSMutableDictionary *attributes = [NSMutableDictionary dictionaryWithObject:@"first" forKey:@"PomletAttribute"];
         beginConstruction(observer, string.length);
         NSTextStorage *storage = [[NSTextStorage alloc] initWithString:string attributes:attributes];
         endConstruction(observer, storage);
         [string appendString:@" changed"];
-        [attributes setObject:@"changed" forKey:@"OrielAttribute"];
+        [attributes setObject:@"changed" forKey:@"PomletAttribute"];
         check([[storage string] isEqualToString:@"😀é text"], @"copy Unicode string");
         NSRange range;
-        check([[[storage attributesAtIndex:0 effectiveRange:&range] objectForKey:@"OrielAttribute"] isEqual:@"first"], @"copy input attributes");
+        check([[[storage attributesAtIndex:0 effectiveRange:&range] objectForKey:@"PomletAttribute"] isEqual:@"first"], @"copy input attributes");
         check(range.location == 0 && range.length > 0 && NSMaxRange(range) <= [storage length], @"valid initial effective range");
         for (NSUInteger index = 0; index < [storage length]; ++index) {
-            check([[[storage attributesAtIndex:index effectiveRange:NULL] objectForKey:@"OrielAttribute"] isEqual:@"first"], @"initial attributes cover Unicode text");
+            check([[[storage attributesAtIndex:index effectiveRange:NULL] objectForKey:@"PomletAttribute"] isEqual:@"first"], @"initial attributes cover Unicode text");
         }
         check([[storage layoutManagers] count] == 0, @"layout managers initialized");
         beginConstruction(observer, 0);
@@ -91,7 +91,7 @@ int main(void) {
         endConstruction(observer, oneArgument);
         [oneArgument release];
         check([empty length] == 0, @"empty string");
-        check([[plain attributesAtIndex:0 effectiveRange:NULL] objectForKey:@"OrielAttribute"] == nil, @"nil attributes omit user keys");
+        check([[plain attributesAtIndex:0 effectiveRange:NULL] objectForKey:@"PomletAttribute"] == nil, @"nil attributes omit user keys");
         beginConstruction(observer, 0);
         NSAttributedString *missing = nil;
         NSTextStorage *nilAttributed = [[NSTextStorage alloc] initWithAttributedString:missing];
@@ -109,8 +109,8 @@ int main(void) {
             check(threw, @"nil string rejects with native exception");
         }
         NSMutableAttributedString *source = [[NSMutableAttributedString alloc] initWithString:@"abcdef"];
-        [source addAttribute:@"OrielAttribute" value:@"one" range:NSMakeRange(0, 2)];
-        [source addAttribute:@"OrielAttribute" value:@"two" range:NSMakeRange(2, 4)];
+        [source addAttribute:@"PomletAttribute" value:@"one" range:NSMakeRange(0, 2)];
+        [source addAttribute:@"PomletAttribute" value:@"two" range:NSMakeRange(2, 4)];
         beginConstruction(observer, source.length);
         NSTextStorage *copied = [[NSTextStorage alloc] initWithAttributedString:source];
         endConstruction(observer, copied);
@@ -120,9 +120,9 @@ int main(void) {
         endConstruction(observer, emptyCopy);
         [emptySource release]; [emptyCopy release];
         check([[copied string] isEqualToString:[source string]], @"copy attributed string contents");
-        check([[[copied attributesAtIndex:0 effectiveRange:NULL] objectForKey:@"OrielAttribute"] isEqual:@"one"], @"copy first attribute run");
+        check([[[copied attributesAtIndex:0 effectiveRange:NULL] objectForKey:@"PomletAttribute"] isEqual:@"one"], @"copy first attribute run");
         [source setAttributes:nil range:NSMakeRange(0, [source length])];
-        check([[[copied attributesAtIndex:3 effectiveRange:&range] objectForKey:@"OrielAttribute"] isEqual:@"two"], @"attribute runs independent of source mutation");
+        check([[[copied attributesAtIndex:3 effectiveRange:&range] objectForKey:@"PomletAttribute"] isEqual:@"two"], @"attribute runs independent of source mutation");
         check(NSEqualRanges(range, NSMakeRange(2, 4)), @"preserve second run range");
 
         NSLayoutManager *layout = [[NSLayoutManager alloc] init];
@@ -146,7 +146,7 @@ int main(void) {
         NSTextStorage *retained;
         @autoreleasepool {
             ValueOwner *owner = [[ValueOwner alloc] initWithCounter:&destroyed];
-            NSMutableDictionary *attrs = [[NSMutableDictionary alloc] initWithObjectsAndKeys:owner,@"OrielOwner",nil];
+            NSMutableDictionary *attrs = [[NSMutableDictionary alloc] initWithObjectsAndKeys:owner,@"PomletOwner",nil];
             retained = [[NSTextStorage alloc] initWithString:@"owned" attributes:attrs];
             [attrs removeAllObjects]; [attrs release]; [owner release];
         }

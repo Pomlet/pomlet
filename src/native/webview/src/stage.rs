@@ -57,7 +57,7 @@ use smithay::wayland::shm::{ShmHandler, ShmState, with_buffer_contents};
 
 use crate::keymap;
 
-const TITLE_PREFIX: &str = "oriel-stage-";
+const TITLE_PREFIX: &str = "pomlet-stage-";
 const FRAME_INTERVAL: Duration = Duration::from_millis(16);
 /// Wayland's scroll distance of one wheel notch, in surface pixels.
 const WHEEL_STEP: f64 = 15.0;
@@ -245,7 +245,7 @@ fn tempdir() -> Option<std::path::PathBuf> {
     use std::os::unix::fs::DirBuilderExt;
 
     let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    let directory = base.join(format!("oriel-webview-{}", std::process::id()));
+    let directory = base.join(format!("pomlet-webview-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&directory);
     std::fs::DirBuilder::new().mode(0o700).create(&directory).ok()?;
     Some(directory)
@@ -316,7 +316,7 @@ fn run(
 
     let output = Output::new(
         "stage".into(),
-        PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: "Oriel".into(), model: "Stage".into() },
+        PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: "Pomlet".into(), model: "Stage".into() },
     );
     let _global = output.create_global::<State>(&handle);
     let mode = Mode { size: (4096, 4096).into(), refresh: 60_000 };

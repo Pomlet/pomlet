@@ -49,7 +49,7 @@ def main():
     repo = Path(__file__).resolve().parents[2]
     template = (repo / 'tools/app_trace_gdb.py').read_text()
 
-    with tempfile.TemporaryDirectory(prefix='oriel-gdb-timer-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='pomlet-gdb-timer-') as scratch:
         folder = Path(scratch)
         (folder / 'target.c').write_text(TARGET)
         target = folder / 'target'

@@ -5,9 +5,9 @@
 # Usage: private-display SWAY DISPLAY [WIDTHxHEIGHT [SCALE]]
 set -eu
 sway=$1 display=$2 size=${3:-1600x1000} scale=${4:-1}
-state=${XDG_STATE_HOME:-$HOME/.local/state}/oriel-dev/private-display
+state=${XDG_STATE_HOME:-$HOME/.local/state}/pomlet-dev/private-display
 # Socket paths must fit sun_path, so the runtime directory is short.
-runtime=/tmp/oriel-display-$(id -u)
+runtime=/tmp/pomlet-display-$(id -u)
 socket=$runtime/wayland-1
 mkdir -p "$state"
 mkdir -p -m 700 "$runtime"

@@ -49,7 +49,7 @@ private func makeIterator(_ center: TrackingCenter, _ name: Notification.Name) -
         require(size == MemoryLayout<NotificationCenter.Notifications.Iterator>.size && size > 0 && size < 1024, "genuine bounded Iterator value-witness size")
         print("PASS Iterator metadata size=\(size)")
 
-        let name = Notification.Name("OrielNotificationsSDK")
+        let name = Notification.Name("PomletNotificationsSDK")
         let center = TrackingCenter()
         let object = NSObject()
         let wrongObject = NSObject()

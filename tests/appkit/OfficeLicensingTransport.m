@@ -103,14 +103,14 @@ int main(int argc, const char **argv) {
     @autoreleasepool {
         // Cache APIs can synchronize whole credential buckets. Run this fixture
         // only in the disposable prefix, even though it never supplies an account.
-        if (!getenv("ORIEL_OWNED_CACHE_PREFIX") ||
-            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/oriel-owned-cache-marker"]) return 2;
+        if (!getenv("POMLET_OWNED_CACHE_PREFIX") ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/pomlet-owned-cache-marker"]) return 2;
         phase("isolated");
         if (![[NSBundle bundleWithPath:@"/Applications/Microsoft Word 16.113.4.app/Contents/Frameworks/mso30.framework"] load]) return 2;
         phase("loaded");
         alarm(30);
-        const char *traceGate = getenv("ORIEL_OWNED_TRACE_GATE");
-        if (traceGate && strcmp(traceGate, "/private/var/db/oriel-owned-licensing-trace-go")) return 2;
+        const char *traceGate = getenv("POMLET_OWNED_TRACE_GATE");
+        if (traceGate && strcmp(traceGate, "/private/var/db/pomlet-owned-licensing-trace-go")) return 2;
 
         typedef void (*Lifecycle)(void *);
         typedef void (*StoreLifecycle)(void);

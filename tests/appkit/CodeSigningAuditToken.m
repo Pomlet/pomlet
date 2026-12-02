@@ -56,8 +56,8 @@ static int queryChild(void) {
 
 int main(int argc, char **argv) {
     struct rlimit core = {0, 0};
-    if (setrlimit(RLIMIT_CORE, &core) || !getenv("ORIEL_OWNED_CACHE_PREFIX")
-        || access("/private/var/db/oriel-owned-cache-marker", F_OK)) return 2;
+    if (setrlimit(RLIMIT_CORE, &core) || !getenv("POMLET_OWNED_CACHE_PREFIX")
+        || access("/private/var/db/pomlet-owned-cache-marker", F_OK)) return 2;
     alarm(30);
 
     audit_token_t token;

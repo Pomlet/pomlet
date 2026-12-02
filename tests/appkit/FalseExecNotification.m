@@ -15,8 +15,8 @@ static int token(audit_token_t *value) {
 
 int main(int argc, char **argv, char **environment, char **apple) {
     struct rlimit core = {0, 0};
-    if (setrlimit(RLIMIT_CORE, &core) || !getenv("ORIEL_OWNED_CACHE_PREFIX")
-        || access("/private/var/db/oriel-owned-cache-marker", F_OK)) return 2;
+    if (setrlimit(RLIMIT_CORE, &core) || !getenv("POMLET_OWNED_CACHE_PREFIX")
+        || access("/private/var/db/pomlet-owned-cache-marker", F_OK)) return 2;
     alarm(20);
     if (argc == 3 && !strcmp(argv[1], "--after-exec")) {
         char *end;
@@ -28,8 +28,8 @@ int main(int argc, char **argv, char **environment, char **apple) {
         return passed ? 0 : 1;
     }
     if (argc != 1) return 2;
-    const char *helper = getenv("ORIEL_OWNED_MM_HELPER");
-    if (!helper || strncmp(helper, "/tmp/oriel-owned-cache-", 23)) return 2;
+    const char *helper = getenv("POMLET_OWNED_MM_HELPER");
+    if (!helper || strncmp(helper, "/tmp/pomlet-owned-cache-", 23)) return 2;
 
     struct elf_calls *calls = NULL;
     // Only the loader's public code-pointer entry, never environment values.
@@ -43,7 +43,7 @@ int main(int argc, char **argv, char **environment, char **apple) {
     }
     if (!calls) return 2;
     void *library = calls->dlopen(helper);
-    int (*falseExec)(struct elf_calls *) = library ? calls->dlsym(library, "oriel_false_exec") : NULL;
+    int (*falseExec)(struct elf_calls *) = library ? calls->dlsym(library, "pomlet_false_exec") : NULL;
     if (!falseExec) return 2;
 
     audit_token_t before, after;

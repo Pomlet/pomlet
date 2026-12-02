@@ -1,4 +1,4 @@
-//! Creates and unlocks an Oriel-owned default keychain without exposing its secret.
+//! Creates and unlocks an Pomlet-owned default keychain without exposing its secret.
 //!
 //! The unlock secret is generated here, stored in a private file and handed to the in-prefix
 //! helper as its standard input. It is never read back, logged or passed in arguments.
@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 use crate::paths;
 use crate::session::Session;
 
-const HELPER: &str = "/usr/local/libexec/oriel-keychain";
+const HELPER: &str = "/usr/local/libexec/pomlet-keychain";
 const NO_DEFAULT: i64 = -25307;
 const PREFIX: &str = "/prefix";
 

@@ -5,7 +5,7 @@
 #include <stdlib.h>
 int main(int argc, char **argv) {
     const char *expected = argc > 1 ? argv[1] : "inherited-ok";
-    const char *value = getenv("ORIEL_URL_TEST_ENV");
+    const char *value = getenv("POMLET_URL_TEST_ENV");
     if (value == NULL || strcmp(value, expected) != 0)
         return 4;
     char executable[4096];

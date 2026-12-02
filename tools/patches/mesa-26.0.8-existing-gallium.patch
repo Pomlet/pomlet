@@ -8,7 +8,7 @@ index 9a132f8..4099b93 100644
  )
 +
 +option(
-+  'oriel-existing-gallium',
++  'pomlet-existing-gallium',
 +  type : 'string',
 +  value : '',
 +  description : 'Use the verified existing Gallium library for the EGL frontend.'
@@ -22,10 +22,10 @@ index f9b0e34..060d79d 100644
  link_for_egl = []
  if with_dri
 -  link_for_egl += libgallium_dri
-+  if get_option('oriel-existing-gallium') == ''
++  if get_option('pomlet-existing-gallium') == ''
 +    link_for_egl += libgallium_dri
 +  else
-+    link_args_for_egl += get_option('oriel-existing-gallium')
++    link_args_for_egl += get_option('pomlet-existing-gallium')
 +  endif
  endif
  if with_platform_windows

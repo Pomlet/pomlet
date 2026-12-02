@@ -10,8 +10,8 @@
 #include <sys/prctl.h>
 #include <unistd.h>
 
-#define APP_NAME "org.oriel.Authentication"
-#define APP_PATH "/org/oriel/Authentication"
+#define APP_NAME "org.pomlet.Authentication"
+#define APP_PATH "/org/pomlet/Authentication"
 #define PORTAL_NAME "org.freedesktop.portal.Desktop"
 #define PORTAL_PATH "/org/freedesktop/portal/desktop"
 #define REQUEST_IFACE "org.freedesktop.portal.Request"
@@ -407,7 +407,7 @@ int main(int argc, char **argv)
         pid_t parent = getppid();
         if (parent == 1 || prctl(PR_SET_PDEATHSIG, SIGTERM) || getppid() != parent) return 2;
     }
-    const char *address = g_getenv("ORIEL_AUTH_BUS_ADDRESS");
+    const char *address = g_getenv("POMLET_AUTH_BUS_ADDRESS");
     bus = address && *address ? g_dbus_connection_new_for_address_sync(address,
         G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT | G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION,
         NULL, NULL, NULL) : g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
@@ -443,7 +443,7 @@ int main(int argc, char **argv)
     guint terminate = g_unix_signal_add(SIGTERM, stop, NULL);
     guint interrupt = g_unix_signal_add(SIGINT, stop, NULL);
     guint idle = callback_service ? g_timeout_add_seconds(5, stop, NULL) : 0;
-    g_print("ORIEL_AUTH_SESSION_READY\n");
+    g_print("POMLET_AUTH_SESSION_READY\n");
     g_main_loop_run(loop);
     if (listener) { g_source_destroy(listener); g_source_unref(listener); }
     while (clients) client_close(clients->data);

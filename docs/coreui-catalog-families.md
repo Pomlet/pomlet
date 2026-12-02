@@ -11,7 +11,7 @@ cross-scale consistency, ambiguity, facet constraints, unavailable scales and
 unsupported default decoding. The old reader fails the unique-family control.
 
 Build public runtime fixtures with tools/build-coreui-catalog-runtime-tests,
-passing -DORIEL_CATALOG_PROVIDER=/absolute/path/CoreUI after the output directory.
+passing -DPOMLET_CATALOG_PROVIDER=/absolute/path/CoreUI after the output directory.
 MailFamily takes an owned bundle path and a bounded resource-key file. Its
 --family-only mode checks both native source SHA256 values and metadata, logical
 18-point size, both genuine representations, copy/pool lifetime and exact native

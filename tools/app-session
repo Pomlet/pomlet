@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect and drive an application in the configured Oriel runtime without collecting authentication data."""
+"""Inspect and drive an application in the configured Pomlet runtime without collecting authentication data."""
 
 import argparse
 import json
@@ -19,10 +19,10 @@ import time
 
 # Darling exposes the container's root filesystem here.
 SYSTEM_ROOT = '/Volumes/SystemRoot'
-LAUNCH_ERRORS = '/private/tmp/oriel-app-launch.log'
-STUB_LOG = '/private/var/log/oriel-app-stubs.log'
+LAUNCH_ERRORS = '/private/tmp/pomlet-app-launch.log'
+STUB_LOG = '/private/var/log/pomlet-app-stubs.log'
 # AppKit writes each window's view tree here on SIGUSR2.
-VIEW_DUMP = '/private/var/tmp/oriel-views'
+VIEW_DUMP = '/private/var/tmp/pomlet-views'
 REPO = Path(__file__).resolve().parent.parent
 TRACE_APIS = {
     "-[NSApplication nextEventMatchingMask:untilDate:inMode:dequeue:]",
@@ -92,9 +92,9 @@ STATUS_APIS = {
 
 def default_profile():
     config_home = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
-    development = config_home / 'oriel-dev/app.json'
-    fallback = development if development.is_file() else config_home / 'oriel/appkit-test.json'
-    return Path(os.environ.get('ORIEL_TEST_PROFILE', fallback))
+    development = config_home / 'pomlet-dev/app.json'
+    fallback = development if development.is_file() else config_home / 'pomlet/appkit-test.json'
+    return Path(os.environ.get('POMLET_TEST_PROFILE', fallback))
 
 
 def run(*args, **kwargs):
@@ -240,7 +240,7 @@ class Session:
         self.profile_path = profile.resolve()
         self.profile = json.loads(profile.read_text())
         self.runtime = self.profile['runtime']
-        # A profile names a container, or a host prefix as `oriel setup --host` creates one.
+        # A profile names a container, or a host prefix as `pomlet setup --host` creates one.
         self.container = self.runtime.get('container') or None
         self.host_prefix = None if self.container else Path(self.runtime['prefix'])
         self.settings = self.profile.get('applications', {})
@@ -254,7 +254,7 @@ class Session:
         # are observed through X11 and placed by the desktop.
         self.hyprland = bool(self.workspace) and not self.nested and bool(
             os.environ.get('HYPRLAND_INSTANCE_SIGNATURE') and shutil.which('hyprctl'))
-        self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel-dev/app'
+        self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'pomlet-dev/app'
 
     def container_info(self):
         if self.host_prefix:
@@ -276,7 +276,7 @@ class Session:
         return f'{self.host_prefix}/' if self.host_prefix else '/prefix/'
 
     def runtime_image(self, path):
-        # A host launch from an Oriel package maps the system and applications from the Nix store.
+        # A host launch from an Pomlet package maps the system and applications from the Nix store.
         return path.startswith(self.mapped_prefix()) or bool(self.host_prefix and path.startswith('/nix/store/'))
 
     def mapped_file(self, pid, path):
@@ -302,7 +302,7 @@ class Session:
                 raise RuntimeError(f'{len(found)} installed applications match {self.app!r}; '
                                    'set applications.executable in the profile to select one')
             executable = found[0]
-        # Applications of an Oriel package live in its Nix store layers, not in the host prefix.
+        # Applications of an Pomlet package live in its Nix store layers, not in the host prefix.
         packaged = self.host_prefix and self.settings.get('executable')
         if not executable.startswith('/Applications/') or not (packaged or (prefix / executable.lstrip('/')).is_file()):
             raise RuntimeError('Configured executable is missing or not in /Applications')
@@ -408,7 +408,7 @@ class Session:
         # Without the dump, SIGUSR2 terminates the application. The boot time has whole seconds.
         enabled = dump / 'enabled'
         if not enabled.exists() or enabled.stat().st_mtime < started(target[0]) - 1:
-            raise RuntimeError(f'The application has no view dump; launch it with ORIEL_VIEW_DUMP={VIEW_DUMP}')
+            raise RuntimeError(f'The application has no view dump; launch it with POMLET_VIEW_DUMP={VIEW_DUMP}')
         self.guard(target)
         os.kill(target[0], signal.SIGUSR2)
         deadline = time.monotonic() + 10
@@ -433,19 +433,19 @@ class Session:
 
     def launch(self, document, stubs=False):
         if self.host_prefix:
-            raise RuntimeError('Launch applications in a host prefix with `oriel open`')
+            raise RuntimeError('Launch applications in a host prefix with `pomlet open`')
         # Apply placement before mapping, including dialogs opened much later.
         # This named rule is confined to the test application's X11 class.
         if self.hyprland:
             workspace = self.workspace_selector()
             result = output('hyprctl', 'eval',
-                            'hl.window_rule({name="oriel-app-workspace",'
+                            'hl.window_rule({name="pomlet-app-workspace",'
                             f'match={{class={json.dumps("^" + re.escape(wm_class(self.executable())) + "$")}}},'
                             f'workspace={json.dumps(workspace + " silent")}}})')
             if result.strip() != 'ok':
                 raise RuntimeError('Hyprland rejected the workspace rule: ' + result.strip())
         if target := self.current(required=False):
-            # As `oriel open` does: Launch Services sends the running application a reopen event, which shows a
+            # As `pomlet open` does: Launch Services sends the running application a reopen event, which shows a
             # window when none is open.
             bundle = target[1].rsplit('/Contents/MacOS/', 1)[0]
             subprocess.run(['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1', self.container,
@@ -471,9 +471,9 @@ class Session:
                    # Stub logging keeps only the stub lines; the rest of stderr may contain account data.
                    f'ulimit -c 0 || exit; : > {LAUNCH_ERRORS}; '
                    + (f'exec "$@" 2> >(exec /usr/bin/grep --line-buffered "^STUB: " > {STUB_LOG})' if stubs else 'exec "$@"'),
-                   'oriel-app', '/usr/bin/env',
+                   'pomlet-app', '/usr/bin/env',
                    # Only loader messages go here; application output may contain account data.
-                   f'DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}', f'ORIEL_VIEW_DUMP={VIEW_DUMP}',
+                   f'DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}', f'POMLET_VIEW_DUMP={VIEW_DUMP}',
                    *(f'{k}={v}' for k, v in environment.items()), *(['STUB_VERBOSE=1'] if stubs else []), executable]
         if document:
             command.append(document)
@@ -535,7 +535,7 @@ class Session:
     def objdump(self, prefix):
         build = self.profile.get('build')
         if build:
-            compiler = Path(build['environment']['ORIEL_SWIFTC'])
+            compiler = Path(build['environment']['POMLET_SWIFTC'])
             for destination, source in build['mounts'].items():
                 if compiler.is_relative_to(destination):
                     candidate = (Path(source) / compiler.relative_to(destination)).with_name('llvm-objdump')
@@ -546,9 +546,9 @@ class Session:
         if found:
             return [found]
 
-        # Profiles from `oriel setup` name no toolchain; the build image carries one.
+        # Profiles from `pomlet setup` name no toolchain; the build image carries one.
         return ['podman', 'run', '--rm', '--network', 'none', '--user', '0', '-v', f'{prefix}:{prefix}:ro',
-                'localhost/oriel-darling-build:latest', 'llvm-objdump']
+                'localhost/pomlet-darling-build:latest', 'llvm-objdump']
 
     def trace(self, seconds, *, statuses=False, symbols=()):
         target = self.current()
@@ -586,7 +586,7 @@ class Session:
             if 'x' in fields[1]:
                 executable.append([int(n, 16) for n in fields[0].split('-')])
         script = (REPO / 'tools/app_trace_gdb.py').read_text()
-        with tempfile.TemporaryDirectory(prefix='oriel-app-trace-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='pomlet-app-trace-') as scratch:
             source = Path(scratch) / 'trace.py'
             source.write_text(f'PROBES={probes!r}\nEXTRA={set(symbols)!r}\nSECONDS={seconds!r}\nRESULT={str(result)!r}\nPID={pid!r}\n'
                               f'STARTTIME={target[2]!r}\nSTATUS_APIS={STATUS_APIS!r}\nEXECUTABLE={executable!r}\n' + script)
@@ -632,7 +632,7 @@ class Session:
         result = report / 'profile.json'
         detail = report / 'samples.json'
         self.guard(target)
-        with tempfile.TemporaryDirectory(prefix='oriel-app-profile-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='pomlet-app-profile-') as scratch:
             config = Path(scratch) / 'config.json'
             config.write_text(json.dumps(dict(pid=pid, starttime=target[2], seconds=seconds, rate=rate, maps=rows,
                 images=images, executable=executable, result=str(result), detail=str(detail))))
@@ -677,7 +677,7 @@ def main():
     elif args.action == 'launch':
         result = session.launch(args.document, args.stubs)
         print('app-session: the application runs without the WebKit and sign-in helpers; '
-              'sign in through the packaged `oriel open`', file=sys.stderr)
+              'sign in through the packaged `pomlet open`', file=sys.stderr)
     elif args.action == 'restart':
         result = session.restart(args.document, args.stubs)
     elif args.action == 'trace':

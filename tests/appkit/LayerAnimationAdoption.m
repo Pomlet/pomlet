@@ -123,7 +123,7 @@ int main(void) {
     Method timerMethod = class_getInstanceMethod(NSClassFromString(@"CALayerContext"), @selector(timer:));
     originalTimer = (void *)method_setImplementation(timerMethod, (IMP)ObserveTimer);
     NSWindow *window = HostWindow(NSMakeRect(0, 0, 32, 16));
-    window.title = @"oriel-animation-adoption-fixture";
+    window.title = @"pomlet-animation-adoption-fixture";
     [window orderFront:nil];
     NSView *content = window.contentView;
     BlueView *root = [[BlueView alloc] initWithFrame:NSMakeRect(0, 0, 32, 16)];
@@ -164,14 +164,14 @@ int main(void) {
     [content display];
     fprintf(stderr, "ANIMATION ADOPTION INITIAL READY\n");
     fflush(stderr);
-    Require(WaitFor(@"/private/tmp/oriel-animation-adoption-progress"), "initial capture completed");
+    Require(WaitFor(@"/private/tmp/pomlet-animation-adoption-progress"), "initial capture completed");
     [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1.15]];
     fprintf(stderr, "ANIMATION ADOPTION PROGRESS oldTicks=%lu newTicks=%lu animation=%p\n",
             (unsigned long)oldTicks, (unsigned long)newTicks,
             [child.layer animationForKey:@"opacity"]);
     fputs("ANIMATION ADOPTION PROGRESS READY\n", stderr);
     fflush(stderr);
-    Require(WaitFor(@"/private/tmp/oriel-animation-adoption-finish"), "progress capture completed");
+    Require(WaitFor(@"/private/tmp/pomlet-animation-adoption-finish"), "progress capture completed");
     Require(oldTicks == 0 && newTicks > 0, "only the new root advances the adopted animation");
     Require([child.layer animationForKey:@"opacity"] == nil,
             "adopted animation expires on the new root");

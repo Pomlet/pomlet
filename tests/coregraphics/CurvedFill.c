@@ -1,5 +1,5 @@
 #include <CoreGraphics/CoreGraphics.h>
-#ifdef ORIEL_TEST_VGPATH
+#ifdef POMLET_TEST_VGPATH
 #import <Foundation/Foundation.h>
 #import <Onyx2D/VGPath.h>
 #endif
@@ -176,7 +176,7 @@ static void benchmark(int iterations) {
                 (unsigned long long)alpha);
         CGPathRelease(p);
     }
-#ifdef ORIEL_TEST_VGPATH
+#ifdef POMLET_TEST_VGPATH
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
     CGPathRef p = shape(0, 0);
     VGPath *vg = [[VGPath alloc] initWithKGPath:(O2Path *)p];

@@ -1,6 +1,6 @@
 [package]
-name = "oriel-keystore-protocol"
+name = "pomlet-keystore-protocol"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Socket frames between Darling's libaks and oriel-keystore"
+description = "Socket frames between Darling's libaks and pomlet-keystore"

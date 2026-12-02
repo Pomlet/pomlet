@@ -1,6 +1,6 @@
-#ifdef ORIEL_OWNED_PROVIDER
-#define NSNotificationCenter OrielOwnedNotificationCenter
-#define NSNotification OrielOwnedNotification
+#ifdef POMLET_OWNED_PROVIDER
+#define NSNotificationCenter PomletOwnedNotificationCenter
+#define NSNotification PomletOwnedNotification
 #endif
 #import <Foundation/Foundation.h>
 #import <dispatch/dispatch.h>
@@ -48,7 +48,7 @@ int main(void) {
             [queue waitUntilAllOperationsAreFinished];
         }
         printf("QUEUED afterOperations delivered=%u destroyed=%u\n", atomic_load(&delivered), atomic_load(&destroyed));
-#ifdef ORIEL_DARLING
+#ifdef POMLET_DARLING
         assert(atomic_load(&delivered) == 1);
 #else
         assert(atomic_load(&delivered) == 0);

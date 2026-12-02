@@ -1,0 +1,4 @@
+module PomletOSLog {
+    header "../../../OSLogRuntime/include/PomletOSLog/PomletOSLog.h"
+    export *
+}

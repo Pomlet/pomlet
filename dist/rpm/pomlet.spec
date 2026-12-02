@@ -1,11 +1,11 @@
-# Oriel launcher and native helpers.
-# The Darling runtime is a container image that `oriel setup` pulls.
-Name:           oriel
+# Pomlet launcher and native helpers.
+# The Darling runtime is a container image that `pomlet setup` pulls.
+Name:           pomlet
 Version:        0.1.0
 Release:        1%{?dist}
 Summary:        Install and run macOS applications on Linux in a Darling runtime container
 License:        MIT AND GPL-3.0-or-later
-Source0:        oriel-native-%{version}.tar.gz
+Source0:        pomlet-native-%{version}.tar.gz
 ExclusiveArch:  x86_64
 
 BuildRequires:  cargo
@@ -24,16 +24,16 @@ Requires:       podman
 Requires:       xdg-utils
 
 %description
-Oriel installs macOS .pkg and .dmg packages into a Darling runtime container,
+Pomlet installs macOS .pkg and .dmg packages into a Darling runtime container,
 adds their applications to the desktop and opens files and URLs in them. This
 package holds the launcher and its native web view, sign-in and keystore
 helpers.
 
 %prep
-%autosetup -n oriel-native-%{version}
+%autosetup -n pomlet-native-%{version}
 
 %build
-export RUSTFLAGS="%{build_rustflags}" CARGO_TARGET_DIR=target ORIEL_LIBEXEC_DIR=%{_libexecdir}/oriel
+export RUSTFLAGS="%{build_rustflags}" CARGO_TARGET_DIR=target POMLET_LIBEXEC_DIR=%{_libexecdir}/pomlet
 cargo build --frozen --release --manifest-path launcher/Cargo.toml
 cargo build --frozen --release --manifest-path keystore/Cargo.toml
 
@@ -45,8 +45,8 @@ for component in webview auth-session; do
 done
 
 %install
-install -Dm755 target/release/oriel target/release/oriel-keystore -t %{buildroot}%{_bindir}
-install -Dm644 launcher/data/oriel-installer.desktop -t %{buildroot}%{_datadir}/applications
+install -Dm755 target/release/pomlet target/release/pomlet-keystore -t %{buildroot}%{_bindir}
+install -Dm644 launcher/data/pomlet-installer.desktop -t %{buildroot}%{_datadir}/applications
 
 for component in webview auth-session; do
     DESTDIR=%{buildroot} cmake --install build-$component
@@ -60,13 +60,13 @@ CARGO_TARGET_DIR=target cargo test --frozen --release --manifest-path launcher/C
 
 %files
 %license LICENSE COPYING
-%{_bindir}/oriel
-%{_bindir}/oriel-auth-session
-%{_bindir}/oriel-keystore
-%{_libexecdir}/oriel/
-%{_datadir}/applications/oriel-installer.desktop
-%{_datadir}/applications/org.oriel.Authentication.desktop
-%{_datadir}/dbus-1/services/org.oriel.Authentication.service
+%{_bindir}/pomlet
+%{_bindir}/pomlet-auth-session
+%{_bindir}/pomlet-keystore
+%{_libexecdir}/pomlet/
+%{_datadir}/applications/pomlet-installer.desktop
+%{_datadir}/applications/org.pomlet.Authentication.desktop
+%{_datadir}/dbus-1/services/org.pomlet.Authentication.service
 
 %changelog
 * Fri Nov 27 2026 DaniD3v <sch220233@spengergasse.at> - 0.1.0-1

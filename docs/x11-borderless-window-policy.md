@@ -35,6 +35,6 @@ does not prove mapped repaint or complete Word behavior.
 
 Parent mapped evidence: all initial, grow, shrink and exposure comparisons in the
 unconstrained case matched fresh pixels; constrained initial/grow/shrink also
-matched in the observed run. Windows remained managed and in oriel. The original
+matched in the observed run. Windows remained managed and in pomlet. The original
 35-second watchdog prevented final constrained exposure completion, including a
 rerun without heavy monitoring. Full repaint and Word readiness remain unproved.

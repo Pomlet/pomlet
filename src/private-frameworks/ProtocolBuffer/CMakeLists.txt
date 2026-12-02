@@ -51,4 +51,4 @@ set_source_files_properties(
 	src/PBDataWriter.m
 	PROPERTIES COMPILE_FLAGS "-fobjc-arc"
 )
-darling_link_cargo_staticlib(ProtocolBuffer wire oriel_pb_wire)
+darling_link_cargo_staticlib(ProtocolBuffer wire pomlet_pb_wire)

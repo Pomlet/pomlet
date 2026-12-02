@@ -2,12 +2,12 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 
 probe="$output_dir/ContentShapeGroups-sdk-test"
-oriel_swiftc -parse-as-library "$repo_root/tests/swiftui-sdk/ContentShapeGroups.swift" -o "$probe"
-oriel_verify_native "$probe"
+pomlet_swiftc -parse-as-library "$repo_root/tests/swiftui-sdk/ContentShapeGroups.swift" -o "$probe"
+pomlet_verify_native "$probe"

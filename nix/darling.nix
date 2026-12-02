@@ -23,11 +23,11 @@ let
 
   # A part of the system root as it is, without copying it once more.
   component = name: filter: builtins.path { inherit name filter; path = /. + libexec; };
-  stable = component "oriel-darling-stable" (path: type:
+  stable = component "pomlet-darling-stable" (path: type:
     !under programs path && (under layers.stable path || above layers.stable path));
-  frameworks = component "oriel-darling-frameworks" (path: type:
+  frameworks = component "pomlet-darling-frameworks" (path: type:
     !under layers.stable path && (under layers.frameworks path || above layers.frameworks path));
-  system = component "oriel-darling-system" (path: type:
+  system = component "pomlet-darling-system" (path: type:
     !under (layers.stable ++ layers.frameworks ++ programs) path);
 
   # Darling's DMG mounter links libfuse 2, which nixpkgs no longer ships; only the library is built.
@@ -49,10 +49,10 @@ let
   ];
 
   host = stdenv.mkDerivation {
-    pname = "oriel-darling-host";
+    pname = "pomlet-darling-host";
     version = "0.1.0";
     src = builtins.path {
-      name = "oriel-darling-host-source";
+      name = "pomlet-darling-host-source";
       path = prefix;
       filter = path: type: !lib.hasPrefix "${libexec}/" path || under programs path || above programs path;
     };
@@ -75,7 +75,7 @@ let
   };
 
   # Joins the host programs with system root components; the first component that has a path wins.
-  join = { name ? "oriel-darling", roots }: runCommand name {
+  join = { name ? "pomlet-darling", roots }: runCommand name {
     nativeBuildInputs = [ python3 ];
     passthru = { inherit host roots join; };
     meta.license = lib.licenses.gpl3Only;

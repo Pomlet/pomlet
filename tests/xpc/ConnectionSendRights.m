@@ -9,7 +9,7 @@ int main(int argc, char **argv) {
         alarm(15);
         dispatch_queue_t queue = NULL;
         if (argc > 1 && strcmp(argv[1], "workloop") == 0) {
-            queue = (dispatch_queue_t)dispatch_workloop_create("org.oriel.xpc-replies");
+            queue = (dispatch_queue_t)dispatch_workloop_create("org.pomlet.xpc-replies");
         }
 
         xpc_connection_t listener = xpc_connection_create(NULL, NULL);

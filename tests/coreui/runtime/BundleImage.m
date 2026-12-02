@@ -44,7 +44,7 @@ int main(int argc, const char** argv)
         [retained addObject:copy];
         [copy release];
     }
-    assert(![bundle imageForResource:@"TcidAssets/oriel-no-such-resource"]);
+    assert(![bundle imageForResource:@"TcidAssets/pomlet-no-such-resource"]);
     [pool drain];
 
     pool = [NSAutoreleasePool new];

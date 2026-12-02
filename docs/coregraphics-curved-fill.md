@@ -38,4 +38,4 @@ Word 16.113.4 runs with the candidate. A four-resize check sampled 111 pairs of
 window strips over 13.12 seconds and consumed 4.89 Word CPU seconds. Transient black
 strips persisted; layout, responsiveness, input, editing, save, and reopen still
 require real workflow verification. Do not treat this optimization as a complete
-resize repair. Evidence is in `/tmp/oriel-session-layer-render829`.
+resize repair. Evidence is in `/tmp/pomlet-session-layer-render829`.

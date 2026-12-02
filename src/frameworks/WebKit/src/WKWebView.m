@@ -77,7 +77,7 @@ static Class <WKWebViewBackend> gBackendClass;
     return [self initWithFrame:frame configuration:[WKWebViewConfiguration new]];
 }
 
-// Oriel: an archived web view keeps its configuration.
+// Pomlet: an archived web view keeps its configuration.
 - (instancetype)initWithCoder:(NSCoder *)coder {
     if ((self = [super initWithCoder:coder])) {
         [self _setUpWithConfiguration:[coder decodeObjectForKey:@"WKConfiguration"]];
@@ -324,7 +324,7 @@ static Class <WKWebViewBackend> gBackendClass;
     }
 }
 
-#pragma mark - Oriel additions to the backend seam
+#pragma mark - Pomlet additions to the backend seam
 
 - (void)backendDidReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation {
     id <WKNavigationDelegate> delegate = self.navigationDelegate;
@@ -373,7 +373,7 @@ static Class <WKWebViewBackend> gBackendClass;
     }
 }
 
-#pragma mark - Native view geometry (Oriel)
+#pragma mark - Native view geometry (Pomlet)
 
 - (void)viewWillMoveToWindow:(NSWindow *)window {
     [super viewWillMoveToWindow:window];
@@ -479,7 +479,7 @@ WK_FORWARD_EVENT(flagsChanged:)
 
 #undef WK_FORWARD_EVENT
 
-#pragma mark - Opt-in selector diagnostics (Oriel)
+#pragma mark - Opt-in selector diagnostics (Pomlet)
 
 // DARLING_WEBVIEW_SELECTOR_LOG records which missing selectors a client probes or calls, and the
 // delegate methods and observations it sets up.

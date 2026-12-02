@@ -39,8 +39,8 @@ the two historically hidden logging aliases; the three-entry policy preserves
 the canonical suppression.
 
 Public dlsym/dladdr also verifies the historical owners in the current helper
-environment: runtimeIssuesLog belongs to libOrielSwiftUIRuntime and fault to
-/usr/lib/swift/libOrielOSLog.dylib. Neither is newly suppressed behavior.
+environment: runtimeIssuesLog belongs to libPomletSwiftUIRuntime and fault to
+/usr/lib/swift/libPomletOSLog.dylib. Neither is newly suppressed behavior.
 
 The original strict hosting-root bitmap fixture remains unchanged and passes
 with its separate root-flip candidate and the ownership-corrected AppIntents.
@@ -52,7 +52,7 @@ or compatibility source in this scoped change.
 ## Word774 checkpoint
 
 The independently committed ownership and root-coordinate providers launched
-Word16.113.26091740 on DISPLAY=:0 in the oriel workspace. The owned document
+Word16.113.26091740 on DISPLAY=:0 in the pomlet workspace. The owned document
 continues displaying its upright paragraph; no uncaught exception was observed.
 The marketing popup remains visibly clipped at its tiled525x966 size. This is
 a verified API/bitmap correction, with no claimed complete Word layout or

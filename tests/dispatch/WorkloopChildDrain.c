@@ -5,9 +5,9 @@
 
 int main(void) {
     alarm(10);
-    dispatch_workloop_t workloop = dispatch_workloop_create("org.oriel.workloop-drain");
+    dispatch_workloop_t workloop = dispatch_workloop_create("org.pomlet.workloop-drain");
     dispatch_queue_t child = dispatch_queue_create_with_target(
-        "org.oriel.workloop-child", NULL, (dispatch_queue_t)workloop);
+        "org.pomlet.workloop-child", NULL, (dispatch_queue_t)workloop);
     dispatch_group_t group = dispatch_group_create();
     dispatch_suspend(child);
 

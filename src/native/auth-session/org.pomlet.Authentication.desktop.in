@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pomlet Authentication
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/pomlet-auth-session --callback-service
+DBusActivatable=true
+NoDisplay=true
+MimeType=x-scheme-handler/pomlet-auth;

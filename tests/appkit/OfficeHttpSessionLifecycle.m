@@ -128,7 +128,7 @@ int main(void) {
         if (listener < 0 || bind(listener, (struct sockaddr *)&address, sizeof(address)) || listen(listener, 2)) return 2;
         socklen_t length = sizeof(address);
         if (getsockname(listener, (struct sockaddr *)&address, &length)) return 2;
-        if (getenv("ORIEL_OWNED_HTTP_PAUSE")) {
+        if (getenv("POMLET_OWNED_HTTP_PAUSE")) {
             printf("OFFICE HTTP PAUSE seconds=45 pid=%d\n", getpid());
             sleep(45);
         }

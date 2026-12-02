@@ -30,9 +30,9 @@ typedef struct {
     float YpMin, YpMax, CbCrMin, CbCrMax;
     vImageYpCbCrType inType;
     vImageARGBType outType;
-} OrielYpCbCrConversion;
+} PomletYpCbCrConversion;
 
-_Static_assert(sizeof(OrielYpCbCrConversion) <= sizeof(((vImage_YpCbCrToARGB *)0)->opaque), "conversion too large");
+_Static_assert(sizeof(PomletYpCbCrConversion) <= sizeof(((vImage_YpCbCrToARGB *)0)->opaque), "conversion too large");
 
 vImage_Error vImageConvert_YpCbCrToARGB_GenerateConversion(const vImage_YpCbCrToARGBMatrix *matrix,
                                                            const vImage_YpCbCrPixelRange *pixelRange,
@@ -51,7 +51,7 @@ vImage_Error vImageConvert_YpCbCrToARGB_GenerateConversion(const vImage_YpCbCrTo
     // Y' = 1.0 encodes as YpRangeMax and CbCr = 0.5 as CbCrRangeMax; the results scale to 0...255.
     float yp = 255.0f / (pixelRange->YpRangeMax - pixelRange->Yp_bias);
     float cbcr = 127.5f / (pixelRange->CbCrRangeMax - pixelRange->CbCr_bias);
-    OrielYpCbCrConversion conversion = {
+    PomletYpCbCrConversion conversion = {
         matrix->Yp * yp, matrix->Cr_R * cbcr, matrix->Cr_G * cbcr, matrix->Cb_G * cbcr, matrix->Cb_B * cbcr,
         pixelRange->Yp_bias, pixelRange->CbCr_bias,
         pixelRange->YpMin, pixelRange->YpMax, pixelRange->CbCrMin, pixelRange->CbCrMax,
@@ -88,7 +88,7 @@ vImage_Error vImageConvert_420Yp8_CbCr8ToARGB8888(const vImage_Buffer *srcYp,
     if (srcYp == NULL || srcCbCr == NULL || dest == NULL || info == NULL || dest->data == NULL)
         return kvImageNullPointerArgument;
 
-    OrielYpCbCrConversion conversion;
+    PomletYpCbCrConversion conversion;
     memcpy(&conversion, info->opaque, sizeof(conversion));
     if (conversion.inType != kvImage420Yp8_CbCr8 || conversion.outType != kvImageARGB8888)
         return kvImageInvalidParameter;

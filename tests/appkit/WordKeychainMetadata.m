@@ -43,7 +43,7 @@ static BOOL isWordPrivateDefault(SecKeychainRef keychain) {
     char path[4096] = {0};
     UInt32 length = sizeof(path);
     if (SecKeychainGetPath(keychain, &length, path) != errSecSuccess) return NO;
-    NSString *expected = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Keychains/oriel-word.keychain"];
+    NSString *expected = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Keychains/pomlet-word.keychain"];
     NSString *actual = [NSString stringWithUTF8String:path];
     return [actual isEqual:expected] || [actual isEqual:[expected stringByAppendingString:@"-db"]];
 }
@@ -66,7 +66,7 @@ int main(int argc, const char **argv) {
                 if (keychain) CFRelease(keychain);
                 return 2;
             }
-            // Read-only, explicitly scoped to Oriel's Word keychain. Never ask
+            // Read-only, explicitly scoped to Pomlet's Word keychain. Never ask
             // for attributes or secret data, or enumerate another keychain.
             CFIndex count;
             BOOL passed = countReferences(keychain, nil, "all", &count);
@@ -77,9 +77,9 @@ int main(int argc, const char **argv) {
             return passed ? 0 : 1;
         }
 
-        if (!getenv("ORIEL_OWNED_CACHE_PREFIX") ||
-            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/oriel-owned-cache-marker"]) return 2;
-        char directory[] = "/private/tmp/oriel-owned-metadata-XXXXXX";
+        if (!getenv("POMLET_OWNED_CACHE_PREFIX") ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/pomlet-owned-cache-marker"]) return 2;
+        char directory[] = "/private/tmp/pomlet-owned-metadata-XXXXXX";
         if (!mkdtemp(directory)) return 2;
         NSString *path = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:@"owned.keychain"];
         unsigned char password[32] = {0}, secret[32] = {0};
@@ -93,9 +93,9 @@ int main(int argc, const char **argv) {
             NSDictionary *item = @{
                 (id)kSecClass: (id)kSecClassGenericPassword,
                 (id)kSecUseKeychain: (id)keychain,
-                (id)kSecAttrService: @"oriel.owned.metadata",
+                (id)kSecAttrService: @"pomlet.owned.metadata",
                 (id)kSecAttrAccount: @"owned-not-an-account",
-                (id)kSecAttrLabel: @"oriel.owned.metadata",
+                (id)kSecAttrLabel: @"pomlet.owned.metadata",
                 (id)kSecValueData: [NSData dataWithBytes:secret length:sizeof(secret)],
             };
             OSStatus added = SecItemAdd((CFDictionaryRef)item, NULL);

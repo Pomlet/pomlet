@@ -1,10 +1,10 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include <OrielUnwindProbe/OrielUnwindProbe.h>
+#include <PomletUnwindProbe/PomletUnwindProbe.h>
 
 __attribute__((noinline)) static void inner(void) {
-    assert(OrielUnwindProbe(0) == 1);
+    assert(PomletUnwindProbe(0) == 1);
 }
 
 __attribute__((noinline)) static void outer(void) {

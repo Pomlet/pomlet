@@ -16,7 +16,7 @@ drops stale drawable resources and preserves a layer's transferred ownership.
 The SDK fixture is Linux-cross-compiled Objective-C. On native macOS its offscreen
 window verifies both full red/green image tiles after attachment and root-layer
 replacement. Native AppKit defers layer attachment until display; immediate
-internal-context assertions are Darling-only (`ORIEL_OWNED`). The owned fixture
+internal-context assertions are Darling-only (`POMLET_OWNED`). The owned fixture
 checks attach, reparent, detach, nil replacement and retained root identity.
 The baseline fails because already layered children are not attached to the
 parent layer. Separate QuartzCore FBO tests render both detached trees before

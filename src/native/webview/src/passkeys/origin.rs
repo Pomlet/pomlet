@@ -44,8 +44,8 @@ mod tests {
 
     #[test]
     fn serializes_secure_origins() {
-        let origin = Origin::of("https://Login.Oriel.test/path?q").unwrap();
-        assert_eq!(origin.serialized, "https://login.oriel.test");
+        let origin = Origin::of("https://Login.Pomlet.test/path?q").unwrap();
+        assert_eq!(origin.serialized, "https://login.pomlet.test");
         assert_eq!(Origin::of("https://a.test:8443/").unwrap().serialized, "https://a.test:8443");
         assert_eq!(Origin::of("http://a.test/"), None);
         assert_eq!(Origin::of("https://127.0.0.1/"), None);
@@ -53,12 +53,12 @@ mod tests {
 
     #[test]
     fn limits_relying_parties() {
-        let origin = Origin::of("https://login.oriel.test/").unwrap();
-        assert!(origin.permits("oriel.test"));
-        assert!(origin.permits("login.oriel.test"));
+        let origin = Origin::of("https://login.pomlet.test/").unwrap();
+        assert!(origin.permits("pomlet.test"));
+        assert!(origin.permits("login.pomlet.test"));
         assert!(!origin.permits("test"));
         assert!(!origin.permits("unrelated.test"));
-        assert!(!origin.permits("gin.oriel.test"));
+        assert!(!origin.permits("gin.pomlet.test"));
         assert!(!Origin::of("https://example.co.uk/").unwrap().permits("co.uk"));
     }
 }

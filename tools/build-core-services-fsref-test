@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
@@ -11,6 +11,6 @@ mkdir -p "$output_dir"
 # This SDK consumer also checks Darling's process-local registry limit.
 # Execute separately in a private prefix with a disposable parent directory.
 for fixture in FSRefIdentity FSRefFork; do
-    oriel_darwin_clang -UNDEBUG "$repo_root/tests/core-services/$fixture.c" \
+    pomlet_darwin_clang -UNDEBUG "$repo_root/tests/core-services/$fixture.c" \
         -framework CoreServices -o "$output_dir/$fixture-sdk-test"
 done

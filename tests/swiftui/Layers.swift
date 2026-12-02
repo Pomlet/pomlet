@@ -23,9 +23,9 @@ import AppKit
         overlay!.rootView = ModifiedContent(content: color, modifier: _OverlayModifier(overlay: Text(verbatim: "Updated overlay"), alignment: .topLeading))
         precondition(layers.subviews[1] === label && label.stringValue == "Updated overlay")
         precondition(label.frame.minX == layers.bounds.minX && label.frame.maxY == layers.bounds.maxY)
-        if ProcessInfo.processInfo.environment["ORIEL_LAYERS_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_LAYERS_WINDOW"] == "1" {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 120), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel layers rendering probe"
+            window.title = "Pomlet layers rendering probe"
             window.contentView = root
             window.orderFront(nil)
             window.display()

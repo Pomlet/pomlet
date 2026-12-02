@@ -240,7 +240,7 @@ int main(int argc, char **argv) {
             }
             sink->awaitingTransfer = NO;
             printf("OAUTH TRANSFER transferred=1\n");
-            if (getenv("ORIEL_OWNED_TRANSFER_BOOTSTRAP_ONLY")) {
+            if (getenv("POMLET_OWNED_TRANSFER_BOOTSTRAP_ONLY")) {
                 [hosted setNavigationEventSink:nil];
                 [hosted release];
                 [view release];
@@ -262,7 +262,7 @@ int main(int argc, char **argv) {
             if (!browser || [factoryResult getError]) return 7;
             printf("OAUTH TRANSFER factoryBrowser=1\n");
             TransferResultSink *result = [[[TransferResultSink alloc] init] autorelease];
-            if (getenv("ORIEL_OWNED_TRANSFER_PAUSE")) {
+            if (getenv("POMLET_OWNED_TRANSFER_PAUSE")) {
                 printf("OAUTH TRANSFER beforeFlowPause=45 pid=%d\n", getpid());
                 sleep(45);
             }

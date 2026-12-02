@@ -51,12 +51,12 @@ private func requireConformances<T: Identifiable & Hashable & CustomDebugStringC
         let unsupported = StoreKitError.unsupported
         let errors = [unsupported, unsupported]
         guard case .unsupported = errors[1] else { preconditionFailure("wrong unsupported case") }
-        #if ORIEL_DARLING
+        #if POMLET_DARLING
         weak var queryOwner: Owner?
         func query() async {
             let owner = Owner()
             queryOwner = owner
-            let identifiers = Identifiers(owner: owner, values: ["oriel.unsupported.product"])
+            let identifiers = Identifiers(owner: owner, values: ["pomlet.unsupported.product"])
             let task = Task.detached { [identifiers] in
                 do {
                     _ = try await Product.products(for: identifiers)

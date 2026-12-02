@@ -6,7 +6,7 @@ typedef struct FT_FaceRec_ *FT_Face;
 typedef int FT_Error;
 typedef long FT_Long;
 
-#ifdef ORIEL_INTERPOSE_INIT
+#ifdef POMLET_INTERPOSE_INIT
 FT_Error FT_Init_FreeType(FT_Library *library) {
     *library = NULL;
     fprintf(stderr, "OWNED FT_Init_FreeType INTERPOSE\n");

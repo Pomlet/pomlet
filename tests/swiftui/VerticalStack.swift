@@ -53,9 +53,9 @@ import AppKit
             } }
         }
         precondition(document.subviews.count == 4 && document.frame.height == 108 && document.subviews[1] === zero)
-        if ProcessInfo.processInfo.environment["ORIEL_STACK_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_STACK_WINDOW"] == "1" {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel vertical stack rendering"
+            window.title = "Pomlet vertical stack rendering"
             window.contentView = host.view
             window.orderFront(nil)
             window.display()

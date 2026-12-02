@@ -46,23 +46,23 @@ int main(void)
         }
         assert(pages[0] != defaults[0]);
         assert(pages[0].name == nil && defaults[0].name == nil);
-        NSMutableString *name = [NSMutableString stringWithString:@"oriel.world"];
+        NSMutableString *name = [NSMutableString stringWithString:@"pomlet.world"];
         WKContentWorld *named = [[WKContentWorld worldWithName:name] retain];
         [name appendString:@".changed"];
-        assert([named.name isEqualToString:@"oriel.world"]);
-        assert(named == [WKContentWorld worldWithName:@"oriel.world"]);
-        assert(named != [WKContentWorld worldWithName:@"oriel.other"]);
+        assert([named.name isEqualToString:@"pomlet.world"]);
+        assert(named == [WKContentWorld worldWithName:@"pomlet.world"]);
+        assert(named != [WKContentWorld worldWithName:@"pomlet.other"]);
         assert(named != [WKContentWorld worldWithName:@"pageWorld"]);
         assert([WKContentWorld worldWithName:@"pageWorld"] != pages[0]);
         dispatch_apply(32, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^(size_t i) {
             @autoreleasepool {
-                assert([WKContentWorld worldWithName:@"oriel.world"] == named);
+                assert([WKContentWorld worldWithName:@"pomlet.world"] == named);
             }
         });
         [named release];
         NSMapTable *weak = [NSMapTable strongToWeakObjectsMapTable];
         @autoreleasepool {
-            WKContentWorld *temporary = [WKContentWorld worldWithName:@"oriel.temporary"];
+            WKContentWorld *temporary = [WKContentWorld worldWithName:@"pomlet.temporary"];
             [weak setObject:temporary forKey:@"temporary"];
             assert([weak objectForKey:@"temporary"] == temporary);
         }
@@ -79,10 +79,10 @@ int main(void)
         free(defaults);
         puts("PASS WebKit world identity, names, concurrent access, released world lifetime and preferences; browser execution unsupported");
 #elif defined(TEST_UTI)
-        UTType *parent = [UTType exportedTypeWithIdentifier:@"org.oriel.parent"];
-        UTType *child = [UTType importedTypeWithIdentifier:@"org.oriel.child" conformingToType:parent];
-        UTType *leaf = [UTType exportedTypeWithIdentifier:@"org.oriel.leaf" conformingToType:child];
-        UTType *equal = [UTType exportedTypeWithIdentifier:@"ORG.ORIEL.CHILD"];
+        UTType *parent = [UTType exportedTypeWithIdentifier:@"org.pomlet.parent"];
+        UTType *child = [UTType importedTypeWithIdentifier:@"org.pomlet.child" conformingToType:parent];
+        UTType *leaf = [UTType exportedTypeWithIdentifier:@"org.pomlet.leaf" conformingToType:child];
+        UTType *equal = [UTType exportedTypeWithIdentifier:@"ORG.POMLET.CHILD"];
         assert([child conformsToType:parent] && [leaf conformsToType:parent]);
         assert([child conformsToType:equal]);
         assert([child isSubtypeOfType:parent] && [parent isSupertypeOfType:child]);

@@ -10,8 +10,8 @@ find_program(CARGO_EXECUTABLE cargo REQUIRED)
 set(CARGO_DIR ${CMAKE_CURRENT_BINARY_DIR}/cargo)
 set(HELPER ${CMAKE_CURRENT_BINARY_DIR}/darling-native-webview)
 set(EXTENSIONS ${CMAKE_CURRENT_BINARY_DIR}/web-process-extensions)
-set(EXTENSION ${EXTENSIONS}/liboriel_passkey_extension.so)
-set(PORTAL ${CARGO_DIR}/release/liboriel_native_webview.a)
+set(EXTENSION ${EXTENSIONS}/libpomlet_passkey_extension.so)
+set(PORTAL ${CARGO_DIR}/release/libpomlet_native_webview.a)
 file(GLOB_RECURSE RUST_SOURCES CONFIGURE_DEPENDS src/* extension/src/*)
 add_custom_command(OUTPUT ${HELPER} ${EXTENSION} ${PORTAL}
     COMMAND ${CMAKE_COMMAND} -E env --unset=RUSTFLAGS
@@ -19,7 +19,7 @@ add_custom_command(OUTPUT ${HELPER} ${EXTENSION} ${PORTAL}
         --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml --target-dir ${CARGO_DIR}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${EXTENSIONS}
     COMMAND ${CMAKE_COMMAND} -E copy ${CARGO_DIR}/release/darling-native-webview ${HELPER}
-    COMMAND ${CMAKE_COMMAND} -E copy ${CARGO_DIR}/release/liboriel_passkey_extension.so ${EXTENSION}
+    COMMAND ${CMAKE_COMMAND} -E copy ${CARGO_DIR}/release/libpomlet_passkey_extension.so ${EXTENSION}
     DEPENDS ${RUST_SOURCES} Cargo.toml Cargo.lock extension/Cargo.toml passkey.js
     COMMENT "Building the native webview with Cargo"
     VERBATIM)
@@ -79,5 +79,5 @@ endif()
 
 include(GNUInstallDirs)
 # The helper loads extensions from a directory beside its own executable.
-install(PROGRAMS ${HELPER} DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/oriel)
-install(FILES ${EXTENSION} DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/oriel/web-process-extensions)
+install(PROGRAMS ${HELPER} DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/pomlet)
+install(FILES ${EXTENSION} DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/pomlet/web-process-extensions)

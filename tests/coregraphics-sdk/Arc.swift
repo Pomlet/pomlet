@@ -15,15 +15,15 @@ import ArcOracle
         ]
         for (radius, start, end, clockwise, transform, seeded) in cases {
             let path = CGMutablePath()
-            if seeded { OrielArcSeed(path) }
+            if seeded { PomletArcSeed(path) }
             path.addArc(center: center, radius: radius, startAngle: start,
                         endAngle: end, clockwise: clockwise, transform: transform)
-            precondition(OrielArcCheck(path, center, radius, start, end, clockwise, transform, seeded))
+            precondition(PomletArcCheck(path, center, radius, start, end, clockwise, transform, seeded))
         }
         // Exercise the SDK's default transform argument independently.
         let path = CGMutablePath()
         path.addArc(center: center, radius: 5, startAngle: 0, endAngle: .pi, clockwise: false)
-        precondition(OrielArcCheck(path, center, 5, 0, .pi, false, identity, false))
+        precondition(PomletArcCheck(path, center, 5, 0, .pi, false, identity, false))
         print("COREGRAPHICS SDK ARC PASS")
     }
 }

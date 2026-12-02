@@ -100,7 +100,7 @@ class Client:
         self.socket.close()
 
 clients = []
-with tempfile.TemporaryDirectory(prefix='oriel-store-fixture-') as temporary:
+with tempfile.TemporaryDirectory(prefix='pomlet-store-fixture-') as temporary:
     temporary = Path(temporary)
     endpoint, data = temporary / 'engine.sock', temporary / 'data'
     data.mkdir(mode=0o700)

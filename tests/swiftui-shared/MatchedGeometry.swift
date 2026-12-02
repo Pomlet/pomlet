@@ -1,4 +1,4 @@
-#if ORIEL_SWIFTUI_SDK
+#if POMLET_SWIFTUI_SDK
 import SwiftUI
 #else
 @testable import SwiftUI

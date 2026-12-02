@@ -19,7 +19,7 @@
 
 #include <Foundation/Foundation.h>
 
-// The domain and codes are Oriel's; Apple's values are not public.
+// The domain and codes are Pomlet's; Apple's values are not public.
 extern NSString* const SFCryptoServicesErrorDomain;
 
 typedef NS_ENUM(NSInteger, SFCryptoServicesErrorCode) {

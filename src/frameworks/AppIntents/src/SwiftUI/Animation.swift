@@ -293,15 +293,15 @@ private struct NativeScaleContent<Content: View>: NativeTransparentContent {
 // Transition and animation values preserve their SDK ownership and modifier
 // structure. Scoped matched geometry transactions interpolate native child
 // frames; general transition rendering remains pending.
-@usableFromInline internal final class OrielAnimationBox: @unchecked Sendable {
+@usableFromInline internal final class PomletAnimationBox: @unchecked Sendable {
     let curve: UInt8
     let duration: Double
     init(curve: UInt8, duration: Double) { self.curve = curve; self.duration = duration }
 }
 
 @frozen public struct Animation: Hashable, Sendable {
-    @usableFromInline internal var box: OrielAnimationBox
-    private init(curve: UInt8, duration: Double) { box = OrielAnimationBox(curve: curve, duration: duration) }
+    @usableFromInline internal var box: PomletAnimationBox
+    private init(curve: UInt8, duration: Double) { box = PomletAnimationBox(curve: curve, duration: duration) }
     public static var `default`: Self { easeInOut }
     public static var easeInOut: Self { easeInOut(duration: 0.35) }
     public static func easeInOut(duration: Double) -> Self { Self(curve: 0, duration: duration) }
@@ -332,14 +332,14 @@ public struct ContentTransition: Equatable, Sendable {
     public static func numericText(value: Double) -> Self { Self(kind: .value(value)) }
 }
 
-@usableFromInline internal final class OrielTransitionBox {
+@usableFromInline internal final class PomletTransitionBox {
     let kind: UInt8
     init(kind: UInt8) { self.kind = kind }
 }
 
 @frozen public struct AnyTransition {
-    @usableFromInline internal let box: OrielTransitionBox
-    private init(kind: UInt8) { box = OrielTransitionBox(kind: kind) }
+    @usableFromInline internal let box: PomletTransitionBox
+    private init(kind: UInt8) { box = PomletTransitionBox(kind: kind) }
     public static var identity: Self { Self(kind: 0) }
     public static var opacity: Self { Self(kind: 1) }
 }

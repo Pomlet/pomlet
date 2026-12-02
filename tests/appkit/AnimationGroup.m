@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#ifdef ORIEL_DARLING
+#ifdef POMLET_DARLING
 static unsigned forwardingCalls;
 static void (^expectedChanges)(NSAnimationContext *);
 
@@ -28,7 +28,7 @@ int main(void) {
     }];
     assert(changesCalls == 1);
 
-#ifdef ORIEL_DARLING
+#ifdef POMLET_DARLING
     __block unsigned forwardedChanges = 0;
     void (^changes)(NSAnimationContext *) = ^(NSAnimationContext *context) {
         assert(context != nil);

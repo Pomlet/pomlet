@@ -194,17 +194,17 @@ impl Writer {
 // The C interface. Every function takes a pointer from the matching _new function.
 
 /// # Safety
-/// bytes covers len bytes, or len is 0, and stays valid and unchanged until oriel_pb_reader_free.
+/// bytes covers len bytes, or len is 0, and stays valid and unchanged until pomlet_pb_reader_free.
 #[no_mangle]
-pub unsafe extern "C" fn oriel_pb_reader_new(bytes: *const u8, len: usize) -> *mut Reader<'static> {
+pub unsafe extern "C" fn pomlet_pb_reader_new(bytes: *const u8, len: usize) -> *mut Reader<'static> {
     let data = if len == 0 || bytes.is_null() { &[] } else { unsafe { slice::from_raw_parts(bytes, len) } };
     Box::into_raw(Box::new(Reader::new(data)))
 }
 
 /// # Safety
-/// reader is from oriel_pb_reader_new and is not used afterwards; NULL is ignored.
+/// reader is from pomlet_pb_reader_new and is not used afterwards; NULL is ignored.
 #[no_mangle]
-pub unsafe extern "C" fn oriel_pb_reader_free(reader: *mut Reader<'static>) {
+pub unsafe extern "C" fn pomlet_pb_reader_free(reader: *mut Reader<'static>) {
     if !reader.is_null() {
         drop(unsafe { Box::from_raw(reader) });
     }
@@ -213,7 +213,7 @@ pub unsafe extern "C" fn oriel_pb_reader_free(reader: *mut Reader<'static>) {
 macro_rules! reader_fn {
     ($name:ident($($arg:ident: $type:ty),*) -> $result:ty, $reader:ident => $body:expr) => {
         /// # Safety
-        /// reader is from oriel_pb_reader_new; pointer arguments are writable.
+        /// reader is from pomlet_pb_reader_new; pointer arguments are writable.
         #[no_mangle]
         pub unsafe extern "C" fn $name(reader: *mut Reader<'static>, $($arg: $type),*) -> $result {
             let $reader = unsafe { &mut *reader };
@@ -222,15 +222,15 @@ macro_rules! reader_fn {
     };
 }
 
-reader_fn!(oriel_pb_reader_has_more() -> bool, reader => reader.has_more());
-reader_fn!(oriel_pb_reader_has_error() -> bool, reader => reader.has_error());
-reader_fn!(oriel_pb_read_varint() -> u64, reader => reader.varint());
-reader_fn!(oriel_pb_read_fixed32() -> u32, reader => reader.fixed32());
-reader_fn!(oriel_pb_read_fixed64() -> u64, reader => reader.fixed64());
-reader_fn!(oriel_pb_reader_skip(tag: u32, wire_type: u8) -> bool, reader => reader.skip(tag, wire_type));
-reader_fn!(oriel_pb_reader_pop_limit(outer: usize) -> (), reader => reader.pop_limit(outer));
+reader_fn!(pomlet_pb_reader_has_more() -> bool, reader => reader.has_more());
+reader_fn!(pomlet_pb_reader_has_error() -> bool, reader => reader.has_error());
+reader_fn!(pomlet_pb_read_varint() -> u64, reader => reader.varint());
+reader_fn!(pomlet_pb_read_fixed32() -> u32, reader => reader.fixed32());
+reader_fn!(pomlet_pb_read_fixed64() -> u64, reader => reader.fixed64());
+reader_fn!(pomlet_pb_reader_skip(tag: u32, wire_type: u8) -> bool, reader => reader.skip(tag, wire_type));
+reader_fn!(pomlet_pb_reader_pop_limit(outer: usize) -> (), reader => reader.pop_limit(outer));
 
-reader_fn!(oriel_pb_read_key(tag: *mut u32, wire_type: *mut u8) -> (), reader => {
+reader_fn!(pomlet_pb_read_key(tag: *mut u32, wire_type: *mut u8) -> (), reader => {
     let (field, field_type) = reader.key();
     unsafe {
         *tag = field;
@@ -239,13 +239,13 @@ reader_fn!(oriel_pb_read_key(tag: *mut u32, wire_type: *mut u8) -> (), reader =>
 });
 
 // The value's bytes, inside the reader's buffer, or NULL when it is malformed.
-reader_fn!(oriel_pb_read_bytes(len: *mut usize) -> *const u8, reader => {
+reader_fn!(pomlet_pb_read_bytes(len: *mut usize) -> *const u8, reader => {
     let bytes = reader.bytes().unwrap_or_default();
     unsafe { *len = bytes.len() };
     if reader.has_error() { std::ptr::null() } else { bytes.as_ptr() }
 });
 
-reader_fn!(oriel_pb_reader_push_limit(outer: *mut usize) -> bool, reader => match reader.push_limit() {
+reader_fn!(pomlet_pb_reader_push_limit(outer: *mut usize) -> bool, reader => match reader.push_limit() {
     Some(limit) => {
         unsafe { *outer = limit };
         true
@@ -254,14 +254,14 @@ reader_fn!(oriel_pb_reader_push_limit(outer: *mut usize) -> bool, reader => matc
 });
 
 #[no_mangle]
-pub extern "C" fn oriel_pb_writer_new() -> *mut Writer {
+pub extern "C" fn pomlet_pb_writer_new() -> *mut Writer {
     Box::into_raw(Box::default())
 }
 
 /// # Safety
-/// writer is from oriel_pb_writer_new and is not used afterwards; NULL is ignored.
+/// writer is from pomlet_pb_writer_new and is not used afterwards; NULL is ignored.
 #[no_mangle]
-pub unsafe extern "C" fn oriel_pb_writer_free(writer: *mut Writer) {
+pub unsafe extern "C" fn pomlet_pb_writer_free(writer: *mut Writer) {
     if !writer.is_null() {
         drop(unsafe { Box::from_raw(writer) });
     }
@@ -270,7 +270,7 @@ pub unsafe extern "C" fn oriel_pb_writer_free(writer: *mut Writer) {
 macro_rules! writer_fn {
     ($name:ident($($arg:ident: $type:ty),*) $(-> $result:ty)?, $writer:ident => $body:expr) => {
         /// # Safety
-        /// writer is from oriel_pb_writer_new; pointer arguments cover their lengths.
+        /// writer is from pomlet_pb_writer_new; pointer arguments cover their lengths.
         #[no_mangle]
         pub unsafe extern "C" fn $name(writer: *mut Writer, $($arg: $type),*) $(-> $result)? {
             let $writer = unsafe { &mut *writer };
@@ -279,32 +279,32 @@ macro_rules! writer_fn {
     };
 }
 
-writer_fn!(oriel_pb_write_key(tag: u32, wire_type: u8), writer => writer.key(tag, wire_type));
-writer_fn!(oriel_pb_writer_open(tag: u32) -> usize, writer => writer.open(tag));
-writer_fn!(oriel_pb_writer_close(mark: usize), writer => writer.close(mark));
+writer_fn!(pomlet_pb_write_key(tag: u32, wire_type: u8), writer => writer.key(tag, wire_type));
+writer_fn!(pomlet_pb_writer_open(tag: u32) -> usize, writer => writer.open(tag));
+writer_fn!(pomlet_pb_writer_close(mark: usize), writer => writer.close(mark));
 
-writer_fn!(oriel_pb_write_varint_field(tag: u32, value: u64), writer => {
+writer_fn!(pomlet_pb_write_varint_field(tag: u32, value: u64), writer => {
     writer.key(tag, VARINT);
     writer.varint(value);
 });
 
-writer_fn!(oriel_pb_write_fixed32_field(tag: u32, value: u32), writer => {
+writer_fn!(pomlet_pb_write_fixed32_field(tag: u32, value: u32), writer => {
     writer.key(tag, FIXED32);
     writer.data.extend_from_slice(&value.to_le_bytes());
 });
 
-writer_fn!(oriel_pb_write_fixed64_field(tag: u32, value: u64), writer => {
+writer_fn!(pomlet_pb_write_fixed64_field(tag: u32, value: u64), writer => {
     writer.key(tag, FIXED64);
     writer.data.extend_from_slice(&value.to_le_bytes());
 });
 
-writer_fn!(oriel_pb_write_bytes_field(tag: u32, bytes: *const u8, len: usize), writer => {
+writer_fn!(pomlet_pb_write_bytes_field(tag: u32, bytes: *const u8, len: usize), writer => {
     writer.key(tag, LENGTH_DELIMITED);
     writer.bytes(if len == 0 || bytes.is_null() { &[] } else { unsafe { slice::from_raw_parts(bytes, len) } });
 });
 
 // The written bytes, valid until the writer changes.
-writer_fn!(oriel_pb_writer_data(len: *mut usize) -> *const u8, writer => {
+writer_fn!(pomlet_pb_writer_data(len: *mut usize) -> *const u8, writer => {
     unsafe { *len = writer.data.len() };
     writer.data.as_ptr()
 });

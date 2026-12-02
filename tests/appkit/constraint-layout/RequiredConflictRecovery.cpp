@@ -2,7 +2,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
-using namespace oriel_layout;
+using namespace pomlet_layout;
 
 static Relation width(size_t node, double value, double priority = 1000) {
     Relation row;

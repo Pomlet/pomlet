@@ -7,7 +7,7 @@
 
 static void capture(NSWindow *window)
 {
-    const char *path = getenv("ORIEL_FILE_PANEL_CAPTURE");
+    const char *path = getenv("POMLET_FILE_PANEL_CAPTURE");
     if (path == NULL)
         return;
     [window displayIfNeeded];
@@ -216,7 +216,7 @@ static void check(NSString *overwriteChoice, BOOL useReturn)
             assert([[NSData dataWithContentsOfFile:expected] isEqualToData:original]);
         else
             assert(![manager fileExistsAtPath:expected]);
-        NSData *payload = [@"Oriel file-panel round trip\n" dataUsingEncoding:NSUTF8StringEncoding];
+        NSData *payload = [@"Pomlet file-panel round trip\n" dataUsingEncoding:NSUTF8StringEncoding];
         assert([payload writeToURL:driver.panel.URL options:NSDataWritingAtomic error:NULL]);
         assert([[NSData dataWithContentsOfURL:driver.panel.URL] isEqualToData:payload]);
         ++completions;

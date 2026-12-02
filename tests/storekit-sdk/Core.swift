@@ -78,7 +78,7 @@ private func verifyUnavailableBackend() async {
         fputs("STOREKIT CORE ENTER\n", stderr)
         fflush(stderr)
         verifyValues()
-        #if ORIEL_DARLING
+        #if POMLET_DARLING
         let finished = DispatchSemaphore(value: 0)
         Task.detached {
             await verifyUnavailableBackend()
@@ -86,7 +86,7 @@ private func verifyUnavailableBackend() async {
         }
         precondition(finished.wait(timeout: .now() + 5) == .success)
         #endif
-        #if ORIEL_DARLING
+        #if POMLET_DARLING
         fputs("PASS StoreKit Core frozen verification cases/ownership/error ARC, raw values and real async unsupported/empty streams\n", stderr)
         #else
         fputs("PASS StoreKit Core native frozen verification cases/ownership/error ARC and raw values\n", stderr)

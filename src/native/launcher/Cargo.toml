@@ -1,9 +1,9 @@
 [package]
-name = "oriel"
+name = "pomlet"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Installs and runs macOS applications on Linux through Oriel's Darling runtime"
+description = "Installs and runs macOS applications on Linux through Pomlet's Darling runtime"
 
 [dependencies]
 anyhow = "1"

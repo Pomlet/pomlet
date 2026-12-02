@@ -1,4 +1,4 @@
-"""Create/unlock an Oriel-owned default keychain without exposing its secret."""
+"""Create/unlock an Pomlet-owned default keychain without exposing its secret."""
 
 import argparse
 import fcntl
@@ -13,7 +13,7 @@ import stat
 import subprocess
 
 
-_HELPER = '/usr/local/libexec/oriel-keychain'
+_HELPER = '/usr/local/libexec/pomlet-keychain'
 _NO_DEFAULT = -25307
 
 

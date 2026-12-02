@@ -17,7 +17,7 @@ def run(prefix, uid=None):
     return subprocess.run(args, capture_output=True, text=True)
 
 
-with tempfile.TemporaryDirectory(prefix="oriel-owned-prefix-temp-") as folder:
+with tempfile.TemporaryDirectory(prefix="pomlet-owned-prefix-temp-") as folder:
     base = Path(folder)
 
     def make_prefix(name):
@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix="oriel-owned-prefix-temp-") as folder:
 
 
 if os.geteuid() == 0:
-    with tempfile.TemporaryDirectory(prefix="oriel-owned-unprivileged-prefix-") as folder:
+    with tempfile.TemporaryDirectory(prefix="pomlet-owned-unprivileged-prefix-") as folder:
         prefix = Path(folder)
         prefix.chmod(0o700)
         (prefix / "private/var").mkdir(parents=True)
@@ -76,7 +76,7 @@ if os.geteuid() == 0:
         assert not (protected / "tmp").exists()
         print("ROOT-ONLY PARENT SYMLINK CANNOT BE MODIFIED PASS")
 
-    with tempfile.TemporaryDirectory(prefix="oriel-owned-root-temp-") as folder:
+    with tempfile.TemporaryDirectory(prefix="pomlet-owned-root-temp-") as folder:
         prefix = Path(folder)
         prefix.chmod(0o700)
         (prefix / "private/var").mkdir(parents=True)

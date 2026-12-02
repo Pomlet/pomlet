@@ -9,7 +9,7 @@ static void close(double actual, double expected) {
     }
 }
 
-static void optima(const std::vector<oriel::PriorityOptimum>& actual,
+static void optima(const std::vector<pomlet::PriorityOptimum>& actual,
         double first, double last) {
     if (actual.size() != 2)
         throw std::runtime_error("priority groups changed");
@@ -22,7 +22,7 @@ static void optima(const std::vector<oriel::PriorityOptimum>& actual,
 static void signedEqualityResiduals() {
     for (double sign : {-1.0, 1.0}) {
         kiwi::Variable x;
-        oriel::LexicographicProblem problem;
+        pomlet::LexicographicProblem problem;
         problem.add(sign * x >= 3);
         problem.add(x == sign, 750);
         problem.add(x == 0, 250);
@@ -34,7 +34,7 @@ static void signedEqualityResiduals() {
 
 static void lowerPriorityOptimalFace() {
     kiwi::Variable x;
-    oriel::LexicographicProblem problem;
+    pomlet::LexicographicProblem problem;
     problem.add(x == 0, 750);
     problem.add(x == 10, 750);
     problem.add(x == 7, 250);
@@ -46,7 +46,7 @@ static void lowerPriorityOptimalFace() {
 static void mixedRelations() {
     for (double sign : {-1.0, 1.0}) {
         kiwi::Variable x;
-        oriel::LexicographicProblem problem;
+        pomlet::LexicographicProblem problem;
         problem.add(x == 0, 750);
         problem.add(sign * x >= 4, 750);
         problem.add(sign * x <= 2, 750);
@@ -59,7 +59,7 @@ static void mixedRelations() {
 
 static void constantEqualityResiduals() {
     kiwi::Variable x;
-    oriel::LexicographicProblem problem;
+    pomlet::LexicographicProblem problem;
     problem.add(kiwi::Expression(3) == 0, 750);
     problem.add(kiwi::Expression(-4) == 0, 750);
     problem.add(x == 2, 250);
@@ -70,7 +70,7 @@ static void constantEqualityResiduals() {
 
 static void feasibleEqualityGroup() {
     kiwi::Variable x;
-    oriel::LexicographicProblem problem;
+    pomlet::LexicographicProblem problem;
     problem.add(x == 2, 750);
     problem.add(x == 0, 250);
     optima(problem.solve(), 0, 2);
@@ -80,7 +80,7 @@ static void feasibleEqualityGroup() {
 
 static void independentComponents() {
     kiwi::Variable x, y, requiredOnly;
-    oriel::LexicographicProblem problem;
+    pomlet::LexicographicProblem problem;
     problem.add(requiredOnly == 12);
     problem.add(x == 0, 750);
     problem.add(x == 10, 750);
@@ -98,7 +98,7 @@ static void independentComponents() {
 
 static void optionalConnection() {
     kiwi::Variable x, y;
-    oriel::LexicographicProblem problem;
+    pomlet::LexicographicProblem problem;
     problem.add(x == 0);
     problem.add(y == 10);
     problem.add(x == y, 750);
@@ -111,7 +111,7 @@ static void optionalConnection() {
 
 static void unsatisfiableComponent() {
     kiwi::Variable x;
-    oriel::LexicographicProblem problem;
+    pomlet::LexicographicProblem problem;
     problem.add(x == 1);
     problem.add(kiwi::Expression(1) == 0);
     try {

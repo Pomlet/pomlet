@@ -38,7 +38,7 @@ The candidate still produced a uniform popup capture at 5.02 seconds, between
 colored captures. Resize presentation is not fixed.
 
 Evidence, frozen objects, builds, gates and benchmark source:
-`/tmp/oriel-session-clip-snapshot822`. Live measurements are under
-`/tmp/oriel-session-scale-damage819/word-clip-snapshot822`. Provider SHA256:
+`/tmp/pomlet-session-clip-snapshot822`. Live measurements are under
+`/tmp/pomlet-session-scale-damage819/word-clip-snapshot822`. Provider SHA256:
 `21f7043a655f3c71272a1464973af5b6d1539d9f40ebe6003a303fdb89e08b5f`.
-Launcher: `/tmp/oriel-word-doc-run-clip-snapshot822.sh`.
+Launcher: `/tmp/pomlet-word-doc-run-clip-snapshot822.sh`.

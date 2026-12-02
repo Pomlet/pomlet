@@ -17,7 +17,7 @@ dirty rectangle and may paint beyond its own bounds.
 
 `WindowPixels.swift --oracle` checks attached-window pixels on the native SDK.
 Without `--oracle`, it creates a test window and reads phases from
-`/private/var/oriel-tests/window-clips/phase.txt`. Run it on an isolated X server,
+`/private/var/pomlet-tests/window-clips/phase.txt`. Run it on an isolated X server,
 then run `check-window-overflow.py` with `--display`, the host `--phase-file`
 and fixture `--log` paths. `--x11-library` can identify a cached libX11 explicitly.
 The driver checks exact pixel counts and rectangles through two unclipped

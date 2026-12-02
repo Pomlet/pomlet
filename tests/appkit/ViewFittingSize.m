@@ -111,7 +111,7 @@ static void expectPublicFailure(QueryView *view, NSString *diagnostic) {
         NSString *reason = [exception reason];
         caught = [[exception name] isEqualToString:NSInternalInconsistencyException] &&
             [reason rangeOfString:NSStringFromClass([view class])].location != NSNotFound &&
-            [reason rangeOfString:@"OrielPrivateConstraintLayout"].location != NSNotFound &&
+            [reason rangeOfString:@"PomletPrivateConstraintLayout"].location != NSNotFound &&
             [reason rangeOfString:diagnostic].location != NSNotFound;
     }
     verify(caught, "public failure raises class and NSError diagnostic");

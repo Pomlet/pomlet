@@ -95,7 +95,7 @@ int main(void) {
         }
         [client release];
         assert(destroyedClients == 1);
-#ifdef ORIEL_DARLING_INPUT
+#ifdef POMLET_DARLING_INPUT
         assert(context.client == nil);
         [context invalidateCharacterCoordinates];
         assert(![context handleEvent:key(NSEventTypeKeyDown, @"q", 0)]);

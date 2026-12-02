@@ -7,7 +7,7 @@ if [[ $# -lt 2 || ! $1 =~ ^[A-Za-z][A-Za-z0-9_]*$ ]]; then
 fi
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 source_file="$repo_root/tests/appkit/$1.m"
 if [[ ! -f $source_file ]]; then
@@ -17,12 +17,12 @@ fi
 
 mkdir -p "$2"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 probe="$2/$1-sdk-test"
-oriel_darwin_clang "${link_flags[@]}" -UNDEBUG -fblocks -fno-objc-arc \
+pomlet_darwin_clang "${link_flags[@]}" -UNDEBUG -fblocks -fno-objc-arc \
     "${@:3}" "$source_file" -framework AppKit -o "$probe"
-oriel_verify_native "$probe"
+pomlet_verify_native "$probe"

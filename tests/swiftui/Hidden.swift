@@ -14,11 +14,11 @@ import AppKit
         precondition(hidden.subviews[0] === label && label.stringValue == "Updated hidden")
         root.setFrameSize(NSSize(width: 240, height: 120))
         precondition(hidden.frame == root.bounds)
-        if ProcessInfo.processInfo.environment["ORIEL_HIDDEN_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_HIDDEN_WINDOW"] == "1" {
             let color = Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 1)
             let overlay = NSHostingController(rootView: color.overlay(Text(verbatim: "Must not draw").hidden()))
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 120), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel hidden rendering probe"
+            window.title = "Pomlet hidden rendering probe"
             window.contentView = overlay.view
             window.orderFront(nil)
             window.display()

@@ -27,5 +27,5 @@ Native oracles verify storage, nil encoding and wrapper equality/order. The
 owned gate checks metadata, copies, provider ARC, effective resizing and actual
 red bitmap pixels unchanged by every mode. The SDK gate checks the optional
 metadata, wrappers, source pixels, host updates and ARC. Compile it with
--D ORIEL_DARLING for actual NSImageView identity checks in Darling; Apple SwiftUI
+-D POMLET_DARLING for actual NSImageView identity checks in Darling; Apple SwiftUI
 uses different host views, so native hosted-pixel parity is not claimed.

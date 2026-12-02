@@ -76,12 +76,12 @@
     _defaultWebpagePreferences = preferences ? [preferences copy] : [WKWebpagePreferences new];
 }
 
-// Oriel: a nil store falls back to the default one, so a web view always has one.
+// Pomlet: a nil store falls back to the default one, so a web view always has one.
 - (void)setWebsiteDataStore:(WKWebsiteDataStore *)store {
     _websiteDataStore = store ?: [WKWebsiteDataStore defaultDataStore];
 }
 
-// Oriel: nib-archived configurations keep their user agent, page preferences and data store.
+// Pomlet: nib-archived configurations keep their user agent, page preferences and data store.
 - (instancetype)initWithCoder:(NSCoder *)coder {
     if ((self = [self init])) {
         self.applicationNameForUserAgent = [coder decodeObjectForKey:@"WKApplicationNameForUserAgent"];

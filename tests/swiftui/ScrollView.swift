@@ -42,10 +42,10 @@ private struct TallContent: NSViewControllerRepresentable {
         precondition(scroll.documentView === document && lifecycle.created == 1 && lifecycle.updates == 2)
         precondition(!scroll.hasVerticalScroller && !scroll.hasHorizontalScroller)
         precondition(document.frame.width == 900 && document.frame.height == scroll.contentSize.height)
-        if ProcessInfo.processInfo.environment["ORIEL_SCROLL_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_SCROLL_WINDOW"] == "1" {
             host!.rootView = ScrollView { TallContent(lifecycle: lifecycle) }
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 240), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel scrolling probe"
+            window.title = "Pomlet scrolling probe"
             window.contentView = host!.view
             document.scroll(.zero)
             window.orderFront(nil)

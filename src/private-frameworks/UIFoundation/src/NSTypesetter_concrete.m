@@ -40,10 +40,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 // Typesetting reads the raw container origins of
 // fragments, before the glyph positions are final; the public glyph location
-// is relative to the line. Oriel 3a520c18.
-@interface NSLayoutManager (OrielFragmentOrigin)
-- (NSPoint) _orielFragmentOriginForGlyphAtIndex: (NSUInteger) glyphIndex;
-- (void) _orielSetLineOrigin: (NSPoint) origin forGlyphRange: (NSRange) range;
+// is relative to the line. Pomlet 3a520c18.
+@interface NSLayoutManager (PomletFragmentOrigin)
+- (NSPoint) _pomletFragmentOriginForGlyphAtIndex: (NSUInteger) glyphIndex;
+- (void) _pomletSetLineOrigin: (NSPoint) origin forGlyphRange: (NSRange) range;
 @end
 
 @interface NSTypesetter_concrete (forward)
@@ -211,7 +211,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
 
     NSRange wordWrapRange = NSMakeRange(_nextGlyphLocation, 0);
     // NSKern sets each advance in place of the pair
-    // kerning. Oriel 2004abf0.
+    // kerning. Pomlet 2004abf0.
     CGFloat extraAdvance = NSKernAttributeInDictionary(_attributes);
     BOOL kerned = NSKernAttributeIsSetInDictionary(_attributes);
     CGFloat wordWrapWidth = 0;
@@ -623,7 +623,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                                forGlyphRange: fragmentRange];
             NSPoint lineOrigin = _fullLineRect.origin;
             lineOrigin.x -= _container.lineFragmentPadding;
-            [UIF_EXTRA_NSTypesetter(self)->_layoutManager _orielSetLineOrigin: lineOrigin
+            [UIF_EXTRA_NSTypesetter(self)->_layoutManager _pomletSetLineOrigin: lineOrigin
                                                                forGlyphRange: fragmentRange];
             fragmentRect = _scanRect;
             fragmentRect.size.width = fragmentWidth;
@@ -667,7 +667,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
 
             NSRange range = [_glyphRangesInLine rangeAtIndex: 0];
             NSPoint currentLocation =
-                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager _orielFragmentOriginForGlyphAtIndex: range.location];
+                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager _pomletFragmentOriginForGlyphAtIndex: range.location];
             for (NSInteger i = 0; i < count; ++i) {
                 NSInteger idx = indexes[i];
                 NSRange range = [_glyphRangesInLine rangeAtIndex: idx];
@@ -676,7 +676,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                       NSStringFromRange(range));
 #endif
                 NSPoint location = [UIF_EXTRA_NSTypesetter(self)->_layoutManager
-                        _orielFragmentOriginForGlyphAtIndex: range.location];
+                        _pomletFragmentOriginForGlyphAtIndex: range.location];
                 NSRect usedRect = [UIF_EXTRA_NSTypesetter(self)->_layoutManager
                         lineFragmentUsedRectForGlyphAtIndex: range.location
                                              effectiveRange: NULL];
@@ -786,7 +786,7 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                     lineFragmentUsedRectForGlyphAtIndex: range.location
                                          effectiveRange: NULL];
             NSPoint location =
-                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager _orielFragmentOriginForGlyphAtIndex: range.location];
+                    [UIF_EXTRA_NSTypesetter(self)->_layoutManager _pomletFragmentOriginForGlyphAtIndex: range.location];
 
 #if DEBUG_GETLINEFRAGMENTRECT
             NSLog(@"   backRect: %@", NSStringFromRect(backRect));

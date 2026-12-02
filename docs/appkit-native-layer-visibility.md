@@ -18,7 +18,7 @@ skip rendering and swaps. New private fields are appended after existing ivars.
 Build with the existing Darwin toolchain configuration (debug is the default):
 
 ```nu
-^tools/build-appkit-layer-visibility-tests /tmp/oriel-layer-visibility
+^tools/build-appkit-layer-visibility-tests /tmp/pomlet-layer-visibility
 ```
 
 The builder keeps the debug object and links it separately, so Linux cross
@@ -29,7 +29,7 @@ observer.
 
 Launch the binary with a fresh empty command file. For Darling, stage both into
 the chosen prefix and launch through the existing runtime environment. Route
-`OrielLayerVisibilityOracle` (class derived from the launched binary name) into
+`PomletLayerVisibilityOracle` (class derived from the launched binary name) into
 the test workspace without activation. The window declines key/main eligibility.
 It orders front before creating the layered child because this backend currently
 creates its platform window lazily.
@@ -37,15 +37,15 @@ creates its platform window lazily.
 On native macOS, an explicit launch looks like:
 
 ```nu
-'' | save /tmp/oriel-layer-visibility.commands
-^/tmp/oriel-layer-visibility/LayerVisibilityOracle-sdk-test /tmp/oriel-layer-visibility.commands
+'' | save /tmp/pomlet-layer-visibility.commands
+^/tmp/pomlet-layer-visibility/LayerVisibilityOracle-sdk-test /tmp/pomlet-layer-visibility.commands
 ```
 
 Append one command at a time from another shell and wait for the corresponding
 `VIS phase=` log plus actual presentation before taking the next sample:
 
 ```nu
-"own-hide\n" | save --append /tmp/oriel-layer-visibility.commands
+"own-hide\n" | save --append /tmp/pomlet-layer-visibility.commands
 ```
 
 `tests/appkit/LayerVisibilityOracle.tsv` lists all 20 phases, including initial
@@ -71,7 +71,7 @@ A public-property match without native mapping and pixel proof is insufficient.
 ## Observed evidence and limits
 
 The same final macOS 26.2 SDK client was exercised against frozen baseline and
-candidate providers in the oriel workspace. The 20-phase candidate passed all
+candidate providers in the pomlet workspace. The 20-phase candidate passed all
 19 red/green pixel pairs, native map-state checks and public hidden assertions,
 then quit normally. Baseline failed 27 strict checks, including eight public
 hidden assertions and mapped opaque children drawing red or black while hidden.

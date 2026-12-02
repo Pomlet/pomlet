@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Oriel hunks from historical branch tips whose added lines no longer exist in the current tree.
+# Pomlet hunks from historical branch tips whose added lines no longer exist in the current tree.
 # For each REF, the net diff merge-base(REF, UP)..REF is split into hunks; a hunk is lost when under half of its
 # significant added lines survive anywhere in the current tree (checkout and HEAD). For lost hunks, the commits
 # whose own (non-merge) patch adds or removes the first lines are listed: no non-merge remover means a sync, merge
@@ -83,5 +83,5 @@ for ref in refs:
                 removers.append(c)
         upstream_has_file = bool(git("cat-file", "-t", f"{up}:{h['path']}").strip())
         print("\t".join([h["path"], ref, f"{alive}/{len(sig)}", ",".join(adders[-2:]) or "-", ",".join(removers[:3]) or "-",
-                         "upfile" if upstream_has_file else "orielfile", probe[:140]]))
+                         "upfile" if upstream_has_file else "pomletfile", probe[:140]]))
         sys.stdout.flush()

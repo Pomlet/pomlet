@@ -6,7 +6,7 @@ explicitly marking any view dirty. It also checks that unchanged values and
 inactive edits do not schedule layout. The window is never ordered onscreen.
 
 Build with `tools/build-constraint-update-test`. With the native Darwin toolchain,
-`ORIEL_SWIFT_MODE=verify` also executes it; cross builds produce
+`POMLET_SWIFT_MODE=verify` also executes it; cross builds produce
 `ConstraintUpdates-sdk-test` for execution in Darling.
 
 Native macOS 26.3.1 and the updated Darling Foundation produce widths 100, 125,

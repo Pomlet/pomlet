@@ -38,7 +38,7 @@ import SwiftUI
             host.view.frame = NSRect(x: 0, y: 0, width: 24, height: 24)
             host.view.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
-            #if ORIEL_DARLING
+            #if POMLET_DARLING
             @MainActor func fields(_ view: NSView) -> [NSImageView] {
                 (view as? NSImageView).map { [$0] } ?? view.subviews.flatMap(fields)
             }
@@ -49,7 +49,7 @@ import SwiftUI
                 host.rootView = replacement
                 host.view.layoutSubtreeIfNeeded()
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
-                #if ORIEL_DARLING
+                #if POMLET_DARLING
                 precondition(fields(host.view).first === field)
                 precondition(field.image === native)
                 #endif

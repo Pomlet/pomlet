@@ -18,9 +18,9 @@ import AppKit
         let host = NSHostingController(rootView: Rectangle().fill(Color.red))
         precondition(host.view.subviews.count == 1)
         host.rootView = Rectangle().fill(Color.blue)
-        if ProcessInfo.processInfo.environment["ORIEL_SHAPE_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_SHAPE_WINDOW"] == "1" {
             let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 320, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel rectangle rendering"
+            window.title = "Pomlet rectangle rendering"
             window.contentView = host.view
             window.orderFront(nil)
             window.display()

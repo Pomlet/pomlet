@@ -32,7 +32,7 @@ int main(void) {
         [NSApplication sharedApplication];
         ProductRequestDelegate *delegate = [ProductRequestDelegate new];
         SKProductsRequest *request = [[SKProductsRequest alloc]
-            initWithProductIdentifiers:[NSSet setWithObject:@"org.oriel.fixture.product"]];
+            initWithProductIdentifiers:[NSSet setWithObject:@"org.pomlet.fixture.product"]];
         BOOL initialized = [request isKindOfClass:[SKProductsRequest class]] &&
             [request isKindOfClass:[SKRequest class]];
         request.delegate = delegate;

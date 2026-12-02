@@ -3,7 +3,7 @@
 # output holds only the files the install wrote, with identical copies (packages that copy shared
 # frameworks into each app) collapsed into relative links. `just app-layer` adds it to the store
 # again as a plain path, which no longer depends on Darling, so a Darling update never reinstalls.
-{ lib, runCommand, rsync, python3, darling, packages, name ? "oriel-app-layer" }:
+{ lib, runCommand, rsync, python3, darling, packages, name ? "pomlet-app-layer" }:
 
 let
   # State of the build's own prefix that Darling's services update while the installer runs.

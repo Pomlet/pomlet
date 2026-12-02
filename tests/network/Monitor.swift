@@ -14,10 +14,10 @@ final class Counter: @unchecked Sendable {
         precondition(MemoryLayout<NWPathMonitor.Iterator>.size == 8)
         let monitor = NWPathMonitor()
         precondition(monitor.queue == nil)
-        if ProcessInfo.processInfo.environment["ORIEL_SYNTHETIC_NETWORK"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_SYNTHETIC_NETWORK"] == "1" {
             precondition(monitor.currentPath.status == .satisfied, "explicit online compatibility policy")
         }
-        let queue = DispatchQueue(label: "oriel-network-monitor-test")
+        let queue = DispatchQueue(label: "pomlet-network-monitor-test")
         let key = DispatchSpecificKey<Int>()
         queue.setSpecific(key: key, value: 9)
         let count = Counter()
@@ -38,7 +38,7 @@ final class Counter: @unchecked Sendable {
         queue.sync {}
         precondition(count.value.0 == before, "cancellation is terminal")
 
-        let blocked = DispatchQueue(label: "oriel-network-cancel-before-callback")
+        let blocked = DispatchQueue(label: "pomlet-network-cancel-before-callback")
         let semaphore = DispatchSemaphore(value: 0)
         blocked.async { semaphore.wait() }
         let suppressed = Counter()
@@ -65,7 +65,7 @@ final class Counter: @unchecked Sendable {
         var pending = pendingMonitor.makeAsyncIterator()
         pendingMonitor.cancel()
         let pendingResult = await pending.next()
-        if ProcessInfo.processInfo.environment["ORIEL_SYNTHETIC_NETWORK"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_SYNTHETIC_NETWORK"] == "1" {
             precondition(pendingResult == nil, "synthetic terminal cancellation suppresses buffered initial path")
         }
 

@@ -83,12 +83,12 @@ impl<'a> Helpers<'a> {
     pub fn start(&mut self, display: Option<&str>) -> Result<BTreeMap<String, String>> {
         let profile = &self.session.profile;
         let webview = session::native_tool(profile, "webview_helper", "darling-native-webview");
-        let auth = session::native_tool(profile, "auth_helper", "oriel-auth-session");
-        let keystore = session::native_tool(profile, "keystore_helper", "oriel-keystore");
+        let auth = session::native_tool(profile, "auth_helper", "pomlet-auth-session");
+        let keystore = session::native_tool(profile, "keystore_helper", "pomlet-keystore");
         let mut environment = BTreeMap::new();
-        let sockets = self.session.runtime.shared_directory("/private/var/run/oriel")?;
+        let sockets = self.session.runtime.shared_directory("/private/var/run/pomlet")?;
         let directory = sockets.join(std::process::id().to_string());
-        let virtual_directory = format!("/private/var/run/oriel/{}", std::process::id());
+        let virtual_directory = format!("/private/var/run/pomlet/{}", std::process::id());
         private_directory(&sockets)?;
         private_directory(&directory)?;
         self.directory = Some(directory.clone());
@@ -106,11 +106,11 @@ impl<'a> Helpers<'a> {
                 let path = self.session.runtime.native_path(&format!("{virtual_directory}/bus.sock"))?;
                 environment.insert("DBUS_SESSION_BUS_ADDRESS".into(), bus::path_address(&path.to_string_lossy()));
             }
-            None => eprintln!("oriel: no desktop session bus; applications have no global menu or notifications"),
+            None => eprintln!("pomlet: no desktop session bus; applications have no global menu or notifications"),
         }
 
         if webview.is_none() && auth.is_none() && keystore.is_none() {
-            eprintln!("oriel: native helpers are not installed; sign-in is unavailable");
+            eprintln!("pomlet: native helpers are not installed; sign-in is unavailable");
             return Ok(environment);
         }
         let procs = self.container_procs()?;
@@ -148,18 +148,18 @@ impl<'a> Helpers<'a> {
                         .envs(&native)
                         .envs(desktop_bus.iter().map(|bus| ("DBUS_SESSION_BUS_ADDRESS", bus)))
                         .stderr(File::create(logs.join("keystore.log"))?);
-                    self.spawn_ready(command, &[], procs.as_ref(), "ORIEL_KEYSTORE_READY", 15)?;
+                    self.spawn_ready(command, &[], procs.as_ref(), "POMLET_KEYSTORE_READY", 15)?;
                 }
             }
-            None => eprintln!("oriel: the keychain-key helper is not installed; applications cannot keep their sign-in"),
+            None => eprintln!("pomlet: the keychain-key helper is not installed; applications cannot keep their sign-in"),
         }
 
         if let Some(webview) = webview {
             let mut helper_environment = native.clone();
             if let Some(bus) = &desktop_bus {
-                helper_environment.insert("ORIEL_WEBVIEW_CREDENTIAL_BUS_ADDRESS".into(), bus.clone());
+                helper_environment.insert("POMLET_WEBVIEW_CREDENTIAL_BUS_ADDRESS".into(), bus.clone());
             }
-            let modules = env::var_os("ORIEL_GIO_MODULES").map(PathBuf::from).or_else(|| profile.native.gio_modules.clone());
+            let modules = env::var_os("POMLET_GIO_MODULES").map(PathBuf::from).or_else(|| profile.native.gio_modules.clone());
             if let Some(modules) = modules {
                 if !modules.is_dir() {
                     bail!("the GLib module path {} is not a directory", modules.display());
@@ -187,7 +187,7 @@ impl<'a> Helpers<'a> {
                 .open(data.join("host.lock"))?
                 .into();
             if flock(&lock, FlockOperation::NonBlockingLockExclusive).is_err() {
-                bail!("another Oriel session uses the web view data in {}", data.display());
+                bail!("another Pomlet session uses the web view data in {}", data.display());
             }
             let listener = self.listen(&session_directory, &directory, "engine.sock")?;
             let mut command = Command::new(webview);
@@ -210,9 +210,9 @@ impl<'a> Helpers<'a> {
                 .arg("--serve")
                 .env_clear()
                 .envs(&native)
-                .envs(desktop_bus.iter().map(|bus| ("ORIEL_AUTH_BUS_ADDRESS", bus)))
+                .envs(desktop_bus.iter().map(|bus| ("POMLET_AUTH_BUS_ADDRESS", bus)))
                 .stderr(Stdio::null());
-            self.spawn_ready(command, &[(3, listener.as_raw_fd())], procs.as_ref(), "ORIEL_AUTH_SESSION_READY", 8)?;
+            self.spawn_ready(command, &[(3, listener.as_raw_fd())], procs.as_ref(), "POMLET_AUTH_SESSION_READY", 8)?;
             environment.insert("DARLING_AUTH_SESSION_SOCKET".into(), format!("{virtual_directory}/auth.sock"));
         }
         Ok(environment)
@@ -240,7 +240,7 @@ impl<'a> Helpers<'a> {
 
     /// A private session bus for the WebKit helper, so its services stay apart from the desktop's.
     fn private_bus(&mut self, environment: &BTreeMap<String, String>, procs: Option<&File>) -> Result<String> {
-        let config = paths::runtime().join(format!("oriel-bus-{}.conf", std::process::id()));
+        let config = paths::runtime().join(format!("pomlet-bus-{}.conf", std::process::id()));
         fs::write(&config, BUS_CONFIG)?;
         self.files.push(config.clone());
         let mut command = Command::new("dbus-daemon");

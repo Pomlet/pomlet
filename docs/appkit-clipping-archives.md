@@ -24,8 +24,8 @@ when reading the candidate's archives. The test includes pixel checks in each
 case. Both x86_64 and i386 AppKit builds retain their export names and linked
 library dependencies; runtime fixtures execute x86_64.
 
-Artifacts are under `/tmp/oriel-session-clip-archive827`; the native reference
-probes are under `/tmp/oriel-session-default-clip827`.
+Artifacts are under `/tmp/pomlet-session-clip-archive827`; the native reference
+probes are under `/tmp/pomlet-session-default-clip827`.
 
 ## Word limitation
 

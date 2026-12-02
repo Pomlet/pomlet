@@ -11,10 +11,10 @@ static void checkPanel(BOOL open)
     assert(panel != nil);
     [panel setReleasedWhenClosed:NO];
     panel.directoryURL = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
-    panel.nameFieldStringValue = @"oriel-save-panel-proof.docx";
+    panel.nameFieldStringValue = @"pomlet-save-panel-proof.docx";
     panel.allowedFileTypes = @[@"docx"];
     assert([panel.directoryURL isFileURL]);
-    assert([panel.nameFieldStringValue isEqualToString:@"oriel-save-panel-proof.docx"]);
+    assert([panel.nameFieldStringValue isEqualToString:@"pomlet-save-panel-proof.docx"]);
     assert([panel.allowedFileTypes isEqualToArray:@[@"docx"]]);
     [panel close];
 }

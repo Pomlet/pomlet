@@ -38,7 +38,7 @@ NSString * const WKWebsiteDataTypeIndexedDBDatabases = @"WKWebsiteDataTypeIndexe
 NSString * const WKWebsiteDataTypeServiceWorkerRegistrations = @"WKWebsiteDataTypeServiceWorkerRegistrations";
 NSString * const WKWebsiteDataTypeFileSystem = @"WKWebsiteDataTypeFileSystem";
 
-// Oriel: a renderer registers the storage behind every store.
+// Pomlet: a renderer registers the storage behind every store.
 static Class <WKWebsiteDataStoreBackend> gBackendClass;
 
 // Without an engine nothing is ever stored, so the store holds no records and removal completes
@@ -71,7 +71,7 @@ static Class <WKWebsiteDataStoreBackend> gBackendClass;
     if ((self = [super init])) {
         _persistent = persistent;
 
-        // Oriel: each non-persistent store is separate storage in the renderer.
+        // Pomlet: each non-persistent store is separate storage in the renderer.
         if (!persistent) {
             static uint64_t lastIdentifier;
             _identifier = __atomic_add_fetch(&lastIdentifier, 1, __ATOMIC_RELAXED);

@@ -1,11 +1,11 @@
-//! Frames between Darling's libaks (src/libaks/client) and oriel-keystore.
+//! Frames between Darling's libaks (src/libaks/client) and pomlet-keystore.
 //! One request per connection; integers are big-endian u32.
 //! Request: payload byte count, op, key class, payload. Response: payload byte count, status, payload.
 //! Payloads are key material: never log them.
 #![no_std]
 
 /// The socket inside the Darling prefix. launchd starts secd, so it cannot be told another one.
-pub const SOCKET: &str = "/private/var/run/oriel/keystore.sock";
+pub const SOCKET: &str = "/private/var/run/pomlet/keystore.sock";
 pub const MAX_PAYLOAD: usize = 4096;
 
 /// Empty answer: unlocked, or STATUS_LOCKED.

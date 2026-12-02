@@ -39,7 +39,7 @@ With the existing Darwin compiler/SDK configuration, compile the fixtures using
 Nushell:
 
 ```nu
-with-env { ORIEL_SWIFT_MODE: "build-tests" } { ./tools/build-swiftui-runtime /tmp/oriel-measurement-build/libOrielSwiftUIRuntime.dylib }
+with-env { POMLET_SWIFT_MODE: "build-tests" } { ./tools/build-swiftui-runtime /tmp/pomlet-measurement-build/libPomletSwiftUIRuntime.dylib }
 ```
 
 The builder emits `MeasurementTraversal-test` and

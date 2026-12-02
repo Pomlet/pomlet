@@ -138,7 +138,7 @@ def pump(endpoints, seconds, receiver=None):
                     else:
                         return data
                 elif (ep is receiver and incremental and ev.type == 28
-                      and ev.property.atom == ep.a('ORIEL_FIXTURE')
+                      and ev.property.atom == ep.a('POMLET_FIXTURE')
                       and ev.property.state == 0):
                     kind, data = ep.read(ev.property.atom)
                     if kind == 0:  # Stale PropertyNotify preceding the INCR acknowledgement.
@@ -159,14 +159,14 @@ def main():
         # Alternate owners repeatedly to expose feedback loops and stale claims.
         for index in range(6):
             source, dest = endpoints[::1 if index % 2 == 0 else -1]
-            payload = (('Oriel synthetic paste — λ %d\n' % index) *
+            payload = (('Pomlet synthetic paste — λ %d\n' % index) *
                        (2000 if index >= 4 else 1)).encode()
             previous = source.requests
             source.own(payload)
             pump(endpoints, .25)
             assert source.requests == previous, 'Bridge fetched payload before paste'
             convert(dest.d, dest.selection, dest.a('UTF8_STRING'),
-                    dest.a('ORIEL_FIXTURE'), dest.window, 0)
+                    dest.a('POMLET_FIXTURE'), dest.window, 0)
             flush(dest.d)
             assert pump(endpoints, 5, dest) == payload, 'Synthetic payload mismatch'
             assert source.requests == previous + 1

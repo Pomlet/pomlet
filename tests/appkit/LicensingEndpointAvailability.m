@@ -21,8 +21,8 @@ static _Atomic(NSInteger) responseStatus, errorCode;
 int main(void) {
     alarm(25);
     @autoreleasepool {
-        if (!getenv("ORIEL_OWNED_CACHE_PREFIX") ||
-            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/oriel-owned-cache-marker"]) return 2;
+        if (!getenv("POMLET_OWNED_CACHE_PREFIX") ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/db/pomlet-owned-cache-marker"]) return 2;
 
         // Fixed public service root, no identity, authentication headers or body.
         // An HTTP error still proves DNS, TLS verification and HTTP transport.

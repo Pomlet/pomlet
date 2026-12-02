@@ -28,7 +28,7 @@ typedef struct {
 @interface PBDataReader : NSObject {
 @public
 	NSData* _data;
-	struct OrielPBReader* _state;
+	struct PomletPBReader* _state;
 }
 
 - (instancetype)initWithData:(NSData*)data;

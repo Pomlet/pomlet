@@ -47,7 +47,7 @@ parity is a separate issue and is not changed by this group patch.
 
 Word16.113.26091740 launched with the group-only provider
 `5d3dfcc71f051b29cf8e8209aa5e0af8f5ab08f30372bed8eef9bcbb450ecc97`
-on DISPLAY=:0 in the oriel workspace, retaining its upright document paragraph.
+on DISPLAY=:0 in the pomlet workspace, retaining its upright document paragraph.
 The captured marketing popup still looks similarly clipped. A matching bounded
 256-node snapshot has the same CollectionContainer widths and content-shape
 frames as Word772, including the first525-to1064 overflow and deep640 branches.

@@ -49,7 +49,7 @@ static void check(BOOL condition, const char *message) {
 static ASWebAuthenticationSession *newSession(ASWebAuthenticationSessionCompletionHandler completion) {
     return [[ASWebAuthenticationSession alloc]
         initWithURL:[NSURL URLWithString:@"https://example.test/success"]
-        callbackURLScheme:@"oriel-auth" completionHandler:completion];
+        callbackURLScheme:@"pomlet-auth" completionHandler:completion];
 }
 
 int main(int argc, char **argv) {
@@ -67,7 +67,7 @@ int main(int argc, char **argv) {
             completions++;
             mainThread = [NSThread isMainThread];
             success = !error && [[URL absoluteString] isEqualToString:
-                @"oriel-auth://done?code=owned-only"];
+                @"pomlet-auth://done?code=owned-only"];
             canceled = !URL && [error.domain isEqualToString:ASWebAuthenticationSessionErrorDomain]
                 && error.code == ASWebAuthenticationSessionErrorCodeCanceledLogin;
         });

@@ -1,7 +1,7 @@
 # CoreUI consumes these FAT objects through its existing OBJECTS interface.
 # The catalog and bitmap decoding itself lives in the Rust crate here.
-add_darling_object_library(oriel_asset_codec LosslessBitmap.cpp)
-target_compile_options(oriel_asset_codec PRIVATE
+add_darling_object_library(pomlet_asset_codec LosslessBitmap.cpp)
+target_compile_options(pomlet_asset_codec PRIVATE
     -std=c++11
     -fno-rtti
     -fno-exceptions
@@ -9,8 +9,8 @@ target_compile_options(oriel_asset_codec PRIVATE
     -fvisibility-inlines-hidden
 )
 
-add_darling_object_library(oriel_asset_catalog CheckedCatalog.cpp)
-target_compile_options(oriel_asset_catalog PRIVATE
+add_darling_object_library(pomlet_asset_catalog CheckedCatalog.cpp)
+target_compile_options(pomlet_asset_catalog PRIVATE
     -std=c++11
     -fno-rtti
     -fno-exceptions

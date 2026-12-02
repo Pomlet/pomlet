@@ -38,7 +38,7 @@ def find_window():
     for index in range(count.value):
         name = c.c_char_p()
         x.XFetchName(display, children[index], c.byref(name))
-        if name.value == b'Oriel Frame Overflow Test':
+        if name.value == b'Pomlet Frame Overflow Test':
             result = children[index]
         if name:
             x.XFree(name)

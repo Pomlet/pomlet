@@ -19,7 +19,7 @@ spec = importlib.util.spec_from_file_location('app_x11', args.module)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
-with tempfile.TemporaryDirectory(prefix='oriel-x11-metadata-') as temporary:
+with tempfile.TemporaryDirectory(prefix='pomlet-x11-metadata-') as temporary:
     output = Path(temporary)
     number = next(n for n in range(100, 200)
         if not Path(f'/tmp/.X11-unix/X{n}').exists() and not Path(f'/tmp/.X{n}-lock').exists())

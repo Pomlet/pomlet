@@ -43,7 +43,7 @@ Foundation, CoreGraphics, QuartzCore and OpenGL frameworks. CGL must be availabl
 ## Remaining renderer gaps
 
 The successful target pixel case uses little-endian premultipliedFirst BGRA,
-the format used by native layer bitmap drawing. Set ORIEL_PREP_RGBA=1 to retain
+the format used by native layer bitmap drawing. Set POMLET_PREP_RGBA=1 to retain
 the premultipliedLast/default-order red-pixel regression: the existing uploader
 swaps red and blue and fails exit22. This patch does not repair image byte order.
 The public renderer also lacks the context path's texture-ID assignment and

@@ -65,7 +65,7 @@ static void identity(CGColorSpaceRef space, const unsigned char *bytes,
 }
 
 int main(void) {
-    assert(CGColorSpaceCreateWithName(CFSTR("oriel-unsupported-color-space")) == NULL);
+    assert(CGColorSpaceCreateWithName(CFSTR("pomlet-unsupported-color-space")) == NULL);
     CGColorSpaceRef gray = CGColorSpaceCreateWithName(kCGColorSpaceGenericGrayGamma2_2);
     assert(gray != NULL);
     assert(CGColorSpaceGetModel(gray) == kCGColorSpaceModelMonochrome);

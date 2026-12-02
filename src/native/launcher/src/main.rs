@@ -1,6 +1,6 @@
-//! Installs and runs macOS applications on Linux through Oriel's Darling runtime.
+//! Installs and runs macOS applications on Linux through Pomlet's Darling runtime.
 //!
-//! `oriel open` starts the runtime container,
+//! `pomlet open` starts the runtime container,
 //! the native WebKit, sign-in and keychain-key helpers, and the application,
 //! and supervises them until it exits. No account data is read or logged.
 
@@ -25,10 +25,10 @@ use clap::{Parser, Subcommand};
 use session::Opened;
 
 #[derive(Parser)]
-#[command(name = "oriel", version, about)]
+#[command(name = "pomlet", version, about)]
 struct Cli {
-    /// Profile to use instead of ~/.config/oriel/profile.json.
-    #[arg(long, global = true, hide = true, env = "ORIEL_TEST_PROFILE")]
+    /// Profile to use instead of ~/.config/pomlet/profile.json.
+    #[arg(long, global = true, hide = true, env = "POMLET_TEST_PROFILE")]
     profile: Option<PathBuf>,
 
     #[command(subcommand)]
@@ -74,7 +74,7 @@ enum Command {
         /// Do not ask for confirmation.
         #[arg(long)]
         yes: bool,
-        /// Also remove the prefix volume with the applications and all Oriel state, including the keychain.
+        /// Also remove the prefix volume with the applications and all Pomlet state, including the keychain.
         #[arg(long)]
         purge: bool,
     },
@@ -103,7 +103,7 @@ fn main() -> ExitCode {
     match result {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("oriel: {error:#}");
+            eprintln!("pomlet: {error:#}");
             ExitCode::from(2)
         }
     }

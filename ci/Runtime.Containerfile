@@ -1,15 +1,15 @@
-# Oriel runtime image.
+# Pomlet runtime image.
 # The build context is a `cmake --install` tree prepared by `tools/runtime-image`,
 # including the Ubuntu packages its native libraries link against. Mesa drivers,
 # fonts, xdg-user-dirs and the Wayland backend's libraries are loaded at run time,
 # so they are listed here.
 FROM docker.io/library/ubuntu:26.04 AS base
-COPY oriel-packages.txt /tmp/
+COPY pomlet-packages.txt /tmp/
 RUN apt-get update \
- && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/oriel-packages.txt apt-get install -y --no-install-recommends \
+ && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/pomlet-packages.txt apt-get install -y --no-install-recommends \
     libgl1-mesa-dri libegl-mesa0 libglx-mesa0 mesa-vulkan-drivers fonts-dejavu-core xdg-user-dirs \
     libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 \
- && rm -rf /var/lib/apt/lists/* /tmp/oriel-packages.txt
+ && rm -rf /var/lib/apt/lists/* /tmp/pomlet-packages.txt
 
 # Mesa's X11 and Wayland EGL frontend, patched to present from Darling's separate IPC
 # namespace (docs/mesa-egl-shm.md). It links the base layer's Gallium, so both match.
@@ -24,15 +24,15 @@ RUN apt-get update \
     libxcb-xfixes0-dev libwayland-dev libwayland-egl-backend-dev wayland-protocols \
  && pip3 install --break-system-packages --no-cache-dir meson==1.5.2
 COPY mesa/ /src/
-RUN --mount=type=cache,target=/var/cache/oriel-mesa \
-    ORIEL_MESA_SOURCE_CACHE=/var/cache/oriel-mesa /src/tools/build-mesa-egl-compat /out
+RUN --mount=type=cache,target=/var/cache/pomlet-mesa \
+    POMLET_MESA_SOURCE_CACHE=/var/cache/pomlet-mesa /src/tools/build-mesa-egl-compat /out
 
 FROM base
-COPY --from=mesa-egl /out/libEGL_mesa.so.0 /usr/lib/oriel/libEGL_mesa.so.0
+COPY --from=mesa-egl /out/libEGL_mesa.so.0 /usr/lib/pomlet/libEGL_mesa.so.0
 RUN dpkg-divert --quiet --rename --divert /usr/share/glvnd/egl_vendor.d/50_mesa.json.ubuntu \
     --add /usr/share/glvnd/egl_vendor.d/50_mesa.json \
- && printf '{"file_format_version": "1.0.0", "ICD": {"library_path": "/usr/lib/oriel/libEGL_mesa.so.0"}}\n' \
-    > /usr/share/glvnd/egl_vendor.d/50_oriel_mesa.json
+ && printf '{"file_format_version": "1.0.0", "ICD": {"library_path": "/usr/lib/pomlet/libEGL_mesa.so.0"}}\n' \
+    > /usr/share/glvnd/egl_vendor.d/50_pomlet_mesa.json
 COPY layers/stable/ /
 COPY layers/system/ /
 COPY layers/frameworks/ /

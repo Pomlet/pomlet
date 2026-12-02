@@ -53,9 +53,9 @@ private func sections() -> TupleView<(Section<IDView<Text, String>, ForEach<Rang
         precondition(headerB.frame.minY == scroll.contentView.bounds.minY)
         scroll.setFrameSize(NSSize(width: 360, height: 240))
         precondition(footerB.frame.maxY == scroll.contentView.bounds.maxY)
-        if ProcessInfo.processInfo.environment["ORIEL_SECTION_WINDOW"] == "1" {
+        if ProcessInfo.processInfo.environment["POMLET_SECTION_WINDOW"] == "1" {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Oriel pinned section rendering"
+            window.title = "Pomlet pinned section rendering"
             window.contentView = host.view
             document.scroll(NSPoint(x: 0, y: 300))
             window.orderFront(nil)

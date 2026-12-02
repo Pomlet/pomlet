@@ -164,7 +164,7 @@ int main(int argc, const char **argv)
     NSWindow *window = [[OracleWindow alloc] initWithContentRect:NSMakeRect(80, 80, 681, 480)
             styleMask:NSWindowStyleMaskTitled
             backing:NSBackingStoreBuffered defer:NO];
-    [window setTitle:@"OrielResizeOracle"];
+    [window setTitle:@"PomletResizeOracle"];
     [window setReleasedWhenClosed:NO];
 
     BandsView *view = [[BandsView alloc] initWithFrame:NSMakeRect(0, 0, 681, 480)];
@@ -175,7 +175,7 @@ int main(int argc, const char **argv)
     Controller *controller = [[Controller alloc] initWithWindow:window commandPath:argv[1]];
     [NSTimer scheduledTimerWithTimeInterval:0.05 target:controller selector:@selector(poll:)
             userInfo:nil repeats:YES];
-    fprintf(stderr, "ORACLE ready title=OrielResizeOracle initial-content=681x480 commands=%s\n", argv[1]);
+    fprintf(stderr, "ORACLE ready title=PomletResizeOracle initial-content=681x480 commands=%s\n", argv[1]);
     fflush(stderr);
     [window orderFront:nil];
     [application run];

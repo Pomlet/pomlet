@@ -2,9 +2,9 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
-if [[ $ORIEL_SWIFT_MODE == verify ]]; then
+if [[ $POMLET_SWIFT_MODE == verify ]]; then
     echo 'This interactive fixture requires external mapping/pixel checks; build it, then launch with a command file.' >&2
     exit 2
 fi
@@ -13,19 +13,19 @@ repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 for name in LayerVisibilityOracle ResizePresentationOracle; do
     probe="$output_dir/$name-sdk-test"
     object="$output_dir/$name-sdk-test.o"
-    oriel_darwin_clang -fno-objc-arc -c \
+    pomlet_darwin_clang -fno-objc-arc -c \
         "$repo_root/tests/appkit/$name.m" -o "$object"
 
     # Keep the debug object; Linux cross toolchains may not provide dsymutil.
-    "$ORIEL_SWIFT_CLANG" -target "$ORIEL_SWIFT_TARGET" -isysroot "$ORIEL_DARWIN_SDK" \
+    "$POMLET_SWIFT_CLANG" -target "$POMLET_SWIFT_TARGET" -isysroot "$POMLET_DARWIN_SDK" \
         "${link_flags[@]}" "$object" \
         -framework AppKit -framework Foundation -framework QuartzCore -o "$probe"
     printf '%s\n' "Built $probe; run with a command file and validate native mapping plus captured pixels."

@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
 static BOOL lifetimeStackDeallocated;
 @interface LifetimeVisibilityStack : NSStackView
 @end
@@ -16,7 +16,7 @@ static BOOL lifetimeStackDeallocated;
 @property unsigned hiddenSets;
 @property unsigned hides;
 @property unsigned unhides;
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
 @property(assign) NSStackView *callbackStack;
 @property(assign) NSView *callbackView;
 @property unsigned callbackAction;
@@ -29,7 +29,7 @@ static BOOL lifetimeStackDeallocated;
 - (void)viewDidHide {
     ++_hides;
     [super viewDidHide];
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
     unsigned action = _callbackAction;
     _callbackAction = 0;
     if (action == 1) [_callbackStack setNeedsLayout:YES];
@@ -84,7 +84,7 @@ static void requireFit(NSStackView *stack, NSSize expected, NSUInteger rows) {
     [children release];
 }
 
-#ifndef ORIEL_PRIVATE_QUERY
+#ifndef POMLET_PRIVATE_QUERY
 static void sdkControls(void) {
     VisibilityMetricView *a, *b;
     NSStackView *stack = makeStack(&a,&b);
@@ -243,7 +243,7 @@ static void ownedControls(void) {
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
         ownedControls();
 #else
         sdkControls();

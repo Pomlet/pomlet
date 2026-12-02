@@ -3,7 +3,7 @@ use warnings;
 use IO::Socket::INET;
 use POSIX qw(WNOHANG);
 my ($certificate,$key,$version,$redirect)=@ARGV;
-die "owned fixture paths required" unless $certificate =~ m{^/prefix/private/var/oriel-tests/owned-tls-[A-Za-z0-9_-]+/certificate.pem$} && $key =~ m{^/prefix/private/var/oriel-tests/owned-tls-[A-Za-z0-9_-]+/key.pem$};
+die "owned fixture paths required" unless $certificate =~ m{^/prefix/private/var/pomlet-tests/owned-tls-[A-Za-z0-9_-]+/certificate.pem$} && $key =~ m{^/prefix/private/var/pomlet-tests/owned-tls-[A-Za-z0-9_-]+/key.pem$};
 die "unsupported fixture version" unless $version eq 'tls1_1' || $version eq 'tls1_2';
 my $reservation=IO::Socket::INET->new(LocalAddr=>'127.0.0.1',LocalPort=>0,Listen=>1,ReuseAddr=>1) or die "reserve";
 my $port=$reservation->sockport();close($reservation);

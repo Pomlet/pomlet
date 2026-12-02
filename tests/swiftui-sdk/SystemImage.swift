@@ -8,7 +8,7 @@ import Foundation
         defer { try? FileManager.default.removeItem(at: directory) }
         let catalog = directory.appendingPathComponent("image-idle.json")
         try idleCatalog().write(to: catalog)
-        setenv("ORIEL_SWIFTUI_SYMBOL_CATALOG", catalog.path, 1)
+        setenv("POMLET_SWIFTUI_SYMBOL_CATALOG", catalog.path, 1)
         _ = NSApplication.shared
         let image = Image(systemName: "chevron.down")
         precondition(image == Image(systemName: "chevron.down") && image != Image(systemName: "chevron.up"))
@@ -50,7 +50,7 @@ import Foundation
         var translucentPrimary = layer(left, level: 0, color: "tintColor")
         translucentPrimary["opacity"] = 0.5
         hierarchy["layers"] = [translucentPrimary, layer(right, level: 1, color: "white")]
-        let records = [("oriel.test.square", square), ("oriel.test.triangle", triangle)].map { entry -> [String: Any] in
+        let records = [("pomlet.test.square", square), ("pomlet.test.triangle", triangle)].map { entry -> [String: Any] in
             let (name, outline) = entry
             return ["name": name, "fontConfiguration": "default", "symbolScale": "default", "locale": "default",
              "canvas": [8, 8], "alignmentRect": [0, 0, 8, 8], "imageRect": [0, 0, 8, 8],
@@ -68,7 +68,7 @@ import Foundation
 
     @MainActor private static func verifyIdleImages() {
         let blue = Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 1)
-        func root(_ name: String = "oriel.test.square", mode: SymbolRenderingMode = .monochrome,
+        func root(_ name: String = "pomlet.test.square", mode: SymbolRenderingMode = .monochrome,
                   primary: Color = Color(.sRGB, red: 1, green: 0, blue: 0, opacity: 1),
                   secondary: Color = Color(.sRGB, red: 0, green: 1, blue: 0, opacity: 1), resize: Int = 0) -> AnyView {
             var image = Image(systemName: name).symbolRenderingMode(mode)
@@ -92,19 +92,19 @@ import Foundation
             update(root(primary: Color(.sRGB, red: 1, green: 0, blue: 0, opacity: 1)),
                    redraw: false, label: "identical resolved symbol")
         }
-        update(root("oriel.test.triangle"), redraw: true, label: "changed symbol name and path")
-        update(root("oriel.test.triangle", mode: .palette), redraw: true, label: "changed symbol mode")
-        update(root("oriel.test.triangle", mode: .palette, secondary: blue), redraw: true, label: "changed palette color")
-        update(root("oriel.test.triangle", mode: .palette, primary: blue, secondary: blue), redraw: true, label: "changed foreground color")
+        update(root("pomlet.test.triangle"), redraw: true, label: "changed symbol name and path")
+        update(root("pomlet.test.triangle", mode: .palette), redraw: true, label: "changed symbol mode")
+        update(root("pomlet.test.triangle", mode: .palette, secondary: blue), redraw: true, label: "changed palette color")
+        update(root("pomlet.test.triangle", mode: .palette, primary: blue, secondary: blue), redraw: true, label: "changed foreground color")
         let translucent = Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 0.5)
-        update(root("oriel.test.triangle", mode: .palette, primary: blue, secondary: translucent),
+        update(root("pomlet.test.triangle", mode: .palette, primary: blue, secondary: translucent),
                redraw: true, label: "changed paint alpha")
         for _ in 0..<8 {
-            update(root("oriel.test.triangle", mode: .palette, primary: blue, secondary: translucent),
+            update(root("pomlet.test.triangle", mode: .palette, primary: blue, secondary: translucent),
                    redraw: false, label: "identical palette")
         }
         for resize in 1...3 {
-            let image = root("oriel.test.triangle", resize: resize)
+            let image = root("pomlet.test.triangle", resize: resize)
             let beforeBounds = field.bounds
             update(image, redraw: true, label: "changed resizing \(resize)")
             host.view.layoutSubtreeIfNeeded()
@@ -130,10 +130,10 @@ import Foundation
             }
         }
         field.bounds.origin = CGPoint(x: 2, y: 3)
-        update(root("oriel.test.triangle", resize: 3), redraw: true, label: "changed bounds")
+        update(root("pomlet.test.triangle", resize: 3), redraw: true, label: "changed bounds")
         let unexpected = NSImage(size: CGSize(width: 2, height: 2))
         field.image = unexpected
-        update(root("oriel.test.triangle", resize: 3), redraw: true, label: "restore externally assigned native image")
+        update(root("pomlet.test.triangle", resize: 3), redraw: true, label: "restore externally assigned native image")
         precondition(field.image == nil)
 
         func bitmap(_ color: NSColor) -> NSBitmapImageRep {
@@ -180,7 +180,7 @@ import Foundation
         patternHost.rootView = patternImage
         precondition(patternField.needsDisplay, "same pattern callback must redraw changed backing image contents")
 
-        let named = Image("oriel.image-idle.missing.asset")
+        let named = Image("pomlet.image-idle.missing.asset")
         let namedHost = NSHostingController(rootView: named)
         guard let namedField = imageView(namedHost.view) else { fatalError("Named resource image leaf missing") }
         namedField.needsDisplay = false

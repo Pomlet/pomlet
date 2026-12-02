@@ -1,7 +1,7 @@
 # SwiftPM debug builds
 
 AppIntents contains a SwiftPM package for SwiftUI's owned tests. Build product
-`OrielSwiftUIRuntime`; its target remains `SwiftUI`, preserving public Swift type
+`PomletSwiftUIRuntime`; its target remains `SwiftUI`, preserving public Swift type
 and metadata names. No remote package dependency is required.
 `tools/build-swiftui-runtime` uses this package graph.
 
@@ -26,7 +26,7 @@ and testability. The SDK and resource flags remain explicit:
 
 ```nu
 with-env { LIBTOOL: "/usr/bin/llvm-libtool-darwin-18" } {
-    /toolchain/toolchain/usr/bin/swift-build --package-path /src/src/frameworks/AppIntents --product OrielSwiftUIRuntime --scratch-path /cache/providers --jobs 2 -c debug --disable-index-store --sdk /toolchain/MacOSX26.2.sdk --triple x86_64-apple-macosx14.0 -Xswiftc -resource-dir -Xswiftc /toolchain/darwin-resource -Xswiftc -use-ld=/opt/oriel-toolchain/ld64.lld -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker 26.2
+    /toolchain/toolchain/usr/bin/swift-build --package-path /src/src/frameworks/AppIntents --product PomletSwiftUIRuntime --scratch-path /cache/providers --jobs 2 -c debug --disable-index-store --sdk /toolchain/MacOSX26.2.sdk --triple x86_64-apple-macosx14.0 -Xswiftc -resource-dir -Xswiftc /toolchain/darwin-resource -Xswiftc -use-ld=/opt/pomlet-toolchain/ld64.lld -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker 26.2
 }
 ```
 
@@ -48,7 +48,7 @@ runtime dependency, and pass six unchanged genuine SDK controls in Darling.
 These checks do not establish a usable Word window or complete application support.
 
 Release must be selected explicitly (`swift build -c release`, or container build
-argument `ORIEL_SWIFT_CONFIGURATION=release`); no `-Onone` override is applied to
+argument `POMLET_SWIFT_CONFIGURATION=release`); no `-Onone` override is applied to
 that configuration.
 
 A rootless container build can use a locked named `RUN --mount=type=cache` at
@@ -96,23 +96,23 @@ Darwin-capable `ld64.lld`. Its Nix runtime must be available read-only during RU
 For the current session's provisioned inputs, from the repository root:
 
 ```nu
-podman build --pull=never --network=none --cpuset-cpus=0-1 --cpus=2 --memory=3g --memory-swap=3g --volume /nix/store:/nix/store:ro --build-context toolchain=/tmp/oriel-session-linux-swift-toolchain --build-context darwin-linker=/tmp/oriel-session-build-speed796/linker --file tools/containers/SwiftUI.Containerfile --target artifacts --tag localhost/oriel-swiftpm-artifacts .
+podman build --pull=never --network=none --cpuset-cpus=0-1 --cpus=2 --memory=3g --memory-swap=3g --volume /nix/store:/nix/store:ro --build-context toolchain=/tmp/pomlet-session-linux-swift-toolchain --build-context darwin-linker=/tmp/pomlet-session-build-speed796/linker --file tools/containers/SwiftUI.Containerfile --target artifacts --tag localhost/pomlet-swiftpm-artifacts .
 ```
 
 The base image is preinstalled; `--pull=never` and `--network=none` keep the build
 offline. The linker path above is disposable session provisioning, not a new
-repository dependency. Select a different `ORIEL_SWIFT_CACHE` build argument when
+repository dependency. Select a different `POMLET_SWIFT_CACHE` build argument when
 the immutable compiler/SDK image changes. For a real incremental no-op check,
-repeat with `--build-arg ORIEL_BUILD_CHECK=second` so RUN executes SwiftPM again
+repeat with `--build-arg POMLET_BUILD_CHECK=second` so RUN executes SwiftPM again
 while its locked cache remains; image-layer reuse alone is not that proof.
 
 The `artifacts` stage contains only two dylibs and is not a runnable image. They
 can be copied from a stopped container without executing it:
 
 ```nu
-let artifact = (podman create localhost/oriel-swiftpm-artifacts /bin/true | str trim)
+let artifact = (podman create localhost/pomlet-swiftpm-artifacts /bin/true | str trim)
 mkdir debbuild/compat
-podman cp $"($artifact):/oriel-artifacts/." debbuild/compat
+podman cp $"($artifact):/pomlet-artifacts/." debbuild/compat
 podman rm $artifact
 ```
 
@@ -124,15 +124,15 @@ SDK controls also passed against the providers built from this source layout.
 ## Normal provider and fixture commands
 
 `tools/build-swiftui-runtime` defaults to building the Debug package product once, reusing SwiftPM outputs.
-`ORIEL_SWIFT_CONFIGURATION=release` explicitly selects Release.
-`ORIEL_SWIFT_SCRATCH_PATH` chooses the native package cache; the container recipe
+`POMLET_SWIFT_CONFIGURATION=release` explicitly selects Release.
+`POMLET_SWIFT_SCRATCH_PATH` chooses the native package cache; the container recipe
 sets it to its named cache mount. Its build uses the same normal entrypoint.
 
-`ORIEL_SWIFT_MODE=build-tests` explicitly builds all fixtures; `verify` additionally
+`POMLET_SWIFT_MODE=build-tests` explicitly builds all fixtures; `verify` additionally
 runs them on macOS. Trailing native product names select controls in any mode:
 
 ```nu
-tools/build-swiftui-runtime debbuild/compat/libOrielSwiftUIRuntime.dylib ShapeIdleMaskRevision-test Timeline-test RoundedRectangle-sdk-test
+tools/build-swiftui-runtime debbuild/compat/libPomletSwiftUIRuntime.dylib ShapeIdleMaskRevision-test Timeline-test RoundedRectangle-sdk-test
 ```
 
 Owned executable targets are declared by two concise filename registries in
@@ -149,14 +149,14 @@ get-task-allow signing step with its native option. These flags do not apply to
 the production provider or genuine SDK clients.
 
 Owned executables and their test provider pair are copied to `owned-tests/` next
-to the normal provider outputs. `ORIEL_SWIFT_OWNED_SCRATCH_PATH` optionally selects
+to the normal provider outputs. `POMLET_SWIFT_OWNED_SCRATCH_PATH` optionally selects
 their cache; by default it is an `owned-tests` directory below the provider cache.
 Never insert a production SwiftUI provider when running these private controls.
 The production provider artifacts keep their normal flags and output paths.
 
 Shared assertions live once in `tests/swiftui-shared`; their conditional import
 selects the owned test module or Apple SDK SwiftUI. SDK controls still compile
-directly without owned module search paths and receive `ORIEL_SWIFTUI_SDK`.
+directly without owned module search paths and receive `POMLET_SWIFTUI_SDK`.
 Selected private/public owned controls and the shared SDK control are separate
 runtime checks, not a claim that all fixtures or Word itself work. No coverage
 instrumentation is enabled.

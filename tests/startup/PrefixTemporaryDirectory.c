@@ -1,9 +1,9 @@
-#ifndef ORIEL_STARTUP_SOURCE
-#define ORIEL_STARTUP_SOURCE "../../src/startup/darling.c"
+#ifndef POMLET_STARTUP_SOURCE
+#define POMLET_STARTUP_SOURCE "../../src/startup/darling.c"
 #endif
 
-#define main oriel_startup_main
-#include ORIEL_STARTUP_SOURCE
+#define main pomlet_startup_main
+#include POMLET_STARTUP_SOURCE
 #undef main
 
 int main(int argc, char **argv)

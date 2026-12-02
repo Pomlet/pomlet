@@ -78,7 +78,7 @@ int main(void) {
               [resources stringByAppendingPathComponent:@"W8BN.icns"]);
         check(workspace, @"public.plain-text", @"public.plain-text",
               [resources stringByAppendingPathComponent:@"TEXT.icns"]);
-        UTType *unknown = [UTType importedTypeWithIdentifier:@"org.oriel.unknown-icon"];
+        UTType *unknown = [UTType importedTypeWithIdentifier:@"org.pomlet.unknown-icon"];
         NSImage *fallback = [workspace iconForContentType:unknown];
         require(fallback != nil, "provisioned generic fallback");
         require(fallback.size.width == 32 && fallback.size.height == 32, "generic logical size");

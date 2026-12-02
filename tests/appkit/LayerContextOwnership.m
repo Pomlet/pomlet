@@ -29,7 +29,7 @@ static void Fill(NSView *view, CGFloat red, CGFloat green) {
     CGColorSpaceRelease(space);
 }
 
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
 static id OwnContext(NSView *view) {
     return object_getIvar(view, class_getInstanceVariable([NSView class], "_layerContext"));
 }
@@ -45,7 +45,7 @@ static void Flush(NSView *view) {
 }
 #endif
 
-#ifndef ORIEL_OWNED
+#ifndef POMLET_OWNED
 static void CheckPixels(NSView *root) {
     CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
     unsigned char pixels[96 * 64 * 4] = {0};
@@ -76,10 +76,10 @@ int main(void) {
     [CATransaction setDisableActions:YES];
     NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 96, 64)
             styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
-#ifndef ORIEL_OWNED
+#ifndef POMLET_OWNED
     [window setFrameOrigin:NSMakePoint(-10000, -10000)];
 #endif
-    window.title = @"oriel-context-ownership-fixture";
+    window.title = @"pomlet-context-ownership-fixture";
     window.releasedWhenClosed = NO;
     NSView *root = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 96, 64)];
     NSView *red = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 32, 32)];
@@ -100,7 +100,7 @@ int main(void) {
     // Render both detached trees before joining them: texture IDs are context local.
     Flush(red);
     Flush(green);
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     id redContext = OwnContext(red);
     id greenContext = OwnContext(green);
     Require(redContext != nil && greenContext != nil && redContext != greenContext,
@@ -111,7 +111,7 @@ int main(void) {
 #endif
     [root addSubview:red];
     [root addSubview:green];
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     Require(red.layer.superlayer == root.layer && green.layer.superlayer == root.layer,
             @"already layered children attach to the parent layer");
     Require(OwnContext(red) == nil && OwnContext(green) == nil,
@@ -125,7 +125,7 @@ int main(void) {
     fprintf(stderr, "PUBLIC TREE root=%p redSuper=%p greenSuper=%p sublayers=%lu\n",
             root.layer, red.layer.superlayer, green.layer.superlayer,
             (unsigned long)root.layer.sublayers.count);
-#ifndef ORIEL_OWNED
+#ifndef POMLET_OWNED
     CheckPixels(root);
 #endif
     fprintf(stderr, "OWNERSHIP MERGED RED/GREEN READY\n");
@@ -134,7 +134,7 @@ int main(void) {
     [CATransaction setDisableActions:YES];
     [red removeFromSuperview];
     Require(red.layer.superlayer == nil, @"detached layer leaves old tree");
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     Require(OwnContext(red) != nil && OwnContext(root) == rootContext,
             @"detach creates one independent root context");
 #endif
@@ -142,7 +142,7 @@ int main(void) {
     other.layer = [CALayer layer];
     other.wantsLayer = YES;
     [other addSubview:red];
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     Require(red.layer.superlayer == other.layer, @"reparent attaches to new layer");
     Require(OwnContext(red) == nil, @"reparent retires detached context");
 #endif
@@ -150,7 +150,7 @@ int main(void) {
     CALayer *replacement = [CALayer layer];
     replacement.frame = root.bounds;
     root.layer = replacement;
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     Require(red.layer.superlayer == replacement && green.layer.superlayer == replacement,
             @"replacement adopts retained children");
     Require(OwnContext(root) == rootContext, @"layer replacement reuses root context");
@@ -160,15 +160,15 @@ int main(void) {
     [CATransaction commit];
     Flush(root);
     Pump();
-#ifndef ORIEL_OWNED
+#ifndef POMLET_OWNED
     CheckPixels(root);
 #endif
     Require(red.layer.superlayer == replacement && green.layer.superlayer == replacement,
             @"displayed replacement adopts retained children");
     fprintf(stderr, "OWNERSHIP FINAL RED/GREEN READY\n");
-    if (getenv("ORIEL_CAPTURE_PAUSE") != NULL)
+    if (getenv("POMLET_CAPTURE_PAUSE") != NULL)
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:4]];
-#ifdef ORIEL_OWNED
+#ifdef POMLET_OWNED
     root.layer = nil;
     Require(OwnContext(root) == nil, @"nil layer replacement retires root context");
 #endif

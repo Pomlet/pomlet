@@ -6,7 +6,7 @@ index 518d376..8b6eeb3 100644
        *y = reply->y;
        *w = reply->width;
        *h = reply->height;
-+      /* Oriel: keep the surface size current. swrastPutImage2 clamps every
++      /* Pomlet: keep the surface size current. swrastPutImage2 clamps every
 +       * upload to it, so a window that grew after the surface was created
 +       * otherwise never shows the rows it gained.
 +       */

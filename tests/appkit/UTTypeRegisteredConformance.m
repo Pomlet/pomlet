@@ -10,16 +10,16 @@ int main(void) {
             assert([db executeUpdate:@"CREATE TABLE uti(id INTEGER PRIMARY KEY,type_identifier TEXT COLLATE NOCASE)"]);
             assert([db executeUpdate:@"CREATE TABLE uti_conforms(uti INTEGER,conforms_to TEXT COLLATE NOCASE)"]);
         }];
-        addType(@"org.oriel.root", @[]);
-        addType(@"org.oriel.leaf", @[@"org.oriel.root"]);
-        UTType *root = [UTType importedTypeWithIdentifier:@"ORG.ORIEL.ROOT"];
-        UTType *leaf = [UTType importedTypeWithIdentifier:@"org.oriel.leaf"];
+        addType(@"org.pomlet.root", @[]);
+        addType(@"org.pomlet.leaf", @[@"org.pomlet.root"]);
+        UTType *root = [UTType importedTypeWithIdentifier:@"ORG.POMLET.ROOT"];
+        UTType *leaf = [UTType importedTypeWithIdentifier:@"org.pomlet.leaf"];
         UTType *data = [UTType importedTypeWithIdentifier:@"public.data"];
         UTType *image = [UTType importedTypeWithIdentifier:@"public.image"];
         BOOL registered = [leaf conformsToType:root];
         BOOL builtin = [image conformsToType:data];
         BOOL relationship = [leaf isSubtypeOfType:root] && [root isSupertypeOfType:leaf];
-        BOOL explicitParent = [[UTType importedTypeWithIdentifier:@"org.oriel.custom" conformingToType:image]
+        BOOL explicitParent = [[UTType importedTypeWithIdentifier:@"org.pomlet.custom" conformingToType:image]
             conformsToType:data];
         [registry inDatabase:^(FMDatabase *db) {
             assert([db executeUpdate:@"UPDATE uti_conforms SET conforms_to='public.image'"]);

@@ -1,7 +1,7 @@
 // SwiftUI compatibility runtime: View.
 import AppKit
 import os
-internal import OrielOSLog
+internal import PomletOSLog
 
 public struct _ViewListInputs {}
 
@@ -18,7 +18,7 @@ public protocol View {
 }
 
 public enum Log {
-    private static let runtimeIssues = orielCreateLog(subsystem: "com.apple.runtime-issues", category: "SwiftUI")
+    private static let runtimeIssues = pomletCreateLog(subsystem: "com.apple.runtime-issues", category: "SwiftUI")
 
     public static var runtimeIssuesLog: OSLog { runtimeIssues }
 }

@@ -12,7 +12,7 @@ int main(void)
     alarm(15);
     setbuf(stdout, NULL);
     dispatch_semaphore_t cancelled = dispatch_semaphore_create(0);
-    dispatch_queue_t callbackQueue = dispatch_queue_create("org.oriel.cancel-callback", NULL);
+    dispatch_queue_t callbackQueue = dispatch_queue_create("org.pomlet.cancel-callback", NULL);
     xpc_connection_t listener = xpc_connection_create(NULL, NULL);
     assert(listener);
     xpc_connection_set_event_handler(listener, ^(xpc_object_t peer) {

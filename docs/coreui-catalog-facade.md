@@ -1,6 +1,6 @@
 # Checked CoreUI image facade
 
-`OrielAssetCatalog` is a private Objective-C++ facade over `CheckedCatalog`. It owns an immutable file snapshot and serializes exact100/200 scale lookups. Errors distinguish missing names, unsupported variants, malformed input, bounds, decode failures and file changes. It uses the committed checked BOM reader and bundled LZFSE decoder; unsupported formats produce an error.
+`PomletAssetCatalog` is a private Objective-C++ facade over `CheckedCatalog`. It owns an immutable file snapshot and serializes exact100/200 scale lookups. Errors distinguish missing names, unsupported variants, malformed input, bounds, decode failures and file changes. It uses the committed checked BOM reader and bundled LZFSE decoder; unsupported formats produce an error.
 
 The file cap is64MiB. Opening compares pathname and open-file-descriptor device/inode/size plus nanosecond mtime/ctime before and after the bounded read; byte count must equal the verified size. Ordinary replacement or mutation invalidates the snapshot. This does not promise an atomic snapshot against adversarial writes restoring metadata. The checked reader bounds its atlas cache to16MiB per catalog.
 
@@ -12,6 +12,6 @@ Build ownership is the declared CoreUI target: existing codec/catalog FAT OBJECT
 
 ## Verification
 
-`tools/build-coreui-catalog-runtime-tests OUTPUT` configures/builds the runtime CMake project. A Darwin compiler/SDK and linker can be provided with normal CMake arguments. `-DORIEL_CATALOG_PROVIDER=PATH` enables the owned `CatalogFacade` executable; `ColoredImage` is a public SDK control.
+`tools/build-coreui-catalog-runtime-tests OUTPUT` configures/builds the runtime CMake project. A Darwin compiler/SDK and linker can be provided with normal CMake arguments. `-DPOMLET_CATALOG_PROVIDER=PATH` enables the owned `CatalogFacade` executable; `ColoredImage` is a public SDK control.
 
 The actual full23,529,080-byte owned Word catalog passes exact-scale/logical-size, concurrent crops, file replacement, malformed input and retained-CGImage/pool teardown gates. Catalog/vendor fixture files are external inputs and are not committed. The existing standalone codec/reader tests continue to own malformed-byte and native crop parity coverage.

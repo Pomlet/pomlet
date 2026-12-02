@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
 #import <Foundation/Foundation.h>
 #import <Onyx2D/O2Context_builtin.h>
 #import <Onyx2D/O2GraphicsState.h>
@@ -44,7 +44,7 @@
 
 static CGContextRef makeContext(unsigned char *pixels, CGColorSpaceRef rgb) {
     memset(pixels, 0, PIXEL_BYTES);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     O2Surface *surface = [[O2Surface alloc] initWithBytes:pixels width:WIDTH
             height:HEIGHT bitsPerComponent:8 bytesPerRow:ROW_BYTES
             colorSpace:(O2ColorSpaceRef)rgb bitmapInfo:kCGImageAlphaPremultipliedLast];
@@ -105,7 +105,7 @@ static void meaningfulPixels(const unsigned char *pixels) {
 }
 
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
 static unsigned coverageChanged(ClipReplayProbe *probe, id previous) {
     unsigned changed = [probe coverage] != previous;
     [previous release];
@@ -123,7 +123,7 @@ static void rectangleTail(CGColorSpaceRef rgb, CGImageRef mask) {
     unsigned char pixels[PIXEL_BYTES], referencePixels[PIXEL_BYTES];
     CGContextRef context = makeContext(pixels, rgb);
     CGContextRef reference = makeContext(referencePixels, rgb);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     [(ClipReplayProbe *)reference setForceReplay:YES];
 #endif
     maskClip(context, mask);
@@ -131,19 +131,19 @@ static void rectangleTail(CGColorSpaceRef rgb, CGImageRef mask) {
     maskClip(reference, mask);
     pathClip(reference);
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     ClipReplayProbe *probe = (id)context;
     unsigned replacements = 0;
 #endif
     for (unsigned index = 0; index < 8; index++) {
         CGContextSaveGState(context);
         CGContextSaveGState(reference);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
         id previous = [[probe coverage] retain];
 #endif
         CGContextClipToRect(context, CGRectMake(25, 18, 8, 8));
         CGContextClipToRect(reference, CGRectMake(25, 18, 8, 8));
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
         replacements += coverageChanged(probe, previous);
         previous = [[probe coverage] retain];
 #endif
@@ -167,7 +167,7 @@ static void rectangleTail(CGColorSpaceRef rgb, CGImageRef mask) {
 
         CGContextRestoreGState(context);
         CGContextRestoreGState(reference);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
         replacements += coverageChanged(probe, previous);
 #endif
         paintStage(context, 3);
@@ -189,8 +189,8 @@ static void rectangleTail(CGColorSpaceRef rgb, CGImageRef mask) {
         checksum = (checksum ^ pixels[index]) * 1099511628211ULL;
     }
     assert(outsideChild > 0);
-#ifdef ORIEL_OWNED_CLIP
-    unsigned expected = getenv("ORIEL_EXPECT_REPLAY") ? 16 : 0;
+#ifdef POMLET_OWNED_CLIP
+    unsigned expected = getenv("POMLET_EXPECT_REPLAY") ? 16 : 0;
     fprintf(stderr, "rectangle-tail replacements=%u expected=%u\n", replacements, expected);
     assert(replacements == expected);
 #endif
@@ -200,7 +200,7 @@ static void rectangleTail(CGColorSpaceRef rgb, CGImageRef mask) {
     CGContextRelease(context);
 }
 
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
 static void requireCoverageReplaced(ClipReplayProbe *probe, id previous, const char *name) {
     assert(previous != nil && [probe coverage] != nil);
     assert([probe coverage] != previous);
@@ -290,19 +290,19 @@ static void changedPrefix(CGColorSpaceRef rgb, CGImageRef mask) {
 #endif
 
 int main(void) {
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 #endif
     CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
     CGImageRef mask = makeMask(rgb);
     rectangleTail(rgb, mask);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     fallbacks(rgb, mask);
     changedPrefix(rgb, mask);
 #endif
     CGImageRelease(mask);
     CGColorSpaceRelease(rgb);
-#ifdef ORIEL_OWNED_CLIP
+#ifdef POMLET_OWNED_CLIP
     [pool drain];
 #endif
     puts("ClipRectangleTail PASS");

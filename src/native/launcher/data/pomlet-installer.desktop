@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=macOS Package Installer
-Comment=Install macOS applications through Oriel
-Exec=oriel install --notify %f
+Comment=Install macOS applications through Pomlet
+Exec=pomlet install --notify %f
 Icon=system-software-install
 Terminal=false
 NoDisplay=true

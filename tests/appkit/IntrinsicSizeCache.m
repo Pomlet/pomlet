@@ -190,7 +190,7 @@ static void failureAndLifetime(void) {
         escaped = [wrapper(view, NSLayoutAttributeWidth) retain];
         [view release];
     }
-#ifdef ORIEL_PRIVATE_QUERY
+#ifdef POMLET_PRIVATE_QUERY
     require(escaped.firstItem == nil && !escaped.active, "escaped wrapper does not retain or dangle its view");
 #endif
     escaped.constant = 99;

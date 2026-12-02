@@ -12,7 +12,7 @@ parser.add_argument('display')
 parser.add_argument('output')
 parser.add_argument('--expect-colors', action='store_true')
 args = parser.parse_args()
-x = c.CDLL(os.environ.get('ORIEL_X11_LIBRARY') or find_library('X11') or 'libX11.so.6')
+x = c.CDLL(os.environ.get('POMLET_X11_LIBRARY') or find_library('X11') or 'libX11.so.6')
 x.XOpenDisplay.argtypes = [c.c_char_p]
 x.XOpenDisplay.restype = c.c_void_p
 x.XDefaultRootWindow.argtypes = [c.c_void_p]
@@ -65,7 +65,7 @@ def title(wid):
 
 found = None
 for attempt in range(50):
-    found = next((wid for wid in tree(x.XDefaultRootWindow(d)) if title(wid) == 'oriel-presentation-fixture'), None)
+    found = next((wid for wid in tree(x.XDefaultRootWindow(d)) if title(wid) == 'pomlet-presentation-fixture'), None)
     if found:
         break
     time.sleep(0.05)

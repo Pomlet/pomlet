@@ -74,7 +74,7 @@ int main(int argc, char **argv) {
             NSString *runMode = realModal ? NSModalPanelRunLoopMode : mode;
             WKWebViewConfiguration *config = [[[NSClassFromString(@"WKWebViewConfiguration") alloc] init] autorelease];
             config.websiteDataStore = [NSClassFromString(@"WKWebsiteDataStore") nonPersistentDataStore];
-            config.applicationNameForUserAgent = @"OrielOAuthFixture/1.0";
+            config.applicationNameForUserAgent = @"PomletOAuthFixture/1.0";
             WKWebView *view = [[NSClassFromString(@"WKWebView") alloc]
                 initWithFrame:NSMakeRect(0, 0, 580, 672) configuration:config];
             id controller = ownedOAuthController(actual, start, end, view);

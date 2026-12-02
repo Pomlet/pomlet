@@ -1,4 +1,4 @@
-#ifdef ORIEL_OWNED_PROP
+#ifdef POMLET_OWNED_PROP
 #import <Foundation/Foundation.h>
 #import "NSAnimationContext.h"
 #else

@@ -1,6 +1,6 @@
-#ifdef ORIEL_OWNED_PROVIDER
-#define NSNotificationCenter OrielOwnedNotificationCenter
-#define NSNotification OrielOwnedNotification
+#ifdef POMLET_OWNED_PROVIDER
+#define NSNotificationCenter PomletOwnedNotificationCenter
+#define NSNotification PomletOwnedNotification
 #endif
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <stdatomic.h>
 #include <string.h>
-#ifdef ORIEL_DARLING
+#ifdef POMLET_DARLING
 #include <dlfcn.h>
 #endif
 
@@ -43,7 +43,7 @@ static _Atomic unsigned delivered;
 - (void)dealloc { [_center release]; [super dealloc]; }
 @end
 
-#ifdef ORIEL_OWNED_PROVIDER
+#ifdef POMLET_OWNED_PROVIDER
 static unsigned teardownRemovals;
 @interface TeardownObserver : SelectorObserver {
     NSNotificationCenter *_center;
@@ -105,13 +105,13 @@ static void waitForSemaphore(dispatch_semaphore_t semaphore) {
 int main(int argc, const char **argv) {
     @autoreleasepool {
         NSNotificationCenter *center = [[NSNotificationCenter alloc] init];
-#ifdef ORIEL_DARLING
+#ifdef POMLET_DARLING
         Method registration = class_getInstanceMethod([center class], @selector(addObserver:selector:name:object:));
         Dl_info image = {0};
         assert(registration != NULL && dladdr((const void *)method_getImplementation(registration), &image) != 0);
         printf("NOTIFICATION center implementation=%s\n", image.dli_fname);
 #endif
-#ifdef ORIEL_OWNED_PROVIDER
+#ifdef POMLET_OWNED_PROVIDER
         NSNotificationCenter *teardown = [[NSNotificationCenter alloc] init];
         @autoreleasepool {
             for (unsigned i = 0; i < 256; ++i) {
@@ -133,7 +133,7 @@ int main(int argc, const char **argv) {
         NSObject *filter = [[NSObject alloc] init];
         SelectorObserver *observer = [[SelectorObserver alloc] init];
         [center addObserver:observer selector:@selector(receive:) name:@"lifetime" object:filter];
-#ifdef ORIEL_OWNED_PROVIDER
+#ifdef POMLET_OWNED_PROVIDER
         id weakEntry = nil;
         @autoreleasepool {
             Ivar entriesIvar = class_getInstanceVariable([center class], "_observers");
@@ -173,7 +173,7 @@ int main(int argc, const char **argv) {
         fputs("NOTIFICATION observer deallocated; posting again\n", stderr);
         @autoreleasepool { [center postNotificationName:@"lifetime" object:filter]; }
         assert(atomic_load(&delivered) == 1);
-#ifdef ORIEL_OWNED_PROVIDER
+#ifdef POMLET_OWNED_PROVIDER
         assert(objc_loadWeak(&weakEntry) == nil);
         objc_storeWeak(&weakEntry, nil);
         Ivar entriesIvar = class_getInstanceVariable([center class], "_observers");

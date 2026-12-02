@@ -1,21 +1,21 @@
-# NixOS module for Oriel.
-# `programs.oriel.enable = true;` installs the launcher and rootless Podman; each user then runs
-# `oriel setup` (or double-clicks a .pkg) to create their runtime container. With `runtime = "host"`
-# it installs `darlingPackage` instead, and users run `oriel setup --host`.
+# NixOS module for Pomlet.
+# `programs.pomlet.enable = true;` installs the launcher and rootless Podman; each user then runs
+# `pomlet setup` (or double-clicks a .pkg) to create their runtime container. With `runtime = "host"`
+# it installs `darlingPackage` instead, and users run `pomlet setup --host`.
 self:
 { config, lib, pkgs, ... }:
 
 let
-  cfg = config.programs.oriel;
+  cfg = config.programs.pomlet;
 in
 {
-  options.programs.oriel = {
-    enable = lib.mkEnableOption "Oriel, which runs macOS applications through Darling";
+  options.programs.pomlet = {
+    enable = lib.mkEnableOption "Pomlet, which runs macOS applications through Darling";
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.oriel;
-      defaultText = lib.literalExpression "oriel.packages.\${system}.oriel";
-      description = "The Oriel launcher package.";
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.pomlet;
+      defaultText = lib.literalExpression "pomlet.packages.\${system}.pomlet";
+      description = "The Pomlet launcher package.";
     };
     runtime = lib.mkOption {
       type = lib.types.enum [ "container" "host" ];
@@ -25,7 +25,7 @@ in
     darlingPackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
       default = null;
-      example = lib.literalExpression ''pkgs.callPackage "''${oriel}/nix/darling.nix" { root = ./runtime-nix/root; }'';
+      example = lib.literalExpression ''pkgs.callPackage "''${pomlet}/nix/darling.nix" { root = ./runtime-nix/root; }'';
       description = "The host runtime's Darling, built from a Darling install tree as `just darling-nix` does.";
     };
   };
@@ -33,7 +33,7 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [{
       assertion = cfg.runtime == "host" -> cfg.darlingPackage != null;
-      message = "programs.oriel.runtime = \"host\" needs programs.oriel.darlingPackage.";
+      message = "programs.pomlet.runtime = \"host\" needs programs.pomlet.darlingPackage.";
     }];
     environment.systemPackages = [ cfg.package ] ++ lib.optional (cfg.runtime == "host" && cfg.darlingPackage != null) cfg.darlingPackage;
     virtualisation.podman.enable = cfg.runtime == "container";

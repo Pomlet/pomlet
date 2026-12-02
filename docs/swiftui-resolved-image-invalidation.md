@@ -14,6 +14,6 @@ The pinned SDK 26.2 automatically links an unused SwiftUICore framework into the
 
 ## Application limit
 
-Word 16.113.4 launches with the private image provider and verified Frame, AppKit and Onyx candidates in the oriel workspace. Its startup offer remains modal, and a three-second idle sample still measured roughly 100% of one core on the main thread. A normal WM_DELETE_WINDOW request reaches X11, but the modal flow remains; further callback/performer diagnosis is required before attributing that behavior. Document input/edit/save/reopen and prompt resize repaint remain unverified. No application CPU reduction or complete Word support is claimed.
+Word 16.113.4 launches with the private image provider and verified Frame, AppKit and Onyx candidates in the pomlet workspace. Its startup offer remains modal, and a three-second idle sample still measured roughly 100% of one core on the main thread. A normal WM_DELETE_WINDOW request reaches X11, but the modal flow remains; further callback/performer diagnosis is required before attributing that behavior. Document input/edit/save/reopen and prompt resize repaint remain unverified. No application CPU reduction or complete Word support is claimed.
 
-Exact source/SDK build recipes, baseline/candidate logs, ABI/import audit, geometry diagnostic and application samples are retained in `/tmp/oriel-session-redraw807/image-idle` and sibling directories. The candidate is a private override, not a global installation.
+Exact source/SDK build recipes, baseline/candidate logs, ABI/import audit, geometry diagnostic and application samples are retained in `/tmp/pomlet-session-redraw807/image-idle` and sibling directories. The candidate is a private override, not a global installation.

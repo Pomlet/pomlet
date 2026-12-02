@@ -74,7 +74,7 @@
         _createChild = NO;
     } else {
         CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-        CGBitmapInfo format = getenv("ORIEL_PREP_RGBA") == NULL
+        CGBitmapInfo format = getenv("POMLET_PREP_RGBA") == NULL
                 ? (CGBitmapInfo)(kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little)
                 : (CGBitmapInfo)kCGImageAlphaPremultipliedLast;
         CGContextRef bitmap = CGBitmapContextCreate(NULL, 16, 32, 8, 64, space, format);

@@ -66,7 +66,7 @@ int main(void) {
             // Only a titled window shows a toolbar.
             NSToolbar *toolbar = nil;
             if (style.unsignedIntegerValue & NSWindowStyleMaskTitled) {
-                toolbar = [[NSToolbar alloc] initWithIdentifier:@"org.oriel.tests.ContentGuide"];
+                toolbar = [[NSToolbar alloc] initWithIdentifier:@"org.pomlet.tests.ContentGuide"];
                 window.toolbar = toolbar;
                 checkLayout(window, guide, child);
                 toolbar.visible = NO;

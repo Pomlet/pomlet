@@ -131,7 +131,7 @@ int main(void) {
         fprintf(stderr, "EXPOSE APPLICATION READY\n");
         loadXFunctions();
         NSWindow *window = makeWindow(NSMakeSize(160, 100), 10);
-        if (getenv("ORIEL_EXPOSE_OBSERVE")) {
+        if (getenv("POMLET_EXPOSE_OBSERVE")) {
             fprintf(stderr, "EXPOSE MAPPED OBSERVATION READY\n");
             usleep(2000000);
             pump(window);

@@ -1,4 +1,4 @@
-pkgbase = oriel
+pkgbase = pomlet
 	pkgdesc = Install and run macOS applications on Linux in a Darling runtime container
 	pkgver = 0.1.0
 	pkgrel = 1
@@ -21,7 +21,7 @@ pkgbase = oriel
 	depends = webkitgtk-6.0
 	depends = xdg-utils
 	options = !lto
-	source = oriel-native-0.1.0.tar.gz
+	source = pomlet-native-0.1.0.tar.gz
 	sha256sums = dda2c9fafd8a095e1dc4877846406bb20df38292cd50aa6d91b6b1edd114a49a
 
-pkgname = oriel
+pkgname = pomlet

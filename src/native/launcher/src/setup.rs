@@ -18,31 +18,31 @@ use crate::paths;
 use crate::profile::Profile;
 use crate::session::{self, Session};
 
-const IMAGE: &str = "localhost/oriel-runtime:latest";
+const IMAGE: &str = "localhost/pomlet-runtime:latest";
 /// Placeholder digest until the first published runtime image (`just release`).
-const RELEASE_IMAGE: &str = "ghcr.io/pomlet/oriel-runtime@sha256:0000000000000000000000000000000000000000000000000000000000000000";
+const RELEASE_IMAGE: &str = "ghcr.io/pomlet/pomlet-runtime@sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
 /// The container's PID 1 keeps a stable machine identity inside the prefix. Darling refuses to
 /// initialize a non-empty prefix, so a fresh one gets the identity only once setup has
 /// initialized it (PERSIST_MACHINE_ID).
 const CONTAINER_INIT: &str = "umask 077
-if [ -s /prefix/private/var/db/oriel-machine-id ]; then
-    cp /prefix/private/var/db/oriel-machine-id /etc/machine-id
+if [ -s /prefix/private/var/db/pomlet-machine-id ]; then
+    cp /prefix/private/var/db/pomlet-machine-id /etc/machine-id
 else
     tr -d - < /proc/sys/kernel/random/uuid > /etc/machine-id
 fi
 exec sleep infinity";
 const PERSIST_MACHINE_ID: &str = "umask 077
 mkdir -p /prefix/private/var/db
-[ -s /prefix/private/var/db/oriel-machine-id ] || cp /etc/machine-id /prefix/private/var/db/oriel-machine-id";
+[ -s /prefix/private/var/db/pomlet-machine-id ] || cp /etc/machine-id /prefix/private/var/db/pomlet-machine-id";
 
 #[derive(Args)]
 pub struct SetupArgs {
-    #[arg(long, default_value = "oriel", hide = true)]
+    #[arg(long, default_value = "pomlet", hide = true)]
     container: String,
     #[arg(long, default_value = IMAGE, hide = true)]
     image: String,
-    #[arg(long, default_value = "oriel-prefix", hide = true)]
+    #[arg(long, default_value = "pomlet-prefix", hide = true)]
     volume: String,
     #[arg(long, default_value = RELEASE_IMAGE, hide = true)]
     remote_image: String,
@@ -58,7 +58,7 @@ pub struct SetupArgs {
     /// Also install this .pkg or .dmg.
     #[arg(long, value_name = "PATH")]
     pkg: Option<PathBuf>,
-    /// Run the host's Darling instead of a container, with a prefix directory (default: ~/.local/share/oriel/prefix).
+    /// Run the host's Darling instead of a container, with a prefix directory (default: ~/.local/share/pomlet/prefix).
     #[arg(long)]
     host: bool,
     /// The host Darling prefix.
@@ -76,7 +76,7 @@ impl SetupArgs {
             #[command(flatten)]
             args: SetupArgs,
         }
-        Defaults::parse_from(["oriel"]).args
+        Defaults::parse_from(["pomlet"]).args
     }
 }
 
@@ -85,7 +85,7 @@ fn ensure_image(image: &str, remote: &str) -> Result<()> {
         return Ok(());
     }
     if !podman().args(["pull", remote]).stdout(Stdio::null()).status()?.success() {
-        bail!("image {image} is missing and {remote} could not be pulled; build it in an Oriel checkout with `just runtime-image`");
+        bail!("image {image} is missing and {remote} could not be pulled; build it in an Pomlet checkout with `just runtime-image`");
     }
     container::run(podman().args(["tag", remote, image]))
 }
@@ -102,7 +102,7 @@ fn setup_keychain(session: &Session) {
             let _ = fs::write(paths::state().join("keychain.enabled"), "");
         }
         Ok(false) => {}
-        Err(error) => eprintln!("oriel: keychain setup failed ({error:#}); applications will not keep their sign-in"),
+        Err(error) => eprintln!("pomlet: keychain setup failed ({error:#}); applications will not keep their sign-in"),
     }
 }
 
@@ -127,7 +127,7 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
         Some(package) => crate::install::install(profile_path, &package, false),
         None => {
             desktop::sync(&session.prefix()?)?;
-            println!("oriel: {ready} is ready; install applications with `oriel install PKG`");
+            println!("pomlet: {ready} is ready; install applications with `pomlet install PKG`");
             Ok(ExitCode::SUCCESS)
         }
     }
@@ -135,7 +135,7 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
 
 /// Creates or checks the host Darling prefix, and returns it.
 fn setup_host(args: &SetupArgs) -> Result<PathBuf> {
-    let prefix = absolute(&args.prefix.clone().unwrap_or_else(|| paths::data().join("oriel/prefix")))?;
+    let prefix = absolute(&args.prefix.clone().unwrap_or_else(|| paths::data().join("pomlet/prefix")))?;
     let darling = match &args.darling {
         Some(darling) => absolute(darling)?,
         None => session::find_command("darling").context("Darling is not installed on this host; install it or set up the container runtime")?,
@@ -158,7 +158,7 @@ fn absolute(path: &Path) -> Result<PathBuf> {
 
 fn setup_container(args: &SetupArgs) -> Result<()> {
     if container::exists(&args.container) {
-        bail!("container {} already exists; use `oriel install PKG` or `oriel uninstall`", args.container);
+        bail!("container {} already exists; use `pomlet install PKG` or `pomlet uninstall`", args.container);
     }
     ensure_image(&args.image, &args.remote_image)?;
     if !session::quiet(podman().args(["volume", "exists", &args.volume])).status()?.success() {
@@ -192,10 +192,10 @@ fn setup_container(args: &SetupArgs) -> Result<()> {
 
 pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode> {
     let profile = Profile::load(profile_path).ok();
-    let name = profile.as_ref().map(|p| p.runtime.container.clone()).unwrap_or_else(|| "oriel".into());
+    let name = profile.as_ref().map(|p| p.runtime.container.clone()).unwrap_or_else(|| "pomlet".into());
     let host_prefix = profile.as_ref().and_then(|p| p.runtime.prefix.clone());
     let mut container_name = None;
-    let mut volume = host_prefix.is_none().then(|| "oriel-prefix".to_owned());
+    let mut volume = host_prefix.is_none().then(|| "pomlet-prefix".to_owned());
     if host_prefix.is_none() && container::exists(&name) {
         let runtime = Container { name: name.clone() };
         volume = runtime.info()?.mounts.into_iter().find(|m| m.destination == Path::new("/prefix")).and_then(|m| m.name);
@@ -220,12 +220,12 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
     targets.extend(host_prefix.iter().map(|p| format!("{} (the applications and their sign-in)", p.display())));
     targets.extend(state.iter().map(|s| format!("{} (keychain, logs and web sign-in data)", s.display())));
     if targets.is_empty() {
-        println!("oriel: nothing to remove");
+        println!("pomlet: nothing to remove");
         return Ok(ExitCode::SUCCESS);
     }
-    println!("oriel: removing\n  {}", targets.join("\n  "));
+    println!("pomlet: removing\n  {}", targets.join("\n  "));
     if !purge {
-        println!("oriel: keeping the prefix and keychain state; --purge removes them");
+        println!("pomlet: keeping the prefix and keychain state; --purge removes them");
     }
     if !yes {
         if !std::io::stdin().is_terminal() {
@@ -262,14 +262,14 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
     } else {
         None
     };
-    let keystore = profile.as_ref().and_then(|p| session::native_tool(p, "keystore_helper", "oriel-keystore"));
+    let keystore = profile.as_ref().and_then(|p| session::native_tool(p, "keystore_helper", "pomlet-keystore"));
     if let (Some(keybag), Some(keystore)) = (keybag, keystore) {
         let forgot = Command::new(keystore)
             .args(["--forget", "--keybag", &keybag, "--state-directory"])
             .arg(paths::state().join("keystore"))
             .status()?;
         if !forgot.success() {
-            eprintln!("oriel: could not remove the keychain key from the Secret Service");
+            eprintln!("pomlet: could not remove the keychain key from the Secret Service");
         }
     }
     if let Some(state) = state {
@@ -321,19 +321,19 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     check("dbus-daemon", session::command_exists("dbus-daemon"), "install dbus");
     check("display", env::var_os("WAYLAND_DISPLAY").is_some() || env::var_os("DISPLAY").is_some(), "run under a Wayland compositor or X11");
     let Ok(session) = session else {
-        check(&format!("profile {}", profile_path.display()), false, "run `oriel setup`");
+        check(&format!("profile {}", profile_path.display()), false, "run `pomlet setup`");
         return Ok(ExitCode::FAILURE);
     };
     let (info, ready) = match &session.runtime {
         Runtime::Container(container) => {
             let info = container.info().ok();
-            check(&format!("container {}", container.name), info.is_some(), "run `oriel setup`");
+            check(&format!("container {}", container.name), info.is_some(), "run `pomlet setup`");
             let ready = info.is_some();
             (info, ready)
         }
         Runtime::Host(host) => {
             let ready = host.prefix.is_dir();
-            check(&format!("Darling prefix {}", host.prefix.display()), ready, "run `oriel setup --host`");
+            check(&format!("Darling prefix {}", host.prefix.display()), ready, "run `pomlet setup --host`");
             (None, ready)
         }
     };
@@ -343,7 +343,7 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
         check(
             &format!("applications: {}", if names.is_empty() { "none".into() } else { names.join(", ") }),
             !names.is_empty(),
-            "install one with `oriel install PKG`",
+            "install one with `pomlet install PKG`",
         );
     }
     if let Some(info) = &info {
@@ -351,30 +351,30 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
         let shared = info.mounts.iter().any(|m| {
             !["/prefix", "/tmp/.X11-unix", paths::WAYLAND_MOUNT].contains(&m.destination.to_string_lossy().as_ref()) && home.starts_with(&m.source)
         });
-        check("home directory shared", shared, "documents outside the prefix cannot be opened; recreate with `oriel uninstall` and `oriel setup`");
+        check("home directory shared", shared, "documents outside the prefix cannot be opened; recreate with `pomlet uninstall` and `pomlet setup`");
         if env::var_os("WAYLAND_DISPLAY").is_some() {
             check(
                 "Wayland socket shared",
                 info.mounts.iter().any(|m| m.destination == Path::new(paths::WAYLAND_MOUNT)),
-                "applications use X11 until you recreate the container with `oriel uninstall` and `oriel setup`",
+                "applications use X11 until you recreate the container with `pomlet uninstall` and `pomlet setup`",
             );
         }
-        check("resource limits", info.host_config.nano_cpus > 0 && info.host_config.memory > 0, "recreate with `oriel uninstall` and `oriel setup`");
+        check("resource limits", info.host_config.nano_cpus > 0 && info.host_config.memory > 0, "recreate with `pomlet uninstall` and `pomlet setup`");
     }
     let profile = &session.profile;
     let webview = session::native_tool(profile, "webview_helper", "darling-native-webview");
-    check("native WebKit helper", webview.is_some(), "install Oriel with its native helpers (sign-in needs them)");
+    check("native WebKit helper", webview.is_some(), "install Pomlet with its native helpers (sign-in needs them)");
     if let Some(webview) = webview {
         let mut command = Command::new(webview);
         command.arg("--check-runtime");
-        if let Some(modules) = env::var_os("ORIEL_GIO_MODULES").map(PathBuf::from).or_else(|| profile.native.gio_modules.clone()) {
+        if let Some(modules) = env::var_os("POMLET_GIO_MODULES").map(PathBuf::from).or_else(|| profile.native.gio_modules.clone()) {
             command.env("GIO_EXTRA_MODULES", modules);
         }
         check("GLib TLS provider", session::quiet(&mut command).status().is_ok_and(|s| s.success()), "install glib-networking");
     }
-    check("system-browser sign-in helper", session::native_tool(profile, "auth_helper", "oriel-auth-session").is_some(), "install Oriel with its native helpers");
-    let keystore = session::native_tool(profile, "keystore_helper", "oriel-keystore");
-    check("keychain-key helper", keystore.is_some(), "install Oriel with its native helpers (applications need it to stay signed in)");
+    check("system-browser sign-in helper", session::native_tool(profile, "auth_helper", "pomlet-auth-session").is_some(), "install Pomlet with its native helpers");
+    let keystore = session::native_tool(profile, "keystore_helper", "pomlet-keystore");
+    check("keychain-key helper", keystore.is_some(), "install Pomlet with its native helpers (applications need it to stay signed in)");
     if let (Some(keystore), true) = (keystore, ready) {
         let backend = Command::new(keystore).arg("--backend").args(keybag_arguments(&session)?).stderr(Stdio::null()).output()?;
         let backend = String::from_utf8_lossy(&backend.stdout).trim().to_owned();
@@ -389,6 +389,6 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     if !overrides.is_empty() {
         check("no DYLD overrides", false, &format!("the profile still injects {}", overrides.join(", ")));
     }
-    check("desktop entries", desktop::entries_exist(), "run `oriel desktop`");
+    check("desktop entries", desktop::entries_exist(), "run `pomlet desktop`");
     Ok(if healthy { ExitCode::SUCCESS } else { ExitCode::FAILURE })
 }

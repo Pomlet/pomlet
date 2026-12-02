@@ -32,7 +32,7 @@ int main(void)
             id cache = nil;
             BOOL exception = NO;
             @try {
-                cache = [[type alloc] initWithGroup:@"oriel.owned.fixture"
+                cache = [[type alloc] initWithGroup:@"pomlet.owned.fixture"
                     trustedApplications:nil error:&error];
             } @catch (NSException *caught) {
                 exception = YES;

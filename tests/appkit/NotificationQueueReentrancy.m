@@ -59,7 +59,7 @@ int main(void)
         observer.queue = queue;
         observer.cancelCurrent = YES;
         [center addObserver:observer selector:@selector(receive:)
-                       name:@"OrielQueueReentrancy" object:nil];
+                       name:@"PomletQueueReentrancy" object:nil];
         CFRunLoopSourceContext context = { .perform = keepAlive };
         CFRunLoopSourceRef source = CFRunLoopSourceCreate(NULL, 0, &context);
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, kCFRunLoopDefaultMode);
@@ -67,7 +67,7 @@ int main(void)
         for (unsigned style = NSPostWhenIdle; style <= NSPostNow; ++style) {
             unsigned expected = observer.deliveries + 1;
             @try {
-                [queue enqueueNotification:[NSNotification notificationWithName:@"OrielQueueReentrancy" object:nil]
+                [queue enqueueNotification:[NSNotification notificationWithName:@"PomletQueueReentrancy" object:nil]
                              postingStyle:style coalesceMask:NSNotificationNoCoalescing forModes:nil];
                 NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:0.2];
                 while (observer.deliveries < expected && [deadline timeIntervalSinceNow] > 0)
@@ -88,7 +88,7 @@ int main(void)
         CFRunLoopObserverRef phaseObserver = CFRunLoopObserverCreate(NULL,
             kCFRunLoopBeforeWaiting, true, -100, markIdlePhase, NULL);
         CFRunLoopAddObserver(CFRunLoopGetCurrent(), phaseObserver, kCFRunLoopDefaultMode);
-        [queue enqueueNotification:[NSNotification notificationWithName:@"OrielQueueReentrancy" object:nil]
+        [queue enqueueNotification:[NSNotification notificationWithName:@"PomletQueueReentrancy" object:nil]
                      postingStyle:NSPostWhenIdle];
         NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:0.2];
         while (observer.deliveries < expected && [deadline timeIntervalSinceNow] > 0)

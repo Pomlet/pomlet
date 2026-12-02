@@ -28,7 +28,7 @@ use crate::paths;
 use crate::profile::Profile;
 
 /// Only loader messages go here; application output may contain account data.
-const LAUNCH_ERRORS: &str = "/private/tmp/oriel-launch.log";
+const LAUNCH_ERRORS: &str = "/private/tmp/pomlet-launch.log";
 
 pub struct Session {
     pub profile: Profile,
@@ -117,7 +117,7 @@ impl Session {
             "-c".into(),
             // Keep the app's stderr so a crash leaves its reason in the prefix.
             format!("ulimit -c 0 || exit; exec \"$@\" 2> {LAUNCH_ERRORS}"),
-            "oriel-launch".into(),
+            "pomlet-launch".into(),
             "/usr/bin/env".into(),
         ]);
         arguments.extend(environment.iter().map(|(key, value)| format!("{key}={value}")));
@@ -173,7 +173,7 @@ impl Session {
             Runtime::Container(container) => container,
         };
         if !container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::WAYLAND_MOUNT)) {
-            eprintln!("oriel: the container predates Wayland support, so applications use X11; recreate it with `oriel uninstall` and `oriel setup`");
+            eprintln!("pomlet: the container predates Wayland support, so applications use X11; recreate it with `pomlet uninstall` and `pomlet setup`");
             return Ok(None);
         }
         let share = paths::wayland_share();
@@ -181,7 +181,7 @@ impl Session {
         let _ = fs::remove_file(&staged);
         if let Err(error) = fs::hard_link(&socket, &staged).and_then(|()| fs::rename(&staged, share.join("wayland-0"))) {
             let _ = fs::remove_file(&staged);
-            eprintln!("oriel: cannot share the Wayland socket ({error}), so applications use X11");
+            eprintln!("pomlet: cannot share the Wayland socket ({error}), so applications use X11");
             return Ok(None);
         }
 
@@ -239,7 +239,7 @@ fn terminate(fd: &OwnedFd, grace: Duration) -> Result<bool> {
     Ok(true)
 }
 
-/// What `oriel open` opens: a host file, or a URL for an application's scheme.
+/// What `pomlet open` opens: a host file, or a URL for an application's scheme.
 pub enum Opened {
     File(PathBuf),
     /// The URL as given, since applications parse their own schemes; and its scheme, lowercase.
@@ -272,7 +272,7 @@ fn choose(session: &Session, app: Option<&str>, target: Option<&Opened>) -> Resu
             bundles.dedup_by(|a, b| a.identifier == b.identifier);
             match bundles.len() {
                 1 => Ok(bundles.remove(0)),
-                0 => bail!("no application is installed; run `oriel install PKG`"),
+                0 => bail!("no application is installed; run `pomlet install PKG`"),
                 _ => bail!("pass --app with one of: {}", bundles.iter().map(|bundle| bundle.name.as_str()).collect::<Vec<_>>().join(", ")),
             }
         }
@@ -285,7 +285,7 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
     if let Runtime::Host(host) = &session.runtime {
         if host.server_outdated() {
             if session.apps_running()? {
-                bail!("Oriel was updated while applications of the previous version still run; quit them and open again");
+                bail!("Pomlet was updated while applications of the previous version still run; quit them and open again");
             }
             host.shutdown()?;
         }
@@ -329,31 +329,31 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
         environment.extend(helpers.start(if wayland.is_some() { None } else { display.as_deref() })?);
         let target = session.launch(&bundle, document.as_deref(), &environment)?;
         drop(lock);
-        println!("oriel: {} is running (pid {})", bundle.name, target.pid);
+        println!("pomlet: {} is running (pid {})", bundle.name, target.pid);
         // URLs reach a running application as kAEGetURL events, not as arguments.
         if let Some(url) = url {
             if let Err(error) = session.open_document(&bundle, url) {
-                eprintln!("oriel: {} did not get the URL: {error:#}", bundle.name);
+                eprintln!("pomlet: {} did not get the URL: {error:#}", bundle.name);
             }
         }
         let process = pidfd(target)?;
         let mut warned = false;
         while !stopping.load(Ordering::Relaxed) && !wait_exit(&process, Duration::from_secs(1))? {
             if !warned && !helpers.alive() {
-                eprintln!("oriel: a native helper exited; sign-in is unavailable until {} restarts", bundle.name);
+                eprintln!("pomlet: a native helper exited; sign-in is unavailable until {} restarts", bundle.name);
                 warned = true;
             }
         }
         if stopping.load(Ordering::Relaxed) && session.current(&bundle)? == Some(target) {
             if terminate(&process, Duration::from_secs(10))? {
-                eprintln!("oriel: {} did not quit and was killed", bundle.name);
+                eprintln!("pomlet: {} did not quit and was killed", bundle.name);
             }
         }
         Ok(())
     })();
     helpers.stop();
     if let Err(error) = session.stop_unused() {
-        eprintln!("oriel: Darling keeps running: {error:#}");
+        eprintln!("pomlet: Darling keeps running: {error:#}");
     }
     result.map(|()| ExitCode::SUCCESS)
 }
@@ -379,14 +379,14 @@ pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
         let Some(target) = session.current(&bundle)? else { continue };
         let process = pidfd(target)?;
         if terminate(&process, Duration::from_secs(15))? {
-            println!("oriel: {} did not quit within 15 seconds and was killed", bundle.name);
+            println!("pomlet: {} did not quit within 15 seconds and was killed", bundle.name);
         } else {
-            println!("oriel: {} stopped", bundle.name);
+            println!("pomlet: {} stopped", bundle.name);
         }
         stopped = true;
     }
     if !stopped {
-        println!("oriel: no application is running");
+        println!("pomlet: no application is running");
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -428,7 +428,7 @@ pub fn status(profile: &Path) -> Result<ExitCode> {
 }
 
 pub fn native_tool(profile: &Profile, setting: &str, name: &str) -> Option<PathBuf> {
-    let configured = env::var_os(format!("ORIEL_{}", setting.to_ascii_uppercase())).map(PathBuf::from).or_else(|| {
+    let configured = env::var_os(format!("POMLET_{}", setting.to_ascii_uppercase())).map(PathBuf::from).or_else(|| {
         match setting {
             "webview_helper" => profile.native.webview_helper.clone(),
             "auth_helper" => profile.native.auth_helper.clone(),

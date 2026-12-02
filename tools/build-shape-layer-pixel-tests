@@ -2,22 +2,22 @@
 set -euo pipefail
 
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output_dir=${1:-"$repo_root/debbuild/compat"}
 mkdir -p "$output_dir"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
 fixture="$repo_root/tests/quartzcore-sdk/ShapeLayerPixels.m"
 probe="$output_dir/ShapeLayerPixels-sdk-test"
 renderer_probe="$output_dir/ShapeLayerPixels-renderer-test"
-oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" \
+pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc "$fixture" \
     -framework Foundation -framework QuartzCore -framework CoreGraphics -framework CoreFoundation -o "$probe"
-oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc -DORIEL_DARLING_RENDERER "$fixture" \
+pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc -DPOMLET_DARLING_RENDERER "$fixture" \
     -framework Foundation -framework QuartzCore -framework CoreGraphics -framework CoreFoundation -framework OpenGL -framework AppKit -o "$renderer_probe"
-oriel_verify_native "$probe"
+pomlet_verify_native "$probe"

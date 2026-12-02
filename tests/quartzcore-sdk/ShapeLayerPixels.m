@@ -1,7 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import <CoreGraphics/CoreGraphics.h>
-#ifdef ORIEL_DARLING_RENDERER
+#ifdef POMLET_DARLING_RENDERER
 #import <AppKit/AppKit.h>
 #import <OpenGL/OpenGL.h>
 #import <OpenGL/gl.h>
@@ -53,7 +53,7 @@ static void setRectPath(CAShapeLayer *shape, CGRect rect) {
     CGPathRelease(path);
 }
 
-#ifdef ORIEL_DARLING_RENDERER
+#ifdef POMLET_DARLING_RENDERER
 static CGLContextObj glContext;
 static GLuint framebuffer;
 static GLuint renderbuffer;
@@ -109,7 +109,7 @@ static void finishRenderer(void) {
 
 static void render(CALayer *root, unsigned char *pixels) {
     memset(pixels, 0, SIDE * SIDE * 4);
-#ifdef ORIEL_DARLING_RENDERER
+#ifdef POMLET_DARLING_RENDERER
     CARenderer *renderer = [CARenderer rendererWithCGLContext:glContext options:nil];
     renderer.bounds = root.bounds;
     renderer.layer = root;
@@ -208,7 +208,7 @@ int main(void) {
                                  CGRectMake(8, 8, 16, 16)), "copied mutable path");
         CGPathRelease(mutable);
         require(!shape.needsDisplay, "path setter preserves display state");
-#ifdef ORIEL_DARLING_RENDERER
+#ifdef POMLET_DARLING_RENDERER
         initializeRenderer();
 #endif
         CALayer *root = rootLayer();
@@ -294,7 +294,7 @@ int main(void) {
                         "bounds-origin and anchor placement");
             }
         }
-#ifdef ORIEL_DARLING_RENDERER
+#ifdef POMLET_DARLING_RENDERER
         memcpy(first, pixels, sizeof(first));
         blue = color(0, 0, 1);
         shape.strokeColor = blue;
@@ -345,7 +345,7 @@ int main(void) {
                 [flipped removeFromSuperlayer];
             }
         }
-#ifdef ORIEL_DARLING_RENDERER
+#ifdef POMLET_DARLING_RENDERER
         finishRenderer();
 #endif
         puts("SHAPE PIXELS PASS ownership order masks updates flips");

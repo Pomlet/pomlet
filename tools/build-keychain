@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/lib/darwin-swift-build"
-oriel_swift_build_init
+pomlet_swift_build_init
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 output=${1:?Usage: build-keychain OUTPUT}
 mkdir -p "$(dirname "$output")"
 link_flags=()
-if [[ -n ${ORIEL_DARWIN_LINKER:-} ]]; then
-    link_flags=(-fuse-ld="$ORIEL_DARWIN_LINKER"
-                -Wl,-platform_version,macos,"$ORIEL_MACOS_DEPLOYMENT_TARGET","$ORIEL_DARWIN_SDK_VERSION")
+if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
+    link_flags=(-fuse-ld="$POMLET_DARWIN_LINKER"
+                -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
-oriel_darwin_clang "${link_flags[@]}" -fno-objc-arc \
+pomlet_darwin_clang "${link_flags[@]}" -fno-objc-arc \
     "$repo_root/src/native/keychain.m" -framework Foundation -framework Security -o "$output"
-oriel_verify_native "$output"
+pomlet_verify_native "$output"

@@ -11,7 +11,7 @@ import AppKit
         manager.addTextContainer(container)
         storage.addLayoutManager(manager)
         _ = manager.glyphRange(for: container)
-        let glyph = withExtendedLifetime(storage) { orielFirstLayoutGlyph(manager) }
+        let glyph = withExtendedLifetime(storage) { pomletFirstLayoutGlyph(manager) }
         precondition(glyph != 0)
         let cgFont = CGFont(font.fontName as CFString)!
         let w = 100, h = 100
@@ -26,8 +26,8 @@ import AppKit
             }
             c.textMatrix = CGAffineTransform(scaleX: 1, y: yScale)
             c.textPosition = CGPoint(x: 40, y: 50)
-            orielLogGlyphMatrix(c)
-            orielShowGlyphsWithAdvances(c, [glyph], [.zero], 1)
+            pomletLogGlyphMatrix(c)
+            pomletShowGlyphsWithAdvances(c, [glyph], [.zero], 1)
             return Array(UnsafeBufferPointer(start: c.data!.assumingMemoryBound(to: UInt8.self), count: w*h*4))
         }
         for ctm in [false, true] {

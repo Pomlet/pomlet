@@ -58,7 +58,7 @@ static int runChild(void *argument) {
     assert(pipe(fake) == 0);
     close(fake[0]);
     close(fake[1]);
-    execl("/oriel-owned-mm-test-missing/executable", "missing", (char *)NULL);
+    execl("/pomlet-owned-mm-test-missing/executable", "missing", (char *)NULL);
     assert(errno == ENOENT);
     sendStage(stages[1], 'b');
     receiveStage(commands[0], 'g');

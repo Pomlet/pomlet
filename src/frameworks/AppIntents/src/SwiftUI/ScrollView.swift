@@ -218,7 +218,7 @@ extension ScrollView: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
 }
 
-// macOS 26 scroll edge effects blur or fade content under bars. Oriel's scroll views draw none, so the
+// macOS 26 scroll edge effects blur or fade content under bars. Pomlet's scroll views draw none, so the
 // modifier keeps the view as it is.
 public struct ScrollEdgeEffectStyle: Hashable, Sendable {
     private enum Kind: Hashable, Sendable { case automatic, hard, soft }
@@ -230,7 +230,7 @@ public struct ScrollEdgeEffectStyle: Hashable, Sendable {
     public static let soft = ScrollEdgeEffectStyle(kind: .soft)
 }
 
-// How a search field in a toolbar collapses. Oriel puts no search fields in toolbars, so the modifier
+// How a search field in a toolbar collapses. Pomlet puts no search fields in toolbars, so the modifier
 // keeps the view as it is.
 public struct SearchToolbarBehavior: Hashable, Sendable {
     private enum Kind: Hashable, Sendable { case automatic, minimize }

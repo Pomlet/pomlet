@@ -48,7 +48,7 @@ included.
 
 The canonical AppKit candidate
 `623f8e98b9a133e6861469c6532e9a9bd4b3dbcc7f894188593ecbd92ff80e66`
-launched Word772 on DISPLAY=:0 in the oriel desktop workspace. The owned document
+launched Word772 on DISPLAY=:0 in the pomlet desktop workspace. The owned document
 continued displaying its upright paragraph and full page. Targeted input reached
 the same save-triggered Word panel that previously raised the missing
 NSPanel.setContentViewController exception. The new panel appeared and Word stayed

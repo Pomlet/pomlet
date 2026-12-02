@@ -44,20 +44,20 @@ backed display presents once, timer updates produce 512 blue X pixels, and
 explicit offscreen drawing does not alter those visible pixels.
 
 With the configured Linux Darwin toolchain from `docs/linux-darwin-swift-toolchain.md`,
-compile from Nushell (ORIEL_SWIFT_CLANG selects your compatible clang driver):
+compile from Nushell (POMLET_SWIFT_CLANG selects your compatible clang driver):
 
 ```nu
-let sdk_version = (open $"($env.ORIEL_DARWIN_SDK)/SDKSettings.json" | get Version)
-^$env.ORIEL_SWIFT_CLANG -target x86_64-apple-macosx14.0 -isysroot $env.ORIEL_DARWIN_SDK -fblocks -fobjc-exceptions -Wno-deprecated-declarations $"-fuse-ld=($env.ORIEL_DARWIN_LINKER)" $"-Wl,-platform_version,macos,14.0,($sdk_version)" tests/quartzcore-sdk/LayerAnimationFrames.m -framework Foundation -framework AppKit -framework QuartzCore -framework CoreGraphics -framework OpenGL -o /tmp/LayerAnimationFrames
+let sdk_version = (open $"($env.POMLET_DARWIN_SDK)/SDKSettings.json" | get Version)
+^$env.POMLET_SWIFT_CLANG -target x86_64-apple-macosx14.0 -isysroot $env.POMLET_DARWIN_SDK -fblocks -fobjc-exceptions -Wno-deprecated-declarations $"-fuse-ld=($env.POMLET_DARWIN_LINKER)" $"-Wl,-platform_version,macos,14.0,($sdk_version)" tests/quartzcore-sdk/LayerAnimationFrames.m -framework Foundation -framework AppKit -framework QuartzCore -framework CoreGraphics -framework OpenGL -o /tmp/LayerAnimationFrames
 ```
 
 Install that fixture at
-`/private/var/oriel-tests/layer-animation-frames/LayerAnimationFrames` in the owned
+`/private/var/pomlet-tests/layer-animation-frames/LayerAnimationFrames` in the owned
 prefix, and put isolated candidate AppKit/QuartzCore frameworks with their
 resource links under its `candidate` directory. Run without external markers:
 
 ```nu
-podman exec oriel-darling-baseline sh -lc 'DPREFIX=/prefix DARLING_NOOVERLAYFS=1 darling shell /usr/bin/env DISPLAY=:100 DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_FRAMEWORK_PATH=/private/var/oriel-tests/layer-animation-frames/candidate /private/var/oriel-tests/layer-animation-frames/LayerAnimationFrames'
+podman exec pomlet-darling-baseline sh -lc 'DPREFIX=/prefix DARLING_NOOVERLAYFS=1 darling shell /usr/bin/env DISPLAY=:100 DYLD_FORCE_FLAT_NAMESPACE=1 DYLD_FRAMEWORK_PATH=/private/var/pomlet-tests/layer-animation-frames/candidate /private/var/pomlet-tests/layer-animation-frames/LayerAnimationFrames'
 ```
 
 The GL-capable private display and framework provisioning are external

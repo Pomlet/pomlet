@@ -132,20 +132,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
-name = "oriel-keystore"
+name = "pomlet-keystore"
 version = "0.1.0"
 dependencies = [
  "aes-kw",
  "getrandom",
  "hkdf",
  "libc",
- "oriel-keystore-protocol",
+ "pomlet-keystore-protocol",
  "sha2",
  "zeroize",
 ]
 
 [[package]]
-name = "oriel-keystore-protocol"
+name = "pomlet-keystore-protocol"
 version = "0.1.0"
 
 [[package]]

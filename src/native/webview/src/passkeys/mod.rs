@@ -22,9 +22,9 @@ pub use origin::Origin;
 use portal::{Ceremony, Failure, Operation};
 
 /// Message names shared with the extension (`extension/src/lib.rs`).
-pub const REQUEST: &str = "oriel.webauthn";
-pub const CANCEL: &str = "oriel.webauthn.cancel";
-pub const CURRENT: &str = "oriel.webauthn.current";
+pub const REQUEST: &str = "pomlet.webauthn";
+pub const CANCEL: &str = "pomlet.webauthn.cancel";
+pub const CURRENT: &str = "pomlet.webauthn.current";
 
 const MAX_REQUEST: usize = 65536;
 
@@ -191,7 +191,7 @@ impl Inner {
         // A navigation while asking may have replaced the document.
         self.current_origin(claimed)?;
         let bus = portal::connect().await.map_err(|_| Failure::NotSupported)?;
-        let token = format!("oriel{}", self.tokens.replace(self.tokens.get() + 1));
+        let token = format!("pomlet{}", self.tokens.replace(self.tokens.get() + 1));
         let parent_window = self.parent_window.borrow().clone();
         let ceremony = Ceremony {
             operation,

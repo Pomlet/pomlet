@@ -27,7 +27,7 @@ def main():
 
     marker_dir = args.prefix / "private/tmp"
     assert marker_dir.is_dir()
-    markers = [marker_dir / f"oriel-animation-adoption-{stage}" for stage in ["progress", "finish"]]
+    markers = [marker_dir / f"pomlet-animation-adoption-{stage}" for stage in ["progress", "finish"]]
     for marker in markers:
         marker.unlink(missing_ok=True)
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
@@ -50,11 +50,11 @@ def main():
         try:
             wait_for("ANIMATION ADOPTION INITIAL READY")
             initial = x_capture(args.display, args.x11_library, args.evidence_dir / "initial.json",
-                                "oriel-animation-adoption-fixture")
+                                "pomlet-animation-adoption-fixture")
             markers[0].touch()
             wait_for("ANIMATION ADOPTION PROGRESS READY")
             progress = x_capture(args.display, args.x11_library, args.evidence_dir / "progress.json",
-                                 "oriel-animation-adoption-fixture")
+                                 "pomlet-animation-adoption-fixture")
         finally:
             for marker in markers:
                 marker.touch()
