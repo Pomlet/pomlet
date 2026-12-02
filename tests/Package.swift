@@ -25,7 +25,7 @@ let ownedSources = [
     "MatchedGeometryLifecycle.swift", "MeasurementTraversal.swift", "NSViewRepresentable.swift",
     "NamedAccessibilityActions.swift", "NamespaceInstallation.swift", "NativeController.swift",
     "NativeEnvironment.swift", "ObservedObject.swift", "OnChangeTwoValue.swift",
-    "PaddingGeometry.swift", "ProgressView.swift", "ResolvedColor.swift",
+    "PaddingGeometry.swift", "Popover.swift", "ProgressView.swift", "ResolvedColor.swift",
     "Scale.swift", "ScrollInitialTop.swift", "ScrollMeasurement.swift",
     "ScrollResize.swift", "ScrollView.swift", "ScrollViewReader.swift",
     "Section.swift", "Shadow.swift", "Shape.swift",

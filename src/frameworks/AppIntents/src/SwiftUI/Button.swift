@@ -349,6 +349,59 @@ public struct SheetModifier<Content: View>: ViewModifier {
     public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
 }
 
+// Anchors and their sources are a single reference, like the frozen layout applications inline.
+@usableFromInline internal final class AnchorBox<Value> {
+    @usableFromInline internal init() {}
+}
+
+@frozen public struct Anchor<Value> {
+    @usableFromInline internal let box: AnchorBox<Value>
+
+    @frozen public struct Source {
+        @usableFromInline internal let box: AnchorBox<Value>
+    }
+}
+
+public extension Anchor.Source where Value == CGRect {
+    static var bounds: Self { Self(box: AnchorBox()) }
+}
+
+public enum PopoverAttachmentAnchor {
+    case rect(Anchor<CGRect>.Source)
+    case point(UnitPoint)
+}
+
+public struct PopoverModifier<Content: View>: ViewModifier {
+    public let isPresented: Binding<Bool>
+    public let attachmentAnchor: PopoverAttachmentAnchor
+    public let arrowEdges: Edge.Set?
+    public let content: () -> Content
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+public extension View {
+    func popover<Content: View>(isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
+                                arrowEdge: Edge = .top, content: @escaping () -> Content) -> some View {
+        popoverCore(isPresented: isPresented, attachmentAnchor: attachmentAnchor, arrowEdges: Edge.Set(arrowEdge), content: content)
+    }
+    func popover<Item: Identifiable, Content: View>(item: Binding<Item?>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
+                                                    arrowEdge: Edge = .top, content: @escaping (Item) -> Content) -> some View {
+        popoverCore(item: item, attachmentAnchor: attachmentAnchor, arrowEdges: Edge.Set(arrowEdge), content: content)
+    }
+    func popoverCore<Content: View>(isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
+                                    arrowEdges: Edge.Set? = nil, isDetachable: Bool = false,
+                                    content: @escaping () -> Content) -> some View {
+        ModifiedContent(content: self, modifier: PopoverModifier(isPresented: isPresented, attachmentAnchor: attachmentAnchor,
+                                                                 arrowEdges: arrowEdges, content: content))
+    }
+    func popoverCore<Item: Identifiable, Content: View>(item: Binding<Item?>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
+                                                        arrowEdges: Edge.Set? = nil, content: @escaping (Item) -> Content) -> some View {
+        let isPresented = Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
+        return ModifiedContent(content: self, modifier: PopoverModifier(isPresented: isPresented, attachmentAnchor: attachmentAnchor,
+                                                                        arrowEdges: arrowEdges, content: { item.wrappedValue.map(content) }))
+    }
+}
+
 public extension View {
     func scrollIndicators(_ visibility: ScrollIndicatorVisibility, axes: Axis.Set = [.vertical, .horizontal]) -> some View {
         ModifiedContent(content: self, modifier: ScrollIndicatorModifier(visibility: visibility, axes: axes))
