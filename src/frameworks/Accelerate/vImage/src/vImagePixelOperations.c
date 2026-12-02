@@ -16,7 +16,7 @@
 */
 
 
-// VImage operations Office calls that the rest of vImage lacks.
+// Pixel operations on 8-bit ARGB buffers and planes.
 
 #include <Accelerate/vImage.h>
 #include <float.h>
@@ -198,4 +198,90 @@ vImage_Error vImageHistogramCalculation_ARGB8888(const vImage_Buffer *src,
                 ++histogram[channel][row[x * 4 + channel]];
     }
     return 0;
+}
+
+// Rotates about the buffer centres. rotationConstant counts counter-clockwise quarter turns; dest pixels that map outside
+// src get backColor.
+vImage_Error vImageRotate90_ARGB8888(const vImage_Buffer *src,
+                                     const vImage_Buffer *dest,
+                                     uint8_t rotationConstant,
+                                     const Pixel_8888 backColor,
+                                     vImage_Flags flags) {
+    (void)flags;
+    vImage_Error error = OrielValidateBuffer(src, 4, 1);
+    if (error != kvImageNoError)
+        return error;
+    error = OrielValidateBuffer(dest, 4, 1);
+    if (error != kvImageNoError)
+        return error;
+    if (backColor == NULL)
+        return kvImageNullPointerArgument;
+    if (rotationConstant > 3)
+        return kvImageInvalidParameter;
+    if (Oriel8888BuffersOverlap(src, dest))
+        return kvImageOutOfPlaceOperationRequired;
+
+    // Coordinates are doubled offsets from the centre so that half-pixel centres stay integral.
+    for (vImagePixelCount y = 0; y < dest->height; ++y) {
+        uint8_t *output = (uint8_t *)dest->data + y * dest->rowBytes;
+        for (vImagePixelCount x = 0; x < dest->width; ++x) {
+            int64_t dx = 2 * (int64_t)x - ((int64_t)dest->width - 1);
+            int64_t dy = 2 * (int64_t)y - ((int64_t)dest->height - 1);
+            int64_t sx = dx, sy = dy;
+            switch (rotationConstant) {
+            case 1: sx = -dy; sy = dx; break;
+            case 2: sx = -dx; sy = -dy; break;
+            case 3: sx = dy; sy = -dx; break;
+            }
+
+            int64_t column = sx + (int64_t)src->width - 1;
+            int64_t row = sy + (int64_t)src->height - 1;
+            column = column < 0 ? -1 : column / 2;
+            row = row < 0 ? -1 : row / 2;
+
+            const uint8_t *pixel = backColor;
+            if (column >= 0 && row >= 0 && column < (int64_t)src->width && row < (int64_t)src->height)
+                pixel = (const uint8_t *)src->data + row * src->rowBytes + column * 4;
+            memcpy(output + x * 4, pixel, 4);
+        }
+    }
+    return kvImageNoError;
+}
+
+// Each pixel is a row vector of its four channels in memory order: out[j] = (sum_i (in[i] + pre[i]) * matrix[i*4+j] +
+// post[j]) / divisor, saturated to 0...255.
+vImage_Error vImageMatrixMultiply_ARGB8888(const vImage_Buffer *src,
+                                           const vImage_Buffer *dest,
+                                           const int16_t matrix[4 * 4],
+                                           int32_t divisor,
+                                           const int16_t *pre_bias,
+                                           const int32_t *post_bias,
+                                           vImage_Flags flags) {
+    (void)flags;
+    vImage_Error error = OrielValidate8888Buffers(src, dest);
+    if (error != kvImageNoError)
+        return error;
+    if (matrix == NULL)
+        return kvImageNullPointerArgument;
+    if (divisor == 0)
+        return kvImageInvalidParameter;
+
+    for (vImagePixelCount y = 0; y < src->height; ++y) {
+        const uint8_t *input = (const uint8_t *)src->data + y * src->rowBytes;
+        uint8_t *output = (uint8_t *)dest->data + y * dest->rowBytes;
+        for (vImagePixelCount x = 0; x < src->width; ++x) {
+            int64_t in[4];
+            for (unsigned i = 0; i < 4; ++i)
+                in[i] = input[x * 4 + i] + (pre_bias ? pre_bias[i] : 0);
+
+            for (unsigned j = 0; j < 4; ++j) {
+                int64_t sum = post_bias ? post_bias[j] : 0;
+                for (unsigned i = 0; i < 4; ++i)
+                    sum += in[i] * matrix[i * 4 + j];
+                sum /= divisor;
+                output[x * 4 + j] = sum < 0 ? 0 : sum > 255 ? 255 : (uint8_t)sum;
+            }
+        }
+    }
+    return kvImageNoError;
 }

@@ -149,6 +149,66 @@ typedef enum {
     kvImageBufferTypeCode_LAB_B = kvImageBufferTypeCode_ColorSpaceChannel3
 } vImageBufferTypeCode;
 
+// 8-bit Y'CbCr to RGB conversion. The matrix gives the colour gains, the pixel range the encodings of 0 and of full scale
+// (Y' = 1.0, CbCr = 0.5) and the clamp limits applied to the source.
+typedef struct vImage_YpCbCrToARGBMatrix {
+    float Yp;
+    float Cr_R;
+    float Cr_G;
+    float Cb_G;
+    float Cb_B;
+} vImage_YpCbCrToARGBMatrix;
+
+typedef struct vImage_YpCbCrPixelRange {
+    int32_t Yp_bias;
+    int32_t CbCr_bias;
+    int32_t YpRangeMax;
+    int32_t CbCrRangeMax;
+    int32_t YpMax;
+    int32_t YpMin;
+    int32_t CbCrMax;
+    int32_t CbCrMin;
+} vImage_YpCbCrPixelRange;
+
+typedef struct vImage_YpCbCrToARGB {
+    uint8_t opaque[128];
+} __attribute__((aligned(16))) vImage_YpCbCrToARGB;
+
+typedef enum {
+    kvImageARGB8888 = 0,
+    kvImageARGB16U = 1,
+    kvImageARGB16Q12 = 2
+} vImageARGBType;
+
+typedef enum {
+    kvImage422CbYpCrYp8 = 0,
+    kvImage422YpCbYpCr8 = 1,
+    kvImage422CbYpCrYp8_AA8 = 2,
+    kvImage420Yp8_Cb8_Cr8 = 3,
+    kvImage420Yp8_CbCr8 = 4,
+    kvImage444AYpCbCr8 = 5,
+    kvImage444CrYpCb8 = 6,
+    kvImage444CbYpCrA8 = 7,
+    kvImage444CrYpCb10 = 8,
+    kvImage422CrYpCbYpCbYpCbYpCrYpCrYp10 = 9,
+    kvImage422CbYpCrYp16 = 13,
+    kvImage444AYpCbCr16 = 14
+} vImageYpCbCrType;
+
+extern const vImage_YpCbCrToARGBMatrix *kvImage_YpCbCrToARGBMatrix_ITU_R_601_4;
+
+// Counter-clockwise quarter turns for vImageRotate90.
+enum {
+    kRotate0DegreesClockwise = 0,
+    kRotate90DegreesClockwise = 3,
+    kRotate180DegreesClockwise = 2,
+    kRotate270DegreesClockwise = 1,
+    kRotate0DegreesCounterClockwise = 0,
+    kRotate90DegreesCounterClockwise = 1,
+    kRotate180DegreesCounterClockwise = 2,
+    kRotate270DegreesCounterClockwise = 3
+};
+
 // ---- vImage_Buffer utilities
 
 // Fills in buf's height, width and the preferred rowBytes for pixels of pixelBits bits and allocates the pixels (free() them).
@@ -227,6 +287,21 @@ vImage_Error vImageDilate_ARGBFFFF(const vImage_Buffer *src, const vImage_Buffer
                                    vImagePixelCount kernel_width, vImage_Flags flags);
 
 vImage_Error vImageHistogramCalculation_ARGB8888(const vImage_Buffer *src, vImagePixelCount *histogram[4], vImage_Flags flags);
+
+vImage_Error vImageRotate90_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, uint8_t rotationConstant, const Pixel_8888 backColor,
+                                     vImage_Flags flags);
+
+vImage_Error vImageMatrixMultiply_ARGB8888(const vImage_Buffer *src, const vImage_Buffer *dest, const int16_t matrix[4 * 4], int32_t divisor,
+                                           const int16_t *pre_bias, const int32_t *post_bias, vImage_Flags flags);
+
+vImage_Error vImageConvert_YpCbCrToARGB_GenerateConversion(const vImage_YpCbCrToARGBMatrix *matrix, const vImage_YpCbCrPixelRange *pixelRange,
+                                                           vImage_YpCbCrToARGB *outInfo, vImageYpCbCrType inYpCbCrType,
+                                                           vImageARGBType outARGBType, vImage_Flags flags);
+
+// permuteMap picks dest channel i from {alpha, R, G, B}; NULL means ARGB order.
+vImage_Error vImageConvert_420Yp8_CbCr8ToARGB8888(const vImage_Buffer *srcYp, const vImage_Buffer *srcCbCr, const vImage_Buffer *dest,
+                                                  const vImage_YpCbCrToARGB *info, const uint8_t permuteMap[4], const uint8_t alpha,
+                                                  vImage_Flags flags);
 
 #ifdef __cplusplus
 }

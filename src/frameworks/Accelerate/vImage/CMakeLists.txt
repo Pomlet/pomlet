@@ -15,6 +15,7 @@ add_framework(vImage
         src/vImageUtilities.c
         src/vImageLegacy.c
         src/vImagePixelOperations.c
+        src/vImageYpCbCr.c
 
     DEPENDENCIES
         system
