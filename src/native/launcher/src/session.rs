@@ -115,7 +115,7 @@ impl Session {
         arguments.extend([
             "/bin/bash".into(),
             "-c".into(),
-            // keep the app's stderr so a crash leaves its reason in the prefix.
+            // Keep the app's stderr so a crash leaves its reason in the prefix.
             format!("ulimit -c 0 || exit; exec \"$@\" 2> {LAUNCH_ERRORS}"),
             "oriel-launch".into(),
             "/usr/bin/env".into(),
@@ -358,7 +358,7 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
     result.map(|()| ExitCode::SUCCESS)
 }
 
-/// held from starting the runtime until an application runs in it, and while
+/// Held from starting the runtime until an application runs in it, and while
 /// stopping an unused runtime, so that one launcher does not stop the runtime another is starting.
 fn launch_lock() -> Result<fs::File> {
     fs::create_dir_all(paths::state())?;

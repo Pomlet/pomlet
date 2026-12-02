@@ -1,4 +1,4 @@
-// the Rust AES-GCM core (crypto/). Rust has a Darwin std only for x86_64, so
+// The Rust AES-GCM core (crypto/). Rust has a Darwin std only for x86_64, so
 // other slices get no cryptography and their operations fail.
 
 #include <stddef.h>

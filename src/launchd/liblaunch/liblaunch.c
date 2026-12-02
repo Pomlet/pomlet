@@ -193,10 +193,10 @@ static launch_data_t launch_data_array_pop_first(launch_data_t where);
 static int _fd(int fd);
 static void launch_client_init(void);
 
-// where launch_client_init connected, so a connection launchd dropped can be replaced.
+// Where launch_client_init connected, so a connection launchd dropped can be replaced.
 static struct sockaddr_un client_address;
 
-// a write to a connection launchd dropped fails with EPIPE instead of killing the caller.
+// A write to a connection launchd dropped fails with EPIPE instead of killing the caller.
 static void
 no_sigpipe(int fd)
 {
@@ -1095,7 +1095,7 @@ launch_msg_send_all(launch_t l, launch_data_t d)
 	return 0;
 }
 
-// replaces the connection to launchd after launchd dropped it, keeping errno.
+// Replaces the connection to launchd after launchd dropped it, keeping errno.
 static bool
 launch_client_reconnect(launch_globals_t globals)
 {
@@ -1201,9 +1201,9 @@ launch_msg_internal(launch_data_t d)
 	pthread_mutex_lock(&globals->lc_mtx);
 
 	if (d && launch_msg_send_all(globals->l, d) == -1) {
-		// launchd never saw a request whose send failed, so it is safe to send it again.
+		// Launchd never saw a request whose send failed, so it is safe to send it again.
 		if (!launch_client_reconnect(globals) || launch_msg_send_all(globals->l, d) == -1) {
-			// the unsent rest of this request must not prefix the next one.
+			// The unsent rest of this request must not prefix the next one.
 			globals->l->sendlen = 0;
 			globals->l->sendfdcnt = 0;
 			goto out;
@@ -1218,7 +1218,7 @@ launch_msg_internal(launch_data_t d)
 		}
 		if (launchd_msg_recv(globals->l, launch_msg_getmsgs, &resp) == -1) {
 			if (errno != EAGAIN) {
-				// the reply is lost, but the next request gets a working connection.
+				// The reply is lost, but the next request gets a working connection.
 				launch_client_reconnect(globals);
 				goto out;
 			} else if (d == NULL) {

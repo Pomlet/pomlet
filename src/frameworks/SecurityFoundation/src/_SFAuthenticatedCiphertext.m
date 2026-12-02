@@ -19,7 +19,6 @@
 
 #import <SecurityFoundation/_SFAuthenticatedCiphertext.h>
 
-// 
 @implementation _SFAuthenticatedCiphertext
 
 + (BOOL)supportsSecureCoding

@@ -36,7 +36,7 @@ import AppKit
 
         mount.dismantle()
 
-        // an app's own shape keeps its pixels too while its path stays the same.
+        // An app's own shape keeps its pixels too while its path stays the same.
         let wedge = NativeShapeContent(shape: Wedge(end: 0.25), style: Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 1),
                                        fillStyle: FillStyle())
         let wedgeMount = HostedControllerMount(wedge)

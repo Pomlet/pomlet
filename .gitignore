@@ -52,7 +52,7 @@ Module.symvers
 
 # The suggested build folder
 build
-# vendored crates' build scripts.
+# Vendored crates' build scripts.
 !**/vendor/*/build/
 
 rpm/SOURCES

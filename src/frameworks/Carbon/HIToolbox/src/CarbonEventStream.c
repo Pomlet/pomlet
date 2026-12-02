@@ -43,7 +43,7 @@ static void streamSourceFired(void* info)
 	// The signal only ends the wait; the events are read before the next look at the queue
 }
 
-// run loop sources with the same context are equal, and a mode keeps only one of
+// Run loop sources with the same context are equal, and a mode keeps only one of
 // them, so the wake source performs its own function. Evidence: Darling CFRunLoop.c
 // __CFRunLoopSourceEqual; Oriel tests/appkit/X11NativeEventWakeup.m.
 static void wakeSourceFired(void* info)
@@ -99,7 +99,7 @@ void _HIEventStreamWillWait(struct OpaqueEventLoopRef* loop, CFStringRef mode)
 
 extern Boolean CFRunLoopSourceIsSignalled(CFRunLoopSourceRef source);
 
-// a wake of the window system is for the wait it arrived in. A run of the run loop
+// A wake of the window system is for the wait it arrived in. A run of the run loop
 // handles one source, so when the wait ended through another, the wake source stays signalled and
 // would end the next wait at once; it is replaced. Evidence: Oriel tests/appkit/X11NativeEventWakeup.m
 // (idle wait).

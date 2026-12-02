@@ -1,4 +1,4 @@
-// launch_msg reports a lost launchd connection as an error instead of killing the caller with
+// Launch_msg reports a lost launchd connection as an error instead of killing the caller with
 // SIGPIPE, and later requests work again, as they do on macOS. Where launchd cannot be reached again, every
 // request fails cleanly; a child process checks that before the parent connects.
 #import <Foundation/Foundation.h>

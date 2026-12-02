@@ -18,7 +18,7 @@ public enum ColorScheme: UInt8 {
     public var wrappedValue: Value {
         get {
             switch content {
-            // a view's body runs inside its host's environment scope.
+            // A view's body runs inside its host's environment scope.
             case .keyPath(let keyPath):
                 let values = Thread.isMainThread ? MainActor.assumeIsolated { NativeEnvironmentScope.current } : EnvironmentValues()
                 return values[keyPath: keyPath]
@@ -48,7 +48,7 @@ private final class NativeEnvironmentStorage {
     }
 }
 
-// a key for a custom environment value, read as `EnvironmentValues[Key.self]`.
+// A key for a custom environment value, read as `EnvironmentValues[Key.self]`.
 public protocol EnvironmentKey {
     associatedtype Value
     static var defaultValue: Value { get }
@@ -94,7 +94,7 @@ public struct EnvironmentValues {
         get { (storage as? NativeEnvironmentStorage)?.font }
         set { storage = NativeEnvironmentStorage(font: newValue, foreground: nativeForegroundPaints, openURL: (storage as? NativeEnvironmentStorage)?.openURL) }
     }
-    // without an explicit scheme, views see the application's appearance.
+    // Without an explicit scheme, views see the application's appearance.
     private var explicitColorScheme: ColorScheme? = nil
     public var colorScheme: ColorScheme {
         get { explicitColorScheme ?? ((NSApp as NSApplication?)?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .dark : .light) }
@@ -188,7 +188,7 @@ private struct NativeEnvironmentWritingContent<Content: View>: NativeTransparent
     }
 }
 
-// native views draw in their view's appearance, so a written color scheme
+// Native views draw in their view's appearance, so a written color scheme
 // becomes the appearance of a container around the content, which resolves AppKit's dynamic colors.
 private struct NativeColorSchemeContent<Content: View>: NativeTransparentContent {
     let content: Content

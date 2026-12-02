@@ -69,7 +69,7 @@
 
 @end
 
-// the wire format is in Rust (OrielPBWire.h). Signed varints are sign-extended to
+// The wire format is in Rust (OrielPBWire.h). Signed varints are sign-extended to
 // 64 bits and sint values zigzag-encoded, as the protobuf encoding specifies.
 
 void PBDataWriterPlaceMark(PBDataWriter* writer, PBDataReaderMark* mark, uint32_t tag)

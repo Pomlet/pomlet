@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Per old commit: Objective-C methods and C functions it newly defined, and which of them NEW still defines.
 # Usage: lost-definitions REPO BASE OLD NEW > tsv (present/defined, hash, subject, missing names)
 import re, subprocess, sys
 

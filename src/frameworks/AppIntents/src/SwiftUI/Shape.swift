@@ -214,7 +214,7 @@ private struct NativeShapeContent<S: Shape, Style: ShapeStyle>: NSViewController
         view.reusableMask = ownedShape && (ownedPaint || view.paint.isSystemSolid)
         view.maskReuseKind = "\(S.self)/\(Style.self)"
 
-        // a shape keeps its pixels while its geometry and solid colour are as last drawn;
+        // A shape keeps its pixels while its geometry and solid colour are as last drawn;
         // a timeline updates its whole content every frame. Owned shapes compare paths. An app's shape may
         // draw a different path on each call, so it is compared by value, like SwiftUI compares plain views,
         // and only when its bytes are its whole value.

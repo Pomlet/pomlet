@@ -1,4 +1,4 @@
-// the Rust wire-format core (wire/). Rust has a Darwin std only for x86_64; other
+// The Rust wire-format core (wire/). Rust has a Darwin std only for x86_64; other
 // slices get no readers or writers, so their PBDataReader and PBDataWriter initializers return nil.
 
 #include <stdbool.h>

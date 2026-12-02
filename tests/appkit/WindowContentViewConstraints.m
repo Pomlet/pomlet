@@ -1,4 +1,4 @@
-// a content view laid out with constraints stays at the window's content rect
+// A content view laid out with constraints stays at the window's content rect
 // when its subviews are centred in it. Microsoft AutoUpdate's notice window centres a stack view
 // in such a content view; the layout moved the content view instead, out of the window.
 #import <AppKit/AppKit.h>

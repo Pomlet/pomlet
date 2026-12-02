@@ -1,4 +1,4 @@
-// a transparency layer composites what was drawn into it with the context's alpha and clip, and
+// A transparency layer composites what was drawn into it with the context's alpha and clip, and
 // leaves every other pixel alone in the normal blend mode; the copy blend mode still replaces the whole clip area.
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Per old commit: share of its significant added source lines that exist (whitespace-free) anywhere in NEW.
 # Usage: lost-commit-survival REPO BASE OLD NEW > tsv (survival, added, hash, date, subject)
 import re, subprocess, sys
 

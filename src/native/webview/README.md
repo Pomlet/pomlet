@@ -17,7 +17,7 @@ to the Cocoa parent when the child closes.
 GTK's X11 APIs have been deprecated since 4.18; this backend remains isolated in
 `create_view` and `anchor_surface`.
 
-a Wayland client cannot embed another client's surface, so
+A Wayland client cannot embed another client's surface, so
 on Wayland `DW_CREATE` with parent 0 renders the page offscreen. The helper runs
 a private shm-only Wayland compositor (`src/stage.rs`, smithay) and opens it as
 a second GDK display; nothing reaches the desktop. It sends damaged areas of

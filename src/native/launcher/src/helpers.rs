@@ -343,7 +343,7 @@ pub fn keybag_arguments(session: &Session) -> Result<Vec<String>> {
             .find(|mount| mount.destination == Path::new("/prefix"))
             .and_then(|mount| mount.name)
             .unwrap_or_else(|| container.name.clone()),
-        // a keybag ID is a file name, so a host prefix's path is flattened.
+        // A keybag ID is a file name, so a host prefix's path is flattened.
         Runtime::Host(host) => host
             .prefix
             .to_string_lossy()

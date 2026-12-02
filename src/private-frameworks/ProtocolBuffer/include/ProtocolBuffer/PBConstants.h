@@ -20,7 +20,7 @@
 #ifndef _PBCONSTANTS_H_
 #define _PBCONSTANTS_H_
 
-// the wire type that ends a group.
+// The wire type that ends a group.
 #define TYPE_END_GROUP ((uint8_t)4)
 
 #endif // _PBCONSTANTS_H_

@@ -1,5 +1,5 @@
 //! dmp2 bitmap streams inside CELM bodies, and bottom-origin crops.
-//! Written from docs/coreui-lossless-bitmaps.md and
+//! From docs/coreui-lossless-bitmaps.md and
 //! docs/coreui-method2-predictors.md.
 
 use zerocopy::little_endian::{U16, U32};

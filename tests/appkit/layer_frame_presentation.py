@@ -95,7 +95,7 @@ def x_capture(display_name, library, output, window_title="oriel-frame-presentat
             report.append({"window": hex(wid), "frame": [xx.value, yy.value, width.value, height.value],
                            "colors": {hex(color): count for color, count in colors.items()}})
         output.write_text(json.dumps(report, indent=2) + "\n")
-        # a root layer composes into the window, or into one native child window on top
+        # A root layer composes into the window, or into one native child window on top
         assert 1 <= len(report) <= 2, "expected the window and at most one root layer drawable"
         return report[-1]["colors"]
     finally:

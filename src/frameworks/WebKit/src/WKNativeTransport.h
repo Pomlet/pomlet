@@ -1,4 +1,4 @@
-/* the socket transport to the native web view helper named by DARLING_WEBVIEW_SOCKET. */
+/* The socket transport to the native web view helper named by DARLING_WEBVIEW_SOCKET. */
 #ifndef WK_NATIVE_TRANSPORT_H
 #define WK_NATIVE_TRANSPORT_H
 #include <sys/socket.h>

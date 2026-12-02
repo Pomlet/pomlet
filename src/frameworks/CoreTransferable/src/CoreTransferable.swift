@@ -1,4 +1,4 @@
-// Written from the public macOS 26 SDK interface (CoreTransferable.swiftmodule). It declares the protocols and
+// From the public macOS 26 SDK interface (CoreTransferable.swiftmodule). It declares the protocols and
 // the URL conformance apps name; Darling has no drag, share or paste service that would ask for a representation.
 import Foundation
 

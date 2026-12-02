@@ -1,4 +1,4 @@
-// a collection view laid out with constraints outside a scroll view keeps the frame its
+// A collection view laid out with constraints outside a scroll view keeps the frame its
 // constraints give it, even when its content is taller, and a second layout pass leaves it settled.
 #import <AppKit/AppKit.h>
 #include <stdio.h>

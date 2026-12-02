@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Run every tests/appkit fixture of this tree against the container in
 # CONFIG, one log per fixture. Usage: run-appkit-suite CONFIG OUT → OUT/_status.txt ("exit name", 124 = timeout)
 set -u
 repo=$(cd "$(dirname "$0")/.." && pwd)

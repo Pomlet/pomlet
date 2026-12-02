@@ -1,5 +1,5 @@
 //! Named colors and 1x/2x rasters of a checked CAR archive.
-//! Written from docs/coreui-checked-catalog.md,
+//! From docs/coreui-checked-catalog.md,
 //! docs/coreui-catalog-families.md, the xcbuild `car_format.h` layout and
 //! observed catalogs.
 

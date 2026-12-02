@@ -1,4 +1,4 @@
-//! the device keybag of Darling's AppleKeyStore. oriel-keystore on the host
+//! The device keybag of Darling's AppleKeyStore. oriel-keystore on the host
 //! (src/native/keystore) wraps item keys with class keys that never enter Darling; while it cannot be
 //! reached the keybag reads as locked. The C declarations are in ../include/libaks.h.
 

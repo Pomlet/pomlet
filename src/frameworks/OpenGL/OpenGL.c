@@ -476,7 +476,7 @@ static int native_egl_available(void) {
 static int default_swap_interval = 0;
 static pthread_mutex_t registration_lock = PTHREAD_MUTEX_INITIALIZER;
 
-// each registered window-system display is its own record,
+// Each registered window-system display is its own record,
 // selected per thread, so a display a worker thread registers does not replace
 // the one other threads' windows, contexts and pixel formats are made on. Live
 // windows and contexts hold a lease that keeps the native owner (the backend's

@@ -61,7 +61,7 @@
 
 @end
 
-// the wire format is in Rust (OrielPBWire.h).
+// The wire format is in Rust (OrielPBWire.h).
 
 BOOL PBReaderHasMoreData(PBDataReader* reader)
 {

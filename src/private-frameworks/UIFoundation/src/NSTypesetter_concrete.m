@@ -38,7 +38,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) _rollbackLatestFragment;
 @end
 
-// typesetting reads the raw container origins of
+// Typesetting reads the raw container origins of
 // fragments, before the glyph positions are final; the public glyph location
 // is relative to the line. Oriel 3a520c18.
 @interface NSLayoutManager (OrielFragmentOrigin)

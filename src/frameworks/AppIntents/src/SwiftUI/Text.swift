@@ -355,7 +355,7 @@ private struct NativeTextContent: NSViewControllerRepresentable {
     }
 }
 
-// opens a link of attributed text through the environment's OpenURLAction when a click
+// Opens a link of attributed text through the environment's OpenURLAction when a click
 // presses and releases on it, as SwiftUI's Text does.
 @MainActor private final class NativeTextField: NSTextField {
     struct Link {
@@ -409,7 +409,7 @@ private struct NativeTextContent: NSViewControllerRepresentable {
         }
     }
 
-    // the sizes of the field's text by proposal, while its text and font stay the same.
+    // The sizes of the field's text by proposal, while its text and font stay the same.
     // A timeline renders its content again on every frame, and laying the same text out each time was most
     // of the cost of an animated view.
     var measuredValue: NSAttributedString?

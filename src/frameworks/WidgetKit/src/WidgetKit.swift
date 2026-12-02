@@ -1,4 +1,4 @@
-// Written from the public macOS 26 SDK interface (WidgetKit.swiftmodule). Darling runs no widget host, so every
+// From the public macOS 26 SDK interface (WidgetKit.swiftmodule). Darling runs no widget host, so every
 // query reports that the app has no widgets and reloads do nothing.
 import Foundation
 

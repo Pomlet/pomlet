@@ -1,4 +1,4 @@
-// a layer that masks to its bounds clips its sublayers exactly at a square edge, and rounds the
+// A layer that masks to its bounds clips its sublayers exactly at a square edge, and rounds the
 // clip only with a corner radius. The layer sits in the middle of the bitmap, so either row order gives the same pixels.
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>

@@ -1,4 +1,4 @@
-// the host half of Darling's AppleKeyStore. secd's libaks asks this helper to wrap
+// The host half of Darling's AppleKeyStore. secd's libaks asks this helper to wrap
 // and unwrap item keys; the key-encryption keys are derived from one secret per keybag, kept in the
 // Linux Secret Service or, where none answers, in a file only the user can read. They never reach
 // the Darling side. The protocol crate describes the socket frames.

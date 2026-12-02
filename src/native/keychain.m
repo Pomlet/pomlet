@@ -13,7 +13,7 @@
 
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
-// the name dates from when Oriel ran Word only; prefixes list this file as their
+// The name dates from when Oriel ran Word only; prefixes list this file as their
 // default keychain, so it stays.
 static NSString *managedPath(void) {
     return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Keychains/oriel-word.keychain"];

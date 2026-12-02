@@ -19,7 +19,6 @@
 
 #import <SecurityFoundation/_SFAESKeySpecifier.h>
 
-// 
 @implementation _SFAESKeySpecifier
 
 - (instancetype)initWithBitSize:(SFAESKeyBitSize)bitSize

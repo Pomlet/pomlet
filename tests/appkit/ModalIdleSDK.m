@@ -96,7 +96,7 @@ int main(void) {
             assert(end.fired == 1);
             assert(response == (kind == 0 ? NSModalResponseStop : kind == 1 ? NSModalResponseAbort : 73));
             assert(app.passes < 100);
-            // an idle modal sleeps; the old pass count only held while
+            // An idle modal sleeps; the old pass count only held while
             // -runModalForWindow: called the public session method (no native evidence).
             assert(cpu < wall / 4);
             [end release];

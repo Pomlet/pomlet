@@ -1,4 +1,3 @@
-# 
 # cargo_staticlib(<name> <crate dir> <library> [TARGET <rust triple>] [DEPENDS <path crate dir>...])
 #
 # Builds the crate's staticlib lib<library>.a with Cargo, offline, as the IMPORTED library <name>.

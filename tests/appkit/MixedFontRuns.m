@@ -1,4 +1,4 @@
-// a text field whose attributed string mixes a regular and a semibold run, as
+// A text field whose attributed string mixes a regular and a semibold run, as
 // SwiftUI's concatenated Text in Word's first-run screen ("Already have a subscription? Sign in").
 // The second run starts where the first ends, so the drawn line is as wide as both runs apart, and
 // all ink has the text color.

@@ -1,4 +1,4 @@
-// asking twice for a substitute font that covers the same text gives the same graphics font, so
+// Asking twice for a substitute font that covers the same text gives the same graphics font, so
 // text layout does not reopen its face and reread its advances each time.
 #import <Foundation/Foundation.h>
 #import <CoreText/CoreText.h>

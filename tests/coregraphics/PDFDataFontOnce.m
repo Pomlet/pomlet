@@ -1,4 +1,4 @@
-// a font made from data has no name; a PDF context still encodes it once per size and draws it
+// A font made from data has no name; a PDF context still encodes it once per size and draws it
 // again without raising.
 #import <Foundation/Foundation.h>
 #import <CoreText/CoreText.h>

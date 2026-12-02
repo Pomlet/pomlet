@@ -1,4 +1,4 @@
-# captures what installing macOS packages writes, as a system root component.
+# Captures what installing macOS packages writes, as a system root component.
 # Apple's installer runs inside Darling during the build, so package scripts run as on macOS. The
 # output holds only the files the install wrote, with identical copies (packages that copy shared
 # frameworks into each app) collapsed into relative links. `just app-layer` adds it to the store

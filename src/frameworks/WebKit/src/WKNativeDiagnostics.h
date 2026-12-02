@@ -1,4 +1,4 @@
-/* opt-in WebKit selector diagnostics, shared by the web view and the native backend. */
+/* Opt-in WebKit selector diagnostics, shared by the web view and the native backend. */
 #ifndef WK_NATIVE_DIAGNOSTICS_H
 #define WK_NATIVE_DIAGNOSTICS_H
 #include <fcntl.h>

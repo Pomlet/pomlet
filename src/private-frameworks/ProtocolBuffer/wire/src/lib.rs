@@ -1,4 +1,4 @@
-// the protobuf wire format (https://protobuf.dev/programming-guides/encoding/)
+// The protobuf wire format (https://protobuf.dev/programming-guides/encoding/)
 // for Darling's ProtocolBuffer framework. A reader parses a caller's buffer up to a limit, which
 // submessages narrow; it stops at the first malformed value and stays failed. A writer appends to
 // its own buffer.

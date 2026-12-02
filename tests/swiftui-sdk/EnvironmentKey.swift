@@ -1,4 +1,4 @@
-// custom environment keys, as Word's CocoaUI declares them, read their default
+// Custom environment keys, as Word's CocoaUI declares them, read their default
 // value, keep written values per key, and reach content through .environment(_:_:).
 import AppKit
 import SwiftUI

@@ -46,7 +46,7 @@ typedef struct {
     NSRect rect;
     NSRect usedRect;
     NSPoint location;
-    // the origin of the whole line, which glyph locations
+    // The origin of the whole line, which glyph locations
     // are relative to in the public API. Oriel 3a520c18.
     NSPoint lineOrigin;
     NSTextContainer *container;
@@ -713,7 +713,7 @@ static CGFloat _kernedGlyphRunWidth(NSFont *font, const NSGlyph *glyphs,
     NSLog(@"returning location: %@", NSStringFromPoint(fragment->location));
 #endif
 
-    // like AppKit, relative to the line fragment.
+    // Like AppKit, relative to the line fragment.
     // Oriel 3a520c18.
     NSPoint location = fragment->location;
     location.x -= fragment->lineOrigin.x;
@@ -738,7 +738,7 @@ static CGFloat _kernedGlyphRunWidth(NSFont *font, const NSGlyph *glyphs,
                               [font positionOfGlyph: glyphs[count - 1] precededByGlyph: NSNullGlyph isNominal: &ignore].x;
         }
     } else if (!fragment->leftToRight && effectiveRange.length > 1) {
-        // a right-to-left run starts at its visually first
+        // A right-to-left run starts at its visually first
         // glyph, so add the glyphs drawn before this one. Oriel 3a520c18.
         if (effectiveRange.length > SIZE_MAX / sizeof(NSUInteger))
             [NSException raise: NSMallocException format: @"Glyph position buffers are too large"];

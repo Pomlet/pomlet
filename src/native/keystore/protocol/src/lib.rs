@@ -1,4 +1,4 @@
-//! frames between Darling's libaks (src/libaks/client) and oriel-keystore.
+//! Frames between Darling's libaks (src/libaks/client) and oriel-keystore.
 //! One request per connection; integers are big-endian u32.
 //! Request: payload byte count, op, key class, payload. Response: payload byte count, status, payload.
 //! Payloads are key material: never log them.

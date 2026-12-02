@@ -1,4 +1,4 @@
-// drawing into a layer-backed view between -lockFocus and -unlockFocus becomes the layer's
+// Drawing into a layer-backed view between -lockFocus and -unlockFocus becomes the layer's
 // contents, a later lockFocus keeps what was drawn before, and contents taken earlier stay unchanged.
 #import <AppKit/AppKit.h>
 #include <stdio.h>

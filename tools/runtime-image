@@ -12,7 +12,7 @@ import shutil
 import subprocess
 
 REPO = Path(__file__).resolve().parent.parent
-# the image copies the installed tree in layers, ordered from rarely to often
+# The image copies the installed tree in layers, ordered from rarely to often
 # changed, so a rebuild after a framework fix stores only the last layer again. Paths are relative
 # to Darling's libexec directory; whatever no layer names goes into `system`. nix/darling.nix splits
 # its components the same way.

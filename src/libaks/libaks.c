@@ -3,7 +3,7 @@
 #include "libaks.h"
 #include "libaks_smartcard.h"
 
-// the Rust device keybag (client/) mirrors these values.
+// The Rust device keybag (client/) mirrors these values.
 _Static_assert(kAKSReturnError == 5 && kAKSReturnNoPermission == 7 && kAKSReturnBadArgument == 10
                && kAKSReturnNotFound == 12 && kAKSReturnDecodeError == 13, "client/src/lib.rs");
 _Static_assert(keybag_state_locked == 1 && keybag_state_been_unlocked == 4 && generation_noop == 0

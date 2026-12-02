@@ -456,7 +456,7 @@ try:
         engine.send(6)
         assert engine.process.wait(timeout=10) == 0
 
-    # parent 0 renders offscreen, which needs Wayland; an X11 helper refuses it.
+    # Parent 0 renders offscreen, which needs Wayland; an X11 helper refuses it.
     # Embedded views ignore the offscreen view's handle and input; the retired visibility opcodes fail.
     with Engine(diagnostics=False) as engine:
         engine.send(1, struct.pack('!IIIIIQ', 11, 0, 600, 400, 0, 1))

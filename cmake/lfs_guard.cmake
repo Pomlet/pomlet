@@ -1,4 +1,4 @@
-# fails the configure when a Git LFS object is still its pointer file,
+# Fails the configure when a Git LFS object is still its pointer file,
 # instead of letting ld64 or the ICU data step fail later on a text file.
 
 function(darling_require_lfs_objects submodule)

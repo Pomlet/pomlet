@@ -1,4 +1,4 @@
-// key view links are not retained, so a deallocated view leaves the loop. Views that
+// Key view links are not retained, so a deallocated view leaves the loop. Views that
 // named it as their next key view continue to its own next one, even when several views named it.
 // Evidence: Word crashed in -[NSView _setWindow:] messaging a freed next key view.
 #import <AppKit/AppKit.h>

@@ -55,7 +55,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)backendDidChangeCanGoBack:(BOOL)canGoBack canGoForward:(BOOL)canGoForward;
 - (void)backendDidReceiveScriptMessageBody:(id)body name:(NSString *)name;
 
-// what a renderer that runs real pages also reports.
+// What a renderer that runs real pages also reports.
 - (void)backendDidReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation;
 // The page started a navigation itself, through a link, a form or a script. The backend reports
 // its progress like that of a navigation the client started.
@@ -91,13 +91,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 @optional
 
-// a backend that draws into a native child window follows the view's window,
+// A backend that draws into a native child window follows the view's window,
 // frame and visibility through these.
 - (void)webView:(WKWebView *)webView willMoveToWindow:(nullable NSWindow *)window;
 - (void)webViewDidMoveToWindow:(WKWebView *)webView;
 - (void)webViewDidChangeGeometry:(WKWebView *)webView;
 
-// a backend that renders offscreen draws the page into the view and takes the
+// A backend that renders offscreen draws the page into the view and takes the
 // view's input. It returns NO for events it leaves to NSView.
 - (void)webView:(WKWebView *)webView drawRect:(NSRect)rect;
 - (BOOL)webView:(WKWebView *)webView handleEvent:(NSEvent *)event;
@@ -113,7 +113,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface WKUnavailableWebViewBackend : NSObject <WKWebViewBackend>
 @end
 
-// the seam between WKWebsiteDataStore and the renderer's storage. Without a
+// The seam between WKWebsiteDataStore and the renderer's storage. Without a
 // registered class a store holds nothing and every removal completes at once.
 @protocol WKWebsiteDataStoreBackend <NSObject>
 

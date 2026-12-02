@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
-// an Apple event handler that runs the run loop again, as one that shows a modal
+// An Apple event handler that runs the run loop again, as one that shows a modal
 // panel does, receives the events that arrived with its own and runs the blocks queued after them.
 // The test spawns itself as the receiver and sends it two events before the receiver runs its loop;
 // the handler of the first runs the loop until the second event and a block have been handled.

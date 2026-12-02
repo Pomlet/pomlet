@@ -67,7 +67,7 @@
     return copy;
 }
 
-// the page preferences offered to decidePolicyForNavigationAction:preferences:.
+// The page preferences offered to decidePolicyForNavigationAction:preferences:.
 - (WKWebpagePreferences *)defaultWebpagePreferences {
     return _defaultWebpagePreferences;
 }

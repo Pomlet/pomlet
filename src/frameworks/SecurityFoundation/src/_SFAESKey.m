@@ -20,7 +20,7 @@
 #import <SecurityFoundation/_SFAESKey.h>
 #import "OrielSFCrypto.h"
 
-// an immutable AES key.
+// An immutable AES key.
 @implementation _SFAESKey {
 	NSData* _keyData;
 }

@@ -113,7 +113,7 @@ static BOOL isInputParameter(Ivar ivar)
     return YES;
 }
 
-// a filter made by name keeps the input parameters it has no instance variable
+// A filter made by name keeps the input parameters it has no instance variable
 // for in a dictionary; its output image is its input image.
 + (CIFilter *)filterWithName:(NSString *)name {
     CIFilter *filter = [[[self alloc] init] autorelease];

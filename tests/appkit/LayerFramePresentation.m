@@ -14,7 +14,7 @@ static void observedFlush(id context, SEL selector) {
 }
 
 static void observedTimer(id context, SEL selector, NSTimer *timer) {
-    // an attached root has a layer tree, which it draws into its window's surface or, in
+    // An attached root has a layer tree, which it draws into its window's surface or, in
     // software, into the window through its view's display
     if (object_getIvar(context, class_getInstanceVariable([context class], "_layer")) != nil)
         attachedFrames++;

@@ -1,4 +1,4 @@
-//! relays Darling programs to the desktop's session bus.
+//! Relays Darling programs to the desktop's session bus.
 //!
 //! Darling maps this user to root in its user namespace, so the host libdbus that Darling programs
 //! use claims uid 0 when it authenticates with EXTERNAL, and the desktop's bus, which sees this

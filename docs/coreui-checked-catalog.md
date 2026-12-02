@@ -1,6 +1,6 @@
 # Checked catalog reader
 
-CoreUI owns the private `oriel_asset_catalog` object library, a C++ facade over the Rust crate in `AssetCatalog/` (from these specs, the public xcbuild format headers and observed catalog statistics). It validates an owned immutable byte snapshot and never calls libbom, libcar, legacy Reader::Load or Rendition::Load/Decode; libbom only writes the test fixtures. Bundle lookup, file fingerprints, CGImage creation, template/inset metadata and native drawing remain later layers.
+CoreUI owns the private `oriel_asset_catalog` object library, a C++ facade over the Rust crate in `AssetCatalog/` (written from these specs, the public xcbuild format headers and observed catalog statistics). It validates an owned immutable byte snapshot and never calls libbom, libcar, legacy Reader::Load or Rendition::Load/Decode; libbom only writes the test fixtures. Bundle lookup, file fingerprints, CGImage creation, template/inset metadata and native drawing remain later layers.
 
 `CheckedCatalog::Open` returns an owned reader or a typed error. It validates BOM header/index/variable spans and counts, CAR storage17 and KEYFORMAT, facet attributes, tuple widths and rendition TLV extents. Trees must have a leaf root or one interior root whose children exactly match the ordered forward leaf chain. Cycles, invalid backward links, wrong counts and unsorted/duplicate keys are rejected. Facet names are length-delimited bytes, not NUL-terminated strings.
 

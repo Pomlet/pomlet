@@ -1,4 +1,4 @@
-// the keybag secret in the Secret Service, through libsecret's synchronous
+// The keybag secret in the Secret Service, through libsecret's synchronous
 // password API. libsecret unlocks a locked collection itself, prompting the user.
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};

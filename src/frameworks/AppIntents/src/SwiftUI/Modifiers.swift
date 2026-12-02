@@ -117,7 +117,7 @@ private struct NativeTwoValueActionContent<Content: View, Value: Equatable>: Nat
     }
 }
 
-// stored like SwiftUI's frozen type, which onGeometryChange builds inline in clients.
+// Stored like SwiftUI's frozen type, which onGeometryChange builds inline in clients.
 @frozen public struct _GeometryActionModifier<Value: Equatable & Sendable>: ViewModifier {
     public var value: (GeometryProxy) -> Value
     public var action: (Value) -> Void
@@ -146,7 +146,7 @@ private struct NativeGeometryActionContent<Content: View, Value: Equatable & Sen
     }
 }
 
-// reads the geometry after each resize or window change and reports a changed value
+// Reads the geometry after each resize or window change and reports a changed value
 // asynchronously, so the action may update state without re-entering layout.
 @MainActor private final class NativeGeometryActionController<Value: Equatable & Sendable>: NativeLayersController {
     private var modifier: _GeometryActionModifier<Value>?
@@ -193,7 +193,7 @@ private struct NativeGeometryActionContent<Content: View, Value: Equatable & Sen
     }
 }
 
-// stored like SwiftUI's frozen type, which allowsHitTesting builds inline in clients.
+// Stored like SwiftUI's frozen type, which allowsHitTesting builds inline in clients.
 @frozen public struct _AllowsHitTestingModifier: ViewModifier, Equatable {
     public var allowsHitTesting: Bool
     @inlinable public init(allowsHitTesting: Bool) { self.allowsHitTesting = allowsHitTesting }

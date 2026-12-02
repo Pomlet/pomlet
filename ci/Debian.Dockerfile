@@ -3,7 +3,7 @@
 # this command must be run while in the `debian` directory in the root of the repo.
 ARG BASE_IMAGE=ubuntu:jammy
 
-# the Swift overlays need a Linux swiftc, SHA-pinned and kept
+# The Swift overlays need a Linux swiftc, SHA-pinned and kept
 # in its own cached stage. The macOS runtime comes from the swift submodule (Git
 # LFS). The toolchain is the Ubuntu 24.04 build, so use BASE_IMAGE=ubuntu:noble.
 FROM $BASE_IMAGE AS swift
@@ -62,7 +62,7 @@ RUN apt-get install -y --only-upgrade clang cmake && apt clean -y
 
 COPY --from=swift /opt/ /opt/
 
-# the AppKit and CoreGraphics Wayland backends (cocotron's WaylandProtocols.cmake).
+# The AppKit and CoreGraphics Wayland backends (cocotron's WaylandProtocols.cmake).
 # A layer of its own, so the compiler layers above stay cached and ccache keeps hitting.
 RUN apt-get -y update && apt-get -y install libwayland-dev libxkbcommon-dev wayland-protocols && apt clean -y
 

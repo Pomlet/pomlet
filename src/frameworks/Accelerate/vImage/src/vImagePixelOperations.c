@@ -16,7 +16,7 @@
 */
 
 
-// vImage operations Office calls that the rest of vImage lacks.
+// VImage operations Office calls that the rest of vImage lacks.
 
 #include <Accelerate/vImage.h>
 #include <float.h>

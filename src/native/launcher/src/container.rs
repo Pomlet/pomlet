@@ -114,7 +114,7 @@ impl Host {
         self.program().and_then(|program| fs::metadata(program).ok()).is_some_and(|metadata| metadata.uid() == 0 && metadata.mode() & 0o4000 != 0)
     }
 
-    /// whether a server of another Darling build runs this prefix. Darling keeps
+    /// Whether a server of another Darling build runs this prefix. Darling keeps
     /// its server until `darling shutdown`, so after an update new processes would join the old one.
     pub fn server_outdated(&self) -> bool {
         let Some(pid) = self.init_pid() else { return false };

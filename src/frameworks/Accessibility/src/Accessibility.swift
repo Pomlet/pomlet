@@ -1,4 +1,4 @@
-// Written from the public macOS 26 SDK interface (Accessibility.swiftmodule). Darling has no assistive
+// From the public macOS 26 SDK interface (Accessibility.swiftmodule). Darling has no assistive
 // technology clients, so notifications are accepted and dropped.
 import Foundation
 

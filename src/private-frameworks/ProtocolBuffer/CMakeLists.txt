@@ -44,7 +44,7 @@ add_framework(ProtocolBuffer
         Foundation
 )
 
-# the reader, writer and codable base are ARC, with the wire format in Rust (wire/).
+# The reader, writer and codable base are ARC, with the wire format in Rust (wire/).
 set_source_files_properties(
 	src/PBCodable.m
 	src/PBDataReader.m

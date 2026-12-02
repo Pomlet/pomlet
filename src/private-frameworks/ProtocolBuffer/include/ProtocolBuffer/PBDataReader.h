@@ -19,7 +19,7 @@
 
 #include <Foundation/Foundation.h>
 
-// the reader's outer limit while PBReaderPlaceMark narrows it to a submessage, or
+// The reader's outer limit while PBReaderPlaceMark narrows it to a submessage, or
 // the start of a submessage's value in a writer.
 typedef struct {
 	NSUInteger offset;
@@ -35,7 +35,7 @@ typedef struct {
 
 @end
 
-// reads stop at the first malformed value; after it, reads return 0 or nil.
+// Reads stop at the first malformed value; after it, reads return 0 or nil.
 BOOL PBReaderHasMoreData(PBDataReader* reader);
 BOOL PBReaderHasError(PBDataReader* reader);
 void PBReaderReadTag32AndType(PBDataReader* reader, uint32_t* tag, uint8_t* type);

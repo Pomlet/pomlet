@@ -3153,7 +3153,7 @@ bootstrap_cmd(int argc, char *const argv[])
 		}
 
 #ifdef DARLING
-		/* the container's launchd already loaded the
+		/* The container's launchd already loaded the
 		 * agents for the sessions it hosts (see system_specific_bootstrap).
 		 * A per-user launchd bootstrapping one of them would start each
 		 * agent a second time. */
