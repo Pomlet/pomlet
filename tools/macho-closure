@@ -2,7 +2,7 @@
 # Checks offline that dyld can load a Mach-O executable from a Darling prefix: every strongly loaded
 # image exists and every non-weak import binds in the image it names (or one that image re-exports).
 # Usage: macho-closure PREFIX EXECUTABLE [--arch x86_64] [--limit N]
-#   EXECUTABLE is a path inside the prefix, e.g. "/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word".
+#   EXECUTABLE is a path inside the prefix, e.g. "/Applications/App.app/Contents/MacOS/App".
 # Needs llvm-objdump and llvm-nm on PATH (or LLVM_BIN). Read a podman volume prefix through `podman unshare`.
 import argparse
 import os

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Relay CLIPBOARD for the current private Word desktop without payload logging."""
+"""Relay CLIPBOARD for the current private application desktop without payload logging."""
 
 import argparse
 import fcntl
@@ -17,20 +17,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--backend', choices=['clipferry', 'xclipglue'],
                         default='clipferry' if os.environ.get('WAYLAND_DISPLAY') else 'xclipglue')
-    parser.add_argument('--helper', default=os.environ.get('ORIEL_WORD_CLIPBOARD_HELPER'))
+    parser.add_argument('--helper', default=os.environ.get('ORIEL_CLIPBOARD_HELPER'))
     args = parser.parse_args()
-    api = runpy.run_path(str(Path(__file__).with_name('word-session')))
+    api = runpy.run_path(str(Path(__file__).with_name('app-session')))
     session = api['Session'](api['default_profile']())
     installed = session.state / 'clipferry-text-only'
     args.helper = args.helper or (
         str(installed) if args.backend == 'clipferry' and installed.is_file()
         else shutil.which(args.backend))
     if not args.helper or not Path(args.helper).is_file():
-        parser.error('Set ORIEL_WORD_CLIPBOARD_HELPER to the selected backend executable')
+        parser.error('Set ORIEL_CLIPBOARD_HELPER to the selected backend executable')
 
     host = os.environ.get('DISPLAY')
     if not session.nested or host == session.display:
-        parser.error('Word must use a private X display distinct from host DISPLAY')
+        parser.error('The application must use a private X display distinct from host DISPLAY')
     if args.backend == 'xclipglue' and not host:
         parser.error('xclipglue requires the host DISPLAY')
     if args.backend == 'clipferry' and not os.environ.get('WAYLAND_DISPLAY'):
@@ -52,7 +52,7 @@ def main():
     resources = Path('/sys/fs/cgroup') / group.lstrip('/')
     if ((resources / 'memory.max').read_text().strip() == 'max'
             or (resources / 'cpu.max').read_text().startswith('max')):
-        parser.error('Word resource limits must be enabled')
+        parser.error('Application resource limits must be enabled')
 
     session.state.mkdir(parents=True, exist_ok=True)
     if (session.state / 'clipboard.disabled').exists():
@@ -71,7 +71,7 @@ def main():
         try:
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            parser.error('A Word clipboard bridge is already running')
+            parser.error('A clipboard bridge is already running')
 
         def stop(signum, frame):
             raise KeyboardInterrupt
@@ -81,7 +81,7 @@ def main():
         bridge = None
         try:
             session.guard(target)
-            # The helper and any child endpoints inherit the aggregate Word limits.
+            # The helper and any child endpoints inherit the aggregate application limits.
             (resources / 'cgroup.procs').write_text(str(os.getpid()))
             if args.backend == 'clipferry':
                 subprocess.run([helper, '--text-only', '--oneshot-check', '--log-level', 'error'],

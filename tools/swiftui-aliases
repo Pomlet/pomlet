@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Word-closure imports from SwiftUI that SwiftUI itself does not export (so they bind to AppIntents aliases).
+# Imports of an executable closure from SwiftUI that SwiftUI itself does not export (so they bind to AppIntents aliases).
 import collections, os, re, subprocess, sys
 from pathlib import Path
 
@@ -22,7 +22,7 @@ for binary in closure:
             missing[row[7]].add(binary.name)
 
 kinds = collections.Counter(re.sub(r'.*?(Mn|Mp|MV|Ma|Mf|N|Wp|WP|MXX|Tq|Tj|fC|fc|vg|vs|Mc|Ms|Vs)?$', r'\1', s) or 'other' for s in missing)
-print(len(own), 'SwiftUI exports;', len(missing), 'Word imports only via AppIntents', dict(kinds.most_common(12)))
+print(len(own), 'SwiftUI exports;', len(missing), 'imports only via AppIntents', dict(kinds.most_common(12)))
 for symbol in sorted(missing):
     if symbol.endswith(('Mn', 'MV', 'Mp', 'N', 'Ma')):
         print('  ', symbol, '<-', ', '.join(sorted(missing[symbol]))[:80])

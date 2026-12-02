@@ -110,7 +110,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path)
     args = parser.parse_args()
-    api = runpy.run_path(str(Path(__file__).with_name('word-session')))
+    api = runpy.run_path(str(Path(__file__).with_name('app-session')))
     session = api['Session'](args.config or api['default_profile']())
     try:
         result = ensure_keychain(session.container, session.runtime['environment'], session.state,
@@ -118,5 +118,5 @@ def main():
         if result['managed']:
             (session.state / 'keychain.enabled').touch(mode=0o600)
     except (OSError, RuntimeError) as error:
-        parser.exit(1, 'word-keychain: ' + str(error) + '\n')
+        parser.exit(1, 'app-keychain: ' + str(error) + '\n')
     print(json.dumps(result))

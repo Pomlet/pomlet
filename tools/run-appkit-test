@@ -62,7 +62,7 @@ def main():
                     "bash", "/src/mnt/tools/build-appkit-fixture", args.fixture, "/work", *compiler_flags]
 
         # Share the existing build lock with the component build commands.
-        with open("/tmp/oriel-word-compat-build.lock", "a") as lock:
+        with open("/tmp/oriel-appkit-build.lock", "a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             print(f"Building {args.fixture}", flush=True)
             run(*command)

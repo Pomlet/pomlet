@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Launch the profile's application and attach GDB at once. Faults it survives pass through; the run stops on SIGILL
+# or SIGABRT in any thread, a main-thread fault or a fault with a NULL first argument and writes registers, the
+# faulting instructions and the mappings to OUTPUT/gdb.log. Applications with their own crash handler otherwise
+# may exit without a trace.
+# Usage: app-catch-fault CONFIG OUTPUT [SECONDS]
+set -u
+config=$1 out=$2 seconds=${3:-90}
+cd "$(dirname "$0")/.."
+mkdir -p "$out"
+container=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["runtime"]["container"])' "$config")
+container_id=$(podman inspect --format '{{.Id}}' "$container") || exit 1
+executable=$(python3 -c 'import pathlib, runpy, sys; print(runpy.run_path("tools/app-session")["Session"](pathlib.Path(sys.argv[1])).executable())' "$config") || exit 1
+pattern=^$(printf '%s' "$executable" | sed 's/[][\.*^$+?(){}|]/\\&/g')
+python3 tools/app-session --config "$config" launch > "$out/launch.out" 2>&1 &
+for _ in $(seq 400); do
+    # Only the profile's container: another container may run the same application.
+    pid=$(for p in $(pgrep -f "$pattern"); do
+        grep -q "$container_id" "/proc/$p/cgroup" 2>/dev/null && echo "$p"
+    done | head -1)
+    [ -n "$pid" ] && break
+    timeout 0.05 tail -f /dev/null
+done
+[ -n "$pid" ] || { echo "The application did not start" >&2; exit 1; }
+timeout "$seconds" gdb -nx -q -batch -p "$pid" -x tools/app_catch_fault.gdb > "$out/gdb.log" 2>&1
+kill -9 "$pid" 2>/dev/null
+wait

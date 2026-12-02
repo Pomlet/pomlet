@@ -1,6 +1,6 @@
 //! The launcher profile, `~/.config/oriel/profile.json`.
 //!
-//! Development settings that the diagnostics in `tools/word-session` use (a pinned executable, a
+//! Development settings that the diagnostics in `tools/app-session` use (a pinned executable, a
 //! test document, nested displays and workspace placement) are kept but ignored here.
 
 use std::collections::BTreeMap;

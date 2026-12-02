@@ -1,26 +1,33 @@
 #!/bin/sh
-# Start the private Weston (socket oriel-weston) and an Xwayland display inside it. Weston runs headless, so
-# nothing appears on the user's desktop; capture windows with `just word-capture`. Parts already running are left alone.
+# Start a headless sway with its own runtime directory and a rootful Xwayland display inside it, so nothing appears
+# on the user's desktop. Parts already running are left alone. Prints the Wayland socket for WAYLAND_DISPLAY.
 # Xwayland runs rootful; without -geometry its root is 640x480 and clamps the pointer.
+# Usage: private-display SWAY DISPLAY [WIDTHxHEIGHT [SCALE]]
 set -eu
-weston=$1 display=$2
-runtime=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}
+sway=$1 display=$2 size=${3:-1600x1000} scale=${4:-1}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/oriel-dev/private-display
-config=$(cd "$(dirname "$0")" && pwd)/word-weston.ini
+runtime=$state/runtime
+socket=$runtime/wayland-1
 mkdir -p "$state"
+mkdir -p -m 700 "$runtime"
 
-if [ ! -S "$runtime/oriel-weston" ]; then
-    setsid "$weston" --backend=headless --config="$config" --socket=oriel-weston --width=1600 --height=1000 \
-        --idle-time=0 > "$state/weston.log" 2>&1 < /dev/null &
+if [ ! -S "$socket" ]; then
+    printf 'output HEADLESS-1 resolution %s scale %s\ndefault_border none\nxwayland disable\n' "$size" "$scale" \
+        > "$state/sway.config"
+    env -u WAYLAND_DISPLAY -u DISPLAY -u SWAYSOCK XDG_RUNTIME_DIR="$runtime" WLR_BACKENDS=headless \
+        WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+        setsid "$sway" -c "$state/sway.config" > "$state/sway.log" 2>&1 < /dev/null &
 
     tries=0
-    until [ -S "$runtime/oriel-weston" ]; do
+    until [ -S "$socket" ]; do
         tries=$((tries + 1))
-        [ "$tries" -le 50 ] || { echo "Weston did not start; see $state/weston.log" >&2; exit 1; }
+        [ "$tries" -le 50 ] || { echo "sway did not start; see $state/sway.log" >&2; exit 1; }
         sleep 0.2
     done
 fi
 
 if [ ! -e "/tmp/.X11-unix/X${display#:}" ]; then
-    WAYLAND_DISPLAY=oriel-weston setsid Xwayland "$display" -geometry 1600x1000 -noreset > "$state/xwayland.log" 2>&1 < /dev/null &
+    WAYLAND_DISPLAY=$socket setsid Xwayland "$display" -geometry "$size" -noreset \
+        > "$state/xwayland.log" 2>&1 < /dev/null &
 fi
+echo "$socket"

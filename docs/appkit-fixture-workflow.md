@@ -48,7 +48,7 @@ Copy the complete environment of the provider cohort you intend to test,
 including any required `DYLD_INSERT_LIBRARIES`. The example paths alone do not
 describe the current Word cohort. The runtime must already be running and have
 the provider files installed. The builder uses two CPU cores, a two-CPU quota,
-3 GiB RAM, no network, and the shared `/tmp/oriel-word-compat-build.lock`.
+3 GiB RAM, no network, and the shared `/tmp/oriel-appkit-build.lock`.
 Runtime resource limits remain those of the existing container.
 
 To run fixtures in a host prefix, as `oriel setup --host` creates one, replace

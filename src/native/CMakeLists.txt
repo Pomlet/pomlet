@@ -57,7 +57,7 @@ if (COMPONENT_gui)
 endif()
 
 # Creates and unlocks the managed default keychain
-# without exposing its secret; tools/word_keychain.py runs it in the prefix.
+# without exposing its secret; tools/app_keychain.py runs it in the prefix.
 if (COMPONENT_cli)
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "cli")
 

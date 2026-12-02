@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Inspect the configured Word runtime without collecting authentication data."""
+"""Inspect and drive an application in the configured Oriel runtime without collecting authentication data."""
 
 import argparse
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import runpy
 import select
@@ -16,21 +17,13 @@ import tempfile
 import time
 
 
-WORD_EXECUTABLE = re.compile(
-    r"/Applications/Microsoft Word(?: [^/]+)?\.app/Contents/MacOS/Microsoft Word")
 # Darling exposes the container's root filesystem here.
 SYSTEM_ROOT = '/Volumes/SystemRoot'
-LAUNCH_ERRORS = '/private/tmp/oriel-word-launch.log'
-STUB_LOG = '/private/var/log/oriel-word-stubs.log'
+LAUNCH_ERRORS = '/private/tmp/oriel-app-launch.log'
+STUB_LOG = '/private/var/log/oriel-app-stubs.log'
 # AppKit writes each window's view tree here on SIGUSR2.
 VIEW_DUMP = '/private/var/tmp/oriel-views'
 REPO = Path(__file__).resolve().parent.parent
-# Restore APIs are count-only: their arguments and returned objects can contain
-# account data. They must never enter the scalar status-return allowlist.
-RESTORE_APIS = {
-    '__ZN3Mso14Authentication12BaseIdentity31InitializeFromIdentityDataStoreERKNS0_19IIdentityStoreEntryE',
-    '__ZN3Mso14Authentication12BaseIdentity20ReloadSignedOutStateERKNS0_19IIdentityStoreEntryE',
-}
 TRACE_APIS = {
     "-[NSApplication nextEventMatchingMask:untilDate:inMode:dequeue:]",
     "-[NSApplication sendEvent:]",
@@ -77,13 +70,7 @@ TRACE_APIS = {
     "-[WKWebViewConfiguration init]",
     "-[NSProcessInfo operatingSystemVersion]",
     "-[NSProcessInfo isOperatingSystemAtLeastVersion:]",
-    "__ZN14LicenseService12OlsInterface12FaultHandledEv",
-    "__ZN14LicenseService12OlsInterface12GetLastFaultEv",
-    "__ZN14LicenseService12OlsInterface10InitializeEPKw",
-    "__ZN14LicenseService12OlsInterface13GetOlsLicenseEP11OlsIdentityP15EntitlementInfo12_WS_DATETIMEP14OlsMachineInfoPwPiPP10OlsLicense",
-    "__ZN14LicenseService12OlsInterface21GetEntitlementForPid4EPwPP14OlsEntitlement",
-    "__ZN14LicenseService12OlsInterface26GetEntitlementsForIdentityEP11OlsIdentityPNS_17EntitlementStatusEPjPPP14OlsEntitlement",
-} | RESTORE_APIS
+}
 
 PROFILE_IMAGES = {
     'AppKit', 'Foundation', 'CoreFoundation', 'Onyx2D', 'QuartzCore',
@@ -94,23 +81,19 @@ PROFILE_IMAGES = {
     'libobjc.A.dylib', 'libsqlite3.0.dylib',
 }
 
-# These exports return a 32-bit HRESULT/OSStatus, never a credential or object.
+# These exports return a 32-bit OSStatus, never a credential or object.
 STATUS_APIS = {
     '_SecItemCopyMatching', '_SecItemAdd',
     '_SecItemCopyMatching_ios', '__Z23SecItemCopyMatching_osxPK14__CFDictionaryPPKv',
     '_SecAccessCreate', '_SecTrustedApplicationCreateFromPath',
     '_SecCodeCopySigningInformation',
-    '__ZN14LicenseService12OlsInterface10InitializeEPKw',
-    '__ZN14LicenseService12OlsInterface13GetOlsLicenseEP11OlsIdentityP15EntitlementInfo12_WS_DATETIMEP14OlsMachineInfoPwPiPP10OlsLicense',
-    '__ZN14LicenseService12OlsInterface21GetEntitlementForPid4EPwPP14OlsEntitlement',
-    '__ZN14LicenseService12OlsInterface26GetEntitlementsForIdentityEP11OlsIdentityPNS_17EntitlementStatusEPjPPP14OlsEntitlement',
 }
 
 
 def default_profile():
     config_home = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
-    word = config_home / 'oriel-dev/word.json'
-    fallback = word if word.is_file() else config_home / 'oriel/appkit-test.json'
+    development = config_home / 'oriel-dev/app.json'
+    fallback = development if development.is_file() else config_home / 'oriel/appkit-test.json'
     return Path(os.environ.get('ORIEL_TEST_PROFILE', fallback))
 
 
@@ -135,7 +118,7 @@ def served_by(pid, prefix, proc=Path('/proc')):
     return False
 
 
-def find_word(proc=Path('/proc'), cgroup=None, prefix=None):
+def find_app(executable_path, proc=Path('/proc'), cgroup=None, prefix=None):
     matches = []
     for entry in proc.glob('[0-9]*'):
         try:
@@ -148,15 +131,15 @@ def find_word(proc=Path('/proc'), cgroup=None, prefix=None):
                         break
                     executable.extend(char)
             executable = executable.decode()
-            # With a cgroup, only Word in that container counts.
-            if (WORD_EXECUTABLE.fullmatch(executable) and (cgroup is None or (entry / 'cgroup').read_text() == cgroup)
+            # With a cgroup, only the application in that container counts.
+            if (executable == executable_path and (cgroup is None or (entry / 'cgroup').read_text() == cgroup)
                     and (prefix is None or served_by(int(entry.name), prefix, proc))):
                 matches.append((int(entry.name), executable))
         except (OSError, UnicodeError):
             continue
 
     if len(matches) > 1:
-        raise RuntimeError('Multiple Word processes found; refusing an ambiguous target')
+        raise RuntimeError('Multiple processes of the application found; refusing an ambiguous target')
     return matches[0] if matches else None
 
 
@@ -237,25 +220,36 @@ def profile_symbols(symbols, headers, base):
     return sorted(resolved)
 
 
+def bundle_matches(bundle, query):
+    info = bundle / 'Contents/Info.plist'
+    try:
+        plist = plistlib.loads(info.read_bytes())
+    except (OSError, plistlib.InvalidFileException, ValueError):
+        plist = {}
+    names = {bundle.stem, plist.get('CFBundleName'), plist.get('CFBundleIdentifier'), plist.get('CFBundleDisplayName')}
+    return any(isinstance(name, str) and name.casefold() == query.casefold() for name in names), plist
+
+
 class Session:
-    def __init__(self, profile):
+    def __init__(self, profile, app=None):
         self.profile_path = profile.resolve()
         self.profile = json.loads(profile.read_text())
         self.runtime = self.profile['runtime']
         # A profile names a container, or a host prefix as `oriel setup --host` creates one.
         self.container = self.runtime.get('container') or None
         self.host_prefix = None if self.container else Path(self.runtime['prefix'])
-        self.settings = self.profile.get('applications', self.profile.get('word', {}))
+        self.settings = self.profile.get('applications', {})
+        self.app = app or self.settings.get('app')
         self.nested = self.settings.get('desktop') == 'nested'
         self.display = self.runtime['environment'].get('DISPLAY')
         if self.nested and not self.display:
-            raise RuntimeError('Nested Word desktop requires runtime.environment.DISPLAY')
+            raise RuntimeError('A nested desktop requires runtime.environment.DISPLAY')
         self.workspace = self.settings.get('workspace')
-        # Hyprland placement is opt-in through word.workspace; otherwise windows
+        # Hyprland placement is opt-in through applications.workspace; otherwise windows
         # are observed through X11 and placed by the desktop.
         self.hyprland = bool(self.workspace) and not self.nested and bool(
             os.environ.get('HYPRLAND_INSTANCE_SIGNATURE') and shutil.which('hyprctl'))
-        self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel-dev/word'
+        self.state = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'oriel-dev/app'
 
     def container_info(self):
         if self.host_prefix:
@@ -273,7 +267,7 @@ class Session:
                          if m['Destination'] == '/prefix'))
 
     def mapped_prefix(self):
-        # The prefix as Word's mappings name it.
+        # The prefix as the application's mappings name it.
         return f'{self.host_prefix}/' if self.host_prefix else '/prefix/'
 
     def mapped_file(self, pid, path):
@@ -286,14 +280,24 @@ class Session:
         prefix = self.prefix()
         executable = self.settings.get('executable')
         if not executable:
-            installed = [p for p in (prefix / 'Applications').glob('Microsoft Word*.app/Contents/MacOS/Microsoft Word')
-                         if WORD_EXECUTABLE.fullmatch('/' + str(p.relative_to(prefix)))]
-            if len(installed) != 1:
-                raise RuntimeError('Set word.executable in the profile to select the current Word installation')
-            executable = '/' + str(installed[0].relative_to(prefix))
-        if not WORD_EXECUTABLE.fullmatch(executable) or not (prefix / executable.lstrip('/')).is_file():
-            raise RuntimeError('Configured Word executable is missing or invalid')
+            if not self.app:
+                raise RuntimeError('Name the application with --app or applications.app in the profile')
+            found = []
+            for bundle in sorted((prefix / 'Applications').glob('*.app')):
+                matches, plist = bundle_matches(bundle, self.app)
+                if matches and isinstance(plist.get('CFBundleExecutable', bundle.stem), str):
+                    found.append(f"/Applications/{bundle.name}/Contents/MacOS/{plist.get('CFBundleExecutable', bundle.stem)}")
+            if len(found) != 1:
+                raise RuntimeError(f'{len(found)} installed applications match {self.app!r}; '
+                                   'set applications.executable in the profile to select one')
+            executable = found[0]
+        if not executable.startswith('/Applications/') or not (prefix / executable.lstrip('/')).is_file():
+            raise RuntimeError('Configured executable is missing or not in /Applications')
         return executable
+
+    def wm_class(self):
+        # AppKit names X11 windows after the executable.
+        return self.executable().rsplit('/', 1)[1]
 
     def document_source(self, document):
         # Map a Darling path to the host file that backs it, or None.
@@ -310,7 +314,7 @@ class Session:
     def user_bootstrap_uid(self):
         enabled = self.settings.get('user_bootstrap', False)
         if type(enabled) is not bool:
-            raise RuntimeError('word.user_bootstrap must be a boolean')
+            raise RuntimeError('applications.user_bootstrap must be a boolean')
         if not enabled:
             return None
 
@@ -325,34 +329,34 @@ class Session:
     def current(self, required=True):
         # Darling adds its own PID namespace inside the container. Cgroups
         # identify container membership without assuming identical PID scopes,
-        # so Word in another container is not this profile's.
+        # so the application in another container is not this profile's.
         if self.host_prefix:
-            word = find_word(prefix=self.host_prefix)
-            if word is None and required:
-                raise RuntimeError('Word is not running in the host prefix')
-            return word and (word[0], word[1], identity(word[0]))
+            found = find_app(self.executable(), prefix=self.host_prefix)
+            if found is None and required:
+                raise RuntimeError('The application is not running in the host prefix')
+            return found and (found[0], found[1], identity(found[0]))
         info = self.container_info()
         container_pid = info['State']['Pid']
-        word = None
+        found = None
         if container_pid:
             cgroup = Path(f'/proc/{container_pid}/cgroup').read_text()
             if info['Id'] not in cgroup:
                 raise RuntimeError('The container has no cgroup of its own')
-            word = find_word(cgroup=cgroup)
-        if word is None:
+            found = find_app(self.executable(), cgroup=cgroup)
+        if found is None:
             if required:
-                raise RuntimeError('Word is not running; use just word-launch')
+                raise RuntimeError('The application is not running; use just app-launch')
             return None
-        pid, executable = word
+        pid, executable = found
         return pid, executable, identity(pid)
 
     def wayland(self):
-        # Word's windows are Wayland surfaces, which X11 cannot list.
+        # Wayland windows are surfaces that X11 cannot list.
         return not self.nested and 'WAYLAND_DISPLAY' in self.runtime['environment']
 
     def guard(self, target):
         if self.current() != target:
-            raise RuntimeError('Word changed during the operation; retry')
+            raise RuntimeError('The application changed during the operation; retry')
 
     def clients(self, pid):
         return [c for c in json.loads(output('hyprctl', 'clients', '-j')) if c.get('pid') == pid]
@@ -375,10 +379,10 @@ class Session:
             if self.wayland() and not self.hyprland:
                 result.update(desktop='wayland', windows=[])
             elif not self.hyprland:
-                from word_x11 import list_windows
+                from app_x11 import list_windows
                 result.update(desktop='nested' if self.nested else 'x11', display=self.display)
                 try:
-                    result['windows'] = list_windows(self.display)
+                    result['windows'] = list_windows(self.wm_class(), self.display)
                 except RuntimeError as error:
                     result.update(windows=[], window_observation_error=str(error))
             else:
@@ -392,10 +396,10 @@ class Session:
         dump.mkdir(parents=True, exist_ok=True)
         for old in [*dump.glob('window-*.txt'), dump / 'menu.txt']:
             old.unlink(missing_ok=True)
-        # Without the dump, SIGUSR2 terminates Word. The boot time has whole seconds.
+        # Without the dump, SIGUSR2 terminates the application. The boot time has whole seconds.
         enabled = dump / 'enabled'
         if not enabled.exists() or enabled.stat().st_mtime < started(target[0]) - 1:
-            raise RuntimeError(f'Word has no view dump; launch it with ORIEL_VIEW_DUMP={VIEW_DUMP}')
+            raise RuntimeError(f'The application has no view dump; launch it with ORIEL_VIEW_DUMP={VIEW_DUMP}')
         self.guard(target)
         os.kill(target[0], signal.SIGUSR2)
         deadline = time.monotonic() + 10
@@ -411,7 +415,7 @@ class Session:
             windows.append({'file': str(destination / source.name), 'views': text.count('\n'),
                             'window': text.partition('\n')[0]})
         if not windows:
-            raise RuntimeError('Word wrote no view trees; it must be launched by this tool after the AppKit view dump landed')
+            raise RuntimeError('The application wrote no view trees; launch it with this tool')
         if (dump / 'menu.txt').exists():
             text = (dump / 'menu.txt').read_text()
             (destination / 'menu.txt').write_text(text)
@@ -420,20 +424,20 @@ class Session:
 
     def launch(self, document, stubs=False):
         if self.host_prefix:
-            raise RuntimeError('Launch Word in a host prefix with `oriel run`')
+            raise RuntimeError('Launch applications in a host prefix with `oriel open`')
         # Apply placement before mapping, including dialogs opened much later.
         # This named rule is confined to the test application's X11 class.
         if self.hyprland:
             workspace = self.workspace_selector()
             result = output('hyprctl', 'eval',
-                            'hl.window_rule({name="oriel-word-workspace",'
-                            'match={class="^Microsoft Word$"},'
+                            'hl.window_rule({name="oriel-app-workspace",'
+                            f'match={{class={json.dumps("^" + re.escape(self.wm_class()) + "$")}}},'
                             f'workspace={json.dumps(workspace + " silent")}}})')
             if result.strip() != 'ok':
-                raise RuntimeError('Hyprland rejected the Word workspace rule: ' + result.strip())
+                raise RuntimeError('Hyprland rejected the workspace rule: ' + result.strip())
         if target := self.current(required=False):
-            # As `oriel run` does: Launch Services sends the running Word a reopen event, which shows its
-            # gallery when no window is open.
+            # As `oriel open` does: Launch Services sends the running application a reopen event, which shows a
+            # window when none is open.
             bundle = self.executable().rsplit('/Contents/MacOS/', 1)[0]
             subprocess.run(['podman', 'exec', '-e', 'DPREFIX=/prefix', '-e', 'DARLING_NOOVERLAYFS=1', self.container,
                             'darling', 'shell', '/usr/bin/open', '-a', bundle],
@@ -458,14 +462,14 @@ class Session:
                    # Stub logging keeps only the stub lines; the rest of stderr may contain account data.
                    f'ulimit -c 0 || exit; : > {LAUNCH_ERRORS}; '
                    + (f'exec "$@" 2> >(exec /usr/bin/grep --line-buffered "^STUB: " > {STUB_LOG})' if stubs else 'exec "$@"'),
-                   'oriel-word', '/usr/bin/env',
+                   'oriel-app', '/usr/bin/env',
                    # Only loader messages go here; application output may contain account data.
                    f'DYLD_PRINT_TO_FILE={LAUNCH_ERRORS}', f'ORIEL_VIEW_DUMP={VIEW_DUMP}',
                    *(f'{k}={v}' for k, v in environment.items()), *(['STUB_VERBOSE=1'] if stubs else []), executable]
         if document:
             command.append(document)
         if (self.state / 'keychain.enabled').is_file():
-            keychain = runpy.run_path(str(REPO / 'tools/word_keychain.py'))
+            keychain = runpy.run_path(str(REPO / 'tools/app_keychain.py'))
             keychain['ensure_keychain'](self.container, environment, self.state,
                                         bootstrap_uid=bootstrap_uid)
         process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -485,10 +489,10 @@ class Session:
                 time.sleep(.5)
                 log = prefix / LAUNCH_ERRORS.lstrip('/')
                 errors = log.read_text(errors='replace').strip() if log.is_file() else ''
-                raise RuntimeError(f'Word launcher exited with status {process.returncode}'
+                raise RuntimeError(f'The launch exited with status {process.returncode}'
                                    + (':\n' + errors if errors else ''))
             time.sleep(.25)
-        raise RuntimeError('Window observation timed out; inspect the same process with just word-status before retrying')
+        raise RuntimeError('Window observation timed out; inspect the same process with just app-status before retrying')
 
     def move_windows(self, pid):
         workspace = json.dumps(self.workspace_selector())
@@ -499,7 +503,7 @@ class Session:
             result = output('hyprctl', 'dispatch',
                             f'hl.dsp.window.move({{window={window},workspace={workspace},follow=false}})')
             if result.strip() != 'ok':
-                raise RuntimeError('Hyprland rejected the Word workspace move: ' + result.strip())
+                raise RuntimeError('Hyprland rejected the workspace move: ' + result.strip())
 
     def workspace_selector(self):
         return self.workspace if self.workspace.startswith('special:') else 'name:' + self.workspace
@@ -508,13 +512,13 @@ class Session:
         target = self.current(required=False)
         if target:
             if self.status()['debugger']:
-                raise RuntimeError('Detach the Word debugger before restarting')
+                raise RuntimeError('Detach the debugger before restarting')
             descriptor = os.pidfd_open(target[0])
             try:
                 self.guard(target)
                 signal.pidfd_send_signal(descriptor, signal.SIGTERM)
                 if not select.select([descriptor], [], [], 10)[0]:
-                    raise RuntimeError('Word has not exited; refusing a second launch')
+                    raise RuntimeError('The application has not exited; refusing a second launch')
             finally:
                 os.close(descriptor)
         return self.launch(document, stubs)
@@ -537,26 +541,26 @@ class Session:
         return ['podman', 'run', '--rm', '--network', 'none', '--user', '0', '-v', f'{prefix}:{prefix}:ro',
                 'localhost/oriel-darling-build:latest', 'llvm-objdump']
 
-    def trace(self, seconds, *, licensing=False, symbols=()):
+    def trace(self, seconds, *, statuses=False, symbols=()):
         target = self.current()
         pid = target[0]
         if int(next(line.split()[1] for line in Path(f'/proc/{pid}/status').read_text().splitlines()
                     if line.startswith('TracerPid:'))):
-            raise RuntimeError('Word already has a debugger attached')
+            raise RuntimeError('The application already has a debugger attached')
         rows = mappings(pid)
         probes = {}
         classes = {}
         prefix = self.prefix()
         objdump = self.objdump(prefix)
         for path in sorted({row[3] for row in rows if row[3].startswith(self.mapped_prefix())}):
-            if not any(path.endswith(('/' + name, f'/libswift{name}.dylib')) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'StoreKit', 'mso30')):
+            if not any(path.endswith(('/' + name, f'/libswift{name}.dylib')) for name in ('AppKit', 'Foundation', 'CFNetwork', 'SystemConfiguration', 'Security', 'AuthenticationServices', 'WebKit', 'SwiftUI', 'StoreKit')):
                 continue
             table = output(*objdump, '--macho', '--arch=x86_64', '--syms', self.mapped_file(pid, path))
             base = image_base(rows, path)
             probes.update(resolve_probes(table, base, TRACE_APIS | set(symbols)))
             classes.update(class_symbols(table, base))
-        if licensing:
-            selected = STATUS_APIS | RESTORE_APIS | {
+        if statuses:
+            selected = STATUS_APIS | {
                 '_CFURLConnectionStart', '-[NSURLSessionTask resume]', '-[NSHTTPURLResponse statusCode]',
             }
             probes = {name: address for name, address in probes.items() if name in selected}
@@ -572,8 +576,8 @@ class Session:
             fields = line.split()
             if 'x' in fields[1]:
                 executable.append([int(n, 16) for n in fields[0].split('-')])
-        script = (REPO / 'tools/word_trace_gdb.py').read_text()
-        with tempfile.TemporaryDirectory(prefix='oriel-word-trace-') as scratch:
+        script = (REPO / 'tools/app_trace_gdb.py').read_text()
+        with tempfile.TemporaryDirectory(prefix='oriel-app-trace-') as scratch:
             source = Path(scratch) / 'trace.py'
             source.write_text(f'PROBES={probes!r}\nEXTRA={set(symbols)!r}\nSECONDS={seconds!r}\nRESULT={str(result)!r}\nPID={pid!r}\n'
                               f'STARTTIME={target[2]!r}\nSTATUS_APIS={STATUS_APIS!r}\nEXECUTABLE={executable!r}\n' + script)
@@ -595,7 +599,7 @@ class Session:
     def profile_cpu(self, seconds, rate=2):
         target = self.current()
         if self.status()['debugger']:
-            raise RuntimeError('Word already has a debugger attached')
+            raise RuntimeError('The application already has a debugger attached')
         pid = target[0]
         rows = mappings(pid)
         prefix = self.prefix()
@@ -619,13 +623,13 @@ class Session:
         result = report / 'profile.json'
         detail = report / 'samples.json'
         self.guard(target)
-        with tempfile.TemporaryDirectory(prefix='oriel-word-profile-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='oriel-app-profile-') as scratch:
             config = Path(scratch) / 'config.json'
             config.write_text(json.dumps(dict(pid=pid, starttime=target[2], seconds=seconds, rate=rate, maps=rows,
                 images=images, executable=executable, result=str(result), detail=str(detail))))
             source = Path(scratch) / 'profile.py'
             source.write_text(f'CONFIG_PATH={str(config)!r}\n' +
-                              (REPO / 'tools/word_profile_gdb.py').read_text())
+                              (REPO / 'tools/app_profile_gdb.py').read_text())
             with (report / 'gdb.log').open('w') as log:
                 run('gdb', '-nx', '-q', '-batch', '-p', str(pid),
                     '-ex', 'set pagination off', '-ex', 'set print thread-events off',
@@ -638,6 +642,7 @@ class Session:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=default_profile())
+    parser.add_argument('--app', help='bundle name or identifier of an application in /Applications')
     commands = parser.add_subparsers(dest='action', required=True)
     commands.add_parser('status')
     for name in ('launch', 'restart'):
@@ -648,41 +653,43 @@ def main():
     capture.add_argument('--output', type=Path)
     trace = commands.add_parser('trace')
     trace.add_argument('--seconds', type=int, choices=range(1, 61), default=10, metavar='1..60')
-    trace.add_argument('--licensing', action='store_true', help='observe only licensing/keychain statuses and HTTP activity')
+    trace.add_argument('--statuses', action='store_true', help='observe only keychain statuses and HTTP activity')
     trace.add_argument('--symbol', action='append', default=[], help='also count this raw symbol name, e.g. a mangled Swift function')
     profile = commands.add_parser('profile')
     profile.add_argument('--seconds', type=int, choices=range(1, 31), default=6, metavar='1..30')
     profile.add_argument('--rate', type=int, choices=range(1, 51), default=2, metavar='1..50',
-                         help='samples per second; higher rates slow Word down more')
+                         help='samples per second; higher rates slow the application down more')
     commands.add_parser('views')
     commands.add_parser('handoff')
     args = parser.parse_args()
-    session = Session(args.config)
+    session = Session(args.config, args.app)
     if args.action == 'status':
         result = session.status()
     elif args.action == 'launch':
         result = session.launch(args.document, args.stubs)
-        print('word-session: Word runs without the WebKit and sign-in helpers; '
-              'sign in through the packaged `oriel run`', file=sys.stderr)
+        print('app-session: the application runs without the WebKit and sign-in helpers; '
+              'sign in through the packaged `oriel open`', file=sys.stderr)
     elif args.action == 'restart':
         result = session.restart(args.document, args.stubs)
     elif args.action == 'trace':
-        result = session.trace(args.seconds, licensing=args.licensing, symbols=args.symbol)
+        result = session.trace(args.seconds, statuses=args.statuses, symbols=args.symbol)
     elif args.action == 'profile':
         result = session.profile_cpu(args.seconds, args.rate)
     elif args.action == 'views':
         result = session.views()
     elif args.action == 'capture':
-        from word_x11 import capture_windows
+        from app_x11 import capture_windows
         target = session.current()
         destination = args.output or session.state / 'captures' / f'{target[0]}-{target[2]}'
         session.guard(target)
-        result = capture_windows(destination, session.display)
+        result = capture_windows(session.wm_class(), destination, session.display)
         session.guard(target)
     else:
-        checkpoint = (REPO / 'docs/word-compatibility.md').read_text()
-        print(checkpoint.partition('<!-- word-handoff-end -->')[0].strip())
-        print('\nCurrent Word session and container (verified now):')
+        # The checkpoint of the current investigation is local to the checkout, not part of the repository.
+        checkpoint = REPO / '.agent/handoff.md'
+        if checkpoint.is_file():
+            print(checkpoint.read_text().partition('<!-- handoff-end -->')[0].strip())
+        print('\nCurrent application session (verified now):')
         result = session.status()
     print(json.dumps(result, separators=(',', ':')))
 
@@ -691,8 +698,8 @@ if __name__ == '__main__':
     try:
         main()
     except subprocess.CalledProcessError as error:
-        print(f'word-session: {error.cmd[0]} failed with status {error.returncode}', file=sys.stderr)
+        print(f'app-session: {error.cmd[0]} failed with status {error.returncode}', file=sys.stderr)
         sys.exit(2)
     except (OSError, ValueError, KeyError, RuntimeError) as error:
-        print(f'word-session: {error}', file=sys.stderr)
+        print(f'app-session: {error}', file=sys.stderr)
         sys.exit(2)

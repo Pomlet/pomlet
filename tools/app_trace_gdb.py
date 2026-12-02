@@ -116,7 +116,7 @@ timer = None
 try:
     for name, address in PROBES.items():
         Counter(address, name)
-    print('Word trace armed', flush=True)
+    print('Trace armed', flush=True)
     # Direct SIGINT to GDB's main thread; a timer-thread signal can reenter GDB.
     timer = threading.Timer(SECONDS, lambda: signal.pthread_kill(threading.main_thread().ident, signal.SIGINT))
     timer.daemon = True

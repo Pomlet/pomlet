@@ -1,4 +1,4 @@
-"""List or capture Word's X11 windows on the selected display."""
+"""List or capture an application's X11 windows, by WM_CLASS, on the selected display."""
 
 import ctypes as c
 import ctypes.util
@@ -45,12 +45,12 @@ def chunk(kind, data):
     return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
 
 
-def list_windows(display_name=None, timeout=3):
+def list_windows(wm_class, display_name=None, timeout=3):
     # Xlib can wait indefinitely on a live but unresponsive display server.
-    # A worker bounds observation without interrupting Word or its desktop.
+    # A worker bounds observation without interrupting the application or its desktop.
     try:
         result = subprocess.run([sys.executable, str(Path(__file__).resolve()),
-            '--list', display_name or ''], capture_output=True, text=True,
+            '--list', wm_class, display_name or ''], capture_output=True, text=True,
             timeout=timeout)
     except subprocess.TimeoutExpired as error:
         raise RuntimeError('X11 window observation timed out') from error
@@ -59,11 +59,11 @@ def list_windows(display_name=None, timeout=3):
     return json.loads(result.stdout)
 
 
-def capture_windows(destination, display_name=None):
-    return _word_windows(destination, display_name)
+def capture_windows(wm_class, destination, display_name=None):
+    return _app_windows(wm_class, destination, display_name)
 
 
-def _word_windows(destination, display_name):
+def _app_windows(wm_class, destination, display_name):
     x = library('X11', 'libX11.so.6')
     composite = library('Xcomposite', 'libXcomposite.so.1')
 
@@ -106,13 +106,15 @@ def _word_windows(destination, display_name):
         raise RuntimeError('Cannot open DISPLAY')
     previous_handler = set_handler(c.cast(on_error, pointer))
 
-    def word_class(window):
+    expected = wm_class.encode() + b'\0' + wm_class.encode() + b'\0'
+
+    def app_class(window):
         kind, count, remaining = ulong(), ulong(), ulong()
         format_, data = c.c_int(), pointer()
         try:
             result = get_property(display, window, intern(display, b'WM_CLASS', 0), 0, 256, 0, 0,
                                   c.byref(kind), c.byref(format_), c.byref(count), c.byref(remaining), c.byref(data))
-            return result == 0 and format_.value == 8 and data.value and c.string_at(data, count.value) == b'Microsoft Word\0Microsoft Word\0'
+            return result == 0 and format_.value == 8 and data.value and c.string_at(data, count.value) == expected
         finally:
             if data.value:
                 free(data)
@@ -138,7 +140,7 @@ def _word_windows(destination, display_name):
         destination.mkdir(parents=True, exist_ok=True)
     try:
         for window in children(root_window(display)):
-            if not word_class(window):
+            if not app_class(window):
                 continue
             if destination is None:
                 # A normal X11 desktop can have visible windows without a
@@ -152,7 +154,7 @@ def _word_windows(destination, display_name):
             sync(display, 0)
             redirected = False
             if errors or not pixmap:
-                # Acquire backing for this Word window when the desktop has
+                # Acquire backing for this window when the desktop has
                 # no compositor. Automatic mode preserves normal presentation.
                 errors.clear()
                 redirect(display, window, 0)
@@ -198,11 +200,11 @@ def _word_windows(destination, display_name):
         close_display(display)
         set_handler(previous_handler)
     if destination is not None and not captures:
-        raise RuntimeError('No composited Word window available; no other application was captured')
+        raise RuntimeError('No composited window of the application available; no other application was captured')
     return captures
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] != '--list':
-        raise SystemExit('Usage: word_x11.py --list DISPLAY')
-    print(json.dumps(_word_windows(None, sys.argv[2] or None)))
+    if len(sys.argv) != 4 or sys.argv[1] != '--list':
+        raise SystemExit('Usage: app_x11.py --list WM_CLASS DISPLAY')
+    print(json.dumps(_app_windows(sys.argv[2], None, sys.argv[3] or None)))

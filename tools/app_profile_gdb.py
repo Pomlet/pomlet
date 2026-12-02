@@ -1,4 +1,4 @@
-"""GDB sampling helper for word-session; records code locations, never arguments."""
+"""GDB sampling helper for app-session; records code locations, never arguments."""
 
 import bisect
 from collections import Counter

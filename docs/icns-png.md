@@ -48,7 +48,7 @@ the original framework. Use the project's existing owned prefix and providers.
 
 The isolated cached backend build replaces only O2ImageSource_ICNS.m.o among 91
 objects. Preserve all other 90 object hashes and current exports. Its build is
-serialized by /tmp/oriel-word-compat-build.lock and capped at two CPUs and 3 GiB
+serialized by /tmp/oriel-appkit-build.lock and capped at two CPUs and 3 GiB
 memory plus swap. Neither central libraries nor the repository are modified by
 these gates.
 

@@ -78,7 +78,7 @@ darling-nix build="build" output="build/runtime-nix":
     nix-build nix -A darling -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/darling"
 
 # Install macOS packages once and keep what the install wrote as an app layer: a plain store path that no
-# Darling update rebuilds, e.g. `just app-layer ~/Office.pkg`. build/app-layers/NAME keeps it alive.
+# Darling update rebuilds, e.g. `just app-layer ~/Downloads/App.pkg`. build/app-layers/NAME keeps it alive.
 [group('build')]
 [positional-arguments]
 app-layer +packages:
@@ -97,7 +97,7 @@ app-layer +packages:
     echo "$layer"
 
 # Build Oriel as one package: the launcher, Darling's components (after darling-nix) and app layers, joined
-# in the store, e.g. `just oriel-bundle result build/app-layers/Office`, then `nix profile install ./result`.
+# in the store, e.g. `just oriel-bundle result build/app-layers/App`, then `nix profile install ./result`.
 [group('build')]
 [positional-arguments]
 oriel-bundle output *layers:
@@ -126,70 +126,70 @@ release version repository build="build": (runtime-image build)
 sync-lost-hunks repo upstream +refs:
     python3 tools/find-lost-hunks {{quote(repo)}} {{quote(upstream)}} {{refs}}
 
-# Check offline that Word's load commands and imports resolve in a prefix volume (exit 1 lists what is missing).
-[group('word-dev')]
-word-closure volume="oriel-word-merge-prefix" executable="/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word":
-    podman unshare python3 tools/macho-closure "$(podman volume inspect -f '{{{{.Mountpoint}}' '{{volume}}')" '{{executable}}'
+# EXECUTABLE is the path inside the prefix, e.g. /Applications/App.app/Contents/MacOS/App.
 
-# Start the headless private Weston and Xwayland display that UI tests and agents use.
-[group('word-dev')]
-private-display weston="weston" display=":97":
-    @tools/private-display "{{weston}}" "{{display}}"
+# Check offline that an executable's load commands and imports resolve in a prefix volume; lists what is missing.
+[group('app-dev')]
+app-closure volume executable:
+    podman unshare python3 tools/macho-closure "$(podman volume inspect -f '{{{{.Mountpoint}}' {{quote(volume)}})" {{quote(executable)}}
 
-# Inspect the current process, workspace and resource limits in one call.
-[group('word-dev')]
-word-status:
-    @python3 tools/word-session status
+# Start the headless sway and Xwayland display that UI tests and agents use; prints its WAYLAND_DISPLAY.
+[group('app-dev')]
+private-display sway="sway" display=":97":
+    @tools/private-display {{quote(sway)}} {{quote(display)}}
 
-# Launch the configured current Word once, keeping its windows in oriel.
-[group('word-dev')]
-word-launch:
-    @python3 tools/word-session launch
+# The app-* recipes act on the application named by APP (bundle name or identifier) or by the profile's
+# applications.app; the profile is ORIEL_TEST_PROFILE or ~/.config/oriel-dev/app.json.
 
-# Relay host/private CLIPBOARD; exits with Word. Requires clipferry or xclipglue.
-[group('word-dev')]
-word-clipboard:
-    @python3 tools/word-clipboard
+# Inspect the application's process, workspace and resource limits in one call.
+[group('app-dev')]
+app-status app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} status
 
-# Initialize/unlock Word's private default keychain without exposing its secret.
-[group('word-dev')]
-word-keychain:
-    @python3 tools/word-keychain
+# Launch the application once, or reopen the running instance.
+[group('app-dev')]
+app-launch app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} launch
 
-# Restart only the identified Word process, waiting for it to exit first.
-[group('word-dev')]
-word-restart:
-    @python3 tools/word-session restart
+# Relay host/private CLIPBOARD; exits with the application. Requires clipferry or xclipglue.
+[group('app-dev')]
+app-clipboard:
+    @python3 tools/app-clipboard
 
-# Capture only Word's X11 windows without changing the active workspace.
-[group('word-dev')]
-word-capture:
-    @python3 tools/word-session capture
+# Initialize/unlock the prefix's private default keychain without exposing its secret.
+[group('app-dev')]
+app-keychain:
+    @python3 tools/app-keychain
 
-# Write the view tree of each Word window, with frames, fonts and control texts.
-[group('word-dev')]
-word-views:
-    @python3 tools/word-session views
+# Restart only the identified application process, waiting for it to exit first.
+[group('app-dev')]
+app-restart app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} restart
+
+# Capture only the application's X11 windows without changing the active workspace.
+[group('app-dev')]
+app-capture app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} capture
+
+# Write the view tree of each application window, with frames, fonts and control texts.
+[group('app-dev')]
+app-views app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} views
 
 # Count selected compatibility APIs; interact manually during the trace.
-[group('word-dev')]
-word-trace $seconds="10":
-    @python3 tools/word-session trace --seconds "$seconds"
-
-# Observe numeric activation failures without keyboard or rendering counters.
-[group('word-dev')]
-word-licensing-trace $seconds="60":
-    @python3 tools/word-session trace --seconds "$seconds" --licensing
+[group('app-dev')]
+app-trace seconds="10" app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} trace --seconds {{quote(seconds)}}
 
 # Measure CPU and sample hot stacks without recording arguments or payloads.
-[group('word-dev')]
-word-profile $seconds="6" $rate="2":
-    @python3 tools/word-session profile --seconds "$seconds" --rate "$rate"
+[group('app-dev')]
+app-profile seconds="6" rate="2" app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} profile --seconds {{quote(seconds)}} --rate {{quote(rate)}}
 
-# Print the concise investigation handoff and freshly verified runtime state.
-[group('word-dev')]
-word-handoff:
-    @python3 tools/word-session handoff
+# Print the local investigation checkpoint and freshly verified runtime state.
+[group('app-dev')]
+app-handoff app="":
+    @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} handoff
 
 # Build and run a standalone Objective-C AppKit fixture in the configured cohort.
 [group('test')]
@@ -211,20 +211,10 @@ menu-hidden-geometry-test:
 nib-outlet-observation-test:
     @python3 tools/run-appkit-test NibOutletObservation
 
-# Exercise the installed Word menu resource and its outlet initialization.
-[group('test')]
-office-menu-nib-test:
-    @python3 tools/run-appkit-test OfficeMenuNib
-
 # Numeric booleans must compare equally in predicates and collections.
 [group('test')]
 number-boolean-predicates-test:
     @python3 tools/run-appkit-test NumberBooleanPredicates
-
-# Exercise the installed Office ribbon engines with visible and hidden views.
-[group('test')]
-office-ribbon-layout-test:
-    @python3 tools/run-appkit-test OfficeRibbonLayout
 
 # Match native button coordinates without losing text-only/image content.
 [group('test')]
@@ -241,11 +231,6 @@ darling-test *args:
 [group('test')]
 appkit-build $fixture $output="debbuild/compat":
     @bash tools/build-appkit-fixture "$fixture" "$output"
-
-# Verify owned OAuth POST/302 callbacks, cookies and user-agent through Office/WK.
-[group('test')]
-word-oauth-test $config $helper $xvfb $output:
-    @python3 tests/native/word-oauth.py --config "$config" "$helper" "$xvfb" "$output"
 
 # Check native streaming HTTP decoding against a local fixture server.
 [group('test')]
@@ -308,16 +293,6 @@ trust-store-test:
 untrusted-certificate-test $certificate:
     @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security UntrustedCertificate "$certificate"
 
-# Exercise the installed Word parser with synthetic and public discovery data.
-[group('test')]
-office-provider-metadata-test:
-    @python3 tools/run-appkit-test OfficeProviderMetadata
-
-# Fetch public discovery metadata through Office's own HTTP wrapper and parser.
-[group('test')]
-office-provider-request-test:
-    @python3 tools/run-appkit-test OfficeProviderRequest
-
 # Check canonical EC point import/export using Darling's typed private headers.
 [group('test')]
 corecrypto-point-test:
@@ -347,11 +322,6 @@ corecrypto-agreement-test:
 [group('test')]
 webkit-coding-test:
     @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=WebKit WebViewCoding
-
-# Construct the installed Office embedded-browser host without starting authentication.
-[group('test')]
-office-webview-contract-test:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=WebKit OfficeWebviewContract
 
 # Check Darwin extended-attribute names, byte counts and missing-attribute errors.
 [group('test')]
@@ -391,16 +361,6 @@ security-status:
 [group('test')]
 security-access-objects-test:
     @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security SecurityAccessObjects
-
-# Construct Office caches with an owned group; never invoke credential operations.
-[group('test')]
-office-cache-construction-test:
-    @python3 tools/run-appkit-test OfficeCacheConstruction
-
-# Parse manufactured provider responses through Office's actual token models.
-[group('test')]
-office-owned-token-response-test:
-    @python3 tools/run-appkit-test OfficeOwnedTokenResponse
 
 # Exercise only a generated private keychain; preserve login/default preferences.
 [group('test')]
