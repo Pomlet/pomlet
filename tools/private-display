@@ -6,22 +6,25 @@
 set -eu
 sway=$1 display=$2 size=${3:-1600x1000} scale=${4:-1}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/oriel-dev/private-display
-runtime=$state/runtime
+# Socket paths must fit sun_path, so the runtime directory is short.
+runtime=/tmp/oriel-display-$(id -u)
 socket=$runtime/wayland-1
 mkdir -p "$state"
 mkdir -p -m 700 "$runtime"
 
-if [ ! -S "$socket" ]; then
+if ! { [ -S "$socket" ] && kill -0 "$(cat "$state/sway.pid" 2>/dev/null)" 2>/dev/null; }; then
+    rm -f "$socket" "$socket.lock"
     printf 'output HEADLESS-1 resolution %s scale %s\ndefault_border none\nxwayland disable\n' "$size" "$scale" \
         > "$state/sway.config"
     env -u WAYLAND_DISPLAY -u DISPLAY -u SWAYSOCK XDG_RUNTIME_DIR="$runtime" WLR_BACKENDS=headless \
         WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
         setsid "$sway" -c "$state/sway.config" > "$state/sway.log" 2>&1 < /dev/null &
+    echo $! > "$state/sway.pid"
 
     tries=0
     until [ -S "$socket" ]; do
         tries=$((tries + 1))
-        [ "$tries" -le 50 ] || { echo "sway did not start; see $state/sway.log" >&2; exit 1; }
+        kill -0 "$(cat "$state/sway.pid")" 2>/dev/null && [ "$tries" -le 50 ] || { echo "sway did not start; see $state/sway.log" >&2; exit 1; }
         sleep 0.2
     done
 fi

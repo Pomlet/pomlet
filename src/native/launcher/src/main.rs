@@ -40,7 +40,7 @@ enum Command {
     /// Start an application, optionally opening a file or a URL of its schemes in it.
     #[command(alias = "run")]
     Open {
-        /// Bundle identifier, name or path, such as com.microsoft.Word, Word or "/Applications/Microsoft Word.app".
+        /// Bundle identifier, name or path, such as com.example.App, App or "/Applications/App.app".
         #[arg(long)]
         app: Option<String>,
         #[arg(value_name = "FILE|URL")]

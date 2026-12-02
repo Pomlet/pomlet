@@ -469,7 +469,7 @@ mod tests {
     #[test]
     fn files_and_urls_are_told_apart() {
         let parse = |text: &str| Opened::parse(OsStr::new(text));
-        assert!(matches!(parse("ms-word:ofe|u|x"), Opened::Url(url, scheme) if url == "ms-word:ofe|u|x" && scheme == "ms-word"));
+        assert!(matches!(parse("x-doc:open|u|x"), Opened::Url(url, scheme) if url == "x-doc:open|u|x" && scheme == "x-doc"));
         assert!(matches!(parse("file:///tmp/a%20b.docx"), Opened::File(path) if path == Path::new("/tmp/a b.docx")));
         assert!(matches!(parse("missing.docx"), Opened::File(path) if path == Path::new("missing.docx")));
         assert!(matches!(parse("/"), Opened::File(_)));

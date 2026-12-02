@@ -27,7 +27,7 @@ pub fn state() -> PathBuf {
     xdg("XDG_STATE_HOME", ".local/state").join("oriel")
 }
 
-/// Moves the profile and keychain state of launchers that served only Word to
+/// Moves the profile and keychain state of launchers that served a single application to
 /// their application-neutral places, once.
 pub fn migrate_legacy() {
     let moves = [

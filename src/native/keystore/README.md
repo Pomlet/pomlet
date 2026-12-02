@@ -3,7 +3,7 @@
 Oriel. macOS keeps the keys of data-protection keychain items
 wrapped by the AppleKeyStore. In Oriel, Darling's `libaks` sends those wrap and
 unwrap requests to this helper. The helper holds the key-encryption keys, so
-they never enter the Darling prefix. Apps such as Word store their sign-in
+they never enter the Darling prefix. Applications store their sign-in
 tokens in that keychain.
 
 Each keybag has one random 32-byte secret. The helper derives a key per key

@@ -2,7 +2,7 @@
 # `nix run https://github.com/pomlet/pomlet.git -- setup --pkg PKG`;
 # the Darling runtime ships separately as a container image.
 {
-  description = "Run Microsoft Word for Mac on Linux through the Oriel Darling runtime";
+  description = "Run macOS applications on Linux through the Oriel Darling runtime";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

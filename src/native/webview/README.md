@@ -53,10 +53,10 @@ tears down the view and outstanding decisions. The Cocoa bridge uses weak
 delegates and socket callbacks in common run-loop modes, without idle polling.
 
 The launcher creates a socket directory owned by the caller with mode 0700 and
-accepts only that user's connections. Start it inside the Word runtime cgroup so
+accepts only that user's connections. Start it inside the application runtime cgroup so
 its children share the aggregate budget. Create its socket after Darling startup
 or outside `/var/run` and `/var/tmp`: Darling clears those directories on boot.
-The bridge is opt-in through `DARLING_WEBVIEW_SOCKET`; it is selected by the current Word profile. The Microsoft account form renders;
+The bridge is opt-in through `DARLING_WEBVIEW_SOCKET`; it is selected by the current profile. The Microsoft account form renders;
 licensed activation and editing still require user verification.
 
 The WebKit sandbox and certificate checks remain enabled. The broker checks TLS

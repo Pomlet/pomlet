@@ -9,7 +9,7 @@ use anyhow::{bail, Context, Result};
 use plist::{Dictionary, Value};
 
 pub struct Bundle {
-    /// The Darling path, such as `/Applications/Microsoft Word.app`.
+    /// The Darling path, such as `/Applications/App.app`.
     pub path: String,
     pub identifier: String,
     pub name: String,
@@ -258,11 +258,11 @@ mod tests {
 
     #[test]
     fn url_schemes_are_lowercase_valid_and_never_file() {
-        let schemes = ["MS-Word", "file", "1bad", "x-a+b.c"].map(|scheme| Value::String(scheme.into()));
+        let schemes = ["X-Doc", "file", "1bad", "x-a+b.c"].map(|scheme| Value::String(scheme.into()));
         let mut kind = Dictionary::new();
         kind.insert("CFBundleURLSchemes".into(), Value::Array(schemes.to_vec()));
         let mut info = Dictionary::new();
         info.insert("CFBundleURLTypes".into(), Value::Array(vec![Value::Dictionary(kind)]));
-        assert_eq!(url_schemes(&info), BTreeSet::from(["ms-word".to_owned(), "x-a+b.c".to_owned()]));
+        assert_eq!(url_schemes(&info), BTreeSet::from(["x-doc".to_owned(), "x-a+b.c".to_owned()]));
     }
 }

@@ -19,7 +19,7 @@
 
 // Reports the System Integrity Protection configuration that csr_get_active_config()
 // returns, i.e. the `csr-active-config` darlingserver holds (by default what `csrutil disable` sets).
-// Applications start this tool with -[NSTask launch], which raises when the executable is missing.
+// Word for Mac starts this tool with -[NSTask launch], which raises when the executable is missing.
 // Changing the configuration needs the Recovery OS on macOS, which Darling does not have.
 
 #include <sys/csr.h>
