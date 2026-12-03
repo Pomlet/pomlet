@@ -17,7 +17,7 @@ let ownedSources = [
     "Clip.swift", "Color.swift", "ColorValues.swift",
     "ContentShape.swift", "ControllerInitialization.swift", "Divider.swift",
     "DynamicBodyMeasurement.swift", "FlexFrameMeasurement.swift", "Font.swift",
-    "ForEach.swift", "ForegroundStyle2.swift", "FrameLayout.swift",
+    "ForEach.swift", "ForegroundStyle2.swift", "FormControls.swift", "FrameLayout.swift",
     "GeometryReader.swift", "GestureWrappers.swift", "GridMeasurement.swift",
     "GridNested.swift", "Hidden.swift", "HierarchicalStyle.swift",
     "HostRootUpdate.swift", "HoverRegion.swift", "Image.swift", "Layers.swift",
