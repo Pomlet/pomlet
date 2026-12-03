@@ -163,16 +163,17 @@ fn derive<const N: usize>(secret: &Secret, info: &[u8]) -> Zeroizing<[u8; N]> {
 }
 
 // Each key class has its own key-encryption key, so a key wrapped for one class does not unwrap
-// as another.
+// as another. The derivation labels keep the project's former name: other labels would derive
+// other keys and lose every wrapped key.
 fn class_kek(secret: &Secret, class: u32) -> KekAes256 {
-    let mut info = b"org.darlinghq.Pomlet.Keybag class ".to_vec();
+    let mut info = b"org.darlinghq.Oriel.Keybag class ".to_vec();
     info.extend_from_slice(&class.to_be_bytes());
     let key = derive::<32>(secret, &info);
     KekAes256::from(*key)
 }
 
 fn bag_uuid(secret: &Secret) -> [u8; 16] {
-    let mut uuid = *derive::<16>(secret, b"org.darlinghq.Pomlet.Keybag uuid");
+    let mut uuid = *derive::<16>(secret, b"org.darlinghq.Oriel.Keybag uuid");
     uuid[6] = uuid[6] & 0x0f | 0x40;
     uuid[8] = uuid[8] & 0x3f | 0x80;
     uuid

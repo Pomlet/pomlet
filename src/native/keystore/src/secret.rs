@@ -42,7 +42,8 @@ extern "C" {
     fn g_error_free(error: *mut GError);
 }
 
-const SCHEMA_NAME: &CStr = c"org.darlinghq.Pomlet.Keybag";
+// Stored keys are found by this schema, so it keeps the project's former name.
+const SCHEMA_NAME: &CStr = c"org.darlinghq.Oriel.Keybag";
 const ATTRIBUTE: &CStr = c"keybag";
 
 fn schema() -> Schema {

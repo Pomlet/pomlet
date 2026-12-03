@@ -9,8 +9,9 @@ tokens in that keychain.
 Each keybag has one random 32-byte secret. The helper derives a key per key
 class from it with HKDF-SHA256 and wraps keys with RFC 3394 AES key wrap. The
 secret is stored in the Secret Service (GNOME Keyring, KWallet) under the
-`org.darlinghq.Pomlet.Keybag` schema. If no Secret Service answers when the
-keybag is first used, the secret goes into a mode-0600 file in the state
+`org.darlinghq.Oriel.Keybag` schema; it keeps the project's former name so
+stored keys are still found. If no Secret Service answers when the keybag is
+first used, the secret goes into a mode-0600 file in the state
 directory instead. A keybag stays with the backend where it was created: if a
 keyring that holds the secret is later locked or missing, the keychain reads as
 locked. The helper does not create a second secret in that case.

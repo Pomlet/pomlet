@@ -13,10 +13,10 @@
 
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
-// The name dates from when Pomlet ran Word only; prefixes list this file as their
-// default keychain, so it stays.
+// The name dates from when Pomlet, then named Oriel, ran Word only; prefixes list this file as
+// their default keychain, so it stays.
 static NSString *managedPath(void) {
-    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Keychains/pomlet-word.keychain"];
+    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Keychains/oriel-word.keychain"];
 }
 
 static BOOL exists(NSString *path) {
