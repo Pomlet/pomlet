@@ -171,8 +171,9 @@ public struct Alert: Sendable {
 }
 
 public extension View {
+    // Apps build the alert from state that is only valid while it is presented.
     func alert(isPresented: Binding<Bool>, content: () -> Alert) -> some View {
-        NativeClassicAlertContent(content: self, isPresented: isPresented, alert: content())
+        NativeClassicAlertContent(content: self, isPresented: isPresented, alert: isPresented.wrappedValue ? content() : nil)
     }
 
     func alert<Item: Identifiable>(item: Binding<Item?>, content: (Item) -> Alert) -> some View {

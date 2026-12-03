@@ -75,6 +75,9 @@ private struct Row: Identifiable {
         let keys = views(NSButton.self, in: buttons.view).map(\.keyEquivalent)
         precondition(keys.contains("\r") && keys.contains("\u{1B}"))
 
-        print("Picker, custom layout, list selection and keyboard shortcuts: PASS")
+        let message: String? = nil
+        _ = mount(Text("idle").alert(isPresented: .constant(false)) { Alert(title: Text(message!)) })
+
+        print("Picker, custom layout, list selection, keyboard shortcuts and idle alerts: PASS")
     }
 }
