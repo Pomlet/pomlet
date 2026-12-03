@@ -20,7 +20,7 @@ let ownedSources = [
     "ForEach.swift", "ForegroundStyle2.swift", "FrameLayout.swift",
     "GeometryReader.swift", "GestureWrappers.swift", "GridMeasurement.swift",
     "GridNested.swift", "Hidden.swift", "HierarchicalStyle.swift",
-    "HostRootUpdate.swift", "Image.swift", "Layers.swift",
+    "HostRootUpdate.swift", "HoverRegion.swift", "Image.swift", "Layers.swift",
     "LazyState.swift", "LazyVGrid.swift", "LeadingAlignment.swift", "LegacyAccessibilityHidden.swift",
     "LinearGradient.swift", "Mask.swift", "MaskReuse.swift",
     "MatchedGeometryLifecycle.swift", "MeasurementTraversal.swift", "NSViewRepresentable.swift",

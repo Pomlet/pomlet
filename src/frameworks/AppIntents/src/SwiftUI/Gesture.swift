@@ -337,9 +337,65 @@ private struct NativeHelpContent<Content: View>: NativeTransparentContent {
     }
 }
 
+// Applications inline `onHover` and build this modifier themselves, so its layout is a single frozen callback.
+@frozen public struct _HoverRegionModifier: ViewModifier, HostedViewModifier {
+    public let callback: (Bool) -> Void
+
+    @inlinable public init(_ callback: @escaping (Bool) -> Void) {
+        self.callback = callback
+    }
+
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+    func hostingContent<Content: View>(_ content: Content) -> any View { NativeHoverContent(content: content, callback: callback) }
+}
+
+private struct NativeHoverContent<Content: View>: NativeTransparentContent {
+    let content: Content
+    let callback: (Bool) -> Void
+    func makeNSViewController(context: Context) -> NativeHoverController { NativeHoverController() }
+    func updateNSViewController(_ controller: NativeHoverController, context: Context) { controller.updateHover(content, callback: callback) }
+    static func dismantleNSViewController(_ controller: NativeHoverController, coordinator: Void) { controller.removeHover() }
+}
+
+@MainActor private final class NativeHoverController: NativeSingleContentController {
+    private var callback: ((Bool) -> Void)?
+    private var area: NSTrackingArea?
+    private var hovering = false
+
+    func updateHover<Content: View>(_ content: Content, callback: @escaping (Bool) -> Void) {
+        update(content)
+        self.callback = callback
+        guard area == nil else { return }
+
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self, userInfo: nil)
+        view.addTrackingArea(area)
+        self.area = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { setHovering(true) }
+    override func mouseExited(with event: NSEvent) { setHovering(false) }
+
+    private func setHovering(_ value: Bool) {
+        guard hovering != value else { return }
+        hovering = value
+        callback?(value)
+    }
+
+    func removeHover() {
+        if let area { view.removeTrackingArea(area) }
+        area = nil
+        callback = nil
+        hovering = false
+        dismantle()
+    }
+}
+
 public extension View {
     nonisolated func onTapGesture(count: Int = 1, perform action: @escaping () -> Void) -> some View {
         modifier(NativeTapModifier(count: count, action: action))
+    }
+    @inlinable nonisolated func onHover(perform action: @escaping (Bool) -> Void) -> some View {
+        modifier(_HoverRegionModifier(action))
     }
     nonisolated func help(_ textKey: LocalizedStringKey) -> some View { modifier(NativeHelpModifier(text: Text(textKey))) }
     nonisolated func help(_ text: Text) -> some View { modifier(NativeHelpModifier(text: text)) }
