@@ -237,8 +237,12 @@ struct NativePrimitiveButtonContent<Label: View>: NSViewControllerRepresentable 
     func updateNSViewController(_ controller: NativeButtonController<Label>, context: Context) {
         controller.action = action
         controller.labelController.rootView = label
-        if let button = controller.view as? NSButton, button.isBordered != isBordered {
-            button.isBordered = isBordered
+        if let button = controller.view as? NSButton {
+            if button.isBordered != isBordered { button.isBordered = isBordered }
+            let shortcut = context.environment.nativeKeyboardShortcut
+            let key = shortcut.map { String($0.key.character) } ?? ""
+            if button.keyEquivalent != key { button.keyEquivalent = key }
+            button.keyEquivalentModifierMask = shortcut?.modifierFlags ?? []
         }
         controller.layoutLabel()
     }
