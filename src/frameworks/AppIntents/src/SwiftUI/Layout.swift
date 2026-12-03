@@ -811,7 +811,7 @@ public struct ViewDimensions: Equatable {
     private let size: CGSize
     private let proposal: CGSize
 
-    fileprivate init(size: CGSize, proposal: CGSize, explicit: [AlignmentKey: CGFloat] = [:]) {
+    internal init(size: CGSize, proposal: CGSize, explicit: [AlignmentKey: CGFloat] = [:]) {
         guideComputer = explicit.isEmpty ? nil : NativeAlignmentGuideValues(explicit)
         seed = 0
         self.size = size
