@@ -157,7 +157,7 @@ private struct NativeListContent<SelectionValue: Hashable, Content: View>: Nativ
         collected.append(content)
         let appearance = nativeListAppearance
         let rows = collected.rows.enumerated().map { index, entry in
-            NativeListRow(content: AnyView(entry.1),
+            NativeListRow(content: AnyView(entry.1.frame(maxWidth: .infinity, alignment: .leading)),
                           tag: nativeTag(of: entry.1, implicit: collected.scrollIDs[entry.0], as: SelectionValue.self),
                           selection: selection,
                           alternate: appearance.alternatesRowBackgrounds && index % 2 == 1)

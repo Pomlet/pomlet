@@ -68,6 +68,7 @@ private struct Row: Identifiable {
         var target: NSView? = labels[0]
         while let view = target, String(describing: type(of: view)) != "NativeListRowView" { target = view.superview }
         precondition(target != nil)
+        precondition(labels[0].convert(labels[0].bounds, to: target!).minX < 20, "rows are leading-aligned")
         target!.mouseDown(with: click)
         precondition(picked == 2)
 
