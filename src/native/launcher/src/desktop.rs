@@ -18,6 +18,8 @@ use crate::session::{self, Session};
 
 const BUNDLE_KEY: &str = "X-Pomlet-Bundle";
 const INSTALLER_KEY: &str = "X-Pomlet-Installer";
+const FORMER_BUNDLE_KEY: &str = "X-Oriel-Bundle";
+const FORMER_INSTALLER_KEY: &str = "X-Oriel-Installer";
 const INSTALLER_ENTRY: &str = "pomlet-installer.desktop";
 pub const INSTALLER_TYPES: [&str; 3] = ["application/x-xar", "application/vnd.apple.installer+xml", "application/x-apple-diskimage"];
 const ICON_SIZES: [u32; 7] = [16, 32, 48, 64, 128, 256, 512];
@@ -111,19 +113,25 @@ fn managed() -> Vec<(PathBuf, Option<String>)> {
             continue;
         }
         let Ok(desktop) = DesktopEntry::from_path(&path, None::<&[&str]>) else { continue };
-        if let Some(bundle) = desktop.desktop_entry(BUNDLE_KEY) {
+        if let Some(bundle) = desktop.desktop_entry(BUNDLE_KEY).or_else(|| desktop.desktop_entry(FORMER_BUNDLE_KEY)) {
             found.push((path.clone(), Some(bundle.to_owned())));
-        } else if desktop.desktop_entry(INSTALLER_KEY).is_some() {
+        } else if desktop.desktop_entry(INSTALLER_KEY).or_else(|| desktop.desktop_entry(FORMER_INSTALLER_KEY)).is_some() {
             found.push((path.clone(), None));
         }
     }
     found
 }
 
-/// The entry of the launcher before per-application entries.
+/// The entry of the launcher before per-application entries, and the installer entry and its
+/// file associations under the former name.
 fn remove_legacy() {
-    let _ = fs::remove_file(applications().join("pomlet-word.desktop"));
-    remove_icons("pomlet-word");
+    let word = format!("{}-word", paths::FORMER_NAME);
+    let _ = fs::remove_file(applications().join(format!("{word}.desktop")));
+    remove_icons(&word);
+
+    let installer = format!("{}-installer.desktop", paths::FORMER_NAME);
+    let _ = fs::remove_file(applications().join(&installer));
+    let _ = forget_associations(&BTreeSet::from([installer]));
 }
 
 /// Whether a package installed the installer entry in one of the system data directories.

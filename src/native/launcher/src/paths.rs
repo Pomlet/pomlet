@@ -23,13 +23,31 @@ pub fn profile() -> PathBuf {
     config().join("pomlet/profile.json")
 }
 
-pub fn state() -> PathBuf {
-    xdg("XDG_STATE_HOME", ".local/state").join("pomlet")
+fn state_home() -> PathBuf {
+    xdg("XDG_STATE_HOME", ".local/state")
 }
 
-/// Moves the profile and keychain state of launchers that served a single application to
-/// their application-neutral places, once.
+pub fn state() -> PathBuf {
+    state_home().join("pomlet")
+}
+
+/// The name of the project before Pomlet. Its prefixes stay where they are: a host prefix's path
+/// is its keybag ID.
+pub const FORMER_NAME: &str = "oriel";
+
+/// Moves the configuration and state of the former name, then the profile and keychain state of
+/// launchers that served a single application to their application-neutral places, once.
 pub fn migrate_legacy() {
+    let renamed = [
+        (config().join(FORMER_NAME), config().join("pomlet")),
+        (state_home().join(FORMER_NAME), state()),
+    ];
+    for (old, new) in renamed {
+        if !new.exists() && fs::symlink_metadata(&old).is_ok() {
+            let _ = fs::rename(&old, &new);
+        }
+    }
+
     let moves = [
         (config().join("pomlet/word.json"), profile()),
         (state().join("word/keychain"), state().join("keychain")),
