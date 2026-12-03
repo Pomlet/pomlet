@@ -32,7 +32,7 @@ let ownedSources = [
     "Section.swift", "Shadow.swift", "Shape.swift",
     "ShapeIdleMaskRevision.swift", "StateObject.swift", "SymbolRenderingMode.swift",
     "SystemImage.swift", "SystemSymbolProvider.swift", "SystemSymbolVectors.swift",
-    "TapHelp.swift", "Text.swift", "TextMeasurement.swift",
+    "TapHelp.swift", "Text.swift", "TextMeasurement.swift", "Toggle.swift",
     "Timeline.swift", "TrackingRendering.swift", "TransparentMeasurement.swift",
     "VStackHeight.swift", "VerticalStack.swift", "VisualEffectMeasurement.swift",
 ]

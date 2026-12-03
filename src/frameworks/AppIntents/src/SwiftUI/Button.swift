@@ -225,7 +225,7 @@ private struct NativeButtonContent<Label: View>: NativeTransparentContent {
     }
 }
 
-private struct NativePrimitiveButtonContent<Label: View>: NSViewControllerRepresentable {
+struct NativePrimitiveButtonContent<Label: View>: NSViewControllerRepresentable {
     let action: () -> Void
     let label: Label
     let isBordered: Bool
@@ -261,7 +261,7 @@ private struct NativePrimitiveButtonContent<Label: View>: NSViewControllerRepres
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-@MainActor private final class NativeButtonController<Label: View>: NSViewController {
+@MainActor final class NativeButtonController<Label: View>: NSViewController {
     var action: () -> Void
     let labelController: NSHostingController<Label>
     let isBordered: Bool
