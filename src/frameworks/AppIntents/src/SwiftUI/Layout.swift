@@ -649,12 +649,28 @@ extension _FlexFrameLayout: ViewModifier {
     public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
 }
 
-@frozen public struct ProposedViewSize {
+@frozen public struct ProposedViewSize: Equatable, Sendable {
     public var width: CGFloat?
     public var height: CGFloat?
-    public init(width: CGFloat?, height: CGFloat?) {
-        self.width = width
-        self.height = height
+
+    public static let zero = ProposedViewSize(width: 0, height: 0)
+    public static let unspecified = ProposedViewSize(width: nil, height: nil)
+    public static let infinity = ProposedViewSize(width: .infinity, height: .infinity)
+
+    @inlinable public init(width: CGFloat?, height: CGFloat?) {
+        (self.width, self.height) = (width, height)
+    }
+
+    @inlinable public init(_ size: CGSize) {
+        self.init(width: size.width, height: size.height)
+    }
+
+    @inlinable public func replacingUnspecifiedDimensions(by size: CGSize = CGSize(width: 10, height: 10)) -> CGSize {
+        CGSize(width: width ?? size.width, height: height ?? size.height)
+    }
+
+    public static func == (a: ProposedViewSize, b: ProposedViewSize) -> Bool {
+        a.width == b.width && a.height == b.height
     }
 }
 

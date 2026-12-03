@@ -78,6 +78,17 @@ private struct Row: Identifiable {
         let message: String? = nil
         _ = mount(Text("idle").alert(isPresented: .constant(false)) { Alert(title: Text(message!)) })
 
-        print("Picker, custom layout, list selection, keyboard shortcuts and idle alerts: PASS")
+        let parent = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        let sheet = NSWindow(contentViewController: NSHostingController(rootView: VStack {
+            TupleView((Text("Languages"), List { ForEach(rows) { Text($0.name) } }.frame(minWidth: 200, minHeight: 300)))
+        }))
+        parent.orderFront(nil)
+        parent.beginSheet(sheet) { _ in }
+        sheet.layoutIfNeeded()
+        let fitted = sheet.contentRect(forFrameRect: sheet.frame).size
+        precondition(fitted.width == 200 && fitted.height > 300 && fitted.height < 340, "sheet \(fitted)")
+        parent.endSheet(sheet)
+
+        print("Picker, custom layout, list selection, keyboard shortcuts, idle alerts and sheet sizes: PASS")
     }
 }

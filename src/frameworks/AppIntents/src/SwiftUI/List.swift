@@ -163,7 +163,9 @@ private struct NativeListContent<SelectionValue: Hashable, Content: View>: Nativ
                           alternate: appearance.alternatesRowBackgrounds && index % 2 == 1)
         }
         let identified = zip(collected.rows.map(\.0), rows).map { NativeIdentifiedRow(id: $0, row: $1) }
-        controller.update(ScrollView { VStack(alignment: .leading, spacing: 0) { ForEach(identified) { $0.row } } })
+        // A list scrolls its rows instead of growing to them: its ideal height is none, and apps give it
+        // a height with a frame. Evidence: dialogs that fix their size around a list with a minimum height.
+        controller.update(ScrollView { VStack(alignment: .leading, spacing: 0) { ForEach(identified) { $0.row } } }.frame(idealHeight: 0))
     }
 
     static func dismantleNSViewController(_ controller: NativeSingleContentController, coordinator: Void) {

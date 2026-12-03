@@ -407,6 +407,8 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
     // The ideal size layout last read as the intrinsic content size, so that an update of the
     // root that keeps it (an animation frame) does not lay the window out again.
     private var reportedSize: NSSize?
+    var sizeBounds: (() -> (min: CGSize, max: CGSize)?)?
+    private var sizeConstraints: [NSLayoutConstraint] = []
 
     override var isFlipped: Bool { true }
 
@@ -426,12 +428,47 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
 
     override func invalidateIntrinsicContentSize() {
         reportedSize = nil
+        if window?.contentView === self || !sizeConstraints.isEmpty { needsUpdateConstraints = true }
         super.invalidateIntrinsicContentSize()
     }
 
     // The root view changed: the intrinsic content size is invalid if it is no longer the one layout read.
     func rootDidUpdate() {
         if let reported = reportedSize, (idealSize?() ?? .zero) != reported { invalidateIntrinsicContentSize() }
+        else if window?.contentView === self { needsUpdateConstraints = true }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window?.contentView === self || !sizeConstraints.isEmpty { needsUpdateConstraints = true }
+    }
+
+    // The minimum and maximum sizes of the content bound the view with constraints, so a window
+    // or sheet whose content view this is takes the content's size. Only a window's content view
+    // gets them: nested hosting views are sized by their SwiftUI or autoresizing parents.
+    override func updateConstraints() {
+        let bounds = window?.contentView === self ? sizeBounds?() : nil
+        let wanted: [(NSLayoutConstraint.Attribute, NSLayoutConstraint.Relation, CGFloat)] = bounds.map { bounds in
+            var wanted: [(NSLayoutConstraint.Attribute, NSLayoutConstraint.Relation, CGFloat)] = []
+            if sizingOptions.contains(.minSize) {
+                wanted += [(.width, .greaterThanOrEqual, bounds.min.width), (.height, .greaterThanOrEqual, bounds.min.height)]
+            }
+            if sizingOptions.contains(.maxSize) {
+                if bounds.max.width.isFinite { wanted.append((.width, .lessThanOrEqual, bounds.max.width)) }
+                if bounds.max.height.isFinite { wanted.append((.height, .lessThanOrEqual, bounds.max.height)) }
+            }
+            return wanted
+        } ?? []
+        let current = sizeConstraints.map { ($0.firstAttribute, $0.relation, $0.constant) }
+        if !wanted.elementsEqual(current, by: { $0 == $1 }) {
+            NSLayoutConstraint.deactivate(sizeConstraints)
+            sizeConstraints = wanted.map { attribute, relation, constant in
+                NSLayoutConstraint(item: self, attribute: attribute, relatedBy: relation, toItem: nil,
+                                   attribute: .notAnAttribute, multiplier: 1, constant: constant)
+            }
+            NSLayoutConstraint.activate(sizeConstraints)
+        }
+        super.updateConstraints()
     }
 }
 
@@ -477,6 +514,10 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
         let container = NativeHostingContainer(frame: .zero)
         container.sizingOptions = sizingOptions
         container.idealSize = { [weak self] in self?.measureRoot(ProposedViewSize(width: nil, height: nil)) ?? .zero }
+        container.sizeBounds = { [weak self] in
+            guard let self, let min = measureRoot(.zero) else { return nil }
+            return (min, measureRoot(.infinity) ?? CGSize(width: CGFloat.infinity, height: .infinity))
+        }
         self.view = container
         nativeContainer = container
         updateRoot(in: container)
