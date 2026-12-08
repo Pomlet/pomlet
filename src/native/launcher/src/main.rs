@@ -51,7 +51,9 @@ enum Command {
         #[arg(long)]
         app: Option<String>,
     },
-    /// Show the installed and running applications and the container.
+    /// List the installed applications.
+    List,
+    /// Show the running applications and the runtime.
     Status,
     /// Check the installation.
     Doctor,
@@ -93,6 +95,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::Open { app, item } => session::open(&profile, app.as_deref(), item.as_deref().map(Opened::parse).as_ref()),
         Command::Stop { app } => session::stop(&profile, app.as_deref()),
+        Command::List => session::list(&profile),
         Command::Status => session::status(&profile),
         Command::Doctor => setup::doctor(&profile),
         Command::Setup(args) => setup::setup(&profile, &args),

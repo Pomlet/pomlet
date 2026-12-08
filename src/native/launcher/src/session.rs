@@ -391,20 +391,38 @@ pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+pub fn list(profile: &Path) -> Result<ExitCode> {
+    let session = Session::load(profile)?;
+    let applications: Vec<_> = apps::installed(&session.prefix()?)
+        .iter()
+        .map(|bundle| {
+            json!({
+                "identifier": bundle.identifier,
+                "name": bundle.name,
+                "version": bundle.version,
+                "path": bundle.path,
+            })
+        })
+        .collect();
+    println!("{}", serde_json::to_string_pretty(&applications)?);
+    Ok(ExitCode::SUCCESS)
+}
+
 pub fn status(profile: &Path) -> Result<ExitCode> {
     let session = Session::load(profile)?;
     let prefix = session.prefix()?;
     let running = session.runtime.running()?;
     let mut applications = Vec::new();
-    for bundle in apps::installed(&prefix) {
-        let target = if running { session.current(&bundle)? } else { None };
-        applications.push(json!({
-            "identifier": bundle.identifier,
-            "name": bundle.name,
-            "version": bundle.version,
-            "path": bundle.path,
-            "pid": target.map(|t| t.pid),
-        }));
+    if running {
+        for bundle in apps::installed(&prefix) {
+            if let Some(target) = session.current(&bundle)? {
+                applications.push(json!({
+                    "identifier": bundle.identifier,
+                    "name": bundle.name,
+                    "pid": target.pid,
+                }));
+            }
+        }
     }
     let report = match &session.runtime {
         Runtime::Container(container) => {
