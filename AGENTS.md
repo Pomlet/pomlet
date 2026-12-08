@@ -476,3 +476,48 @@ install them for Claude Code and other agents.
 - The skills describe *how* to do things. This file describes *what* is
   allowed. Where they conflict, this file wins.
 - Improvements to the skills go to the darling-skills repository, not here.
+
+---
+
+# Pomlet workflow
+
+Pomlet is a generic macOS compatibility layer; the dev profile names the target
+application. Fix behaviour in the layer. When a fix only serves one application,
+keep it visibly named and list it in `docs/app-specific-hacks.md` with the
+generic fix; never hide it behind a generic name.
+
+Work in `fullslop` mode unless the user names another mode. Files, comments and
+commit messages carry no AI-authorship marker (such as "AI-written."), even
+where a mode skill asks for one; the Co-Authored-By trailer is the only
+attribution.
+
+Agent notes, plans and investigation checkpoints are not tracked. They live in
+`.agent/notes/` of the main checkout; the checkpoint of the target application
+is `.agent/notes/docs/<application>-compatibility.md`. Start application work
+with `just app-handoff`, which prints the checkpoint the profile names
+(`applications.checkpoint`) and freshly inspected runtime. Treat scratch PIDs,
+pointers and addresses as stale.
+
+The dev profile is `~/.config/pomlet-dev/app.json` (or `POMLET_TEST_PROFILE`);
+its `applications.app` or a recipe's `app` argument names the target bundle.
+Use `just app-status`, `just app-launch`, `just app-capture` and
+`just app-trace 10` instead of recreating launch/capture/GDB scripts. Launch
+reuses and reopens an existing instance. Traces count APIs. The user authorizes
+automated UI interaction inside the private headless sway/Xwayland desktop that
+`just private-display` starts and the profile selects. Keep input on that
+display; never focus or move the user's host windows.
+The user enters account credentials themselves.
+
+Keep tool output bounded: batch independent reads, print relevant excerpts,
+and leave full logs in scratch. Read historical evidence only when a specific
+question needs it. Do not reload entire scratch directories or session history.
+
+Update the checkpoint when a diagnosis or runtime cohort changes; replace
+superseded facts instead of appending a growing history. A fresh agent should
+need the handoff and relevant source, not this conversation.
+
+Use the existing offline component build/test tools. Preserve unrelated dirty
+work and resource limits. Never read credentials or log authentication payloads.
+
+The numbered sections above are upstream Darling's rules and apply here. Their
+PR etiquette applies only to upstream contributions.
