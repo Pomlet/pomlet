@@ -44,7 +44,7 @@ let
 
   # Libraries Darling's Mach-O bridges load by soname at run time (the elfdep list of tools/runtime-image).
   bridged = [
-    ffmpeg_6-headless.lib cairo dbus.lib libglvnd fontconfig.lib freetype libfuse2 giflib libGLU libjpeg8 libpng
+    ffmpeg_6-headless.lib cairo dbus.lib libglvnd fontconfig.lib freetype libfuse2 giflib libGLU libjpeg8.out libpng
     libpulseaudio libtiff.out wayland libx11 libxcursor libxext libxi libxkbcommon libxkbfile libxrandr
   ];
 
