@@ -820,6 +820,9 @@ struct _CGLContextObject {
     int swap_interval;
     int paced;
     struct cgl_swap_pacer pacer;
+    // kCGLCPSurfaceOpacity: 1 (opaque, the default) or 0. Surfaces are always
+    // composited opaque.
+    GLint surface_opacity;
     CGLPixelFormatObj pixel_format;
     // The pixel format has no kCGLPFADoubleBuffer: drawing goes to the front
     // buffer, so glFlush and glFinish present it.
@@ -2403,6 +2406,7 @@ static CGLError createContext(CGLPixelFormatObj pixelFormat, CGLContextObj share
     context->fullscreen_surface = EGL_NO_SURFACE;
     context->set_surface = EGL_NO_SURFACE;
     context->swap_interval = interval;
+    context->surface_opacity = 1;
     context->paced = paced;
     context->pacer.period_ns = cgl_period_ns_from_millihertz(0);
     context->pacer.last_ns = 0;
@@ -5046,6 +5050,14 @@ CGLError CGLSetParameter(CGLContextObj context, CGLContextParameter parameter, c
     // (set by SDL 1.2, among others); they have no observable effect here.
     if (parameter == 280 || parameter == 284)
         return kCGLNoError;
+    if (parameter == kCGLCPSurfaceOpacity)
+    {
+        static atomic_int warned;
+        if (*value == 0 && !atomic_exchange(&warned, 1))
+            fprintf(stderr, "CGLSetParameter: transparent surfaces are drawn opaque\n");
+        context->surface_opacity = *value != 0;
+        return kCGLNoError;
+    }
     fprintf(stderr, "CGLSetParameter unimplemented for parameter %d\n", parameter);
     return kCGLNoError;
 }
@@ -5059,6 +5071,11 @@ CGLError CGLGetParameter(CGLContextObj context, CGLContextParameter parameter, G
     if (parameter == kCGLCPSwapInterval)
     {
         *value = context->swap_interval;
+        return kCGLNoError;
+    }
+    if (parameter == kCGLCPSurfaceOpacity)
+    {
+        *value = context->surface_opacity;
         return kCGLNoError;
     }
     fprintf(stderr, "CGLGetParameter unimplemented for parameter %d\n", parameter);
