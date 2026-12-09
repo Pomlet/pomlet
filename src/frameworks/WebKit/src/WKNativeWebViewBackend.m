@@ -351,6 +351,7 @@ __attribute__((visibility("hidden")))
     BOOL _offscreen, _parentMapped;
     NSString *_parentHandle, *_sentHandle;
     BOOL _firstResponder, _sentFocus, _hovering;
+    BOOL _drawsBackground;
     CGContextRef _canvas;
     void *_pixels;
     NSTrackingArea *_trackingArea;
@@ -378,6 +379,7 @@ __attribute__((visibility("hidden")))
         _client = (WKWebView <WKWebViewBackendClient> *)client;
         _configuration = [configuration retain];
         _cursor = [[NSCursor arrowCursor] retain];
+        _drawsBackground = YES;
         NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
         [center addObserver:self selector:@selector(_keyWindowChanged:) name:NSWindowDidBecomeKeyNotification object:nil];
         [center addObserver:self selector:@selector(_keyWindowChanged:) name:NSWindowDidResignKeyNotification object:nil];
@@ -549,6 +551,8 @@ __attribute__((visibility("hidden")))
         OSSwapHostToBigInt32(identifier >> 32), OSSwapHostToBigInt32(identifier)};
     [_bridge send:DW_CREATE identifier:0 data:[NSData dataWithBytes:parameters length:sizeof(parameters)]];
     [_bridge send:DW_APPLICATION_NAME identifier:0 data:applicationName];
+    if (!_drawsBackground)
+        [self _sendDrawsBackground];
     [_sentHandle release];
     _sentHandle = nil;
     _sentFocus = NO;
@@ -679,6 +683,19 @@ __attribute__((visibility("hidden")))
     for (NSUInteger i = 0; i < count; ++i)
         wire[i] = OSSwapHostToBigInt32(values[i]);
     [_bridge send:opcode identifier:0 data:[NSData dataWithBytes:wire length:count * 4]];
+}
+
+- (void)_sendDrawsBackground {
+    uint32_t value = _drawsBackground;
+    [self _send:DW_DRAWS_BACKGROUND values:&value count:1];
+}
+
+- (void)webView:(WKWebView *)webView setDrawsBackground:(BOOL)drawsBackground {
+    if (_drawsBackground == drawsBackground)
+        return;
+    _drawsBackground = drawsBackground;
+    if (_bridge)
+        [self _sendDrawsBackground];
 }
 
 // The page has focus while the view is the first responder of the key window.

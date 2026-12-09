@@ -45,6 +45,7 @@ static Class <WKWebViewBackend> gBackendClass;
     // The URL of the committed page, which is what URL reports once nothing is loading.
     NSURL *_committedURL;
     NSUInteger _pendingNavigationCount;
+    BOOL _drawsBackground;
 }
 
 @synthesize navigationDelegate = _navigationDelegate;
@@ -95,6 +96,7 @@ static Class <WKWebViewBackend> gBackendClass;
     _title = @"";
     _allowsLinkPreview = YES;
     _pageZoom = 1.0;
+    _drawsBackground = YES;
     Class cls = gBackendClass ?: [WKUnavailableWebViewBackend class];
     _backend = [[cls alloc] initWithClient:self configuration:_configuration];
 }
@@ -418,6 +420,22 @@ static Class <WKWebViewBackend> gBackendClass;
 - (void)viewDidUnhide {
     [super viewDidUnhide];
     [self _geometryDidChange];
+}
+
+// QUIRK: KVC key drawsBackground. WebKit's open-source WKWebViewPrivate.h declares
+// _drawsBackground/_setDrawsBackground:, and key-value coding's documented accessor search
+// (set<Key>:, then _set<Key>:) makes -setValue:forKey:@"drawsBackground" reach them. Widely used
+// to make web views transparent; without the accessor KVC raises NSUndefinedKeyException.
+// Evidence: public WebKit source and many third-party write-ups (tier 1/4), all macOS versions
+// with WKWebView. Test: tests/src/wkwebview_draws_background_kvc.m
+- (BOOL)_drawsBackground {
+    return _drawsBackground;
+}
+
+- (void)_setDrawsBackground:(BOOL)drawsBackground {
+    _drawsBackground = drawsBackground;
+    if ([_backend respondsToSelector:@selector(webView:setDrawsBackground:)])
+        [_backend webView:self setDrawsBackground:drawsBackground];
 }
 
 #pragma mark - Offscreen rendering and input

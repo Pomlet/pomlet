@@ -461,6 +461,11 @@ impl View {
         self.input(|key| Some(Input::Focus(key, focused)));
     }
 
+    pub fn set_draws_background(&self, draws: bool) {
+        let alpha = if draws { 1.0 } else { 0.0 };
+        self.web.set_background_color(&gtk4::gdk::RGBA::new(1.0, 1.0, 1.0, alpha));
+    }
+
     fn note(self: &Rc<Self>, note: Note) {
         match note {
             Note::Damaged => self.send_frame(),

@@ -168,6 +168,7 @@ impl Session {
             Command::Scroll { precise, dx, dy } => view.scroll(precise, dx, dy),
             Command::Key { code, pressed } => view.key(code, pressed),
             Command::Focus(focused) => view.focus(focused),
+            Command::DrawsBackground(draws) => view.set_draws_background(draws),
             _ => return Err(Violation::State(opcode)),
         }
         Ok(true)

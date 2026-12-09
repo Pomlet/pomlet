@@ -6,7 +6,7 @@
 #ifndef DARLING_WEBVIEW_PROTOCOL_H
 #define DARLING_WEBVIEW_PROTOCOL_H
 
-#define DW_VERSION 11u
+#define DW_VERSION 12u
 #define DW_MAX_HANDLE 256u /* bytes of a DW_TRANSIENT_FOR handle */
 #define DW_MAX_PAYLOAD (16u * 1024u * 1024u)
 #define DW_MAX_FRAME_PIXELS (4u * 1024u * 1024u) /* pixel bytes of one DW_FRAME */
@@ -67,6 +67,8 @@ enum dw_opcode {
                          * points when precise, wheel notches otherwise */
     DW_KEY,              /* macOS virtual key code, pressed (2 u32); no repeats */
     DW_FOCUS,            /* the view is the key window's first responder (u32) */
+    DW_DRAWS_BACKGROUND, /* the page draws its default background (u32); 0 leaves
+                         * transparent what the page itself does not paint */
     DW_READY = 101,      /* embedded native X11 child (u32; 0 when offscreen) */
     DW_POLICY,           /* navigation type (u32; other=UINT32_MAX), URI byte count,
                          * HTTP method byte count (2 u32), URI, HTTP method.

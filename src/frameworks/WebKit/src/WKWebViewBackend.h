@@ -103,6 +103,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)webView:(WKWebView *)webView handleEvent:(NSEvent *)event;
 - (void)webView:(WKWebView *)webView didChangeFirstResponder:(BOOL)firstResponder;
 
+// NO leaves transparent what the page itself does not paint.
+- (void)webView:(WKWebView *)webView setDrawsBackground:(BOOL)drawsBackground;
+
 @end
 
 @interface WKWebView (WKWebViewBackendSelection)

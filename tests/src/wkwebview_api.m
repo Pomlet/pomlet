@@ -17,6 +17,9 @@
 //   - WKUserScript, WKUserContentController, WKPreferences, WKWebsiteDataStore and
 //     WKWebViewConfiguration behave as documented, including the exception for a second script
 //     message handler with the same name;
+//   - QUIRK drawsBackground: -setValue:forKey:@"drawsBackground" reaches the _setDrawsBackground:
+//     accessor of WebKit's open-source WKWebViewPrivate.h through KVC's _set<Key>: search, and
+//     the backend hears of the change;
 //   - a web view drives a replacement backend through the private backend seam: commit, finish,
 //     title, progress and history changes, and script messages reaching the registered handler.
 //
@@ -480,6 +483,9 @@ static NSMutableArray<NSString *> *gBackendCalls;
     });
 }
 - (void)invalidate { [gBackendCalls addObject:@"invalidate"]; }
+- (void)webView:(WKWebView *)webView setDrawsBackground:(BOOL)drawsBackground {
+    [gBackendCalls addObject:drawsBackground ? @"drawsBackground=1" : @"drawsBackground=0"];
+}
 @end
 
 @interface MessageHandler : NSObject <WKScriptMessageHandler>
@@ -546,6 +552,25 @@ static void testBackendSeam(void) {
     CHECK([d2.events.lastObject isEqual:@"failProvisional"], "after clearing the registration views use the default backend again");
 }
 
+// QUIRK test for the drawsBackground key; see the QUIRK comment in WKWebView.m.
+static void testQuirkDrawsBackgroundKey(void) {
+    gBackendCalls = [NSMutableArray new];
+    [WKWebView _setBackendClass:[FakeBackend class]];
+    @autoreleasepool {
+    WKWebView *view = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10) configuration:[WKWebViewConfiguration new]];
+    CHECK([[view valueForKey:@"drawsBackground"] isEqual:@YES], "a web view draws its background by default");
+
+    @try {
+        [view setValue:@NO forKey:@"drawsBackground"];
+        CHECK([[view valueForKey:@"drawsBackground"] isEqual:@NO], "the drawsBackground key reads back NO");
+    } @catch (NSException *exception) {
+        CHECK(NO, "setting the drawsBackground key raised %s", [[exception name] UTF8String]);
+    }
+    CHECK([gBackendCalls containsObject:@"drawsBackground=0"], "the backend hears that the background is off");
+    }
+    [WKWebView _setBackendClass:nil];
+}
+
 int main(void) {
     @autoreleasepool {
         testInitialState();
@@ -558,6 +583,7 @@ int main(void) {
         testPreferencesAndConfiguration();
         testDataStore();
         testBackendSeam();
+        testQuirkDrawsBackgroundKey();
     }
     if (failures) {
         printf("FAILED %d\n", failures);

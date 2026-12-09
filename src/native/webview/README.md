@@ -3,7 +3,7 @@
 This Linux helper reuses WebKitGTK 6.0 outside the Mach-O process. `WKWebView`
 connects to the host launcher through a private Unix socket. The `pomlet` launcher passes its listener as descriptor 3 to one native host; that host
 accepts view and data-store lease connections. `protocol.h` defines
-version-11 bounded big-endian frames; never log their contents or put navigation data on
+version-12 bounded big-endian frames; never log their contents or put navigation data on
 command lines.
 
 The helper embeds its GTK surface in a Cocoa X11 child, loads HTML and GET

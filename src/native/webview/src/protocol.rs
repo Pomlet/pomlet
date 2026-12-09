@@ -11,7 +11,7 @@ use thiserror::Error;
 use zerocopy::big_endian::{U32, U64};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-pub const VERSION: u32 = 11;
+pub const VERSION: u32 = 12;
 /// Bytes of a `TransientFor` handle.
 pub const MAX_HANDLE: usize = 256;
 pub const MAX_PAYLOAD: usize = 16 << 20;
@@ -115,6 +115,8 @@ pub enum Command {
     /// macOS virtual key code, pressed.
     Key { code: u32, pressed: bool },
     Focus(bool),
+    /// Whether the page draws its default background; otherwise it is transparent.
+    DrawsBackground(bool),
 }
 
 #[derive(FromBytes, KnownLayout, Immutable, Unaligned)]
@@ -305,6 +307,7 @@ pub fn decode(opcode: u32, payload: &[u8]) -> Result<Command> {
             Command::Key { code, pressed: flag(opcode, fields.u32()?)? }
         }
         20 => Command::Focus(flag(opcode, fields.u32()?)?),
+        21 => Command::DrawsBackground(flag(opcode, fields.u32()?)?),
         _ => return Err(ProtocolError::UnknownOpcode(opcode)),
     };
     fields.finish()?;
@@ -495,6 +498,8 @@ mod tests {
         assert_eq!(decode(18, &be(&[0, 0, (-1000i32) as u32])), Ok(Command::Scroll { precise: false, dx: 0, dy: -1000 }));
         assert_eq!(decode(19, &be(&[0x24, 1])), Ok(Command::Key { code: 0x24, pressed: true }));
         assert_eq!(decode(20, &be(&[0, 0])), Err(ProtocolError::Malformed(20)));
+        assert_eq!(decode(21, &be(&[0])), Ok(Command::DrawsBackground(false)));
+        assert_eq!(decode(21, &be(&[2])), Err(ProtocolError::Invalid(21)));
         assert_eq!(decode(13, &be(&[1])), Err(ProtocolError::UnknownOpcode(13)));
     }
 
