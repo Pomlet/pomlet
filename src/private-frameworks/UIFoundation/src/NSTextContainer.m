@@ -68,6 +68,7 @@ static NSString *const _NSTextContainerViewFrameDidChangeNotification =
     _layoutManager = nil;
     _lineFragmentPadding = NSTextContainerDefaultLineFragmentPadding;
     NS_EXTRA(NSTextContainer, self)->_maximumNumberOfLines = 0;
+    NS_EXTRA(NSTextContainer, self)->_lineBreakMode = NSLineBreakByWordWrapping;
     NS_EXTRA(NSTextContainer, self)->_widthTracksTextView = NO;
     NS_EXTRA(NSTextContainer, self)->_heightTracksTextView = NO;
     return self;
@@ -293,6 +294,15 @@ static NSString *const _NSTextContainerViewFrameDidChangeNotification =
 
 - (void) setMaximumNumberOfLines: (NSUInteger) maximumNumberOfLines {
     NS_EXTRA(NSTextContainer, self)->_maximumNumberOfLines = maximumNumberOfLines;
+}
+
+// The last line's break mode is stored for callers; layout does not truncate the last line yet.
+- (NSLineBreakMode) lineBreakMode {
+    return NS_EXTRA(NSTextContainer, self)->_lineBreakMode;
+}
+
+- (void) setLineBreakMode: (NSLineBreakMode) lineBreakMode {
+    NS_EXTRA(NSTextContainer, self)->_lineBreakMode = lineBreakMode;
 }
 
 - (BOOL) isSimpleRectangularTextContainer {
