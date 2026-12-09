@@ -821,6 +821,9 @@ struct _CGLContextObject {
     int paced;
     struct cgl_swap_pacer pacer;
     CGLPixelFormatObj pixel_format;
+    // The pixel format has no kCGLPFADoubleBuffer: drawing goes to the front
+    // buffer, so glFlush and glFinish present it.
+    int single_buffered;
     // The OpenGL profile requested (kCGLOGLPVersion_*); 0 is a legacy context.
     GLint profile;
     // What glGetString and friends report for the profile (see the profile
@@ -2404,6 +2407,10 @@ static CGLError createContext(CGLPixelFormatObj pixelFormat, CGLContextObj share
     context->pacer.period_ns = cgl_period_ns_from_millihertz(0);
     context->pacer.last_ns = 0;
     context->pixel_format = pixelFormat ? CGLRetainPixelFormat(pixelFormat) : NULL;
+    GLint double_buffered = 1;
+    if (pixelFormat)
+        CGLDescribePixelFormat(pixelFormat, 0, kCGLPFADoubleBuffer, &double_buffered);
+    context->single_buffered = !double_buffered;
     context->profile = profile == kCGLOGLPVersion_Legacy ? 0 : profile;
     pthread_mutex_init(&context->profile_lock, NULL);
     context->profile_strings = NULL;
@@ -2594,6 +2601,10 @@ CGLError CGLUnlockContext(CGLContextObj context) {
     return kCGLNoError;
 }
 
+// Set while flushDrawable finishes the frame it swaps: that glFinish must not
+// present a single-buffered context again (see presentFrontBuffer).
+static __thread int t_presenting;
+
 static CGLError flushDrawable(CGLContextObj context) {
     EGLSurface surf = atomic_load_explicit(&context->egl_surface, memory_order_acquire);
     if (surf == EGL_NO_SURFACE) {
@@ -2608,7 +2619,9 @@ static CGLError flushDrawable(CGLContextObj context) {
     pthread_mutex_unlock(&g_bindingMutex);
     if (!bound_here)
         return kCGLBadContext;
+    t_presenting = 1;
     glFinish();
+    t_presenting = 0;
     // Re-check after glFinish() in case CGLDestroyWindow cleared the surface concurrently
     EGLSurface surf_after = atomic_load_explicit(&context->egl_surface, memory_order_acquire);
     if (surf_after == EGL_NO_SURFACE || surf_after != surf) {
@@ -4877,14 +4890,33 @@ static void releaseTextureBindings(CGLContextObj context, GLuint texture) {
         host_glDeleteTextures(unusedCount, unused);
 }
 
+// A single-buffered context draws into the front buffer, where a flush makes
+// the drawing visible (Apple Technical Q&A QA1158: glFlush and glFinish are
+// equivalent to a swap). An EGL window surface shows nothing before a swap,
+// so the flush swaps. Without a window drawable nothing is shown, and the
+// flush stays a flush.
+static void presentFrontBuffer(void) {
+    CGLContextObj context = CGLGetCurrentContext();
+    if (t_presenting || context == NULL || !context->single_buffered)
+        return;
+    EGLSurface surface = atomic_load_explicit(&context->egl_surface, memory_order_acquire);
+    // The fallback pbuffer is replaced under the context's lock, which an application may hold
+    // here; a stale read only costs one needless swap.
+    if (surface == EGL_NO_SURFACE || surface == __atomic_load_n(&context->fallback_pbuffer, __ATOMIC_RELAXED))
+        return;
+    CGLFlushDrawable(context);
+}
+
 void override_glFlush(void) {
     writeBackCurrentContext();
     host_glFlush();
+    presentFrontBuffer();
 }
 
 void override_glFinish(void) {
     writeBackCurrentContext();
     host_glFinish();
+    presentFrontBuffer();
 }
 
 // The copies are made before the fence, so waiting for it covers them.
