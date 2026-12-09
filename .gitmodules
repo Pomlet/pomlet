@@ -96,7 +96,7 @@
 	url = https://github.com/darlinghq/darling-expat.git
 [submodule "src/external/sqlite"]
 	path = src/external/sqlite
-	url = https://github.com/darlinghq/darling-sqlite.git
+	url = https://github.com/pomlet/darling-sqlite.git
 [submodule "src/external/libauto"]
 	path = src/external/libauto
 	url = https://github.com/darlinghq/darling-libauto.git
@@ -286,7 +286,7 @@
 	url = https://github.com/pomlet/darling-opendirectory.git
 [submodule "src/external/iokitd"]
 	path = src/external/iokitd
-	url = https://github.com/darlinghq/darling-iokitd.git
+	url = https://github.com/pomlet/darling-iokitd.git
 [submodule "src/external/OpenAL"]
 	path = src/external/OpenAL
 	url = https://github.com/darlinghq/darling-openal.git
