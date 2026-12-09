@@ -187,7 +187,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
             ("Type", "Application".to_owned()),
             ("Name", bundle.name.clone()),
             ("Comment", format!("{} for Mac through Pomlet", bundle.name)),
-            ("Exec", format!("{command} open --app {} %u", bundle.identifier)),
+            ("Exec", format!("{command} open --notify --app {} %u", bundle.identifier)),
             ("Icon", icon),
             ("Terminal", "false".to_owned()),
             ("StartupWMClass", bundle.identifier.clone()),

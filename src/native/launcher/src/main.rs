@@ -45,6 +45,9 @@ enum Command {
         app: Option<String>,
         #[arg(value_name = "FILE|URL")]
         item: Option<OsString>,
+        /// Report a failure to open as a desktop notification.
+        #[arg(long)]
+        notify: bool,
     },
     /// Quit a running application, or all of them.
     Stop {
@@ -92,8 +95,12 @@ fn main() -> ExitCode {
         paths::migrate_legacy();
         paths::profile()
     });
+    let failed_to_open = match &cli.command {
+        Command::Open { app, notify: true, .. } => Some(app.clone().unwrap_or_else(|| "the application".into())),
+        _ => None,
+    };
     let result = match cli.command {
-        Command::Open { app, item } => session::open(&profile, app.as_deref(), item.as_deref().map(Opened::parse).as_ref()),
+        Command::Open { app, item, .. } => session::open(&profile, app.as_deref(), item.as_deref().map(Opened::parse).as_ref()),
         Command::Stop { app } => session::stop(&profile, app.as_deref()),
         Command::List => session::list(&profile),
         Command::Status => session::status(&profile),
@@ -107,7 +114,16 @@ fn main() -> ExitCode {
         Ok(code) => code,
         Err(error) => {
             eprintln!("pomlet: {error:#}");
+            if let Some(app) = failed_to_open {
+                notify_failure(&format!("Could not open {app}"), &format!("{error:#}"));
+            }
             ExitCode::from(2)
         }
     }
+}
+
+/// Shows an error where a launch from the application menu, which has no terminal, can see it;
+/// silent without a notification daemon.
+fn notify_failure(summary: &str, body: &str) {
+    let _ = notify_rust::Notification::new().appname("Pomlet").summary(summary).body(body).icon("dialog-error").show();
 }
