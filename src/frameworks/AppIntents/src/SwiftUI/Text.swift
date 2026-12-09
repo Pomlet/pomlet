@@ -35,20 +35,57 @@ import CoreText
         public static let black = Self(value: 0.62)
     }
     public enum Design: Hashable { case `default`, serif, rounded, monospaced }
+    public enum TextStyle: CaseIterable, Hashable {
+        case largeTitle, title, title2, title3, headline, subheadline, body, callout, footnote, caption, caption2
+
+        // macOS has no Dynamic Type, so each style has one size.
+        var size: CGFloat {
+            switch self {
+            case .largeTitle: 26
+            case .title: 22
+            case .title2: 17
+            case .title3: 15
+            case .headline, .body: 13
+            case .callout: 12
+            case .subheadline: 11
+            case .footnote, .caption, .caption2: 10
+            }
+        }
+
+        var weight: Weight {
+            switch self {
+            case .headline: .bold
+            case .caption2: .medium
+            default: .regular
+            }
+        }
+    }
     public static func system(size: CGFloat, weight: Weight? = nil, design: Design? = nil) -> Font {
         Font(provider: AnyFontBox(size: size, weight: weight ?? .regular, design: design ?? .default))
     }
-    public static var largeTitle: Font { .system(size: 26) }
-    public static var title: Font { .system(size: 22) }
-    public static var title2: Font { .system(size: 17) }
-    public static var title3: Font { .system(size: 15) }
-    public static var headline: Font { .system(size: 13, weight: .bold) }
-    public static var subheadline: Font { .system(size: 11) }
-    public static var body: Font { .system(size: 13) }
-    public static var callout: Font { .system(size: 12) }
-    public static var footnote: Font { .system(size: 10) }
-    public static var caption: Font { .system(size: 10) }
-    public static var caption2: Font { .system(size: 10, weight: .medium) }
+    public static func system(_ style: TextStyle, design: Design? = nil, weight: Weight? = nil) -> Font {
+        .system(size: style.size, weight: weight ?? style.weight, design: design)
+    }
+    public static func custom(_ name: String, size: CGFloat) -> Font {
+        Font(provider: AnyFontBox(size: size, weight: .regular, design: .default, nativeFont: NSFont(name: name, size: size)))
+    }
+    public static func custom(_ name: String, size: CGFloat, relativeTo textStyle: TextStyle) -> Font {
+        .custom(name, size: size)
+    }
+    public static func custom(_ name: String, fixedSize: CGFloat) -> Font {
+        .custom(name, size: fixedSize)
+    }
+    public static var largeTitle: Font { .system(.largeTitle) }
+    public static var title: Font { .system(.title) }
+    public static var title2: Font { .system(.title2) }
+    public static var title3: Font { .system(.title3) }
+    public static var headline: Font { .system(.headline) }
+    public static var subheadline: Font { .system(.subheadline) }
+    public static var body: Font { .system(.body) }
+    public static var callout: Font { .system(.callout) }
+    public static var footnote: Font { .system(.footnote) }
+    public static var caption: Font { .system(.caption) }
+    public static var caption2: Font { .system(.caption2) }
     public init(_ font: CTFont) {
         let nativeFont = unsafeBitCast(font, to: NSFont.self)
         provider = AnyFontBox(size: nativeFont.pointSize, weight: .regular, design: .default, nativeFont: nativeFont)
@@ -57,6 +94,24 @@ import CoreText
         Font(provider: AnyFontBox(size: provider.size, weight: weight, design: provider.design, nativeFont: provider.nativeFont, weightOverride: true))
     }
     public func bold() -> Font { weight(.bold) }
+    public func italic() -> Font {
+        native(NSFontManager.shared.convert(resolvedFont, toHaveTrait: .italicFontMask))
+    }
+    public func monospaced() -> Font {
+        native(provider.nativeFont.map { NSFontManager.shared.convert($0, toHaveTrait: .fixedPitchFontMask) }
+            ?? NSFont.monospacedSystemFont(ofSize: provider.size, weight: provider.weight.value))
+    }
+    public func monospacedDigit() -> Font {
+        provider.nativeFont == nil ? native(NSFont.monospacedDigitSystemFont(ofSize: provider.size, weight: provider.weight.value)) : self
+    }
+
+    var resolvedFont: NSFont {
+        provider.nativeFont ?? NSFont.systemFont(ofSize: provider.size, weight: provider.weight.value)
+    }
+
+    private func native(_ font: NSFont) -> Font {
+        Font(provider: AnyFontBox(size: font.pointSize, weight: provider.weight, design: provider.design, nativeFont: font, weightOverride: provider.weightOverride))
+    }
     public static func == (lhs: Font, rhs: Font) -> Bool {
         lhs.provider.size == rhs.provider.size && lhs.provider.weight == rhs.provider.weight && lhs.provider.design == rhs.provider.design && lhs.provider.nativeFont?.fontName == rhs.provider.nativeFont?.fontName && lhs.provider.weightOverride == rhs.provider.weightOverride
     }
@@ -67,6 +122,14 @@ import CoreText
         hasher.combine(provider.nativeFont?.fontName)
         hasher.combine(provider.weightOverride)
     }
+}
+
+// macOS has no Dynamic Type, so a scaled metric keeps its base value.
+@propertyWrapper public struct ScaledMetric<Value: BinaryFloatingPoint>: DynamicProperty {
+    public let wrappedValue: Value
+
+    public init(wrappedValue: Value, relativeTo textStyle: Font.TextStyle) { self.wrappedValue = wrappedValue }
+    public init(wrappedValue: Value) { self.wrappedValue = wrappedValue }
 }
 
 @frozen public struct LocalizedStringKey: Equatable, ExpressibleByStringInterpolation {
