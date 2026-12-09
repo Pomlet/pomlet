@@ -128,11 +128,10 @@ static void run(unsigned entry) {
             verifyLifecycle([child frame].size.width == 125 && [leaf frame].size.width == 125,
                 "window/root entry applies pending width change");
         else
-            // Native also resolves parent-owned geometry for a child entry.
-            // Darling's existing local solver cannot yet do that without a
-            // parent layout callback; this fixture gates phase/dispatch only.
-            printf("DIAGNOSTIC child-entry sizing child=%.9g nativeExpected=125\n",
-                (double)[child frame].size.width);
+            // Native also resolves the child's own frame from its constraints in the
+            // parent, without a layout callback of the parent.
+            verifyLifecycle([child frame].size.width == 125 && [leaf frame].size.width == 125,
+                "child entry applies its own pending width");
     } else {
         verifyLifecycle(root->layouts == 0 && child->layouts == 0 && leaf->layouts == 0,
             "update-only entry never invokes layout");
