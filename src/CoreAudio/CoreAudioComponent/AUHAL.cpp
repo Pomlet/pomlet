@@ -326,6 +326,15 @@ OSStatus AUHAL::SetProperty(AudioUnitPropertyID inID, AudioUnitScope inScope, Au
 			m_renderQuality = quality > INT32_MAX ? kRenderQuality_Medium : quality;
 			return noErr;
 		}
+		case kAudioOutputUnitProperty_StartTimestampsAtZero:
+		{
+			if (inScope != kAudioUnitScope_Global)
+				return kAudioUnitErr_InvalidScope;
+			ca_require(inData && inDataSize == sizeof(UInt32), InvalidPropertyValue);
+			memcpy(&m_startTimestampsAtZero, inData, sizeof(m_startTimestampsAtZero));
+			PropertyChanged(inID, inScope, inElement);
+			return noErr;
+		}
 		case kAudioDevicePropertyBufferFrameSize:
 		{
 			// An input-only unit sizes its input device's IO cycle.
@@ -416,6 +425,14 @@ OSStatus AUHAL::GetPropertyInfo(AudioUnitPropertyID inID, AudioUnitScope inScope
 			outWritable = true;
 			return noErr;
 		}
+		case kAudioOutputUnitProperty_StartTimestampsAtZero:
+		{
+			if (inScope != kAudioUnitScope_Global)
+				return kAudioUnitErr_InvalidScope;
+			outDataSize = sizeof(UInt32);
+			outWritable = true;
+			return noErr;
+		}
 		case kAudioDevicePropertyBufferFrameSize:
 		{
 			outDataSize = sizeof(UInt32);
@@ -465,6 +482,13 @@ OSStatus AUHAL::GetProperty(AudioUnitPropertyID inID, AudioUnitScope inScope, Au
 			if (inScope != kAudioUnitScope_Global)
 				return kAudioUnitErr_InvalidScope;
 			memcpy(outData, &m_renderQuality, sizeof(m_renderQuality));
+			return noErr;
+		}
+		case kAudioOutputUnitProperty_StartTimestampsAtZero:
+		{
+			if (inScope != kAudioUnitScope_Global)
+				return kAudioUnitErr_InvalidScope;
+			memcpy(outData, &m_startTimestampsAtZero, sizeof(m_startTimestampsAtZero));
 			return noErr;
 		}
 		case kAudioDevicePropertyBufferFrameSize:

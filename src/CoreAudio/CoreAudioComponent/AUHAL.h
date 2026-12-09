@@ -82,6 +82,9 @@ protected:
 	// kAudioUnitProperty_RenderQuality. The units of the macOS HAL output family use it for their format
 	// converter; this unit renders in the device format and keeps the value for clients only.
 	UInt32 m_renderQuality = kRenderQuality_Medium;
+	// kAudioOutputUnitProperty_StartTimestampsAtZero. Either value gives the same timestamps here: the
+	// HAL's stream sample time already starts at zero when the unit's IO starts.
+	UInt32 m_startTimestampsAtZero = 1;
 
 	AudioDeviceID m_outputDevice, m_inputDevice;
 	AudioDeviceIOProcID m_outputProcID = 0, m_inputProcID = 0;
