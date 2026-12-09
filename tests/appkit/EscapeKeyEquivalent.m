@@ -49,6 +49,17 @@ static void check(BOOL value, const char *name) {
 }
 @end
 
+// Handles Escape itself, then lets NSWindow have it as well.
+@interface CancellingWindow : NSWindow
+@property unsigned cancels;
+@end
+@implementation CancellingWindow
+- (void) cancelOperation: (id) sender {
+    ++self.cancels;
+    [super cancelOperation: sender];
+}
+@end
+
 @interface Target : NSObject
 @property unsigned clicks;
 @end
@@ -108,6 +119,18 @@ int main(void) {
 
         [window sendEvent: key(window, @".", NSEventModifierFlagCommand)];
         check(container.cancels == 2, "so does Command-.");
+
+        // QUIRK test: NSWindow implements cancelOperation: (see NSWindow.m).
+        check([NSWindow instancesRespondToSelector: @selector(cancelOperation:)], "NSWindow responds to cancelOperation:");
+        CancellingWindow *cancelling = [[CancellingWindow alloc] initWithContentRect: NSMakeRect(0, 0, 300, 200)
+                                                                           styleMask: NSWindowStyleMaskTitled
+                                                                             backing: NSBackingStoreBuffered
+                                                                               defer: YES];
+        InterpretingView *inside = [[[InterpretingView alloc] initWithFrame: NSMakeRect(0, 0, 300, 200)] autorelease];
+        [[cancelling contentView] addSubview: inside];
+        [cancelling makeFirstResponder: inside];
+        [cancelling sendEvent: key(cancelling, @"\033", 0)];
+        check(cancelling.cancels == 1, "a window subclass passes cancelOperation: to super");
     }
     printf("PASS EscapeKeyEquivalent (%u checks)\n", checks);
     return 0;
