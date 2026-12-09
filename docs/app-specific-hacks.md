@@ -20,6 +20,7 @@ when the generic fix lands.
 | SwiftUI and Swift-overlay symbols defined because Word imports them, including `Log.runtimeIssues`. | `src/frameworks/AppIntents/src/SwiftUICompatibility.c`; `tools/swiftui-aliases` checks a closure for more | A real SwiftUI runtime, or overlay stubs generated from the SDK. |
 | Built-in drawings only for the SF Symbols Word's default views use. | `src/frameworks/AppIntents/src/SwiftUI/Image.swift` (`NativeSymbolBuiltins`) | Load a symbol catalog, or draw the whole public symbol set. |
 | Swift AppKit overlay symbols needed for recent Office to load. | `src/external/cocotron/AppKit/SwiftCompatibility.m` | Complete the AppKit Swift overlay from the SDK. |
+| `-[NSView backgroundColor]`/`setBackgroundColor:`, which Office's Open window sends to a plain layer-backed view; public AppKit documents no such method. | `src/external/cocotron/AppKit/NSView+OfficeBackgroundColor.m` | Black-box check on macOS whether a plain NSView responds to it; then keep it as a `QUIRK:` or remove it. |
 | Only the vImage operations Office calls. | `src/frameworks/Accelerate/vImage/src/vImagePixelOperations.c` | Implement vImage by family, tested against the SDK headers. |
 | `csrutil` exists because Word launches it with `-[NSTask launch]`. | `src/tools/csrutil.c` | Ship the full set of macOS command-line tools that applications commonly spawn. |
 | `WKContentWorld` identity semantics written for Office's comparisons. | `src/frameworks/WebKit/src/WKUserScript.m` | Verify against macOS WebKit; keep if it matches. |
