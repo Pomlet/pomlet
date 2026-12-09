@@ -145,6 +145,32 @@ static bool openPrefixDirNoFollow(int* fd, const char* rel)
 	return true;
 }
 
+// Creates the last component of rel in the prefix when it is missing and its parent, found without
+// following links, is a directory owned by uid; *fd is then the new directory. A directory missing
+// from the prefix shows the read-only copy of the installed system tree, which nobody can write to.
+static bool createPrefixDir(const char* prefix, const char* rel, uid_t uid, int* fd)
+{
+	char parent[PATH_MAX];
+	const char* name = strrchr(rel, '/');
+	struct stat st;
+	int parentFd;
+
+	if (name == NULL || snprintf(parent, sizeof(parent), "%.*s", (int) (name - rel), rel) >= (int) sizeof(parent))
+		return false;
+	name++;
+	parentFd = open(prefix, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+	if (parentFd < 0 || !openPrefixDirNoFollow(&parentFd, parent))
+		return false;
+	if (fstat(parentFd, &st) != 0 || st.st_uid != uid || mkdirat(parentFd, name, 01777) != 0)
+	{
+		close(parentFd);
+		return false;
+	}
+	*fd = openat(parentFd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+	close(parentFd);
+	return *fd >= 0;
+}
+
 int launcherEnsureSharedTmpModes(const char* prefix, uid_t uid)
 {
 	static const char* const dirs[] = { "private/tmp", "private/var/tmp", "var/tmp" };
@@ -157,7 +183,7 @@ int launcherEnsureSharedTmpModes(const char* prefix, uid_t uid)
 
 		if (fd < 0)
 			return changed;
-		if (!openPrefixDirNoFollow(&fd, dirs[i]))
+		if (!openPrefixDirNoFollow(&fd, dirs[i]) && !createPrefixDir(prefix, dirs[i], uid, &fd))
 			continue;
 		if (fstat(fd, &st) == 0 && st.st_uid == uid && (st.st_mode & 07777) != 01777
 			&& fchmod(fd, 01777) == 0)

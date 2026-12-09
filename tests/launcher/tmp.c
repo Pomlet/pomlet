@@ -157,7 +157,9 @@ int main(void)
 		dir("sticky/var", 0755);
 		dir("sticky/var/tmp", 0755);
 		at(p, sizeof(p), "sticky");
-		CHECK(launcherEnsureSharedTmpModes(p, me) == 2);       // private/var/tmp does not exist
+		CHECK(launcherEnsureSharedTmpModes(p, me) == 3);       // private/var/tmp is created
+		at(p, sizeof(p), "sticky/private/var/tmp");
+		CHECK(stat(p, &st) == 0 && S_ISDIR(st.st_mode) && (st.st_mode & 07777) == 01777);
 		at(p, sizeof(p), "sticky/private/tmp");
 		CHECK(stat(p, &st) == 0 && (st.st_mode & 07777) == 01777);
 		at(p, sizeof(p), "sticky/var/tmp");
@@ -167,10 +169,20 @@ int main(void)
 		at(p, sizeof(p), "sticky");
 		CHECK(launcherEnsureSharedTmpModes(p, me) == 0);       // already right
 		CHECK(launcherEnsureSharedTmpModes(p, me + 1) == 0);   // not the user's: left alone
-		dir("sticky/private/var/tmp", 0755);
+		at(p, sizeof(p), "sticky/private/var/tmp");
+		chmod(p, 0755);
+		at(p, sizeof(p), "sticky");
 		CHECK(launcherEnsureSharedTmpModes(p, me) == 1);
 		at(p, sizeof(p), "sticky/private/var/tmp");
 		CHECK(stat(p, &st) == 0 && (st.st_mode & 07777) == 01777);
+
+		// a missing one is created only in a parent owned by the user
+		dir("unowned", 0700);
+		dir("unowned/private", 0755);
+		at(p, sizeof(p), "unowned");
+		CHECK(launcherEnsureSharedTmpModes(p, me + 1) == 0);
+		at(p, sizeof(p), "unowned/private/tmp");
+		CHECK(lstat(p, &st) != 0);
 
 		// links are not followed: a link as tmp, and a link in place of private
 		dir("linky", 0700);
