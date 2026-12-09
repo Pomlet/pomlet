@@ -1,6 +1,10 @@
 #!/bin/sh
 set -e
 
+# debuild expects the packaging in ./debian.
+rm -rf debian
+cp -r packaging/debian debian
+
 DATE=$(date +%Y%m%d)
 rm -f debian/changelog
 DISTRO=${DEB_DISTRO:-"$(lsb_release -cs)"}

@@ -7,15 +7,15 @@ src="${DARLING_SRC:-/src}"
 
 mkdir -p $HOME/rpmbuild/SOURCES
 
-if [ -e "$src/rpm/SOURCES/darling.tar.gz" ]; then
-  ln -sf "$src/rpm/SOURCES/darling.tar.gz" $HOME/rpmbuild/SOURCES/
+if [ -e "$src/packaging/rpm/SOURCES/darling.tar.gz" ]; then
+  ln -sf "$src/packaging/rpm/SOURCES/darling.tar.gz" $HOME/rpmbuild/SOURCES/
 else
   # Preparing tarball
   tar --transform "s|^\./|./darling/|" -cf $HOME/rpmbuild/SOURCES/darling.tar.gz -C "$src" --exclude=.git --exclude SOURCES --exclude SRPMS --exclude RPMS --exclude BUILD .
 fi
 
-if [ -e "$src/rpm/SOURCES/darling-macho-deps.tar.gz" ]; then
-  ln -sf "$src/rpm/SOURCES/darling-macho-deps.tar.gz" $HOME/rpmbuild/SOURCES/
+if [ -e "$src/packaging/rpm/SOURCES/darling-macho-deps.tar.gz" ]; then
+  ln -sf "$src/packaging/rpm/SOURCES/darling-macho-deps.tar.gz" $HOME/rpmbuild/SOURCES/
 else
   tar --transform "s|^\./|darling-macho-deps/|" -cf $HOME/rpmbuild/SOURCES/darling-macho-deps.tar.gz -C "$src/tools/rpm" .
 fi
@@ -48,8 +48,8 @@ for ((i = 0; i < ${#args[@]}; i++)); do
   esac
 done
 
-if ! packages="$(rpmspec -q --qf '%{name}\n' "${spec_args[@]}" "$src/rpm/SPECS/darling.spec")"; then
-  echo "build.bsh: rpmspec could not read $src/rpm/SPECS/darling.spec with: ${spec_args[*]}" >&2
+if ! packages="$(rpmspec -q --qf '%{name}\n' "${spec_args[@]}" "$src/packaging/rpm/SPECS/darling.spec")"; then
+  echo "build.bsh: rpmspec could not read $src/packaging/rpm/SPECS/darling.spec with: ${spec_args[*]}" >&2
   exit 1
 fi
 if grep -qx darling-cli <<<"$packages"; then
@@ -59,13 +59,13 @@ else
 fi
 
 if [ "$macho" = 1 ]; then
-  rpmbuild -bb "$@" "$src/rpm/SPECS/darling-macho-deps.spec"
+  rpmbuild -bb "$@" "$src/packaging/rpm/SPECS/darling-macho-deps.spec"
   sudo rpm -U --force $HOME/rpmbuild/RPMS/noarch/darling-macho-deps*.rpm
 fi
 
-#spectool -g -R "$src/rpm/SPECS/darling.spec"
-rpmbuild -bb "$@" "$src/rpm/SPECS/darling.spec"
+#spectool -g -R "$src/packaging/rpm/SPECS/darling.spec"
+rpmbuild -bb "$@" "$src/packaging/rpm/SPECS/darling.spec"
 
 if [ "$macho" = 1 ]; then
-  rpmbuild -bb "$@" "$src/rpm/SPECS/darling-cli-devenv.spec"
+  rpmbuild -bb "$@" "$src/packaging/rpm/SPECS/darling-cli-devenv.spec"
 fi

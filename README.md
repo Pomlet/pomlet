@@ -161,6 +161,6 @@ Pomlet's own components are MIT-licensed ([LICENSE-MIT](LICENSE-MIT)): the
 launcher and native helpers in `src/native/launcher`, `src/native/webview`,
 `src/native/auth-session` and `src/native/keystore`, the Auto Layout solver in
 `src/external/cocotron/AppKit/LayoutEngine`, and the Nix packaging in
-`nix/`. Darling and Pomlet's changes to it are GNU GPL 3.0
+`packaging/nix/`. Darling and Pomlet's changes to it are GNU GPL 3.0
 ([LICENSE](LICENSE)); submodules carry their own licenses. See
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

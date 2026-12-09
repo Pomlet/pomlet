@@ -18,4 +18,4 @@ RUN rm /darling.spec
 
 RUN mkdir -p /root/rpmbuild/SOURCES
 
-CMD bash -xv /src/rpm/build.bsh
+CMD bash -xv /src/packaging/rpm/build.bsh

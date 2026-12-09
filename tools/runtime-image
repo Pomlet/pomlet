@@ -14,9 +14,9 @@ import subprocess
 REPO = Path(__file__).resolve().parent.parent
 # The image copies the installed tree in layers, ordered from rarely to often
 # changed, so a rebuild after a framework fix stores only the last layer again. Paths are relative
-# to Darling's libexec directory; whatever no layer names goes into `system`. nix/darling.nix splits
+# to Darling's libexec directory; whatever no layer names goes into `system`. packaging/nix/darling.nix splits
 # its components the same way.
-LAYERS = json.loads((REPO / 'nix/runtime-layers.json').read_text())
+LAYERS = json.loads((REPO / 'packaging/nix/runtime-layers.json').read_text())
 # Resolve the Ubuntu package behind every shared library the native ELF files
 # load, and behind the libraries Darling's Mach-O bridges load (listed by elfdep).
 SCAN = r'''
@@ -38,7 +38,7 @@ def main():
     parser.add_argument('--tag', default='localhost/pomlet-runtime:latest')
     parser.add_argument('--builder', default='localhost/pomlet-darling-build:latest')
     parser.add_argument('--cpus', default='2')
-    parser.add_argument('--install-only', action='store_true', help='stop after installing into OUTPUT/root, e.g. for nix/runtime-image.nix')
+    parser.add_argument('--install-only', action='store_true', help='stop after installing into OUTPUT/root, e.g. for packaging/nix/runtime-image.nix')
     args = parser.parse_args()
     build = args.build.resolve(strict=True)
     # Mount the trees where CMake configured them; install scripts use absolute paths.

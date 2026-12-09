@@ -6,8 +6,8 @@ let
     pname = "pomlet";
     version = "0.1.0";
     src = lib.fileset.toSource {
-      root = ../src/native/launcher;
-      fileset = lib.fileset.unions [ ../src/native/launcher/Cargo.toml ../src/native/launcher/Cargo.lock ../src/native/launcher/src ];
+      root = ../../src/native/launcher;
+      fileset = lib.fileset.unions [ ../../src/native/launcher/Cargo.toml ../../src/native/launcher/Cargo.lock ../../src/native/launcher/src ];
     };
     strictDeps = true;
   };
@@ -26,7 +26,7 @@ runCommand "pomlet-0.1.0" {
     mainProgram = "pomlet";
   };
 } ''
-  install -Dm644 ${../src/native/launcher/data/pomlet-installer.desktop} $out/share/applications/pomlet-installer.desktop
+  install -Dm644 ${../../src/native/launcher/data/pomlet-installer.desktop} $out/share/applications/pomlet-installer.desktop
   substituteInPlace $out/share/applications/pomlet-installer.desktop --replace-fail "Exec=pomlet " "Exec=$out/bin/pomlet "
   # Distribution defaults, below any choice the user makes: packages open in the installer.
   { echo "[Default Applications]"; printf "%s\n" ${lib.concatMapStringsSep " " (type: "${type}=pomlet-installer.desktop") [ "application/x-xar" "application/vnd.apple.installer+xml" "application/x-apple-diskimage" ]}; } > $out/share/applications/mimeapps.list

@@ -1,7 +1,7 @@
-# Darling's install tree, runnable on the host or in nix/runtime-image.nix.
+# Darling's install tree, runnable on the host or in packaging/nix/runtime-image.nix.
 # `root` is Darling's `cmake --install` tree (`tools/runtime-image BUILD --output DIR --install-only` writes
 # DIR/root). Its Linux programs find every library they link or Darling's Mach-O bridges load in Nix.
-# The tree is split into components (nix/runtime-layers.json), each its own store path, which `join`
+# The tree is split into components (packaging/nix/runtime-layers.json), each its own store path, which `join`
 # combines; a framework fix then adds only a new frameworks component.
 { lib, stdenv, fetchurl, autoPatchelfHook
 , libglvnd, libGLU, wayland, libxkbcommon, libx11, libxcursor, libxext, libxi, libxrandr, libxkbfile

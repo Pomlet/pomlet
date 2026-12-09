@@ -16,7 +16,7 @@ class Packaging(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix='darling-debian-')
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        shutil.copytree(ROOT / 'debian', self.root / 'debian')
+        shutil.copytree(ROOT / 'packaging/debian', self.root / 'debian')
         (self.root / 'debbuild').mkdir()
         (self.root / 'debbuild-native').mkdir()
         (self.root / 'debian/changelog').write_text(

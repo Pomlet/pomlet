@@ -11,14 +11,14 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      packages = import ./nix { inherit pkgs; craneLib = crane.mkLib pkgs; };
+      packages = import ./packaging/nix { inherit pkgs; craneLib = crane.mkLib pkgs; };
     in
     {
       packages.${system} = {
         inherit (packages) pomlet webview auth-session keystore;
         default = packages.pomlet;
       };
-      nixosModules.default = import ./nix/module.nix self;
+      nixosModules.default = import ./packaging/nix/module.nix self;
       apps.${system}.default = {
         type = "app";
         program = "${packages.pomlet}/bin/pomlet";

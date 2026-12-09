@@ -8,7 +8,7 @@ pomlet *args:
 # Build the launcher and native sign-in helpers with Nix.
 [group('launcher')]
 pomlet-package:
-    nix-build nix -A pomlet
+    nix-build packaging/nix -A pomlet
 
 # Pack the launcher and native helpers of a commit, with vendored crates, as the source of the distribution packages.
 [group('launcher')]
@@ -75,7 +75,7 @@ runtime-image build="build" output="build/runtime" tag="localhost/pomlet-runtime
 darling-nix build="build" output="build/runtime-nix":
     rm -rf "{{output}}"
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --install-only
-    nix-build nix -A darling -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/darling"
+    nix-build packaging/nix -A darling -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/darling"
 
 # The layer is a plain store path that no Darling update rebuilds; build/app-layers/NAME keeps it alive.
 [doc('Install macOS .pkg files once into an app layer, e.g. `just app-layer ~/Downloads/App.pkg`.')]
@@ -87,7 +87,7 @@ app-layer +packages:
     stored=$(for package in "$@"; do printf '(builtins.storePath %s) ' "$(nix-store --add-fixed sha256 "$package")"; done)
     name=$(basename "$1" .pkg | sed -E 's/^[0-9a-z]{32}-//' | tr -c 'A-Za-z0-9+._?=\n-' '-')
     mkdir -p build/app-layers
-    NIXPKGS_ALLOW_UNFREE=1 nix-build nix -A app-layer -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
+    NIXPKGS_ALLOW_UNFREE=1 nix-build packaging/nix -A app-layer -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
         --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg macPackages "[ $stored]" -o build/app-layers/capture
     capture=$(readlink -f build/app-layers/capture)
     layer=$(nix store add-path --name "pomlet-app-$name" "$capture")
@@ -106,13 +106,13 @@ pomlet-bundle output *layers:
     output=$1
     shift
     stored=$(for layer in "$@"; do printf '(builtins.storePath %s) ' "$(readlink -f "$layer")"; done)
-    nix-build nix -A pomlet-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
+    nix-build packaging/nix -A pomlet-bundle -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" \
         --arg runtimeRoot "$(realpath build/runtime-nix/root)" --arg appLayers "[ $stored]" -o "$output"
 
 # Package a built Darling tree as a Nix-built runtime image, loaded as localhost/pomlet-runtime:nix.
 [group('build')]
 runtime-image-nix build="build" output="build/runtime-nix": (darling-nix build output)
-    nix-build nix -A runtime-image -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/image"
+    nix-build packaging/nix -A runtime-image -I nixpkgs="$(nix eval --raw --inputs-from . nixpkgs#path)" --arg runtimeRoot "$(realpath "{{output}}/root")" -o "{{output}}/image"
     podman load -i "{{output}}/image"
 
 # Build the runtime image and print, not run, the commands that publish it to a repository like ghcr.io/owner/pomlet-runtime.

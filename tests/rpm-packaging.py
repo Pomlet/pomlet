@@ -11,8 +11,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = ROOT / 'rpm/SPECS/darling.spec'
-SPECS = ROOT / 'rpm/SPECS'
+SPEC = ROOT / 'packaging/rpm/SPECS/darling.spec'
+SPECS = ROOT / 'packaging/rpm/SPECS'
 
 
 def bash_array(text, name):
@@ -53,7 +53,7 @@ class SpecText(unittest.TestCase):
         self.assertIn('-DDARLING_BUILD_MACHO=OFF', self.text)
 
     def test_repo_file_has_the_noarch_directory(self):
-        repo = (ROOT / 'rpm/darling.repo').read_text()
+        repo = (ROOT / 'packaging/rpm/darling.repo').read_text()
         self.assertRegex(repo, r'(?m)^baseurl=.*/RPMS/\$basearch$')
         self.assertRegex(repo, r'(?m)^baseurl=.*/RPMS/noarch$')
 
@@ -61,7 +61,7 @@ class SpecText(unittest.TestCase):
     # same components in the same packages, the same slices, the same CMake switches for the Mach-O part.
     @staticmethod
     def debian_list(name):
-        rules = (ROOT / 'debian/rules').read_text()
+        rules = (ROOT / 'packaging/debian/rules').read_text()
         body = re.search(r'^%s = \\\n((?:\t.*\n)+)' % name, rules, re.M).group(1)
         return body.replace('\\', ' ').split()
 
@@ -72,7 +72,7 @@ class SpecText(unittest.TestCase):
         self.assertEqual(self.suffixes[1:], [c for c in self.debian_list('PACKAGE_SUFFIXES') if c != 'cli-devenv'])
 
     def test_slices_and_cmake_switches_match_debian(self):
-        rules = (ROOT / 'debian/rules').read_text()
+        rules = (ROOT / 'packaging/debian/rules').read_text()
         deb_archs = re.search(r'^DARLING_DEB_ARCHS \?= (\S+)$', rules, re.M).group(1)
         spec_archs = re.search(r'%\{!\?darling_archs:%global darling_archs (\S+)\}', self.text).group(1)
         self.assertEqual(spec_archs, deb_archs)
@@ -81,7 +81,7 @@ class SpecText(unittest.TestCase):
             self.assertIn(switch, self.text)
 
     def test_noarch_packages_are_the_debian_architecture_all_packages(self):
-        control = (ROOT / 'debian/control').read_text()
+        control = (ROOT / 'packaging/debian/control').read_text()
         arch_all = set()
         for stanza in control.split('\n\n'):
             package = re.search(r'^Package: (\S+)$', stanza, re.M)
@@ -120,18 +120,18 @@ NOARCH_PACKAGES = {
 }
 
 
-BUILD_SCRIPT = ROOT / 'rpm/build.bsh'
+BUILD_SCRIPT = ROOT / 'packaging/rpm/build.bsh'
 
 
 @unittest.skipUnless(shutil.which('rpmspec') and shutil.which('tar'), 'needs rpmspec')
 class BuildScript(unittest.TestCase):
-    """Runs rpm/build.bsh with rpmbuild and sudo replaced by scripts that log their arguments."""
+    """Runs packaging/rpm/build.bsh with rpmbuild and sudo replaced by scripts that log their arguments."""
 
     def run_script(self, *args, rpmspec_fails=False):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / 'src/rpm').mkdir(parents=True)
-            shutil.copytree(SPECS, tmp / 'src/rpm/SPECS')
+            shutil.copytree(SPECS, tmp / 'src/packaging/rpm/SPECS')
             shutil.copytree(ROOT / 'tools/rpm', tmp / 'src/tools/rpm')
             (tmp / 'bin').mkdir()
             log = tmp / 'log'

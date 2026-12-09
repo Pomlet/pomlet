@@ -7,6 +7,6 @@ services:
       args:
         - OS=${RPM_OS-fedora:37}
     volumes:
-      - ..:/src:ro
+      - ../..:/src:ro
       - ./RPMS:/root/rpmbuild/RPMS
       - ./SRPMS:/root/rpmbuild/SRPMS

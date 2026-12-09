@@ -25,7 +25,7 @@ in
     darlingPackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
       default = null;
-      example = lib.literalExpression ''pkgs.callPackage "''${pomlet}/nix/darling.nix" { root = ./runtime-nix/root; }'';
+      example = lib.literalExpression ''pkgs.callPackage "''${pomlet}/packaging/nix/darling.nix" { root = ./runtime-nix/root; }'';
       description = "The host runtime's Darling, built from a Darling install tree as `just darling-nix` does.";
     };
   };

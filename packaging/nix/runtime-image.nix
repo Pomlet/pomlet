@@ -1,5 +1,5 @@
 # Pomlet runtime image built with Nix.
-# The image holds only nix/darling.nix and what it needs at run time. Build with `just runtime-image-nix`.
+# The image holds only packaging/nix/darling.nix and what it needs at run time. Build with `just runtime-image-nix`.
 { lib, dockerTools, writeTextDir, makeFontsConf, bashInteractive, coreutils, xdg-user-dirs, dejavu_fonts, mesa
 , darling }:
 
@@ -9,8 +9,8 @@ let
     assert lib.assertMsg (mesa.version == "26.3.1") "port tools/patches/mesa-*.patch to Mesa ${mesa.version}";
     mesa.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [
-        ../tools/patches/mesa-26.3.1-x11-shm-fallback.patch
-        ../tools/patches/mesa-26.3.1-x11-surface-size.patch
+        ../../tools/patches/mesa-26.3.1-x11-shm-fallback.patch
+        ../../tools/patches/mesa-26.3.1-x11-surface-size.patch
       ];
     });
 

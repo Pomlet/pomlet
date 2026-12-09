@@ -6,14 +6,14 @@
 # the launcher with Darling's components and those layers joined into its runtime.
 # Crane, which builds the launcher's crates apart from it, comes from the flake's lock unless given.
 { pkgs ? import <nixpkgs> { }
-, craneLib ? import (builtins.fetchTree (builtins.fromJSON (builtins.readFile ../flake.lock)).nodes.crane.locked) { inherit pkgs; }
+, craneLib ? import (builtins.fetchTree (builtins.fromJSON (builtins.readFile ../../flake.lock)).nodes.crane.locked) { inherit pkgs; }
 , runtimeRoot ? null, macPackages ? [ ], appLayers ? [ ] }:
 
 let
   base = rec {
-    webview = pkgs.callPackage ../src/native/webview/package.nix { };
-    auth-session = pkgs.callPackage ../src/native/auth-session/package.nix { };
-    keystore = pkgs.callPackage ../src/native/keystore/package.nix { };
+    webview = pkgs.callPackage ../../src/native/webview/package.nix { };
+    auth-session = pkgs.callPackage ../../src/native/auth-session/package.nix { };
+    keystore = pkgs.callPackage ../../src/native/keystore/package.nix { };
     pomlet = pkgs.callPackage ./pomlet.nix { inherit craneLib webview auth-session keystore; };
   };
 in

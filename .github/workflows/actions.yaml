@@ -41,7 +41,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper ccache
-        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" packaging/debian/control
 
     # see https://github.com/actions/virtual-environments/issues/2606#issuecomment-772683150
     - name: Free up space
