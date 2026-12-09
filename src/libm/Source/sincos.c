@@ -16,6 +16,21 @@ struct __double2 __sincos_stret(double v)
 	return rv;
 }
 
+// __sincos(3) documents these as functions that store through pointers.
+void __sincosf(float v, float *sinp, float *cosp)
+{
+	struct __float2 rv = __sincosf_stret(v);
+	*sinp = rv.__sinval;
+	*cosp = rv.__cosval;
+}
+
+void __sincos(double v, double *sinp, double *cosp)
+{
+	struct __double2 rv = __sincos_stret(v);
+	*sinp = rv.__sinval;
+	*cosp = rv.__cosval;
+}
+
 // sin(pi*v) and cos(pi*v) for a finite v that is not an integer or a
 // half-integer. sinpi and cospi have period 2, so v is first reduced exactly to
 // a in [0, 1] (remainder() is exact), then folded to [0, 1/4] with the identities

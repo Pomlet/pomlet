@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
 // __exp10, __exp10f and __sincos_stret return the right values instead of calling
-// themselves until the stack runs out. Exits by itself (alarm).
+// themselves until the stack runs out, and __sincos and __sincosf store sine and
+// cosine through their pointers as __sincos(3) documents. Exits by itself (alarm).
 
 #include <math.h>
 #include <signal.h>
@@ -48,6 +49,16 @@ int main(void)
 	struct __float2 scf = __sincosf_stret((float)half);
 	check(scf.__sinval == sinf((float)half) && scf.__cosval == cosf((float)half),
 		"__sincosf_stret(0.5) matches sinf and cosf");
+
+	double s, c;
+	__sincos(half, &s, &c);
+	check(s == sin(half) && c == cos(half), "__sincos(0.5) matches sin and cos");
+	volatile double infinity = INFINITY;
+	__sincos(infinity, &s, &c);
+	check(isnan(s) && isnan(c), "__sincos(inf) stores NaN for both");
+	float sf, cf;
+	__sincosf((float)half, &sf, &cf);
+	check(sf == sinf((float)half) && cf == cosf((float)half), "__sincosf(0.5) matches sinf and cosf");
 
 	if (failures) {
 		printf("FAILED %d\n", failures);
