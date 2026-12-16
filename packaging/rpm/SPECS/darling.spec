@@ -62,7 +62,7 @@ BuildRequires:  libbsd-devel
 BuildRequires:  ffmpeg-devel pulseaudio-libs-devel openssl-devel giflib-devel
 BuildRequires:  libXrandr-devel libXi-devel libXcursor-devel libxkbfile-devel dbus-devel mesa-libGLU-devel
 BuildRequires:  vulkan-headers llvm-devel libcap-devel bash vulkan-loader-devel
-BuildRequires:  ruby perl gperf unifdef python3
+BuildRequires:  ruby perl gperf unifdef python3 python3-fonttools
 
 Requires: darling-cli darling-python2 darling-ruby darling-perl darling-gui darling-gui-stubs darling-pyobjc
 
