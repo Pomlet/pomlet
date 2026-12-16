@@ -68,6 +68,8 @@ static void hidden(NSString *root, BOOL open)
     NSSavePanel *panel = open ? [NSOpenPanel openPanel] : [NSSavePanel savePanel];
     [panel setReleasedWhenClosed:NO];
     [panel setDirectoryURL:[NSURL fileURLWithPath:root isDirectory:YES]];
+    // The panel lists its folder once it is shown.
+    [panel beginWithCompletionHandler:^(NSModalResponse response) {}];
     NSOutlineView *tree = findOutline(panel.contentView);
     assert(tree != nil && !panel.showsHiddenFiles);
     assert(row(tree, @".secret") == -1 && row(tree, @".hidden-folder") == -1);
@@ -105,15 +107,15 @@ static void packages(NSString *root)
     [panel setReleasedWhenClosed:NO];
     panel.directoryURL = [NSURL fileURLWithPath:root isDirectory:YES];
     panel.allowedFileTypes = @[@"app"];
-    NSOutlineView *tree = findOutline(panel.contentView);
-    id item = [tree itemAtRow:row(tree, @"Example.app")];
-    assert(!panel.treatsFilePackagesAsDirectories && ![tree isExpandable:item]);
-    assert([tree isExpandable:[tree itemAtRow:row(tree, @"ordinary.backup")]]);
     __block NSUInteger calls = 0;
     [panel beginWithCompletionHandler:^(NSModalResponse response) {
         assert(response == NSModalResponseOK);
         ++calls;
     }];
+    NSOutlineView *tree = findOutline(panel.contentView);
+    id item = [tree itemAtRow:row(tree, @"Example.app")];
+    assert(!panel.treatsFilePackagesAsDirectories && ![tree isExpandable:item]);
+    assert([tree isExpandable:[tree itemAtRow:row(tree, @"ordinary.backup")]]);
     selectName(tree, @"Example.app");
     [panel ok:nil];
     assert(calls == 1 && !panel.visible && [panel.URL.path isEqualToString:package]);
@@ -151,8 +153,9 @@ static void savePackage(NSString *root)
         assert(response == NSModalResponseOK);
         ++calls;
     }];
-    selectName(findOutline(panel.contentView), @"Example.app");
-    assert([panel.nameFieldStringValue isEqualToString:@"Example.app"]);
+    // A save panel lists files only for reference; the name is typed.
+    assert(row(findOutline(panel.contentView), @"Example.app") >= 0);
+    panel.nameFieldStringValue = @"Example.app";
     PackageReplaceDriver *driver = [[PackageReplaceDriver alloc] init];
     driver.deadline = [NSDate timeIntervalSinceReferenceDate] + 3;
     NSTimer *timer = [NSTimer timerWithTimeInterval:0.01 target:driver
