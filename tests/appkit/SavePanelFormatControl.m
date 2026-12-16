@@ -25,16 +25,36 @@
 }
 @end
 
-static NSPopUpButton *formatControl(NSView *view)
+// The panel may hold other pop-up buttons (a path menu); the format control is the one that
+// showsContentTypes brings on screen.
+static void collectVisiblePopUps(NSView *view, NSMutableArray *popups)
 {
     for (NSView *child in view.subviews) {
+        if (child.hidden)
+            continue;
         if ([child isKindOfClass:[NSPopUpButton class]])
-            return (NSPopUpButton *)child;
-        NSPopUpButton *found = formatControl(child);
-        if (found != nil)
-            return found;
+            [popups addObject:child];
+        collectVisiblePopUps(child, popups);
     }
-    return nil;
+}
+
+static NSArray *visiblePopUps(NSView *view)
+{
+    NSMutableArray *popups = [NSMutableArray array];
+    collectVisiblePopUps(view, popups);
+    return popups;
+}
+
+static NSPopUpButton *shownFormatControl(NSArray *before, NSView *view)
+{
+    NSPopUpButton *found = nil;
+    for (NSPopUpButton *popup in visiblePopUps(view)) {
+        if ([before containsObject:popup])
+            continue;
+        assert(found == nil);
+        found = popup;
+    }
+    return found;
 }
 
 static void chooseNextFormat(NSPopUpButton *popup)
@@ -76,10 +96,9 @@ int main(void)
         [panel setReleasedWhenClosed:NO];
         assert(!panel.showsContentTypes);
         panel.allowedContentTypes = @[word, text];
-        NSPopUpButton *popup = formatControl(panel.contentView);
-        assert(popup == nil || popup.hidden);
+        NSArray *before = visiblePopUps(panel.contentView);
         panel.showsContentTypes = YES;
-        popup = formatControl(panel.contentView);
+        NSPopUpButton *popup = shownFormatControl(before, panel.contentView);
         assert(popup != nil && !popup.hidden && popup.numberOfItems == 2);
         [popup.menu update];
         for (NSMenuItem *item in popup.itemArray)
@@ -154,9 +173,9 @@ int main(void)
 
         NSOpenPanel *open = [NSOpenPanel openPanel];
         open.allowedContentTypes = @[word, text];
+        before = visiblePopUps(open.contentView);
         ((NSSavePanel *)open).showsContentTypes = YES;
-        popup = formatControl(open.contentView);
-        assert(popup == nil || popup.hidden);
+        assert(shownFormatControl(before, open.contentView) == nil);
         [open close];
         puts("SAVE PANEL FORMAT CONTROL PASS visibility+labels+selection+duplicates+live-types+resize+write-reopen+open");
     }
