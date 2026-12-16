@@ -18,6 +18,9 @@
 */
 
 #include <Foundation/Foundation.h>
+#import <AppKit/NSEvent.h>
+
+@class WKFrameInfo;
 
 typedef NS_ENUM(NSInteger, WKNavigationType) {
     WKNavigationTypeLinkActivated = 0,
@@ -31,7 +34,13 @@ typedef NS_ENUM(NSInteger, WKNavigationType) {
 @interface WKNavigationAction : NSObject {
     NSURLRequest *_request;
     WKNavigationType _navigationType;
+    WKFrameInfo *_frame;
 }
 @property(nonatomic, readonly, copy) NSURLRequest *request;
 @property(nonatomic, readonly) WKNavigationType navigationType;
+@property(nonatomic, readonly, copy) WKFrameInfo *sourceFrame;
+@property(nonatomic, readonly, copy) WKFrameInfo *targetFrame;
+@property(nonatomic, readonly) NSEventModifierFlags modifierFlags;
+@property(nonatomic, readonly) NSInteger buttonNumber;
+@property(nonatomic, readonly) BOOL shouldPerformDownload;
 @end

@@ -29,6 +29,10 @@
 
 static Class <WKWebViewBackend> gBackendClass;
 
+@interface WKNavigationAction (WebView)
+- (void)_setWebView:(WKWebView *)webView;
+@end
+
 @interface WKWebView () <WKWebViewBackendClient>
 @property (nullable, nonatomic, readwrite, copy) NSString *title;
 @property (nullable, nonatomic, readwrite, copy) NSURL *URL;
@@ -353,6 +357,7 @@ static Class <WKWebViewBackend> gBackendClass;
 }
 
 - (void)backendDecidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    [action _setWebView:self];
     id <WKNavigationDelegate> delegate = self.navigationDelegate;
     if ([delegate respondsToSelector:@selector(webView:decidePolicyForNavigationAction:preferences:decisionHandler:)]) {
         [delegate webView:self decidePolicyForNavigationAction:action preferences:_configuration.defaultWebpagePreferences

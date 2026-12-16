@@ -18,6 +18,11 @@
 */
 
 #import <WebKit/WKNavigationAction.h>
+#import <WebKit/WKFrameInfo.h>
+
+@interface WKFrameInfo (Navigation)
+- (instancetype)_initWithWebView:(WKWebView *)webView request:(NSURLRequest *)request mainFrame:(BOOL)mainFrame;
+@end
 
 @implementation WKNavigationAction
 - (instancetype)_initWithRequest:(NSURLRequest *)request type:(WKNavigationType)type {
@@ -27,10 +32,24 @@
     }
     return self;
 }
+- (void)_setWebView:(WKWebView *)webView {
+    [_frame release];
+    // The helper forwards only navigations of existing frames and cannot tell
+    // subframes apart, so both frames are reported as the main frame.
+    _frame = [[WKFrameInfo alloc] _initWithWebView:webView request:_request mainFrame:YES];
+}
+
 - (NSURLRequest *)request { return _request; }
 - (WKNavigationType)navigationType { return _navigationType; }
+- (WKFrameInfo *)sourceFrame { return _frame; }
+- (WKFrameInfo *)targetFrame { return _frame; }
+- (NSEventModifierFlags)modifierFlags { return 0; }
+- (NSInteger)buttonNumber { return 0; }
+- (BOOL)shouldPerformDownload { return NO; }
+
 - (void)dealloc {
     [_request release];
+    [_frame release];
     [super dealloc];
 }
 @end

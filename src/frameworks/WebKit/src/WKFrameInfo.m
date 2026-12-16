@@ -22,6 +22,28 @@
 
 @implementation WKFrameInfo
 
+- (instancetype)_initWithWebView:(WKWebView *)webView request:(NSURLRequest *)request mainFrame:(BOOL)mainFrame {
+    if ((self = [super init])) {
+        _webView = webView;
+        _request = [request copy];
+        _mainFrame = mainFrame;
+    }
+    return self;
+}
+
+- (BOOL)isMainFrame { return _mainFrame; }
+- (NSURLRequest *)request { return _request; }
+- (WKWebView *)webView { return _webView; }
+
+- (id)copyWithZone:(NSZone *)zone {
+    return [self retain];
+}
+
+- (void)dealloc {
+    [_request release];
+    [super dealloc];
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
