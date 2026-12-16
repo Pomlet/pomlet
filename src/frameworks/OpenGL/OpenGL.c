@@ -821,7 +821,7 @@ struct _CGLContextObject {
     int paced;
     struct cgl_swap_pacer pacer;
     // kCGLCPSurfaceOpacity: 1 (opaque, the default) or 0. Surfaces are always
-    // composited opaque.
+    // composited opaque (see createOpaqueWindowSurface).
     GLint surface_opacity;
     CGLPixelFormatObj pixel_format;
     // The pixel format has no kCGLPFADoubleBuffer: drawing goes to the front
@@ -1141,6 +1141,8 @@ static struct _CGLDisplay* getCGLDisplay(CGSConnectionID cid)
     return rv;
 }
 
+static EGLSurface createOpaqueWindowSurface(EGLDisplay display, EGLConfig config, EGLNativeWindowType window);
+
 CGLError CGLSetSurface(CGLContextObj gl, CGSConnectionID cid, CGSWindowID wid, CGSSurfaceID sid)
 {
     if (!gl)
@@ -1158,7 +1160,7 @@ CGLError CGLSetSurface(CGLContextObj gl, CGSConnectionID cid, CGSWindowID wid, C
     if (!window)
         return kCGLBadWindow;
 
-    EGLSurface surf = p_eglCreateWindowSurface(gl->egl_display, gl->egl_config, window, NULL);
+    EGLSurface surf = createOpaqueWindowSurface(gl->egl_display, gl->egl_config, window);
     pthread_mutex_lock(&gl->lock);
     atomic_store_explicit(&gl->egl_surface, surf, memory_order_release);
     gl->set_surface = surf;
@@ -1218,8 +1220,7 @@ static CGLWindowRef createWindow(EGLDisplay owner, EGLConfig owner_config, void 
     }
     window->display = owner;
     window->config = owner_config;
-    window->surface = p_eglCreateWindowSurface(owner, owner_config,
-                                             (EGLNativeWindowType) native_window, NULL);
+    window->surface = createOpaqueWindowSurface(owner, owner_config, (EGLNativeWindowType) native_window);
     if (window->surface == EGL_NO_SURFACE) {
         releaseLease(window->registration, window->owner);
         free(window);
@@ -2101,8 +2102,8 @@ static CGLError setFullScreen(CGLContextObj ctx, int use_format_mask, GLuint mas
     void *drawable = NULL;
     if (_CGSCreateDisplayOverlayWindow(cid, CGDisplayBounds(display), &window, &drawable) != kCGErrorSuccess)
         return kCGLBadWindow;
-    EGLSurface surface = p_eglCreateWindowSurface(ctx->egl_display, ctx->egl_config,
-                                                  (EGLNativeWindowType) drawable, NULL);
+    EGLSurface surface = createOpaqueWindowSurface(ctx->egl_display, ctx->egl_config,
+                                                   (EGLNativeWindowType) drawable);
     if (surface == EGL_NO_SURFACE) {
         CGSReleaseWindow(cid, window);
         return kCGLBadState;
@@ -3088,6 +3089,22 @@ static int has_extension(const char *extensions, const char *name) {
             return 1;
     }
     return 0;
+}
+
+#ifndef EGL_PRESENT_OPAQUE_EXT
+#define EGL_PRESENT_OPAQUE_EXT 0x31DF
+#endif
+
+// A surface on macOS is opaque unless kCGLCPSurfaceOpacity is 0, whatever alpha the pixel format
+// has: the window system ignores what the context leaves in the alpha channel. A config with alpha
+// otherwise gives a window-system buffer whose alpha the compositor blends with.
+static EGLSurface createOpaqueWindowSurface(EGLDisplay display, EGLConfig config, EGLNativeWindowType window) {
+    const char *extensions = p_eglQueryString(display, EGL_EXTENSIONS);
+    if (extensions && has_extension(extensions, "EGL_EXT_present_opaque")) {
+        static const EGLint opaque[] = {EGL_PRESENT_OPAQUE_EXT, EGL_TRUE, EGL_NONE};
+        return p_eglCreateWindowSurface(display, config, window, opaque);
+    }
+    return p_eglCreateWindowSurface(display, config, window, NULL);
 }
 
 
