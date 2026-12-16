@@ -246,3 +246,21 @@ public extension View {
 
     func searchToolbarBehavior(_ behavior: SearchToolbarBehavior) -> some View { self }
 }
+
+@frozen public enum Visibility: Hashable, CaseIterable, Sendable {
+    case automatic
+    case visible
+    case hidden
+}
+
+// Native scroll views draw no separate content background, so the setting has nothing to hide.
+private struct NativeScrollContentBackgroundModifier: ViewModifier {
+    let visibility: Visibility
+    func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+public extension View {
+    func scrollContentBackground(_ visibility: Visibility) -> some View {
+        ModifiedContent(content: self, modifier: NativeScrollContentBackgroundModifier(visibility: visibility))
+    }
+}

@@ -6,13 +6,101 @@ public struct Form<Content: View>: View {
 
     public init(content: () -> Content) { self.content = content() }
 
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 8) { content }.padding(20)
-    }
+    public var body: some View { NativeFormContent(content: content) }
 }
 
 extension Form: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
+}
+
+@MainActor public protocol FormStyle {
+    associatedtype Body: View
+    typealias Configuration = FormStyleConfiguration
+    func makeBody(configuration: Configuration) -> Body
+}
+
+public struct FormStyleConfiguration {
+    public struct Content: View {
+        fileprivate let content: AnyView
+        public typealias Body = Never
+        public var body: Never { fatalError("Form contents render their stored content") }
+    }
+
+    public let content: Content
+}
+
+extension FormStyleConfiguration.Content: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] { [content] }
+}
+
+public struct GroupedFormStyle: FormStyle {
+    nonisolated public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) { configuration.content }.padding(20)
+    }
+}
+
+public extension FormStyle where Self == GroupedFormStyle {
+    nonisolated static var grouped: GroupedFormStyle { GroupedFormStyle() }
+}
+
+@MainActor private struct NativeFormStyle {
+    let makeBody: (FormStyleConfiguration) -> AnyView
+
+    init<Style: FormStyle>(_ style: Style) {
+        makeBody = { AnyView(style.makeBody(configuration: $0)) }
+    }
+}
+
+@MainActor private var nativeFormStyle: NativeFormStyle?
+
+private struct NativeFormStyleContent<Content: View, Style: FormStyle>: NativeTransparentContent {
+    let content: Content
+    let style: Style
+
+    func makeNSViewController(context: Context) -> NativeSingleContentController {
+        NativeSingleContentController(nibName: nil, bundle: nil)
+    }
+
+    func updateNSViewController(_ controller: NativeSingleContentController, context: Context) {
+        let previous = nativeFormStyle
+        nativeFormStyle = NativeFormStyle(style)
+        defer { nativeFormStyle = previous }
+        controller.update(content)
+    }
+
+    static func dismantleNSViewController(_ controller: NativeSingleContentController, coordinator: Void) {
+        controller.dismantle()
+    }
+}
+
+public extension View {
+    func formStyle<Style: FormStyle>(_ style: Style) -> some View {
+        NativeFormStyleContent(content: self, style: style)
+    }
+}
+
+// The style applies to forms inside its content, not to forms its own body builds.
+private struct NativeFormContent<Content: View>: NativeTransparentContent {
+    let content: Content
+
+    func makeNSViewController(context: Context) -> NativeSingleContentController {
+        NativeSingleContentController(nibName: nil, bundle: nil)
+    }
+
+    func updateNSViewController(_ controller: NativeSingleContentController, context: Context) {
+        let configuration = FormStyleConfiguration(content: FormStyleConfiguration.Content(content: AnyView(content)))
+        let body = nativeFormStyle?.makeBody(configuration) ?? AnyView(GroupedFormStyle().makeBody(configuration: configuration))
+        let previous = nativeFormStyle
+        nativeFormStyle = nil
+        defer { nativeFormStyle = previous }
+        controller.update(body)
+    }
+
+    static func dismantleNSViewController(_ controller: NativeSingleContentController, coordinator: Void) {
+        controller.dismantle()
+    }
 }
 
 public struct _ListValue<Style: ListStyle, SelectionValue: Hashable> {}

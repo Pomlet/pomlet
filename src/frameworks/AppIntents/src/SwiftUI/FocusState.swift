@@ -46,3 +46,20 @@
 }
 
 extension FocusState: @unchecked Sendable where Value: Sendable {}
+
+// Native views keep their own first responder; the binding is held but focus is not driven from it yet.
+private struct NativeFocusModifier<Value: Hashable>: ViewModifier {
+    let binding: FocusState<Value>.Binding
+    let value: Value
+    func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+public extension View {
+    func focused(_ condition: FocusState<Bool>.Binding) -> some View {
+        ModifiedContent(content: self, modifier: NativeFocusModifier(binding: condition, value: true))
+    }
+
+    func focused<Value: Hashable>(_ binding: FocusState<Value>.Binding, equals value: Value) -> some View {
+        ModifiedContent(content: self, modifier: NativeFocusModifier(binding: binding, value: value))
+    }
+}

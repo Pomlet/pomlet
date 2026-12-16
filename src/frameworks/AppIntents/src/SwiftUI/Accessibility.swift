@@ -252,6 +252,13 @@ public extension View {
     nonisolated func accessibilityFocused(_ condition: AccessibilityFocusState<Bool>.Binding) -> some View {
         ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier().focusing(condition))
     }
+
+    // The element has focus while the binding holds value; focusing it stores value.
+    nonisolated func accessibilityFocused<Value: Hashable>(_ binding: AccessibilityFocusState<Value>.Binding, equals value: Value) -> some View {
+        let condition = AccessibilityFocusState<Bool>.Binding(SwiftUI.Binding(get: { binding.wrappedValue == value },
+                                                                              set: { if $0 { binding.wrappedValue = value } }))
+        return ModifiedContent(content: self, modifier: AccessibilityAttachmentModifier().focusing(condition))
+    }
 }
 
 public extension View {
