@@ -412,10 +412,16 @@ large_cut:	.quad 0x7fe0000000000000
 #endif
 	
 #if defined( BUILDING_FOR_CARBONCORE_LEGACY )
-// log2 goes into libmathCommon.A.dylib instead of libm.a.
+// log2 and log10 go into libmathCommon.A.dylib instead of libm.a.
 //	BUILDING_FOR_CARBONCORE_LEGACY is a device to control which library it goes into. 
 	
 #define BASE2	1	
+#include "log_universal.h"
+#undef BASE2
+#undef BASEE
+#undef BASE10
+
+#define BASE10	1	
 #include "log_universal.h"
 #undef BASE2
 #undef BASEE
