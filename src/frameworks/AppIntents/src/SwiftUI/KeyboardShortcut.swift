@@ -216,3 +216,31 @@ private struct NativeClassicAlertContent<Content: View>: NativeTransparentConten
         controller.dismantle()
     }
 }
+
+public struct KeyPress: Sendable {
+    public enum Result: Sendable {
+        case handled
+        case ignored
+    }
+
+    public struct Phases: OptionSet, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        public static var down: Phases { Phases(rawValue: 1) }
+        public static var `repeat`: Phases { Phases(rawValue: 2) }
+        public static var up: Phases { Phases(rawValue: 4) }
+        public static var all: Phases { [.down, .repeat, .up] }
+    }
+
+    public var phase: Phases
+    public var key: KeyEquivalent
+    public var characters: String
+    public var modifiers: EventModifiers
+}
+
+public extension View {
+    nonisolated func focusable(_ isFocusable: Bool = true) -> some View { self }
+
+    // Pomlet does not yet route key events to these handlers; the view shows unchanged.
+    nonisolated func onKeyPress(_ key: KeyEquivalent, action: @escaping () -> KeyPress.Result) -> some View { self }
+}

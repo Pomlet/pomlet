@@ -264,3 +264,15 @@ public extension View {
         ModifiedContent(content: self, modifier: NativeScrollContentBackgroundModifier(visibility: visibility))
     }
 }
+
+public struct ContentMarginPlacement: Sendable {
+    private let kind: Int
+    public static var automatic: ContentMarginPlacement { ContentMarginPlacement(kind: 0) }
+    public static var scrollContent: ContentMarginPlacement { ContentMarginPlacement(kind: 1) }
+    public static var scrollIndicators: ContentMarginPlacement { ContentMarginPlacement(kind: 2) }
+}
+
+public extension View {
+    nonisolated func contentMargins(_ edges: Edge.Set = .all, _ length: CGFloat?, for placement: ContentMarginPlacement = .automatic) -> some View { self }
+    nonisolated func presentationBackground<S: ShapeStyle>(_ style: S) -> some View { self }
+}

@@ -1,5 +1,6 @@
 // SwiftUI compatibility runtime: EnvironmentObject.
 import Combine
+import Observation
 
 // The hosting runtime fills _store from the enclosing environment before the owning view's body runs;
 // applications read _store directly through the inlinable wrappedValue.
@@ -62,5 +63,43 @@ extension ObservableObject {
 public extension View {
     nonisolated func environmentObject<T: ObservableObject>(_ object: T) -> some View {
         environment(T.environmentStore, object)
+    }
+}
+
+// Observable objects in the environment are keyed by their type too; reading one that no ancestor supplied
+// through the non-optional form is a programming error.
+internal struct NativeObservableIndex<Object: AnyObject & Observation.Observable>: Hashable {}
+
+private struct NativeObservableKey<Object: AnyObject & Observation.Observable>: EnvironmentKey {
+    static var defaultValue: Object? { nil }
+}
+
+extension EnvironmentValues {
+    internal subscript<Object>(observable index: NativeObservableIndex<Object>) -> Object? {
+        get { self[NativeObservableKey<Object>.self] }
+        set { self[NativeObservableKey<Object>.self] = newValue }
+    }
+
+    internal subscript<Object>(requiredObservable index: NativeObservableIndex<Object>) -> Object {
+        guard let object = self[observable: index] else {
+            fatalError("No Observable object of type \(Object.self) is in the environment; add View.environment(_:) for it to an ancestor of this view.")
+        }
+        return object
+    }
+}
+
+public extension View {
+    nonisolated func environment<T: AnyObject & Observation.Observable>(_ object: T?) -> some View {
+        environment(\EnvironmentValues[observable: NativeObservableIndex<T>()], object)
+    }
+}
+
+public extension Environment {
+    init(_ objectType: Value.Type) where Value: AnyObject & Observation.Observable {
+        self.init(\EnvironmentValues[requiredObservable: NativeObservableIndex<Value>()])
+    }
+
+    init<T: AnyObject & Observation.Observable>(_ objectType: T.Type) where Value == T? {
+        self.init(\EnvironmentValues[observable: NativeObservableIndex<T>()])
     }
 }

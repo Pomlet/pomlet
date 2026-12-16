@@ -66,6 +66,7 @@ public class AnyLocation<Value> {
 
 public extension Bindable where Value: AnyObject & Observation.Observable {
     init(wrappedValue: Value) { self.wrappedValue = wrappedValue }
+    init(_ wrappedValue: Value) { self.wrappedValue = wrappedValue }
 }
 
 public extension Bindable where Value: AnyObject {
