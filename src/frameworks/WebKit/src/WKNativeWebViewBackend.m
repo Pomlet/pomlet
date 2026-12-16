@@ -351,6 +351,7 @@ __attribute__((visibility("hidden")))
     BOOL _offscreen, _parentMapped;
     NSString *_parentHandle, *_sentHandle;
     BOOL _firstResponder, _sentFocus, _hovering;
+    uint32_t _sentWidth, _sentHeight;
     BOOL _drawsBackground;
     CGContextRef _canvas;
     void *_pixels;
@@ -556,6 +557,7 @@ __attribute__((visibility("hidden")))
     [_sentHandle release];
     _sentHandle = nil;
     _sentFocus = NO;
+    _sentWidth = _sentHeight = 0;
 
     uint32_t diagnostics = OSSwapHostToBigInt32(128 |
         (getenv("DARLING_WEBVIEW_DIAGNOSTICS") ? 1 : 0) |
@@ -608,9 +610,14 @@ __attribute__((visibility("hidden")))
             size:[view bounds].size];
 
     if (_bridge) {
-        uint32_t size[] = {OSSwapHostToBigInt32(MAX(1, MIN(16384, rect.size.width))),
-            OSSwapHostToBigInt32(MAX(1, MIN(16384, rect.size.height)))};
-        [_bridge send:DW_RESIZE identifier:0 data:[NSData dataWithBytes:size length:sizeof(size)]];
+        // Applications may set an unchanged frame on every layout pass; only a new size reaches the page.
+        uint32_t width = MAX(1, MIN(16384, rect.size.width)), height = MAX(1, MIN(16384, rect.size.height));
+        if (width != _sentWidth || height != _sentHeight) {
+            uint32_t size[] = {OSSwapHostToBigInt32(width), OSSwapHostToBigInt32(height)};
+            [_bridge send:DW_RESIZE identifier:0 data:[NSData dataWithBytes:size length:sizeof(size)]];
+            _sentWidth = width;
+            _sentHeight = height;
+        }
         [self _updateTransientParent];
         [self _updateFocus];
         if (_pendingLoad) {
