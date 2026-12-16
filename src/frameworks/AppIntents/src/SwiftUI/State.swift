@@ -245,50 +245,65 @@ private enum PomletNamespaceIdentity {
     nonisolated public static var _propertyBehaviors: UInt32 { 2 }
 }
 
-@MainActor internal func nativeNamespaceFields<Value>(_ type: Value.Type) -> [Int] {
-    var offsets: [Int] = []
+// Fields the runtime fills before a view's body runs: namespaces get an identity, environment objects
+// their object from the enclosing environment.
+internal struct NativeBoundFields {
+    var namespaces: [Int] = []
+    var environmentObjects: [(offset: Int, type: any NativeEnvironmentObjectField.Type)] = []
+    var isEmpty: Bool { namespaces.isEmpty && environmentObjects.isEmpty }
+}
+
+@MainActor internal func nativeBoundFields<Value>(_ type: Value.Type) -> NativeBoundFields {
+    var fields = NativeBoundFields()
     let valid = _forEachField(of: type) { _, offset, fieldType, _ in
+        guard offset >= 0 else { return true }
         if fieldType == Namespace.self,
-           offset >= 0,
            offset % MemoryLayout<Namespace>.alignment == 0,
            offset <= MemoryLayout<Value>.size - MemoryLayout<Namespace>.size {
-            offsets.append(offset)
+            fields.namespaces.append(offset)
+        } else if let object = fieldType as? any NativeEnvironmentObjectField.Type {
+            fields.environmentObjects.append((offset, object))
         }
         return true
     }
-    return valid ? offsets : []
+    return valid ? fields : NativeBoundFields()
 }
 
-internal struct NativeNamespaceContent<Value: View>: NativeTransparentContent {
+internal struct NativeBoundFieldsContent<Value: View>: NativeTransparentContent {
     let value: Value
-    let offsets: [Int]
+    let fields: NativeBoundFields
 
-    func makeNSViewController(context: Context) -> NativeNamespaceController<Value> { NativeNamespaceController() }
-    func updateNSViewController(_ controller: NativeNamespaceController<Value>, context: Context) {
-        controller.updateNamespaceView(value, offsets: offsets)
+    func makeNSViewController(context: Context) -> NativeBoundFieldsController<Value> { NativeBoundFieldsController() }
+    func updateNSViewController(_ controller: NativeBoundFieldsController<Value>, context: Context) {
+        controller.updateBoundView(value, fields: fields)
     }
-    static func dismantleNSViewController(_ controller: NativeNamespaceController<Value>, coordinator: Void) {
-        controller.stopNamespaces()
+    static func dismantleNSViewController(_ controller: NativeBoundFieldsController<Value>, coordinator: Void) {
+        controller.stopBoundView()
     }
 }
 
-@MainActor internal final class NativeNamespaceController<Value: View>: NativeSingleContentController {
+@MainActor internal final class NativeBoundFieldsController<Value: View>: NativeSingleContentController {
     private var identifiers: [Int: Int] = [:]
 
-    func updateNamespaceView(_ value: Value, offsets: [Int]) {
+    func updateBoundView(_ value: Value, fields: NativeBoundFields) {
         var bound = value
+        let environment = NativeEnvironmentScope.current
         withUnsafeMutableBytes(of: &bound) { bytes in
-            for offset in offsets {
+            for offset in fields.namespaces {
                 let namespace = bytes.baseAddress!.advanced(by: offset).assumingMemoryBound(to: Namespace.self)
                 guard namespace.pointee.id == 0 else { continue }
                 let identifier = identifiers[offset] ?? PomletNamespaceIdentity.allocate()
                 identifiers[offset] = identifier
                 namespace.pointee.id = identifier
             }
+
+            for field in fields.environmentObjects {
+                field.type.bind(bytes.baseAddress!.advanced(by: field.offset), from: environment)
+            }
         }
         NativeEnvironmentScope.withController(self) { update(bound.body) }
     }
-    func stopNamespaces() {
+    func stopBoundView() {
         identifiers.removeAll()
         dismantle()
     }

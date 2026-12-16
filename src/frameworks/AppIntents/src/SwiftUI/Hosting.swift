@@ -54,6 +54,51 @@ internal protocol NativeTransparentContent: NSViewControllerRepresentable
     }
 }
 
+// Hosts content in a container view of its own that the content fills, for modifiers that act through that view.
+@MainActor internal class NativeWrappingController: NSViewController, NativePrimaryMeasuringController {
+    private var mount: HostedControllerMount?
+    private var contentType: ObjectIdentifier?
+
+    func makeContainer() -> LayerContainer { LayerContainer(frame: CGRect(x: 0, y: 0, width: 640, height: 480)) }
+
+    override func loadView() {
+        let container = makeContainer()
+        view = container
+        container.resized = { [weak self] in self?.layoutContent() }
+    }
+    deinit {
+        let cleanup = mount?.dismantle
+        if Thread.isMainThread { cleanup?() }
+        else { DispatchQueue.main.async { cleanup?() } }
+    }
+    func dismantle() {
+        mount?.dismantle()
+        mount?.controller.view.removeFromSuperview()
+        mount?.controller.removeFromParent()
+        mount = nil
+        contentType = nil
+    }
+    func update<Content: View>(_ content: Content) {
+        guard let native = nativeControllerContent(content, bounds: CGRect(origin: .zero, size: view.bounds.size)) else { dismantle(); return }
+        let type = ObjectIdentifier(Swift.type(of: native))
+        if type != contentType {
+            dismantle()
+            let created = HostedControllerMount(native)
+            mount = created
+            contentType = type
+            addChild(created.controller)
+            view.addSubview(created.controller.view)
+        } else { mount?.update(native) }
+        layoutContent()
+    }
+    func measurePrimary(_ proposal: ProposedViewSize) -> CGSize? { mount?.measure(proposal) }
+
+    private func layoutContent() {
+        guard let child = mount?.controller.view else { return }
+        child.frame = view.bounds
+    }
+}
+
 internal protocol HostedViewModifier {
     func hostingContent<Content: View>(_ content: Content) -> any View
 }
@@ -316,7 +361,16 @@ extension AnyView: HostingContent {
 extension ModifiedContent: HostingContent where Content: View, Modifier: ViewModifier {
     internal func hostingContents(in bounds: CGRect) -> [any View] {
         if let modifier = modifier as? any HostedViewModifier { return [modifier.hostingContent(content)] }
-        return [content]
+        guard Modifier.Body.self != Never.self else { return [content] }
+        let body = modifier.body(content: _ViewModifier_Content<Modifier>())
+        return [body.environment(\EnvironmentValues[modifierContent: NativeModifierContentIndex<Modifier>()], content as any View)]
+    }
+}
+
+extension _ViewModifier_Content: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] {
+        let content = MainActor.assumeIsolated { NativeEnvironmentScope.current[modifierContent: NativeModifierContentIndex<Modifier>()] }
+        return content.map { [$0] } ?? []
     }
 }
 
@@ -376,8 +430,8 @@ extension _ConditionalContent: HostingContent where TrueContent: View, FalseCont
     }
 
     if Value.Body.self != Never.self {
-        let namespaceOffsets = nativeNamespaceFields(Value.self)
-        if !namespaceOffsets.isEmpty { return NativeNamespaceContent(value: value, offsets: namespaceOffsets) }
+        let fields = nativeBoundFields(Value.self)
+        if !fields.isEmpty { return NativeBoundFieldsContent(value: value, fields: fields) }
         return nativeControllerContent(value.body, depth: depth + 1, bounds: bounds,
                                        useImplicitRootLayout: useImplicitRootLayout)
     }

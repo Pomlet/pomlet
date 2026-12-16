@@ -195,6 +195,11 @@ public extension View {
     nonisolated func environment<Value>(_ keyPath: WritableKeyPath<EnvironmentValues, Value>, _ value: Value) -> some View {
         modifier(_EnvironmentKeyWritingModifier(keyPath: keyPath, value: value))
     }
+
+    nonisolated func transformEnvironment<Value>(_ keyPath: WritableKeyPath<EnvironmentValues, Value>,
+                                                 transform: @escaping (inout Value) -> Void) -> some View {
+        modifier(_EnvironmentKeyTransformModifier(keyPath: keyPath, transform: transform))
+    }
 }
 
 extension _EnvironmentKeyWritingModifier: HostedViewModifier {

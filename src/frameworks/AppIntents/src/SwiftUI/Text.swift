@@ -494,11 +494,6 @@ extension Text: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [NativeTextContent(text: self)] }
 }
 
-private struct NativeBoldModifier: ViewModifier {
-    let isActive: Bool
-    func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
-}
-
 private struct NativeInteractiveDismissModifier: ViewModifier {
     let isDisabled: Bool
     func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
@@ -514,7 +509,14 @@ public extension View {
     }
 
     func bold(_ isActive: Bool = true) -> some View {
-        ModifiedContent(content: self, modifier: NativeBoldModifier(isActive: isActive))
+        fontWeight(isActive ? .bold : nil)
+    }
+
+    // A nil weight leaves the inherited font unchanged.
+    func fontWeight(_ weight: Font.Weight?) -> some View {
+        transformEnvironment(\.font) { font in
+            if let weight { font = (font ?? .body).weight(weight) }
+        }
     }
 }
 

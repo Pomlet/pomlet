@@ -73,6 +73,10 @@ public struct TrimmedPath { let path: CGPath }
     public func resolve(in environment: EnvironmentValues) -> Never { fatalError("Foreground style resolves while rendering") }
 }
 
+public extension ShapeStyle where Self == ForegroundStyle {
+    @_alwaysEmitIntoClient static var foreground: ForegroundStyle { .init() }
+}
+
 @frozen public struct _ShapeView<Content: Shape, Style: ShapeStyle>: View {
     public var shape: Content
     public var style: Style
@@ -458,12 +462,149 @@ public extension ShapeView {
 }
 
 public extension InsettableShape {
-    func strokeBorder<S: ShapeStyle>(_ content: S, style: StrokeStyle, antialiased: Bool = true) -> some View {
+    @_disfavoredOverload func strokeBorder<S: ShapeStyle>(_ content: S, style: StrokeStyle, antialiased: Bool = true) -> some View {
         inset(by: style.lineWidth * 0.5).stroke(style: style).fill(content, style: FillStyle(antialiased: antialiased))
     }
-    func strokeBorder<S: ShapeStyle>(_ content: S, lineWidth: CGFloat = 1, antialiased: Bool = true) -> some View {
+    @_disfavoredOverload func strokeBorder<S: ShapeStyle>(_ content: S, lineWidth: CGFloat = 1, antialiased: Bool = true) -> some View {
         strokeBorder(content, style: StrokeStyle(lineWidth: lineWidth), antialiased: antialiased)
     }
+    @_alwaysEmitIntoClient func strokeBorder<S: ShapeStyle>(_ content: S, style: StrokeStyle, antialiased: Bool = true) -> StrokeBorderShapeView<Self, S, EmptyView> {
+        StrokeBorderShapeView(shape: self, style: content, strokeStyle: style, isAntialiased: antialiased, background: EmptyView())
+    }
+    @_alwaysEmitIntoClient func strokeBorder<S: ShapeStyle>(_ content: S, lineWidth: CGFloat = 1, antialiased: Bool = true) -> StrokeBorderShapeView<Self, S, EmptyView> {
+        strokeBorder(content, style: StrokeStyle(lineWidth: lineWidth), antialiased: antialiased)
+    }
+}
+
+// A shape view's stroke or fill draws over the view it was made from, which stays behind it.
+@frozen public struct StrokeBorderShapeView<Content: InsettableShape, Style: ShapeStyle, Background: View>: ShapeView {
+    public var shape: Content
+    public var style: Style
+    public var strokeStyle: StrokeStyle
+    public var isAntialiased: Bool
+    public var background: Background
+
+    @inlinable public init(shape: Content, style: Style, strokeStyle: StrokeStyle, isAntialiased: Bool, background: Background) {
+        self.shape = shape
+        self.style = style
+        self.strokeStyle = strokeStyle
+        self.isAntialiased = isAntialiased
+        self.background = background
+    }
+
+    public var body: Never { fatalError() }
+}
+
+extension StrokeBorderShapeView: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] {
+        let border = _ShapeView(shape: shape.inset(by: strokeStyle.lineWidth * 0.5).stroke(style: strokeStyle),
+                                style: style, fillStyle: FillStyle(antialiased: isAntialiased))
+        return [border.background(background)]
+    }
+}
+
+@frozen public struct FillShapeView<Content: Shape, Style: ShapeStyle, Background: View>: ShapeView {
+    public var shape: Content
+    public var style: Style
+    public var fillStyle: FillStyle
+    public var background: Background
+
+    @inlinable public init(shape: Content, style: Style, fillStyle: FillStyle, background: Background) {
+        self.shape = shape
+        self.style = style
+        self.fillStyle = fillStyle
+        self.background = background
+    }
+
+    public var body: Never { fatalError() }
+}
+
+extension FillShapeView: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] {
+        [_ShapeView(shape: shape, style: style, fillStyle: fillStyle).background(background)]
+    }
+}
+
+public extension ShapeView {
+    @_alwaysEmitIntoClient func fill<S: ShapeStyle>(_ content: S = .foreground, style: FillStyle = FillStyle()) -> FillShapeView<Content, S, Self> {
+        FillShapeView(shape: shape, style: content, fillStyle: style, background: self)
+    }
+}
+
+public extension ShapeView where Content: InsettableShape {
+    @_alwaysEmitIntoClient func strokeBorder<S: ShapeStyle>(_ content: S = .foreground, style: StrokeStyle, antialiased: Bool = true) -> StrokeBorderShapeView<Content, S, Self> {
+        StrokeBorderShapeView(shape: shape, style: content, strokeStyle: style, isAntialiased: antialiased, background: self)
+    }
+    @_alwaysEmitIntoClient func strokeBorder<S: ShapeStyle>(_ content: S = .foreground, lineWidth: CGFloat = 1, antialiased: Bool = true) -> StrokeBorderShapeView<Content, S, Self> {
+        strokeBorder(content, style: StrokeStyle(lineWidth: lineWidth), antialiased: antialiased)
+    }
+}
+
+@frozen public struct Circle: Shape {
+    @inlinable public init() {}
+    public typealias AnimatableData = EmptyAnimatableData
+    public var body: _ShapeView<Self, ForegroundStyle> { _ShapeView(shape: self, style: ForegroundStyle()) }
+
+    // The largest circle centred in the rectangle.
+    public func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        return Path(ellipseIn: CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side))
+    }
+
+    public func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize {
+        let side = min(proposal.width ?? 10, proposal.height ?? 10)
+        return CGSize(width: side, height: side)
+    }
+}
+
+extension Circle: InsettableShape {
+    @inlinable public func inset(by amount: CGFloat) -> some InsettableShape { _Inset(amount: amount) }
+
+    @usableFromInline @frozen internal struct _Inset: InsettableShape {
+        @usableFromInline internal var amount: CGFloat
+        @inlinable internal init(amount: CGFloat) { self.amount = amount }
+        @usableFromInline internal typealias AnimatableData = CGFloat
+        @usableFromInline internal var animatableData: CGFloat {
+            get { amount }
+            set { amount = newValue }
+        }
+        @usableFromInline internal func path(in rect: CGRect) -> Path { Circle().path(in: rect.insetBy(dx: amount, dy: amount)) }
+        @usableFromInline internal func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize { Circle().sizeThatFits(proposal) }
+        @usableFromInline internal func inset(by amount: CGFloat) -> Self { Self(amount: self.amount + amount) }
+        @usableFromInline internal var body: _ShapeView<Self, ForegroundStyle> { _ShapeView(shape: self, style: ForegroundStyle()) }
+    }
+}
+
+extension Circle: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
+}
+
+extension Circle._Inset: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
+}
+
+extension Rectangle: InsettableShape {
+    @inlinable public func inset(by amount: CGFloat) -> some InsettableShape { _Inset(amount: amount) }
+
+    @usableFromInline @frozen internal struct _Inset: InsettableShape {
+        @usableFromInline internal var amount: CGFloat
+        @inlinable internal init(amount: CGFloat) { self.amount = amount }
+        @usableFromInline internal typealias AnimatableData = CGFloat
+        @usableFromInline internal var animatableData: CGFloat {
+            get { amount }
+            set { amount = newValue }
+        }
+        @usableFromInline internal func path(in rect: CGRect) -> Path {
+            let bounds = rect.insetBy(dx: amount, dy: amount)
+            return bounds.width >= 0 && bounds.height >= 0 ? Path(bounds) : Path()
+        }
+        @usableFromInline internal func inset(by amount: CGFloat) -> Self { Self(amount: self.amount + amount) }
+        @usableFromInline internal var body: _ShapeView<Self, ForegroundStyle> { _ShapeView(shape: self, style: ForegroundStyle()) }
+    }
+}
+
+extension Rectangle._Inset: HostingContent {
+    internal func hostingContents(in bounds: CGRect) -> [any View] { [body] }
 }
 
 @frozen public struct RectangleCornerRadii: Equatable, Animatable {

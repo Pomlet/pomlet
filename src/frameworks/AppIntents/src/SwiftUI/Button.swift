@@ -133,6 +133,47 @@ public struct PlainButtonStyle: PrimitiveButtonStyle {
     }
 }
 
+// AppKit's push button bezel stands for both bordered styles; the prominent one has no accent fill yet.
+public struct BorderedButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
+        NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label, isBordered: true)
+    }
+}
+
+public struct BorderedProminentButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
+        NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label, isBordered: true)
+    }
+}
+
+public struct BorderlessButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
+        NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label, isBordered: false)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == BorderedButtonStyle {
+    @_alwaysEmitIntoClient public static var bordered: BorderedButtonStyle { .init() }
+}
+
+extension PrimitiveButtonStyle where Self == BorderedProminentButtonStyle {
+    @_alwaysEmitIntoClient public static var borderedProminent: BorderedProminentButtonStyle { .init() }
+}
+
+extension PrimitiveButtonStyle where Self == BorderlessButtonStyle {
+    @_alwaysEmitIntoClient public static var borderless: BorderlessButtonStyle { .init() }
+}
+
+extension PrimitiveButtonStyle where Self == PlainButtonStyle {
+    @_alwaysEmitIntoClient public static var plain: PlainButtonStyle { .init() }
+}
+
 @MainActor private struct NativePrimitiveButtonStyle {
     let makeBody: (PrimitiveButtonStyleConfiguration) -> AnyView
 

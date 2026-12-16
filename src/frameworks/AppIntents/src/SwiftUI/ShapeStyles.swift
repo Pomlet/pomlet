@@ -298,6 +298,7 @@ internal func nativePaint<S: ShapeStyle>(_ style: S, in environment: Environment
         return environment.foregroundColor == nil ? .systemSolid(color) : .solid(color)
     }
     if style is BackgroundStyle { return .systemSolid(.windowBackgroundColor) }
+    if let material = style as? Material { return .systemSolid(.windowBackgroundColor.withAlphaComponent(material.opacity)) }
     if style is ForegroundStyle, environment.foregroundColor == nil { return .systemSolid(.labelColor) }
     if let color = style as? Color { return .solid(color.storage.renderColor) }
     if S.Resolved.self == Color.Resolved.self, let color = style.resolve(in: environment) as? Color.Resolved { return .solid(Color(color).storage.renderColor) }
@@ -379,4 +380,29 @@ private struct NativeSingleForegroundContent<Content: View, S: ShapeStyle>: Nati
     }
 
     static func dismantleNSViewController(_ controller: NativeSingleContentController, coordinator: Void) { controller.dismantle() }
+}
+
+// Without background blur, a material is the window background at an opacity that grows with its thickness.
+public struct Material: Sendable {
+    internal let opacity: CGFloat
+
+    public static let ultraThin = Material(opacity: 0.55)
+    public static let thin = Material(opacity: 0.7)
+    public static let regular = Material(opacity: 0.8)
+    public static let thick = Material(opacity: 0.9)
+    public static let ultraThick = Material(opacity: 0.95)
+    public static let bar = Material(opacity: 0.85)
+}
+
+extension Material: ShapeStyle {
+    public typealias Resolved = Never
+    public func resolve(in environment: EnvironmentValues) -> Never { fatalError("Materials resolve while rendering") }
+}
+
+public extension ShapeStyle where Self == Material {
+    @_alwaysEmitIntoClient static var ultraThinMaterial: Material { .ultraThin }
+    @_alwaysEmitIntoClient static var thinMaterial: Material { .thin }
+    @_alwaysEmitIntoClient static var regularMaterial: Material { .regular }
+    @_alwaysEmitIntoClient static var thickMaterial: Material { .thick }
+    @_alwaysEmitIntoClient static var ultraThickMaterial: Material { .ultraThick }
 }
