@@ -37,7 +37,7 @@
 }
 @end
 
-static void checkNative(NSWindow *window, BOOL modal)
+static BOOL nativeModal(NSWindow *window)
 {
     Display *display = [(ReuseX11Display *)[NSClassFromString(@"X11Display") currentDisplay] display];
     Atom (*intern)(Display *, const char *, Bool) = dlsym(RTLD_DEFAULT, "XInternAtom");
@@ -55,7 +55,18 @@ static void checkNative(NSWindow *window, BOOL modal)
     for (unsigned long i = 0; i < count; ++i)
         actual |= ((unsigned long *)data)[i] == intern(display, "_NET_WM_STATE_MODAL", False);
     if (data) freeData(data);
-    assert(actual == modal);
+    return actual;
+}
+
+// A mapped window asks the window manager to change _NET_WM_STATE (EWMH), which it does
+// asynchronously, so the run loop runs until the property follows or the deadline passes.
+static void checkNative(NSWindow *window, BOOL modal)
+{
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2];
+    while (nativeModal(window) != modal && [deadline timeIntervalSinceNow] > 0)
+        [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
+            beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    assert(nativeModal(window) == modal);
 }
 
 static NSWindow *window(void)
@@ -78,6 +89,8 @@ static void check(NSWindow *parent, BOOL open)
     NSRect original = panel.frame;
     __block NSUInteger callbacks = 0;
     for (NSUInteger iteration = 0; iteration < 3; ++iteration) {
+        // Showing the panel modeless centers it; a sheet returns it to where it was before the sheet.
+        original.origin = panel.frame.origin;
         [panel beginSheetModalForWindow:parent completionHandler:^(NSModalResponse response) {
             assert(response == NSModalResponseCancel && panel.sheetParent == nil);
             assert(panel.styleMask == style && panel.level == level);

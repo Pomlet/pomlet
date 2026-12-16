@@ -28,6 +28,8 @@
 }
 @end
 @implementation LateSheetWindow
+// The backend asks whether the window is presented as a sheet now; -isSheet also covers sheet history.
+- (BOOL)_isPresentedAsSheet { return _lateSheet; }
 - (BOOL)isSheet { return _lateSheet; }
 @end
 
@@ -185,9 +187,10 @@ int main(void) {
         // (X11Window.m); the old expectation of a managed one gave no reason.
         checkWindow([NSWindow class], NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_NORMAL", 0);
         checkWindow([NSPanel class], NSBorderlessWindowMask, NO, "_NET_WM_WINDOW_TYPE_UTILITY", 1);
-        // A window that reports itself as a sheet is a modal dialog (upstream 7d9c778c0); menus are the
-        // EWMH dropdown and pop-up menus (X11Window.m). The old UTILITY and MENU types gave no reason.
-        checkWindow([OwnedFormerSheetPanel class], NSBorderlessWindowMask, NO, "_NET_WM_WINDOW_TYPE_DIALOG", 2);
+        // -isSheet stays YES once a window has run as a sheet (documented); only a sheet presented now
+        // is a modal dialog, so a former sheet is a plain panel. Menus are the EWMH dropdown and pop-up
+        // menus (X11Window.m). The old MENU type gave no reason.
+        checkWindow([OwnedFormerSheetPanel class], NSBorderlessWindowMask, NO, "_NET_WM_WINDOW_TYPE_UTILITY", 2);
         checkWindow(menu, NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_DROPDOWN_MENU", 3);
         checkWindow(popup, NSBorderlessWindowMask, YES, "_NET_WM_WINDOW_TYPE_POPUP_MENU", 4);
         checkWindow([NSWindow class], NSTitledWindowMask, NO, "_NET_WM_WINDOW_TYPE_NORMAL", 5);
