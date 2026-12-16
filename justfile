@@ -31,7 +31,7 @@ native-source rev="HEAD" output="build/dist":
 # Build the Ubuntu 26.04 image (clang 21, which upstream's WebKit port needs) that compiles Darling.
 [group('build')]
 build-image:
-    podman build --build-arg BASE_IMAGE=docker.io/library/ubuntu:26.04 --tag localhost/pomlet-darling-build:latest --file ci/Debian.Dockerfile debian
+    podman build --build-arg BASE_IMAGE=docker.io/library/ubuntu:26.04 --tag localhost/pomlet-darling-build:latest --file ci/Debian.Dockerfile packaging/debian
 
 # Fetch the Git LFS files of the swift and icu submodules: the prebuilt swift.org runtime and the ICU data.
 [group('build')]
