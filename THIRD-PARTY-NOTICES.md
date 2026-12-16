@@ -13,9 +13,10 @@ components, the MIT License (README) is listed here.
 - Licence: GNU Affero General Public License version 3 with a special exception for embedding the
   fonts in Postscript or PDF documents (`src/fonts/nimbus-sans/COPYING` and `LICENSE`). The fonts
   are separate data files, not linked into any Darling program.
-- Use: at build time `src/fonts/make-helvetica-neue.py` makes `HelveticaNeue.ttc` from them, a
-  renamed derivative that is installed as `/System/Library/Fonts/HelveticaNeue.ttc` in the prefix,
-  with the licence texts and `src/fonts/HelveticaNeue-NOTICE.txt` under
+- Use: at build time `src/fonts/make-renamed-font.py` makes `HelveticaNeue.ttc` and
+  `Arial Unicode.ttf` from them, renamed derivatives that are installed as
+  `/System/Library/Fonts/HelveticaNeue.ttc` and `/System/Library/Fonts/Supplemental/Arial Unicode.ttf`
+  in the prefix, with the licence texts and `src/fonts/HelveticaNeue-NOTICE.txt` under
   `usr/share/licenses/darling-helvetica-neue`.
 
 ## Adwaita icon theme, `src/Finder/Finder.iconset` and `src/DiskImageMounter/DiskImageMounter.iconset`

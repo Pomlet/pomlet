@@ -24,6 +24,22 @@ The font is not a product of URW++ or of Apple, and neither supports it. The
 name "Helvetica" is the trademark of its owner; the file is a stand-in, not
 the font of that name.
 
+/System/Library/Fonts/Supplemental/Arial Unicode.ttf
+
+The file is a renamed derivative of the Regular face of Nimbus Sans, from
+the same release and under the same licence as above, with the same
+copyright notice kept in its name table.
+
+Modified on 2026-12-16 by the Darling project. Changes: the family, style,
+full and PostScript names (the 'name' table) were changed to
+"Arial Unicode MS", "Regular", "Arial Unicode MS" and "ArialUnicodeMS", so
+that the file can stand in for the font of that name on macOS. The glyph
+outlines and all other tables are unchanged.
+
+The font is not a product of URW++, of Apple or of Monotype, and none of
+them supports it. The name "Arial" is the trademark of its owner; the file
+is a stand-in, not the font of that name.
+
 Corresponding source: the four unmodified source fonts and the script that
-makes the collection, make-helvetica-neue.py, are in the Darling source tree
-under src/fonts (https://github.com/darlinghq/darling).
+makes both files, make-renamed-font.py, are in the Darling source tree under
+src/fonts (https://github.com/darlinghq/darling).
