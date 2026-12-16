@@ -56,6 +56,15 @@ int main(void)
         CHECK(!Eq(@"l1", @"l2"));
         CHECK(![fm contentsEqualAtPath:@"" andPath:@""]);
 
+        // An empty or overlong path names no file: the queries answer NO or nil instead of raising
+        BOOL emptyIsDir = YES;
+        CHECK(![fm fileExistsAtPath:@""]);
+        CHECK(![fm fileExistsAtPath:@"" isDirectory:&emptyIsDir] && !emptyIsDir);
+        CHECK([fm attributesOfItemAtPath:@"" error:NULL] == nil);
+        NSString *overlong = [@"/" stringByPaddingToLength:4000 withString:@"a" startingAtIndex:0];
+        CHECK(![fm fileExistsAtPath:overlong]);
+        CHECK([fm attributesOfItemAtPath:overlong error:NULL] == nil);
+
         // fileAttributesAtPath:traverseLink: describes the destination for YES and the link itself for NO
         NSDictionary *followed = [fm fileAttributesAtPath:P(@"l1") traverseLink:YES];
         NSDictionary *notFollowed = [fm fileAttributesAtPath:P(@"l1") traverseLink:NO];
