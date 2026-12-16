@@ -4,7 +4,7 @@
 
 @interface NSObject (CurrentTypeFixture)
 + (id)importedTypeWithIdentifier:(NSString *)identifier;
-+ (id)importedTypeWithIdentifier:(NSString *)identifier conformingToType:(id)parent;
++ (id)typeWithFilenameExtension:(NSString *)extension;
 - (NSString *)identifier;
 @end
 
@@ -103,11 +103,13 @@ int main(void)
         assert(panel.currentContentType == nil);
         panel.allowedFileTypes = @[@"txt"];
         assert(same(panel.currentContentType, @"public.plain-text"));
+        // An undeclared imported type conforms to nothing even when given a supertype (see the QUIRK in
+        // UTType.m), so the type outside the built-ins is the dynamic one of an unregistered extension.
         id data = [types importedTypeWithIdentifier:@"public.data"];
-        id custom = [types importedTypeWithIdentifier:@"org.pomlet.local-type" conformingToType:data];
+        id custom = [types typeWithFilenameExtension:@"pomlet-local-type"];
         panel.allowedContentTypes = @[custom];
         panel.currentContentType = custom;
-        assert(same(panel.currentContentType, @"org.pomlet.local-type"));
+        assert(same(panel.currentContentType, [custom identifier]));
         id item = [types importedTypeWithIdentifier:@"public.item"];
         @try { panel.currentContentType = item; assert(!"Invalid type accepted"); }
         @catch (NSException *exception) { assert([exception.name isEqualToString:NSInvalidArgumentException]); }

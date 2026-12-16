@@ -145,6 +145,25 @@ static NSOutlineView *findOutline(NSView *view)
     return nil;
 }
 
+// Double-clicks a row with mouse events, so the action sees it as the clicked row.
+static void doubleClickRow(NSWindow *panel, NSOutlineView *tree, NSInteger index)
+{
+    NSRect cell = [tree frameOfCellAtColumn:0 row:index];
+    NSPoint location = [tree convertPoint:NSMakePoint(NSMidX(cell), NSMidY(cell)) toView:nil];
+    for (NSInteger clicks = 1; clicks <= 2; ++clicks) {
+        NSEvent *up = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:location
+            modifierFlags:0 timestamp:0 windowNumber:panel.windowNumber context:nil
+            eventNumber:clicks clickCount:clicks pressure:0];
+        NSEvent *down = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDown location:location
+            modifierFlags:0 timestamp:0 windowNumber:panel.windowNumber context:nil
+            eventNumber:clicks clickCount:clicks pressure:1];
+        [NSApp postEvent:up atStart:YES];
+        [tree mouseDown:down];
+        [NSApp nextEventMatchingMask:NSEventMaskLeftMouseUp untilDate:[NSDate date]
+            inMode:NSEventTrackingRunLoopMode dequeue:YES];
+    }
+}
+
 static void checkNavigation(void)
 {
     NSFileManager *manager = [NSFileManager defaultManager];
@@ -156,16 +175,21 @@ static void checkNavigation(void)
     NSSavePanel *panel = [NSSavePanel savePanel];
     [panel setReleasedWhenClosed:NO];
     panel.directoryURL = [NSURL fileURLWithPath:root isDirectory:YES];
+    // The panel lists its folder once it is on screen, when its delegate can be asked about entries.
+    [panel beginWithCompletionHandler:^(NSModalResponse response) {
+        assert(response == NSModalResponseCancel);
+    }];
     NSOutlineView *tree = findOutline(panel.contentView);
     assert(tree != nil && tree.numberOfRows == 1);
     assert([[[tree itemAtRow:0] path] isEqualToString:child]);
-    [tree selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
-    [NSApp sendAction:tree.doubleAction to:tree.target from:tree];
+    doubleClickRow(panel, tree, 0);
     assert([panel.directoryURL.path isEqualToString:child]);
     assert(tree.numberOfRows == 0);
-    NSButton *up = buttonWithTitle(panel.contentView, @"Up");
-    assert(up != nil);
-    [up performClick:nil];
+    // Command-Up goes to the enclosing folder; key equivalents reach the key window through the application.
+    NSString *upArrow = [NSString stringWithFormat:@"%C", (unichar)NSUpArrowFunctionKey];
+    [NSApp sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+        modifierFlags:NSEventModifierFlagCommand timestamp:0 windowNumber:panel.windowNumber context:nil
+        characters:upArrow charactersIgnoringModifiers:upArrow isARepeat:NO keyCode:126]];
     assert([panel.directoryURL.path isEqualToString:root]);
     assert(tree.numberOfRows == 1);
     [panel close];
