@@ -287,13 +287,7 @@ static void checkOpenRanges(NSWindow *parent)
     [panel setReleasedWhenClosed:NO];
     panel.directoryURL = [NSURL fileURLWithPath:root isDirectory:YES];
     panel.allowsMultipleSelection = YES;
-    NSOutlineView *tree = (NSOutlineView *)findView(panel.contentView, [NSOutlineView class]);
-    assert(tree.numberOfRows == 3);
-    NSString *firstName = [[tree itemAtRow:0] lastPathComponent];
-    NSString *blockedName = [[tree itemAtRow:1] lastPathComponent];
-    NSString *lastName = [[tree itemAtRow:2] lastPathComponent];
-    NSArray *allowed = @[[firstName pathExtension], [lastName pathExtension]];
-    panel.allowedFileTypes = allowed;
+    __block NSArray *allowed = nil;
     __block NSUInteger callbacks = 0;
     [panel beginSheetModalForWindow:parent completionHandler:^(NSModalResponse response) {
         assert(response == NSModalResponseOK && panel.URLs.count == 2);
@@ -301,6 +295,14 @@ static void checkOpenRanges(NSWindow *parent)
             assert([allowed containsObject:url.pathExtension]);
         ++callbacks;
     }];
+    // The panel lists its folder once it is on screen; the allowed types then apply to the listing.
+    NSOutlineView *tree = (NSOutlineView *)findView(panel.contentView, [NSOutlineView class]);
+    assert(tree.numberOfRows == 3);
+    NSString *firstName = [[tree itemAtRow:0] lastPathComponent];
+    NSString *blockedName = [[tree itemAtRow:1] lastPathComponent];
+    NSString *lastName = [[tree itemAtRow:2] lastPathComponent];
+    allowed = @[[firstName pathExtension], [lastName pathExtension]];
+    panel.allowedFileTypes = allowed;
     NSInteger first = 0, last = 2;
     clickRow(panel, tree, firstName, 0);
     clickRow(panel, tree, lastName, NSEventModifierFlagShift);
