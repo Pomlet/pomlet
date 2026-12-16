@@ -60,6 +60,7 @@ public struct SymbolRenderingMode: Sendable {
 @frozen public struct Image: Equatable, View {
     public var provider: AnyImageProviderBox
     public enum ResizingMode: Hashable { case tile, stretch }
+    public enum Scale: Hashable, Sendable { case small, medium, large }
     public func resizable(capInsets: EdgeInsets = EdgeInsets(_all: 0), resizingMode: ResizingMode = .stretch) -> Image {
         Image(provider: AnyImageProviderBox(provider.source, resizing: (capInsets, resizingMode)))
     }

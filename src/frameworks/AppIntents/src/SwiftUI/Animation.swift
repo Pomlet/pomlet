@@ -325,7 +325,7 @@ private struct NativeScaleContent<Content: View>: NativeTransparentContent {
 public struct ContentTransition: Equatable, Sendable {
     private enum Kind: Equatable, Sendable { case identity, opacity, interpolate, numeric(Bool), value(Double) }
     private let kind: Kind
-    public static let identity = Self(kind: .identity)
+    public static var identity: Self { Self(kind: .identity) }
     public static let opacity = Self(kind: .opacity)
     public static let interpolate = Self(kind: .interpolate)
     public static func numericText(countsDown: Bool = false) -> Self { Self(kind: .numeric(countsDown)) }

@@ -527,6 +527,16 @@ public extension Text {
 }
 
 public extension Text {
+    enum Case: Hashable, Sendable {
+        case uppercase, lowercase
+    }
+
+    enum TruncationMode: Hashable, Sendable {
+        case head, tail, middle
+    }
+}
+
+public extension Text {
     struct LineStyle: Hashable, Sendable {
         public struct Pattern: Sendable {
             fileprivate let value: UInt8

@@ -109,6 +109,49 @@ public struct EnvironmentValues {
         get { false }
         set {}
     }
+
+    public var imageScale: Image.Scale = .medium
+    public var controlSize: ControlSize = .regular
+    public var truncationMode: Text.TruncationMode = .tail
+    public var textCase: Text.Case? = nil
+    public var lineSpacing: CGFloat = 0
+    public var minimumScaleFactor: CGFloat = 1
+    public var contentTransition: ContentTransition = .identity
+
+    public var accentColor: Color? = nil
+    public var tint: AnyShapeStyle? = nil
+    public var tintColor: Color? = nil
+
+    public var displayScale: CGFloat = NSScreen.main?.backingScaleFactor ?? 1
+    public var scenePhase: ScenePhase = .active
+    public var appearsActive: Bool = true
+    public var colorSchemeContrast: ColorSchemeContrast { .standard }
+
+    // Pomlet has no tab views, sheets or window scenes to dismiss, so these report no placement and
+    // their actions do nothing.
+    public var tabBarPlacement: TabBarPlacement? { nil }
+    public var dismiss: DismissAction { DismissAction() }
+    public var dismissWindow: DismissWindowAction { DismissWindowAction() }
+}
+
+public enum ControlSize: Hashable, CaseIterable, Sendable {
+    case mini, small, regular, large, extraLarge
+}
+
+public enum ScenePhase: Comparable, Hashable, Sendable {
+    case background, inactive, active
+}
+
+public enum ColorSchemeContrast: Hashable, CaseIterable, Sendable {
+    case standard, increased
+}
+
+public struct DismissAction: Sendable {
+    @MainActor public func callAsFunction() {}
+}
+
+public struct DismissWindowAction: Sendable {
+    @MainActor public func callAsFunction() {}
 }
 
 // Whether the window holding a control is key, active but not key, or inactive.

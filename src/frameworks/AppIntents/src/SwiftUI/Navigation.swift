@@ -45,3 +45,10 @@ public struct NavigationStack<Data, Root: View>: View {
 extension NavigationStack: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [root] }
 }
+
+public struct TabBarPlacement: Hashable, Sendable {
+    private let id: UInt8
+
+    public static var sidebar: Self { Self(id: 0) }
+    public static var bottomBar: Self { Self(id: 1) }
+}

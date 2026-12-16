@@ -174,6 +174,14 @@ public protocol ShapeStyle: Sendable {
 
 extension Color: @unchecked Sendable, ShapeStyle {}
 
+public struct AnyShapeStyle: ShapeStyle {
+    internal let base: any ShapeStyle
+
+    public init<S: ShapeStyle>(_ style: S) { base = style }
+
+    public func resolve(in environment: EnvironmentValues) -> AnyShapeStyle { self }
+}
+
 extension Never: ShapeStyle {
     public typealias Resolved = Never
     public func resolve(in environment: EnvironmentValues) -> Never { switch self {} }
