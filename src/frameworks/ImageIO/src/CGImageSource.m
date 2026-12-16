@@ -235,6 +235,15 @@ CGImageRef CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef self, size_t ind
         !thumbnailOptionIsTrue(options, kCGImageSourceCreateThumbnailFromImageIfAbsent))
         return NULL;
 
+    /* A maximum size that is not a number of at least one pixel cannot be met; the
+       documentation is silent, so the conservative answer is no thumbnail. */
+    double maxPixelSize = 0;
+    CFTypeRef maxValue = options ? CFDictionaryGetValue(options, kCGImageSourceThumbnailMaxPixelSize) : NULL;
+    if (maxValue != NULL && (CFGetTypeID(maxValue) != CFNumberGetTypeID() ||
+            !CFNumberGetValue((CFNumberRef)maxValue, kCFNumberDoubleType, &maxPixelSize) ||
+            !isfinite(maxPixelSize) || maxPixelSize < 1))
+        return NULL;
+
     O2ImageRef image = (O2ImageRef)CGImageSourceCreateImageAtIndex(self, index, NULL);
     if (image == NULL)
         return NULL;
@@ -260,14 +269,9 @@ CGImageRef CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef self, size_t ind
     /* Without kCGImageSourceThumbnailMaxPixelSize the thumbnail may be as big as the
        image; it is never scaled up. */
     double scale = 1.0;
-    CFTypeRef maxValue = options ? CFDictionaryGetValue(options, kCGImageSourceThumbnailMaxPixelSize) : NULL;
-    if (maxValue != NULL && CFGetTypeID(maxValue) == CFNumberGetTypeID()) {
-        double maxPixelSize = 0;
-        CFNumberGetValue((CFNumberRef)maxValue, kCFNumberDoubleType, &maxPixelSize);
-        double longest = fmax(displayW, displayH);
-        if (maxPixelSize > 0 && longest > maxPixelSize)
-            scale = maxPixelSize / longest;
-    }
+    double longest = fmax(displayW, displayH);
+    if (maxValue != NULL && longest > maxPixelSize)
+        scale = maxPixelSize / longest;
     if (orientation == 1 && scale == 1.0)
         return (CGImageRef)image;
 
