@@ -64,14 +64,13 @@ int main(void) {
             }
             [bitmap release];
 
+            // arrowsPosition has had no effect since 10.7 (SDK deprecation); macOS 10.14.4 scrollers have no
+            // line arrows (cocotron tests/appkit-scroller-parts.m).
             [scroller setArrowsPosition:NSScrollerArrowsMaxEnd];
             NSScrollerPart arrows[] = {NSScrollerDecrementLine, NSScrollerIncrementLine};
-            for (int i = 0; i < 2; i++) {
-                NSRect arrow = [scroller rectForPart:arrows[i]];
-                check(!NSIsEmptyRect(arrow), "legacy arrow geometry exists");
-                check([scroller testPart:NSMakePoint(NSMidX(arrow), NSMidY(arrow))]
-                        == arrows[i], "legacy arrow hit returns SDK identifier");
-            }
+            for (int i = 0; i < 2; i++)
+                check(NSIsEmptyRect([scroller rectForPart:arrows[i]]), "no line arrows for any arrows position");
+            check(NSEqualRects(knob, [scroller rectForPart:NSScrollerKnob]), "arrows position keeps the knob");
             [scroller release];
         }
         puts("SCROLLER PASS SDK parts, hit testing, light/dark drawing, both orientations");
