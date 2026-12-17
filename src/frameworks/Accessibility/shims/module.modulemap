@@ -1,0 +1,4 @@
+module _AccessibilityChartDescriptors {
+  header "../include/AXChartDescriptor.h"
+  export *
+}

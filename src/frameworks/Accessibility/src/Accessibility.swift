@@ -9,6 +9,7 @@ extension AttributeScopes {
         public let accessibilityHeadingLevel: HeadingLevelAttribute
         @available(macOS 14, iOS 17, tvOS 17, watchOS 10, *)
         public let accessibilitySpeechAnnouncementPriority: AnnouncementPriorityAttribute
+        public let accessibilitySpeechIncludesPunctuation: IncludesPunctuationAttribute
     }
 }
 
@@ -52,6 +53,17 @@ extension AttributeScopes.AccessibilityAttributes {
         public enum HeadingLevel: Int, Codable, Sendable, Hashable {
             case unspecified, h1, h2, h3, h4, h5, h6
         }
+    }
+
+    // Whether all punctuation (true) or none (false) is spoken; without it the user's setting applies. The SDK does
+    // not publish the key's name or Markdown name, so they are chosen here like AXHeadingLevel's.
+    @frozen public enum IncludesPunctuationAttribute: CodableAttributedStringKey, MarkdownDecodableAttributedStringKey,
+        Sendable
+    {
+        public typealias Value = Bool
+
+        public static var name: String { "AXSpeechIncludesPunctuation" }
+        public static let markdownName = "speechIncludesPunctuation"
     }
 
     // The SDK does not publish this key's name or the priorities' raw values. Like AXHeadingLevel, the name is
