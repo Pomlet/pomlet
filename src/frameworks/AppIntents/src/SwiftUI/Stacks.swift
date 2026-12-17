@@ -980,3 +980,147 @@ extension HStack: HostingContent {
 extension VStack: HostingContent {
     internal func hostingContents(in bounds: CGRect) -> [any View] { [NativeVerticalStackContent(content: _tree.content, alignment: _tree.root.alignment, spacing: _tree.root.spacing, distributesHeight: true)] }
 }
+
+// The Layout-conforming stacks place subviews the way the view stacks do; inside a hosted view tree they mount the
+// same native stack content, and called directly as layouts they measure and place through LayoutSubviews.
+internal protocol NativeStackLayout {
+    func nativeStackContent<Content: View>(_ content: Content) -> any View
+}
+
+private func stackSize(_ subviews: LayoutSubviews, along axis: Axis, spacing: CGFloat?, proposal: ProposedViewSize) -> (CGSize, [CGSize]) {
+    let gaps = zip(subviews, subviews.dropFirst()).map { spacing ?? $0.spacing.distance(to: $1.spacing, along: axis) }
+    let major = axis == .horizontal ? proposal.width : proposal.height
+    let minor = axis == .horizontal ? proposal.height : proposal.width
+    func propose(_ length: CGFloat?) -> ProposedViewSize {
+        axis == .horizontal ? ProposedViewSize(width: length, height: minor) : ProposedViewSize(width: minor, height: length)
+    }
+    func length(_ size: CGSize) -> CGFloat { axis == .horizontal ? size.width : size.height }
+
+    var sizes = Array(repeating: CGSize.zero, count: subviews.count)
+    if let major {
+        // The least flexible subviews are sized first, each offered an even share of what remains.
+        let flexibility = subviews.map { length($0.sizeThatFits(propose(.infinity))) - length($0.sizeThatFits(propose(0))) }
+        var remaining = max(0, major - gaps.reduce(0, +))
+        for (rank, index) in subviews.indices.sorted(by: { flexibility[$0 - subviews.startIndex] < flexibility[$1 - subviews.startIndex] }).enumerated() {
+            let size = subviews[index].sizeThatFits(propose(remaining / CGFloat(subviews.count - rank)))
+            sizes[index - subviews.startIndex] = size
+            remaining = max(0, remaining - length(size))
+        }
+    } else {
+        sizes = subviews.map { $0.sizeThatFits(propose(nil)) }
+    }
+
+    let total = sizes.map(length).reduce(0, +) + gaps.reduce(0, +)
+    let across = sizes.map { axis == .horizontal ? $0.height : $0.width }.max() ?? 0
+    return (axis == .horizontal ? CGSize(width: total, height: across) : CGSize(width: across, height: total), sizes)
+}
+
+private func placeStack(_ subviews: LayoutSubviews, along axis: Axis, spacing: CGFloat?, in bounds: CGRect, proposal: ProposedViewSize,
+                        offset: (CGSize, CGFloat) -> CGFloat) {
+    let (_, sizes) = stackSize(subviews, along: axis, spacing: spacing, proposal: ProposedViewSize(bounds.size))
+    var position = axis == .horizontal ? bounds.minX : bounds.minY
+    for (index, subview) in zip(subviews.indices, subviews) {
+        let size = sizes[index - subviews.startIndex]
+        if axis == .horizontal {
+            subview.place(at: CGPoint(x: position, y: bounds.minY + offset(size, bounds.height)), proposal: ProposedViewSize(size))
+        } else {
+            subview.place(at: CGPoint(x: bounds.minX + offset(size, bounds.width), y: position), proposal: ProposedViewSize(size))
+        }
+        position += axis == .horizontal ? size.width : size.height
+        if index + 1 < subviews.endIndex {
+            position += spacing ?? subview.spacing.distance(to: subviews[index + 1].spacing, along: axis)
+        }
+    }
+}
+
+private func alignedOffset(_ fraction: CGFloat, _ length: CGFloat, in available: CGFloat) -> CGFloat { (available - length) * fraction }
+
+private extension HorizontalAlignment {
+    var fraction: CGFloat { self == .leading ? 0 : self == .trailing ? 1 : 0.5 }
+}
+
+private extension VerticalAlignment {
+    var fraction: CGFloat { self == .top ? 0 : self == .bottom ? 1 : 0.5 }
+}
+
+@frozen public struct HStackLayout: Layout, NativeStackLayout {
+    public var alignment: VerticalAlignment
+    public var spacing: CGFloat?
+    @inlinable public init(alignment: VerticalAlignment = .center, spacing: CGFloat? = nil) {
+        self.alignment = alignment
+        self.spacing = spacing
+    }
+    public typealias AnimatableData = EmptyAnimatableData
+    public typealias Cache = Void
+
+    public static var layoutProperties: LayoutProperties {
+        var properties = LayoutProperties()
+        properties.stackOrientation = .horizontal
+        return properties
+    }
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        stackSize(subviews, along: .horizontal, spacing: spacing, proposal: proposal).0
+    }
+
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        let fraction = alignment.fraction
+        placeStack(subviews, along: .horizontal, spacing: spacing, in: bounds, proposal: proposal) { alignedOffset(fraction, $0.height, in: $1) }
+    }
+
+    internal func nativeStackContent<Content: View>(_ content: Content) -> any View {
+        NativeHorizontalStackContent(content: content, alignment: alignment, spacing: spacing)
+    }
+}
+
+@frozen public struct VStackLayout: Layout, NativeStackLayout {
+    public var alignment: HorizontalAlignment
+    public var spacing: CGFloat?
+    @inlinable public init(alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil) {
+        self.alignment = alignment
+        self.spacing = spacing
+    }
+    public typealias AnimatableData = EmptyAnimatableData
+    public typealias Cache = Void
+
+    public static var layoutProperties: LayoutProperties {
+        var properties = LayoutProperties()
+        properties.stackOrientation = .vertical
+        return properties
+    }
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        stackSize(subviews, along: .vertical, spacing: spacing, proposal: proposal).0
+    }
+
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        let fraction = alignment.fraction
+        placeStack(subviews, along: .vertical, spacing: spacing, in: bounds, proposal: proposal) { alignedOffset(fraction, $0.width, in: $1) }
+    }
+
+    internal func nativeStackContent<Content: View>(_ content: Content) -> any View {
+        NativeVerticalStackContent(content: content, alignment: alignment, spacing: spacing, distributesHeight: true)
+    }
+}
+
+@frozen public struct ZStackLayout: Layout, NativeStackLayout {
+    public var alignment: Alignment
+    @inlinable public init(alignment: Alignment = .center) { self.alignment = alignment }
+    public typealias AnimatableData = EmptyAnimatableData
+    public typealias Cache = Void
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        subviews.map { $0.sizeThatFits(proposal) }.reduce(CGSize.zero) { CGSize(width: max($0.width, $1.width), height: max($0.height, $1.height)) }
+    }
+
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        for subview in subviews {
+            let size = subview.sizeThatFits(ProposedViewSize(bounds.size))
+            subview.place(at: CGPoint(x: bounds.minX + alignedOffset(alignment.horizontal.fraction, size.width, in: bounds.width),
+                                      y: bounds.minY + alignedOffset(alignment.vertical.fraction, size.height, in: bounds.height)),
+                          proposal: ProposedViewSize(size))
+        }
+    }
+
+    internal func nativeStackContent<Content: View>(_ content: Content) -> any View { ZStack(alignment: alignment) { content } }
+}

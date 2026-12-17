@@ -189,7 +189,8 @@ internal protocol NativeLayoutRoot {
 
 extension _LayoutRoot: NativeLayoutRoot {
     internal func nativeContent<Content: View>(_ content: Content) -> any View {
-        NativeCustomLayoutContent(layout: layout, content: content)
+        if let stack = layout as? any NativeStackLayout { return stack.nativeStackContent(content) }
+        return NativeCustomLayoutContent(layout: layout, content: content)
     }
 }
 

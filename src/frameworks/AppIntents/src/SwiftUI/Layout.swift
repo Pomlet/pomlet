@@ -92,9 +92,24 @@ import AppKit
     public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
 }
 
+// The hosting view reports no safe area insets, so there is nothing to extend into.
+@frozen public struct _SafeAreaRegionsIgnoringLayout: ViewModifier {
+    public var regions: SafeAreaRegions
+    public var edges: Edge.Set
+    @inlinable public init(regions: SafeAreaRegions, edges: Edge.Set) {
+        self.regions = regions
+        self.edges = edges
+    }
+    public typealias Body = Never
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
 public extension View {
     nonisolated func edgesIgnoringSafeArea(_ edges: Edge.Set) -> some View {
         modifier(_SafeAreaIgnoringLayout(edges: edges))
+    }
+    @inlinable nonisolated func ignoresSafeArea(_ regions: SafeAreaRegions = .all, edges: Edge.Set = .all) -> some View {
+        modifier(_SafeAreaRegionsIgnoringLayout(regions: regions, edges: edges))
     }
 }
 
