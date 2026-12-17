@@ -18,6 +18,7 @@
 */
 
 #import <WebKit/WKUserScript.h>
+#import <WebKit/WKContentWorld.h>
 #import "WKStubForwarding.h"
 #import <Foundation/NSMapTable.h>
 #import <dispatch/dispatch.h>
@@ -67,18 +68,11 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
 #endif
 
-// Office compares content worlds by identity, so a name
+// Callers compare content worlds by identity, so a name
 // maps to one live world and the two built-in worlds are singletons.
-@interface WKContentWorld : NSObject {
+@implementation WKContentWorld {
     NSString *_name;
 }
-+ (WKContentWorld *)pageWorld;
-+ (WKContentWorld *)defaultClientWorld;
-+ (WKContentWorld *)worldWithName:(NSString *)name;
-- (NSString *)name;
-@end
-
-@implementation WKContentWorld
 
 - (instancetype)initWithName:(NSString *)name {
     if ((self = [super init]))

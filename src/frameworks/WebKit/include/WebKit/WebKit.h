@@ -125,6 +125,9 @@
 #import <WebKit/WKDOMText.h>
 #import <WebKit/WKDOMTextIterator.h>
 #import <WebKit/WKFrameInfo.h>
+#import <WebKit/WKContentWorld.h>
+#import <WebKit/WKFindConfiguration.h>
+#import <WebKit/WKFindResult.h>
 #import <WebKit/WKFullKeyboardAccessWatcher.h>
 #import <WebKit/WKFullScreenWindowController.h>
 #import <WebKit/WKHTTPCookieStore.h>

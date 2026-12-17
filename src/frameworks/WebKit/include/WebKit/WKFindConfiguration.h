@@ -19,5 +19,11 @@
 
 #import <Foundation/NSObject.h>
 
-@interface WKFindConfiguration : NSObject
+@interface WKFindConfiguration : NSObject <NSCopying>
+// Search backwards from the selection. Defaults to NO.
+@property (nonatomic) BOOL backwards;
+// Defaults to NO.
+@property (nonatomic) BOOL caseSensitive;
+// Continue from the other end of the page once the end is reached. Defaults to YES.
+@property (nonatomic) BOOL wraps;
 @end

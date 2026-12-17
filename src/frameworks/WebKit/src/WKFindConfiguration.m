@@ -22,6 +22,24 @@
 
 @implementation WKFindConfiguration
 
+@synthesize backwards = _backwards;
+@synthesize caseSensitive = _caseSensitive;
+@synthesize wraps = _wraps;
+
+- (instancetype)init {
+    if ((self = [super init]))
+        _wraps = YES;
+    return self;
+}
+
+- (id)copyWithZone:(NSZone *)zone {
+    WKFindConfiguration *copy = [[[self class] allocWithZone:zone] init];
+    copy->_backwards = _backwards;
+    copy->_caseSensitive = _caseSensitive;
+    copy->_wraps = _wraps;
+    return copy;
+}
+
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
 @end

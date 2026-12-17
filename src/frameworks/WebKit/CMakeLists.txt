@@ -129,6 +129,7 @@ add_framework(WebKit
         src/WKDOMTextIterator.m
         src/WKError.m
         src/WKFindConfiguration.m
+        src/WKFindResult.m
         src/WKFrameInfo.m
         src/WKFullKeyboardAccessWatcher.m
         src/WKFullScreenWindowController.m

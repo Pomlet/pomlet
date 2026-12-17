@@ -235,7 +235,19 @@ static Class <WKWebViewBackend> gBackendClass;
 }
 
 - (void)evaluateJavaScript:(NSString *)javaScriptString completionHandler:(void (^)(id, NSError *))completionHandler {
-    [_backend evaluateJavaScript:javaScriptString completionHandler:completionHandler];
+    [self evaluateJavaScript:javaScriptString inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:completionHandler];
+}
+
+- (void)evaluateJavaScript:(NSString *)javaScriptString inFrame:(WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^)(id, NSError *))completionHandler {
+    [_backend evaluateJavaScript:javaScriptString inFrame:frame inContentWorld:contentWorld completionHandler:completionHandler];
+}
+
+- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(NSDictionary<NSString *, id> *)arguments inFrame:(WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^)(id, NSError *))completionHandler {
+    [_backend callAsyncJavaScript:functionBody arguments:arguments inFrame:frame inContentWorld:contentWorld completionHandler:completionHandler];
+}
+
+- (void)findString:(NSString *)string withConfiguration:(WKFindConfiguration *)configuration completionHandler:(void (^)(WKFindResult *))completionHandler {
+    [_backend findString:string withConfiguration:configuration ?: [[WKFindConfiguration alloc] init] completionHandler:completionHandler];
 }
 
 #pragma mark - Actions

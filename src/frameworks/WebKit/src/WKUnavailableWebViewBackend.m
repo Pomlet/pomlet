@@ -83,7 +83,7 @@
                                     encodingName:last.contentEncodingName];
 }
 
-- (void)evaluateJavaScript:(NSString *)script completionHandler:(void (^)(id, NSError *))completionHandler {
+- (void)_failScript:(void (^)(id, NSError *))completionHandler {
     if (!completionHandler) {
         return;
     }
@@ -93,6 +93,24 @@
                                              code:WKErrorWebContentProcessTerminated
                                          userInfo:@{NSLocalizedDescriptionKey: @"No web content process is available to run the script."}];
         handler(nil, error);
+    });
+}
+
+- (void)evaluateJavaScript:(NSString *)script inFrame:(WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^)(id, NSError *))completionHandler {
+    [self _failScript:completionHandler];
+}
+
+- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(NSDictionary<NSString *, id> *)arguments inFrame:(WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^)(id, NSError *))completionHandler {
+    [self _failScript:completionHandler];
+}
+
+// There is no page to search.
+- (void)findString:(NSString *)string withConfiguration:(WKFindConfiguration *)configuration completionHandler:(void (^)(WKFindResult *))completionHandler {
+    if (!completionHandler)
+        return;
+    void (^handler)(WKFindResult *) = [completionHandler copy];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        handler([[WKFindResult alloc] _initWithMatchFound:NO]);
     });
 }
 

@@ -506,7 +506,7 @@ __attribute__((visibility("hidden")))
     _ended = NO;
 }
 
-// The helper has no history, reload or script requests.
+// The helper has no history, reload, script or find requests.
 - (WKNavigation *)goBack {
     return nil;
 }
@@ -519,13 +519,30 @@ __attribute__((visibility("hidden")))
     return nil;
 }
 
-- (void)evaluateJavaScript:(NSString *)script completionHandler:(void (^)(id, NSError *))completionHandler {
+- (void)_failScript:(void (^)(id, NSError *))completionHandler {
     if (!completionHandler)
         return;
     void (^handler)(id, NSError *) = [[completionHandler copy] autorelease];
     dispatch_async(dispatch_get_main_queue(), ^{
         handler(nil, [NSError errorWithDomain:WKErrorDomain code:WKErrorWebContentProcessTerminated
             userInfo:@{NSLocalizedDescriptionKey: @"The native web view helper cannot run scripts."}]);
+    });
+}
+
+- (void)evaluateJavaScript:(NSString *)script inFrame:(WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^)(id, NSError *))completionHandler {
+    [self _failScript:completionHandler];
+}
+
+- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(NSDictionary<NSString *, id> *)arguments inFrame:(WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^)(id, NSError *))completionHandler {
+    [self _failScript:completionHandler];
+}
+
+- (void)findString:(NSString *)string withConfiguration:(WKFindConfiguration *)configuration completionHandler:(void (^)(WKFindResult *))completionHandler {
+    if (!completionHandler)
+        return;
+    void (^handler)(WKFindResult *) = [[completionHandler copy] autorelease];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        handler([[[WKFindResult alloc] _initWithMatchFound:NO] autorelease]);
     });
 }
 

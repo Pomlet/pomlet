@@ -11,6 +11,10 @@
 // All client callbacks, and all completion handlers, must be delivered on the main queue.
 
 #import <WebKit/WKError.h>
+#import <WebKit/WKFindConfiguration.h>
+#import <WebKit/WKFindResult.h>
+#import <WebKit/WKContentWorld.h>
+#import <WebKit/WKFrameInfo.h>
 #import <WebKit/WKNavigation.h>
 #import <WebKit/WKNavigationAction.h>
 #import <WebKit/WKNavigationResponse.h>
@@ -70,6 +74,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+@interface WKFindResult ()
+- (instancetype)_initWithMatchFound:(BOOL)matchFound;
+@end
+
 @protocol WKWebViewBackend <NSObject>
 
 // The configuration is the web view's own copy.
@@ -83,8 +91,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable WKNavigation *)goForward;
 - (nullable WKNavigation *)reload;
 
-// The result is delivered to the handler, if any, on the main queue.
-- (void)evaluateJavaScript:(NSString *)script completionHandler:(void (^ _Nullable)(id _Nullable result, NSError * _Nullable error))completionHandler;
+// Results are delivered to the handlers, if any, on the main queue. A nil frame is the main frame.
+- (void)evaluateJavaScript:(NSString *)script inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^ _Nullable)(id _Nullable result, NSError * _Nullable error))completionHandler;
+- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(nullable NSDictionary<NSString *, id> *)arguments inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^ _Nullable)(id _Nullable result, NSError * _Nullable error))completionHandler;
+- (void)findString:(NSString *)string withConfiguration:(WKFindConfiguration *)configuration completionHandler:(void (^)(WKFindResult *result))completionHandler;
 
 // The web view is going away; drop anything pending and make no further client calls.
 - (void)invalidate;

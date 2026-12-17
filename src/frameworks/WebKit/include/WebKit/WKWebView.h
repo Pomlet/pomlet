@@ -12,7 +12,7 @@
 #import <WebKit/WKWebViewConfiguration.h>
 #import <Security/Security.h>
 
-@class WKBackForwardList, WKBackForwardListItem;
+@class WKBackForwardList, WKBackForwardListItem, WKContentWorld, WKFindConfiguration, WKFindResult, WKFrameInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -48,6 +48,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)stopLoading;
 
 - (void)evaluateJavaScript:(NSString *)javaScriptString completionHandler:(void (^ _Nullable)(id _Nullable, NSError * _Nullable error))completionHandler;
+- (void)evaluateJavaScript:(NSString *)javaScriptString inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^ _Nullable)(id _Nullable result, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT;
+- (void)callAsyncJavaScript:(NSString *)functionBody arguments:(nullable NSDictionary<NSString *, id> *)arguments inFrame:(nullable WKFrameInfo *)frame inContentWorld:(WKContentWorld *)contentWorld completionHandler:(void (^ _Nullable)(id _Nullable result, NSError * _Nullable error))completionHandler NS_REFINED_FOR_SWIFT;
+- (void)findString:(NSString *)string withConfiguration:(nullable WKFindConfiguration *)configuration completionHandler:(void (^)(WKFindResult *result))completionHandler NS_REFINED_FOR_SWIFT;
 
 @property (nonatomic) BOOL allowsBackForwardNavigationGestures;
 @property (nullable, nonatomic, copy) NSString *customUserAgent;
