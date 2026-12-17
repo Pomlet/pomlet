@@ -15,6 +15,10 @@ extern CFStringRef kMDQueryDidUpdateNotification;
 extern CFStringRef kMDQueryUpdateAddedItems;
 extern CFStringRef kMDQueryUpdateChangedItems;
 extern CFStringRef kMDQueryUpdateRemovedItems;
+extern CFStringRef kMDQueryProgressNotification;
+
+// Orders two results by their values of the query's sorting attributes, in order.
+typedef CFComparisonResult (*MDQuerySortComparatorFunction)(const CFTypeRef attrs1[], const CFTypeRef attrs2[], void *context);
 
 MDQueryRef MDQueryCreate(CFAllocatorRef allocator, CFStringRef queryString, CFArrayRef valueListAttrs, CFArrayRef sortingAttrs);
 
@@ -33,6 +37,14 @@ CFIndex MDQueryGetResultCount(MDQueryRef query);
 void MDQuerySetSearchScope(MDQueryRef query, CFArrayRef scopeDirectories, OptionBits scopeOptions);
 
 void MDQueryStop(MDQueryRef query);
+
+CFArrayRef MDQueryCopySortingAttributes(MDQueryRef query);
+
+void MDQuerySetSortComparator(MDQueryRef query, MDQuerySortComparatorFunction comparator, void *context);
+
+#if __BLOCKS__
+void MDQuerySetSortComparatorBlock(MDQueryRef query, CFComparisonResult (^comparator)(const CFTypeRef attrs1[], const CFTypeRef attrs2[]));
+#endif
 
 
 
