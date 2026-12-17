@@ -40,14 +40,16 @@
 #include <string.h>
 #include <unistd.h>
 #include <limits.h>
+#include <stddef.h>
 #include <sys/stat.h>
 #include <mach-o/dyld.h>
 
 static int failures;
 #define CHECK(c) do { if (!(c)) { printf("FAIL: %s (line %d)\n", #c, __LINE__); failures++; } } while (0)
 
-// Prints the name CopyProcessName gives this process (the child side of the bundle check).
-static int printName(void)
+// Prints the name CopyProcessName gives this process and, with "info", the file type and creator
+// GetProcessInformation reports (the child side of the bundle check).
+static int printName(int withInfo)
 {
 	ProcessSerialNumber me;
 	CFStringRef name = NULL;
@@ -58,14 +60,25 @@ static int printName(void)
 	CFStringGetCString(name, buf, sizeof buf, kCFStringEncodingUTF8);
 	CFRelease(name);
 	printf("NAME=%s\n", buf);
+
+	if (withInfo) {
+		struct ProcessInfoRec info;
+		memset(&info, 0, sizeof info);
+		info.processInfoLength = sizeof info;
+		if (GetProcessInformation(&me, &info) != noErr)
+			return 1;
+		printf("INFO=%.4s/%.4s\n", (char *) &(UInt32) { OSSwapHostToBigInt32(info.processType) },
+			(char *) &(UInt32) { OSSwapHostToBigInt32(info.processSignature) });
+	}
 	return 0;
 }
 
 // An executable inside <dir>/Probe.app/Contents/MacOS is named after the bundle: its display
-// name, else its bundle name. Copies this program into such a bundle and asks the copy.
-static void checkBundleName(const char *info, const char *wanted)
+// name, else its bundle name. Copies this program into such a bundle and asks the copy; with
+// wantedInfo it also checks the "TYPE/CREA" pair GetProcessInformation reports.
+static void checkBundleName(const char *info, const char *wanted, const char *wantedInfo)
 {
-	char dir[] = "/tmp/pmtest.XXXXXX", path[PATH_MAX], self[PATH_MAX], cmd[PATH_MAX * 2 + 64], line[256] = "";
+	char dir[] = "/tmp/pmtest.XXXXXX", path[PATH_MAX], self[PATH_MAX], cmd[PATH_MAX * 2 + 64], line[256] = "", second[256] = "";
 	uint32_t size = sizeof self;
 
 	if (!mkdtemp(dir) || _NSGetExecutablePath(self, &size) != 0) {
@@ -85,11 +98,13 @@ static void checkBundleName(const char *info, const char *wanted)
 			"<key>CFBundlePackageType</key><string>APPL</string>%s</dict></plist>\n", info);
 		fclose(f);
 	}
-	snprintf(cmd, sizeof cmd, "%s/Probe.app/Contents/MacOS/probeexec print-name", dir);
+	snprintf(cmd, sizeof cmd, "%s/Probe.app/Contents/MacOS/probeexec print-name%s", dir, wantedInfo ? " info" : "");
 	FILE *p = popen(cmd, "r");
 	if (p) {
 		if (!fgets(line, sizeof line, p))
 			line[0] = 0;
+		if (!fgets(second, sizeof second, p))
+			second[0] = 0;
 		pclose(p);
 	}
 	line[strcspn(line, "\n")] = 0;
@@ -98,6 +113,13 @@ static void checkBundleName(const char *info, const char *wanted)
 	if (strcmp(line, expected) != 0)
 		printf("bundle name: got '%s', wanted '%s'\n", line, expected);
 	CHECK(strcmp(line, expected) == 0);
+	if (wantedInfo) {
+		second[strcspn(second, "\n")] = 0;
+		snprintf(expected, sizeof expected, "INFO=%s", wantedInfo);
+		if (strcmp(second, expected) != 0)
+			printf("bundle info: got '%s', wanted '%s'\n", second, expected);
+		CHECK(strcmp(second, expected) == 0);
+	}
 	snprintf(cmd, sizeof cmd, "rm -rf '%s'", dir);
 	system(cmd);
 }
@@ -105,7 +127,7 @@ static void checkBundleName(const char *info, const char *wanted)
 int main(int argc, char **argv)
 {
 	if (argc > 1 && !strcmp(argv[1], "print-name"))
-		return printName();
+		return printName(argc > 2 && !strcmp(argv[2], "info"));
 	int skipInfo = 0, inDarling = 0;
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "skip-info")) skipInfo = 1;
@@ -164,8 +186,12 @@ int main(int argc, char **argv)
 	name = NULL;
 	CHECK(CopyProcessName(&bad, &name) == procNotFound);
 	checkBundleName("<key>CFBundleName</key><string>BundleNameX</string>"
-		"<key>CFBundleDisplayName</key><string>DisplayNameY</string>", "DisplayNameY");
-	checkBundleName("<key>CFBundleName</key><string>BundleNameX</string>", "BundleNameX");
+		"<key>CFBundleDisplayName</key><string>DisplayNameY</string>", "DisplayNameY", NULL);
+	checkBundleName("<key>CFBundleName</key><string>BundleNameX</string>", "BundleNameX", NULL);
+
+	// The record has the SDK's 2-byte packed layout, whose size callers pass in processInfoLength.
+	CHECK(sizeof(struct ProcessInfoRec) == (sizeof(void *) == 8 ? 72 : 60));
+	CHECK(offsetof(struct ProcessInfoRec, processSignature) == (sizeof(void *) == 8 ? 24 : 20));
 
 	if (!skipInfo) {
 		struct ProcessInfoRec info;
@@ -178,8 +204,15 @@ int main(int argc, char **argv)
 		CHECK(GetProcessInformation(&me, &info) == noErr);
 		CHECK(info.processNumber.highLongOfPSN == me.highLongOfPSN && info.processNumber.lowLongOfPSN == me.lowLongOfPSN);
 		CHECK(pname[0] > 0);
+		CHECK(info.processInfoLength == sizeof info);
 		info.processInfoLength = sizeof info;
 		CHECK(GetProcessInformation(&bad, &info) == procNotFound);
+		info.processInfoLength = sizeof info + 8;
+		CHECK(GetProcessInformation(&me, &info) == paramErr);
+
+		// The type and creator come from the bundle's CFBundlePackageType and CFBundleSignature.
+		checkBundleName("<key>CFBundleName</key><string>Sig</string><key>CFBundleSignature</key><string>PmTs</string>",
+			"Sig", "APPL/PmTs");
 	}
 
 	// transforms: invalid type, unknown process

@@ -234,9 +234,28 @@ OSErr GetProcessInformation(const ProcessSerialNumber* psn, ProcessInfoRec* pi)
 	if (err != noErr)
 		return err;
 
-	// Processes without a creator or file type report '????'.
+	// The file type and creator of the process' bundle; processes without them report '????'.
 	pi->processType = '????';
 	pi->processSignature = '????';
+	CFStringRef bundlePath = (CFStringRef) copyInfoItem(pid, _kLSBundlePathKey);
+	if (bundlePath)
+	{
+		CFURLRef url = CFURLCreateWithFileSystemPath(nullptr, bundlePath, kCFURLPOSIXPathStyle, true);
+		CFBundleRef bundle = url ? CFBundleCreate(nullptr, url) : nullptr;
+		if (bundle)
+		{
+			UInt32 type, creator;
+			CFBundleGetPackageInfo(bundle, &type, &creator);
+			if (type != 0)
+				pi->processType = type;
+			if (creator != 0)
+				pi->processSignature = creator;
+			CFRelease(bundle);
+		}
+		if (url)
+			CFRelease(url);
+		CFRelease(bundlePath);
+	}
 
 	if (nameBuf)
 	{

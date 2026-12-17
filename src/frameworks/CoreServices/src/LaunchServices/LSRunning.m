@@ -197,17 +197,26 @@ static CFStringRef copyProcessExecutablePath(pid_t pid)
 	return CFStringCreateWithCString(NULL, buf, kCFStringEncodingUTF8);
 }
 
+// The application bundle an executable sits in (<name>.app/Contents/MacOS/<executable>), or NULL.
+static CFStringRef copyProcessBundlePath(CFStringRef exePath)
+{
+	CFRange found = CFStringFind(exePath, CFSTR(".app/Contents/MacOS/"), kCFCompareBackwards);
+
+	if (found.location == kCFNotFound)
+		return NULL;
+	return CFStringCreateWithSubstring(NULL, exePath, CFRangeMake(0, found.location + 4));
+}
+
 // The name of a process: the display name of the application bundle the
-// executable sits in (<name>.app/Contents/MacOS/<executable>), the bundle
-// name when it has no display name, else the executable's file name.
+// executable sits in, the bundle name when it has no display name, else the
+// executable's file name.
 static CFStringRef copyProcessDisplayName(CFStringRef exePath)
 {
 	CFStringRef name = NULL;
-	CFRange found = CFStringFind(exePath, CFSTR(".app/Contents/MacOS/"), kCFCompareBackwards);
+	CFStringRef bundlePath = copyProcessBundlePath(exePath);
 
-	if (found.location != kCFNotFound)
+	if (bundlePath)
 	{
-		CFStringRef bundlePath = CFStringCreateWithSubstring(NULL, exePath, CFRangeMake(0, found.location + 4));
 		CFURLRef url = CFURLCreateWithFileSystemPath(NULL, bundlePath, kCFURLPOSIXPathStyle, true);
 		CFBundleRef bundle = url ? CFBundleCreate(NULL, url) : NULL;
 
@@ -285,6 +294,14 @@ CFTypeRef _LSCopyApplicationInformationItem(int sessionID, CFTypeRef asn, CFStri
 			CFRelease(path);
 		return name;
 	}
+	if (CFEqual(what, _kLSBundlePathKey))
+	{
+		CFStringRef path = copyProcessExecutablePath(pid);
+		CFStringRef bundlePath = path ? copyProcessBundlePath(path) : NULL;
+		if (path)
+			CFRelease(path);
+		return bundlePath;
+	}
 	if (CFEqual(what, _kLSApplicationTypeKey) && pid == getpid())
 		return CFRetain(copyTypeKeyForSelf());
 	return NULL;
@@ -292,7 +309,7 @@ CFTypeRef _LSCopyApplicationInformationItem(int sessionID, CFTypeRef asn, CFStri
 
 CFDictionaryRef _LSCopyApplicationInformation(int sessionID, CFTypeRef asn, int unknown)
 {
-	CFStringRef keys[] = { _kLSASNKey, _kLSPIDKey, _kLSExecutablePathKey, _kLSDisplayNameKey, _kLSApplicationTypeKey };
+	CFStringRef keys[] = { _kLSASNKey, _kLSPIDKey, _kLSExecutablePathKey, _kLSBundlePathKey, _kLSDisplayNameKey, _kLSApplicationTypeKey };
 	CFMutableDictionaryRef dict = NULL;
 
 	if (asnToPid(asn) < 0)

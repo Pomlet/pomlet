@@ -6,6 +6,8 @@
 #include <CoreFoundation/CFDictionary.h>
 #include <sys/types.h>
 
+// The SDK lays out ProcessInfoRec with 2-byte packing: 72 bytes in 64-bit processes, 60 in 32-bit ones.
+#pragma pack(push, 2)
 struct ProcessInfoRec
 {
 	UInt32 processInfoLength;
@@ -22,6 +24,7 @@ struct ProcessInfoRec
 	UInt32 processActiveTime;
 	FSRef* processAppRef;
 };
+#pragma pack(pop)
 typedef struct ProcessInfoRec ProcessInfoRec;
 
 struct LaunchParamBlockRec
