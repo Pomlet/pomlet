@@ -15,6 +15,7 @@
 
 #ifndef _CC_BACKUPCORE_H_
 #include <CarbonCore/BackupCore.h>
+#include <CarbonCore/Finder.h>
 #endif
 
 #include <CarbonCore/Aliases.h>
@@ -30,6 +31,7 @@
 #include <CarbonCore/MacMemory.h>
 #include <CarbonCore/Math64.h>
 #include <CarbonCore/Multiprocessing.h>
+#include <CarbonCore/OSUtils.h>
 #include <CarbonCore/MixedMode.h>
 #include <CarbonCore/Script.h>
 #include <CarbonCore/TextCommon.h>

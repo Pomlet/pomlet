@@ -1082,6 +1082,25 @@ OSErr FSGetCatalogInfoBulk(FSIterator iterator, ItemCount maximumObjects, ItemCo
 	return (count < maximumObjects) ? errFSNoMoreItems : noErr;
 }
 
+// A catalog search needs an iterator opened with kFSIterateSubtree on a volume's root directory,
+// which FSOpenIterator does not open (see its QUIRK), so every iterator it gets is one it does not
+// support.
+OSErr FSCatalogSearch(FSIterator iterator, const FSSearchParams* searchCriteria, ItemCount maximumObjects, ItemCount* actualObjects, Boolean* containerChanged, FSCatalogInfoBitmap whichInfo, FSCatalogInfo* catalogInfos, FSRef* refs, FSSpecPtr specs, HFSUniStr255* names)
+{
+	if (actualObjects)
+		*actualObjects = 0;
+	if (containerChanged)
+		*containerChanged = false;
+	if (!iterator || !searchCriteria || !actualObjects)
+		return paramErr;
+
+	std::lock_guard<std::mutex> lock(g_iteratorsLock);
+	if (g_iterators.find(iterator) == g_iterators.end())
+		return errFSIteratorNotFound;
+
+	return errFSIteratorNotSupported;
+}
+
 // ---- Volumes ---------------------------------------------------------------------------------
 
 // Darling has one volume, the root file system. With no volume index it is found by the reference
@@ -1560,6 +1579,12 @@ extern "C" OSStatus FSMoveObjectSync(const FSRef *source, const FSRef *destinati
 	}
 
 	return noErr;
+}
+
+// Moves within the volume, keeping the name, like FSMoveObjectSync without a new name
+extern "C" OSErr FSMoveObject(const FSRef *ref, const FSRef *destDirectory, FSRef *newRef)
+{
+	return FSMoveObjectSync(ref, destDirectory, NULL, newRef, 0);
 }
 
 

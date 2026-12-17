@@ -161,6 +161,19 @@ OSErr FSSetForkPosition(FSIORefNum forkRefNum, UInt16 positionMode, SInt64 posit
 
 OSErr FSOpenIterator(const FSRef* container, FSIteratorFlags iteratorFlags, FSIterator* iterator);
 OSErr FSCloseIterator(FSIterator iterator);
+
+struct FSSearchParams {
+	Duration searchTime;
+	OptionBits searchBits;
+	UniCharCount searchNameLength;
+	const UniChar* searchName;
+	FSCatalogInfo* searchInfo1;
+	FSCatalogInfo* searchInfo2;
+};
+typedef struct FSSearchParams FSSearchParams;
+typedef FSSearchParams* FSSearchParamsPtr;
+
+OSErr FSCatalogSearch(FSIterator iterator, const FSSearchParams* searchCriteria, ItemCount maximumObjects, ItemCount* actualObjects, Boolean* containerChanged, FSCatalogInfoBitmap whichInfo, FSCatalogInfo* catalogInfos, FSRef* refs, FSSpecPtr specs, HFSUniStr255* names);
 OSErr FSGetCatalogInfoBulk(FSIterator iterator, ItemCount maximumObjects, ItemCount* actualObjects, Boolean* containerChanged, FSCatalogInfoBitmap whichInfo, FSCatalogInfo* catalogInfos, FSRef* refs, FSSpecPtr specs, HFSUniStr255* names);
 
 OSStatus FSEjectVolumeSync(FSVolumeRefNum vRefNum, OptionBits flags, pid_t* dissenter);
@@ -270,6 +283,7 @@ enum {
 
 OSStatus FSCopyObjectSync(const FSRef *source, const FSRef *destinationDir, CFStringRef copyName, FSRef *newRef, OptionBits whichInfo);
 OSStatus FSMoveObjectSync(const FSRef *source, const FSRef *destinationDir, CFStringRef moveName, FSRef *newRef, OptionBits whichInfo);
+OSErr FSMoveObject(const FSRef *ref, const FSRef *destDirectory, FSRef *newRef);
 OSStatus FSMoveObjectToTrashSync(const FSRef *source, FSRef *target, OptionBits options);
 
 OSErr FSCreateFileUnicode(const FSRef* parentRef, UniCharCount nameLength, const UniChar* name,

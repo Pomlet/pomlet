@@ -62,6 +62,12 @@ OSStatus ReadIconFromFSRef(const FSRef *ref, IconFamilyHandle *iconFamily)
     return 0;
 }
 
+// No call here hands out an IconRef, so none is valid.
+Boolean IsValidIconRef(IconRef theIconRef)
+{
+    return false;
+}
+
 OSErr ReleaseIconRef(IconRef theIconRef)
 {
     printf("STUB %s\n", __PRETTY_FUNCTION__);

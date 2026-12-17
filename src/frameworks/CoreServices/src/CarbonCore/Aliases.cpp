@@ -18,7 +18,11 @@
 */
 
 #include <CarbonCore/Aliases.h>
+#include <CarbonCore/Finder.h>
+#include <climits>
 #include <cstdio>
+#include <sys/stat.h>
+#include <sys/xattr.h>
 
 #define STUB() std::printf("STUB %s\n", __PRETTY_FUNCTION__);
 
@@ -27,6 +31,31 @@ OSErr FSResolveAliasFile(FSRef *theRef, Boolean resolveAliasChains, Boolean *tar
 	STUB();
 
 	return unimpErr;
+}
+
+// An alias file is a file whose Finder flags have kIsAlias set; a symbolic link is not one.
+OSErr FSIsAliasFile(const FSRef *fileRef, Boolean *aliasFileFlag, Boolean *folderFlag)
+{
+	if (!fileRef || !aliasFileFlag || !folderFlag)
+		return paramErr;
+
+	char path[PATH_MAX];
+	if (FSRefMakePath(fileRef, (UInt8*) path, sizeof(path)) != noErr)
+		return fnfErr;
+
+	struct stat st;
+	if (::stat(path, &st) != 0)
+		return fnfErr;
+
+	*folderFlag = S_ISDIR(st.st_mode);
+	*aliasFileFlag = false;
+
+	// The Finder flags are bytes 8 and 9 of the Finder information, big-endian
+	uint8_t finderInfo[32];
+	if (!*folderFlag && getxattr(path, "com.apple.FinderInfo", finderInfo, sizeof(finderInfo), 0, 0) >= 10)
+		*aliasFileFlag = (((finderInfo[8] << 8) | finderInfo[9]) & kIsAlias) != 0;
+
+	return noErr;
 }
 
 // --- Alias records ---

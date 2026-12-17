@@ -32,6 +32,7 @@ typedef struct OpaqueIconRef *IconRef;
 typedef UInt32 IconServicesUsageFlags;
 
 extern OSErr AcquireIconRef(IconRef theIconRef);
+extern Boolean IsValidIconRef(IconRef theIconRef);
 extern OSErr GetIconRef(SInt16 vRefNum, OSType creator, OSType iconType, IconRef *theIconRef);
 extern OSStatus GetIconRefFromFileInfo(const FSRef *inRef, UniCharCount inFileNameLength, const UniChar *inFileName, FSCatalogInfoBitmap inWhichInfo, const FSCatalogInfo *inCatalogInfo, IconServicesUsageFlags inUsageFlags, IconRef *outIconRef, SInt16 *outLabel) API_DEPRECATED("", macos(10.1, 10.13));
 extern OSStatus GetIconRefFromIconFamilyPtr(const IconFamilyResource *inIconFamilyPtr, Size inSize, IconRef *outIconRef);

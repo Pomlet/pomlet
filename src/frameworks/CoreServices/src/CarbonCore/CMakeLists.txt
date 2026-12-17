@@ -19,6 +19,7 @@ set(CarbonCore_SRCS
 	Components.cpp
 	OpenTransport.cpp
 	Timer.cpp
+	OSUtils.cpp
 	TextCommon.cpp
 	TextEncodingConverter.cpp
 	ComponentManager.cpp

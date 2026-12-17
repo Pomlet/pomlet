@@ -28,6 +28,7 @@ extern "C" {
 #endif
 
 OSErr FSResolveAliasFile(FSRef *theRef, Boolean resolveAliasChains, Boolean *targetIsFolder, Boolean *wasAliased);
+OSErr FSIsAliasFile(const FSRef *fileRef, Boolean *aliasFileFlag, Boolean *folderFlag);
 
 // The Alias Manager's record, as seen by applications: a handle whose first bytes are the user type
 // (4 bytes) and the size of the record in bytes (big-endian, 2 bytes); the rest is private.
