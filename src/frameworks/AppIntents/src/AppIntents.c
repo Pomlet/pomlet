@@ -737,8 +737,6 @@ COMPATIBILITY_ALIAS("_$s7SwiftUI20_GeometryGroupEffectVMn");
 COMPATIBILITY_ALIAS("_$s7SwiftUI20_HoverRegionModifierVAA04ViewE0AAMc");
 COMPATIBILITY_ALIAS("_$s7SwiftUI20_HoverRegionModifierVMn");
 COMPATIBILITY_ALIAS("_$s7SwiftUI20_HoverRegionModifierVN");
-COMPATIBILITY_ALIAS("_$s7SwiftUI20_TransactionModifierVAA04ViewD0AAWP");
-COMPATIBILITY_ALIAS("_$s7SwiftUI20_TransactionModifierVMn");
 COMPATIBILITY_FUNCTION("_$s7SwiftUI21BlurReplaceTransitionV13ConfigurationV6downUpAEvgZ");
 COMPATIBILITY_FUNCTION("_$s7SwiftUI21BlurReplaceTransitionV13ConfigurationVMa");
 COMPATIBILITY_FUNCTION("_$s7SwiftUI21BlurReplaceTransitionV13configurationA2C13ConfigurationV_tcfC");

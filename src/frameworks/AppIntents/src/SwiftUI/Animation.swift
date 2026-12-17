@@ -39,6 +39,19 @@ public extension Animatable where AnimatableData == EmptyAnimatableData {
     public init() {}
 }
 
+// Transactions carry no animation here, so the modifier passes its content through.
+@frozen public struct _TransactionModifier: ViewModifier {
+    public var transform: (inout Transaction) -> Void
+    public init(transform: @escaping (inout Transaction) -> Void) { self.transform = transform }
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+public extension View {
+    func transaction(_ transform: @escaping (inout Transaction) -> Void) -> some View {
+        modifier(_TransactionModifier(transform: transform))
+    }
+}
+
 @frozen public struct AnimatablePair<First: VectorArithmetic, Second: VectorArithmetic>: VectorArithmetic {
     public var first: First
     public var second: Second

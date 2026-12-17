@@ -226,7 +226,6 @@ COMPATIBILITY_FUNCTION("_$s7SwiftUI20ToolbarItemPlacementV9automaticACvgZ");
 COMPATIBILITY_ALIAS("_$s7SwiftUI20_GeometryGroupEffectVAA12ViewModifierAAWP");
 COMPATIBILITY_ALIAS("_$s7SwiftUI20_GeometryGroupEffectVN");
 COMPATIBILITY_ALIAS("_$s7SwiftUI20_TextFieldStyleLabelVMn");
-COMPATIBILITY_ALIAS("_$s7SwiftUI20_TransactionModifierVN");
 COMPATIBILITY_FUNCTION("_$s7SwiftUI22ContentUnavailableViewVA2A5LabelVyAA4TextVAA5ImageVGRszAGSgRs_AA05EmptyE0VRs0_rlE_06systemH011descriptionACyAjkMGqd___SSAKtcSyRd__lufC");
 COMPATIBILITY_ALIAS("_$s7SwiftUI22ContentUnavailableViewVMn");
 COMPATIBILITY_ALIAS("_$s7SwiftUI22ContentUnavailableViewVyxq_q0_GAA0E0AAMc");
