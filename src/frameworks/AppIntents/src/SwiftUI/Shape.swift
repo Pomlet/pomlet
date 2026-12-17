@@ -67,6 +67,30 @@ public struct TrimmedPath { let path: CGPath }
     public static func == (lhs: Path, rhs: Path) -> Bool { nativePathsEqual(lhs.cgPath, rhs.cgPath) }
 }
 
+// Building a path element by element: each edit applies to a copy of the current path, keeping earlier values
+// of the struct unchanged.
+extension Path {
+    private mutating func edit(_ body: (CGMutablePath) -> Void) {
+        let path = cgPath.mutableCopy() ?? CGMutablePath()
+        body(path)
+        storage = .path(PathBox(path))
+    }
+
+    public mutating func move(to end: CGPoint) { edit { $0.move(to: end) } }
+
+    public mutating func addLine(to end: CGPoint) { edit { $0.addLine(to: end) } }
+
+    public mutating func addCurve(to end: CGPoint, control1: CGPoint, control2: CGPoint) {
+        edit { $0.addCurve(to: end, control1: control1, control2: control2) }
+    }
+
+    public mutating func closeSubpath() { edit { $0.closeSubpath() } }
+
+    public mutating func addPath(_ path: Path, transform: CGAffineTransform = .identity) {
+        edit { $0.addPath(path.cgPath, transform: transform) }
+    }
+}
+
 @frozen public struct ForegroundStyle: ShapeStyle {
     public init() {}
     public typealias Resolved = Never
