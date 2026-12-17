@@ -17,7 +17,7 @@
  * along with Darling.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// fcntl protection class commands, TIOCPKT on a pseudo-terminal master and
+// fcntl protection class and fsync commands, TIOCPKT on a pseudo-terminal master and
 // terminate_with_payload argument checks. Expected values were observed on
 // macOS 27 (arm64 and x86_64).
 
@@ -58,7 +58,15 @@ int main(void)
 	CHECK(fcntl(fd, F_SETPROTECTIONCLASS, 6) == -1 && errno == EPERM);
 	errno = 0;
 	CHECK(fcntl(fd, F_SETPROTECTIONCLASS, 99) == -1 && errno == EINVAL);
+
+	CHECK(write(fd, "x", 1) == 1);
+	CHECK(fcntl(fd, F_FULLFSYNC) == 0);
+	CHECK(fcntl(fd, F_BARRIERFSYNC) == 0);
 	close(fd);
+	errno = 0;
+	CHECK(fcntl(fd, F_FULLFSYNC) == -1 && errno == EBADF);
+	errno = 0;
+	CHECK(fcntl(fd, F_BARRIERFSYNC) == -1 && errno == EBADF);
 	unlink(path);
 
 	int dir = open("/tmp", O_RDONLY);
