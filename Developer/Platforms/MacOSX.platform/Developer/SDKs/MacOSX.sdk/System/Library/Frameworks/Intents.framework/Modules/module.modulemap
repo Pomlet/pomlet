@@ -1,0 +1,5 @@
+framework module Intents [extern_c] [system] {
+  umbrella header "Intents.h"
+  export *
+  module * { export * }
+}

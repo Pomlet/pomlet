@@ -1,0 +1,5 @@
+framework module AdSupport [extern_c] [system] {
+  umbrella header "AdSupport.h"
+  export *
+  module * { export * }
+}

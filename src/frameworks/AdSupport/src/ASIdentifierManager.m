@@ -1,0 +1,48 @@
+/*
+ This file is part of Darling.
+
+ Copyright (C) 2026 Darling Developers
+
+ Darling is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ Darling is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#import <AdSupport/ASIdentifierManager.h>
+#import <dispatch/dispatch.h>
+
+// Tracking is never authorized, so the advertising identifier is the all-zero UUID that apps receive without
+// authorization.
+@implementation ASIdentifierManager
+
++ (ASIdentifierManager *)sharedManager
+{
+	static ASIdentifierManager *manager;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		manager = [[ASIdentifierManager alloc] init];
+	});
+	return manager;
+}
+
+- (NSUUID *)advertisingIdentifier
+{
+	uuid_t zero = {0};
+	return [[[NSUUID alloc] initWithUUIDBytes:zero] autorelease];
+}
+
+- (BOOL)isAdvertisingTrackingEnabled
+{
+	return NO;
+}
+
+@end
