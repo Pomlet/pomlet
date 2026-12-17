@@ -19,6 +19,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <errno.h>
 #include <limits.h>
+#include <stdlib.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -112,4 +113,39 @@ bool launcherLinkHostKrb5Config(const char* prefix, const char* configuredPath)
 		return true;
 
 	return launcherLinkHostFile(prefix, "/etc/krb5.conf", guestPath);
+}
+
+bool launcherLinkHostZoneinfo(const char* prefix, const char* configuredDir, const char* guestPath)
+{
+	const char* candidates[] = { configuredDir, "/usr/share/zoneinfo", "/etc/zoneinfo" };
+	char resolved[PATH_MAX], target[PATH_MAX], path[PATH_MAX];
+	struct stat st;
+	bool found = false;
+
+	for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]) && !found; i++)
+	{
+		// A relative $TZDIR names no fixed host directory.
+		if (candidates[i] == NULL || candidates[i][0] != '/')
+			continue;
+
+		found = stat(candidates[i], &st) == 0 && S_ISDIR(st.st_mode) && realpath(candidates[i], resolved) != NULL;
+	}
+
+	if (!found || !buildTarget(target, sizeof(target), resolved) ||
+		!buildGuestPath(path, sizeof(path), prefix, guestPath))
+		return false;
+
+	if (lstat(path, &st) == 0)
+	{
+		if (!S_ISLNK(st.st_mode))
+			return false;
+		if (isExpectedLink(path, target))
+			return true;
+		if (unlink(path) != 0)
+			return false;
+	}
+	else if (errno != ENOENT)
+		return false;
+
+	return symlink(target, path) == 0;
 }

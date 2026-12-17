@@ -38,4 +38,14 @@ bool launcherLinkHostFile(const char* prefix, const char* hostPath, const char* 
 // stable path in $KRB5_CONFIG. Returns whether a config was linked.
 bool launcherLinkHostKrb5Config(const char* prefix, const char* configuredPath);
 
+// Point `guestPath` (macOS keeps the zone files in /var/db/timezone/zoneinfo) at
+// the host's zone files: `configuredDir` ($TZDIR) when it names a host directory,
+// otherwise /usr/share/zoneinfo or /etc/zoneinfo. The host directory is resolved
+// first, since a host link to it (NixOS's /etc/zoneinfo) is absolute and would be
+// resolved inside the guest. A link at the guest path is replaced, because the
+// launcher made it (older launchers linked the guest's own /usr/share/zoneinfo);
+// any other file there is kept. Returns whether the guest path now leads to the
+// host's zone files.
+bool launcherLinkHostZoneinfo(const char* prefix, const char* configuredDir, const char* guestPath);
+
 #endif

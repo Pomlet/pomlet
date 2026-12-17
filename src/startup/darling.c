@@ -2209,36 +2209,39 @@ void ensureSystemAccounts()
 	restoreRootIds();
 }
 
-// macOS keeps the time zone files in /var/db/timezone/zoneinfo, where /var is a link to /private/var.
-// A prefix has /var as a directory of its own, so the link the install layout puts under
-// private/var/db is only visible as /private/var/db/timezone; add the same link at /var/db. A
-// prefix that already has anything at that path keeps it.
+// macOS keeps the time zone files in /var/db/timezone/zoneinfo, where /var is a link to /private/var. The
+// install layout links it to the guest's /usr/share/zoneinfo and that to the host's /usr/share/zoneinfo,
+// which some hosts (NixOS) do not have, so the prefix gets its own link to wherever the host keeps them. A
+// prefix has /var as a directory of its own, so the link goes there; a prefix whose /var is a link to
+// /private/var gets it under /private/var.
 void ensureZoneinfoLink()
 {
-	const char* dirs[] = { "/var/db", "/var/db/timezone" };
-	char path[4096];
+	const char* base = "/var";
+	char path[4096], dir[4096], guestPath[64];
 	struct stat st;
 
 	snprintf(path, sizeof(path), "%s/var", prefix);
 	if (lstat(path, &st) != 0 || !S_ISDIR(st.st_mode))
-		return; // a prefix whose /var is a link to /private/var already sees the install layout's link
+		base = "/private/var";
 
 	useInvokingIds();
 
-	for (size_t i = 0; i < sizeof(dirs)/sizeof(dirs[0]); i++)
+	for (int i = 0; i < 2; i++)
 	{
-		snprintf(path, sizeof(path), "%s%s", prefix, dirs[i]);
-		if (mkdir(path, 0755) != 0 && errno != EEXIST)
+		snprintf(dir, sizeof(dir), "%s%s%s", prefix, base, i == 0 ? "/db" : "/db/timezone");
+		if (mkdir(dir, 0755) != 0 && errno != EEXIST)
 		{
-			fprintf(stderr, "Cannot create %s: %s\n", path, strerror(errno));
+			fprintf(stderr, "Cannot create %s: %s\n", dir, strerror(errno));
 			restoreRootIds();
 			return;
 		}
 	}
 
-	snprintf(path, sizeof(path), "%s/var/db/timezone/zoneinfo", prefix);
-	if (lstat(path, &st) != 0 && errno == ENOENT && symlink("/usr/share/zoneinfo", path) != 0)
-		fprintf(stderr, "Cannot create %s: %s\n", path, strerror(errno));
+	snprintf(guestPath, sizeof(guestPath), "%s/db/timezone/zoneinfo", base);
+	launcherLinkHostZoneinfo(prefix, getenv("TZDIR"), guestPath);
+
+	// $TZDIR names a host directory, which the guest would look up in its own tree.
+	unsetenv("TZDIR");
 
 	restoreRootIds();
 }

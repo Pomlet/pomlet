@@ -152,6 +152,44 @@ int main(void)
 	CHECK(!launcherLinkHostFile(prefix, configPath, "/private/etc/krb5.conf"));
 	CHECK(lstat(guestConfig, &st) == 0 && S_ISREG(st.st_mode));
 
+	// The zone files are linked through the host directory's resolved path, so a host link to them
+	// (an absolute one would be resolved inside the guest) is not part of the guest's link.
+	{
+		char zones[PATH_MAX], zonesLink[PATH_MAX], resolved[PATH_MAX], guestZones[PATH_MAX];
+		char dir[PATH_MAX];
+
+		join(dir, sizeof(dir), prefix, "var/db");
+		makeDir(dir);
+		join(dir, sizeof(dir), prefix, "var/db/timezone");
+		makeDir(dir);
+		join(zones, sizeof(zones), hostDir, "tzdata");
+		makeDir(zones);
+		join(zonesLink, sizeof(zonesLink), hostDir, "zoneinfo");
+		CHECK(symlink(zones, zonesLink) == 0);
+		CHECK(realpath(zones, resolved) != NULL);
+		join(guestZones, sizeof(guestZones), prefix, "var/db/timezone/zoneinfo");
+
+		// The link older launchers made is replaced.
+		CHECK(symlink("/usr/share/zoneinfo", guestZones) == 0);
+		CHECK(launcherLinkHostZoneinfo(prefix, zonesLink, "/var/db/timezone/zoneinfo"));
+		CHECK(pointsTo(guestZones, resolved));
+		CHECK(launcherLinkHostZoneinfo(prefix, zonesLink, "/var/db/timezone/zoneinfo"));
+		CHECK(pointsTo(guestZones, resolved));
+
+		// A relative $TZDIR is not taken as a host directory.
+		unlink(guestZones);
+		CHECK(chdir(hostDir) == 0);
+		launcherLinkHostZoneinfo(prefix, "tzdata", "/var/db/timezone/zoneinfo");
+		CHECK(!pointsTo(guestZones, resolved));
+		CHECK(chdir("/") == 0);
+
+		// A directory the user put at the guest path is kept.
+		unlink(guestZones);
+		makeDir(guestZones);
+		CHECK(!launcherLinkHostZoneinfo(prefix, zonesLink, "/var/db/timezone/zoneinfo"));
+		CHECK(lstat(guestZones, &st) == 0 && S_ISDIR(st.st_mode));
+	}
+
 	snprintf(command, sizeof(command), "rm -rf \"%s\"", temp);
 	if (system(command) != 0)
 		CHECK(!"cleanup failed");

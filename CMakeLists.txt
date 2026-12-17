@@ -424,11 +424,12 @@ InstallSymlink(/proc/self/mounts ${CMAKE_INSTALL_PREFIX}/libexec/darling/private
 #InstallSymlink(/Volumes/SystemRoot/etc/group ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/group)
 InstallSymlink(/Volumes/SystemRoot/etc/localtime ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/localtime)
 
-InstallSymlink(/Volumes/SystemRoot/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/zoneinfo)
-# macOS 10.13 and later keep the zone files in /var/db/timezone/zoneinfo, which
-# libc and applications that read zone files themselves open. Point it at the
-# zone directory above, so every reader finds the same data.
-InstallSymlink(/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/var/db/timezone/zoneinfo)
+# macOS 10.13 and later keep the zone files in /var/db/timezone/zoneinfo and link
+# /usr/share/zoneinfo to it, so readers of either path find the same data. The
+# launcher points a prefix's /var/db/timezone/zoneinfo at the host's zone files
+# wherever the host keeps them; the link here is for a prefix it has not set up.
+InstallSymlink(/var/db/timezone/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/zoneinfo)
+InstallSymlink(/Volumes/SystemRoot/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/var/db/timezone/zoneinfo)
 
 install(DIRECTORY DESTINATION libexec/darling/Library/Preferences)
 
