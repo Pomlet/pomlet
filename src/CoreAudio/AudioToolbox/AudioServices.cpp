@@ -18,6 +18,7 @@
 */
 
 #include <AudioToolbox/AudioServices.h>
+#include <dispatch/dispatch.h>
 
 OSStatus AudioServicesAddSystemSoundCompletion(SystemSoundID inSystemSoundID, CFRunLoopRef inRunLoop, CFStringRef inRunLoopMode, AudioServicesSystemSoundCompletionProc inCompletionRoutine, void *inClientData)
 {
@@ -49,6 +50,26 @@ void AudioServicesPlayAlertSound(SystemSoundID inSystemSoundID)
 void AudioServicesPlaySystemSound(SystemSoundID inSystemSoundID)
 {
     printf("STUB %s\n", __PRETTY_FUNCTION__);
+}
+
+// Nothing is played, so playback has finished at once; the block still runs
+// asynchronously, as it would after a real sound.
+static void AudioServicesFinishPlayback(void (^completion)(void))
+{
+    if (completion)
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), completion);
+}
+
+void AudioServicesPlaySystemSoundWithCompletion(SystemSoundID inSystemSoundID, void (^inCompletionBlock)(void))
+{
+    AudioServicesPlaySystemSound(inSystemSoundID);
+    AudioServicesFinishPlayback(inCompletionBlock);
+}
+
+void AudioServicesPlayAlertSoundWithCompletion(SystemSoundID inSystemSoundID, void (^inCompletionBlock)(void))
+{
+    AudioServicesPlayAlertSound(inSystemSoundID);
+    AudioServicesFinishPlayback(inCompletionBlock);
 }
 
 void AudioServicesRemoveSystemSoundCompletion(SystemSoundID inSystemSoundID)
