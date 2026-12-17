@@ -233,6 +233,10 @@ public extension Button where Label == Text {
         self.init(action: action) { Text(titleKey) }
     }
 
+    @preconcurrency nonisolated init(_ titleKey: LocalizedStringKey, role: ButtonRole?, action: @escaping @MainActor () -> Void) {
+        self.init(role: role, action: action) { Text(titleKey) }
+    }
+
     @_disfavoredOverload init<Title: StringProtocol>(_ title: Title, action: @escaping () -> Void) {
         self.init(action: action) { Text(title) }
     }
@@ -280,6 +284,7 @@ struct NativePrimitiveButtonContent<Label: View>: NSViewControllerRepresentable 
         controller.labelController.rootView = label
         if let button = controller.view as? NSButton {
             if button.isBordered != isBordered { button.isBordered = isBordered }
+            button.applyEnabled(of: context.environment)
             let shortcut = context.environment.nativeKeyboardShortcut
             let key = shortcut.map { String($0.key.character) } ?? ""
             if button.keyEquivalent != key { button.keyEquivalent = key }

@@ -251,6 +251,7 @@ private struct NativePickerControl<SelectionValue: Hashable>: NSViewRepresentabl
         coordinator.options = options
         coordinator.selection = selection
         let selected = options.firstIndex { $0.tag == selection.wrappedValue }
+        (view as? NSControl)?.applyEnabled(of: context.environment)
         if let popUp = view as? NSPopUpButton {
             if popUp.itemTitles() != options.map(\.title) {
                 popUp.removeAllItems()

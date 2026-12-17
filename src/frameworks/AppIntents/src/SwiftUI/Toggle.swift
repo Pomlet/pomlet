@@ -156,6 +156,7 @@ private struct NativeToggleControl: NSViewRepresentable {
         context.coordinator.isOn = isOn
         let state: NSControlStateValue = isOn.wrappedValue ? .on : .off
         if button.state != state { button.state = state }
+        button.applyEnabled(of: context.environment)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView button: NSButton, context: Context) -> CGSize? {

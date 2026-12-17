@@ -200,6 +200,18 @@ public extension View {
                                                  transform: @escaping (inout Value) -> Void) -> some View {
         modifier(_EnvironmentKeyTransformModifier(keyPath: keyPath, transform: transform))
     }
+
+    // An enclosing disabled(true) wins over a nested disabled(false), so the flag only ever clears isEnabled.
+    nonisolated func disabled(_ disabled: Bool) -> some View {
+        modifier(_EnvironmentKeyTransformModifier(keyPath: \.isEnabled) { $0 = $0 && !disabled })
+    }
+}
+
+extension NSControl {
+    // Native controls follow the environment's isEnabled, which disabled(_:) clears.
+    func applyEnabled(of environment: EnvironmentValues) {
+        if isEnabled != environment.isEnabled { isEnabled = environment.isEnabled }
+    }
 }
 
 extension _EnvironmentKeyWritingModifier: HostedViewModifier {
