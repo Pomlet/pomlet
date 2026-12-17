@@ -53,6 +53,7 @@ int main(void)
 	@autoreleasepool {
 		expectClass("DOMCharacterData", "DOMNode");
 		expectClass("DOMComment", "DOMCharacterData");
+		expectClass("DOMText", "DOMCharacterData");
 		expectClass("DOMHTMLElement", "DOMElement");
 		expectClass("DOMRange", "DOMObject");
 
@@ -68,6 +69,13 @@ int main(void)
 		expectClass("DOMHTMLScriptElement", "DOMHTMLElement");
 		expectClass("DOMHTMLTextAreaElement", "DOMHTMLElement");
 
+		expectClass("DOMHTMLDivElement", "DOMHTMLElement");
+		expectClass("DOMHTMLPreElement", "DOMHTMLElement");
+		expectClass("DOMHTMLTableElement", "DOMHTMLElement");
+		expectClass("DOMHTMLTableSectionElement", "DOMHTMLElement");
+		expectClass("DOMHTMLTableRowElement", "DOMHTMLElement");
+		expectClass("DOMHTMLTableCellElement", "DOMHTMLElement");
+
 		expectClass("WebArchive", "NSObject");
 		expectClass("WebBackForwardList", "NSObject");
 		expectClass("WebDataSource", "NSObject");
@@ -78,6 +86,8 @@ int main(void)
 		expectClass("WKFindConfiguration", "NSObject");
 
 		expectUnimplementedSelectorIsStubbed("DOMCharacterData");
+		expectUnimplementedSelectorIsStubbed("DOMText");
+		expectUnimplementedSelectorIsStubbed("DOMHTMLTableCellElement");
 		expectUnimplementedSelectorIsStubbed("WebArchive");
 		expectUnimplementedSelectorIsStubbed("WebBackForwardList");
 		expectUnimplementedSelectorIsStubbed("WebDataSource");

@@ -54,6 +54,7 @@ add_framework(WebKit
         src/DOMElement.m
         src/DOMHTMLAnchorElement.m
         src/DOMHTMLAreaElement.m
+        src/DOMHTMLDivElement.m
         src/DOMHTMLElement.m
         src/DOMHTMLHeadingElement.m
         src/DOMHTMLImageElement.m
@@ -61,11 +62,17 @@ add_framework(WebKit
         src/DOMHTMLLinkElement.m
         src/DOMHTMLMetaElement.m
         src/DOMHTMLOptionElement.m
+        src/DOMHTMLPreElement.m
         src/DOMHTMLScriptElement.m
+        src/DOMHTMLTableCellElement.m
+        src/DOMHTMLTableElement.m
+        src/DOMHTMLTableRowElement.m
+        src/DOMHTMLTableSectionElement.m
         src/DOMHTMLTextAreaElement.m
         src/DOMNode.m
         src/DOMObject.m
         src/DOMRange.m
+        src/DOMText.m
         src/WebView.m
         src/WebArchive.m
         src/WebBackForwardList.m
