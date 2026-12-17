@@ -18,7 +18,7 @@ private final class Owner { var events = 0 }
                     .onEnded { [owner] _ in owner.events += 1 }
                 return Text(verbatim: text)
                     .gesture(drag, including: .all)
-                    .simultaneousGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("nested")).onEnded { [owner] _ in owner.events += 1 }, including: .gesture)
+                    .simultaneousGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("nested")).onChanged { [owner] _ in owner.events += 1 }.onEnded { [owner] _ in owner.events += 1 }, including: .gesture)
                     .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 10, pressing: { [owner] _ in owner.events += 1 }, perform: { [owner] in owner.events += 1 })
             }
             let original = content("gesture child")
@@ -37,7 +37,7 @@ private final class Owner { var events = 0 }
         }
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         precondition(weakOwner == nil)
-        fputs("PASS SDK gesture/simultaneous/longpress opaque metadata, callback ownership and native child updates; event dispatch pending\n", stderr)
+        fputs("PASS SDK gesture/changed/simultaneous/longpress opaque metadata, callback ownership and native child updates; event dispatch pending\n", stderr)
         fflush(stderr)
     }
 }

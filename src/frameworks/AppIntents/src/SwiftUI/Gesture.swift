@@ -188,6 +188,30 @@ public extension Gesture {
     }
 }
 
+public struct _ChangedGesture<Content: Gesture> where Content.Value: Equatable {
+    public typealias Value = Content.Value
+    private let base: Content
+    private let action: (Content.Value) -> Void
+
+    fileprivate init(base: Content, action: @escaping (Content.Value) -> Void) {
+        self.base = base
+        self.action = action
+    }
+}
+
+extension _ChangedGesture: Gesture {
+    public var body: Never { fatalError() }
+    nonisolated public static func _makeGesture(gesture: _GraphValue<Self>, inputs: _GestureInputs) -> _GestureOutputs<Value> {
+        fatalError("Direct SwiftUI gesture graph construction is not implemented")
+    }
+}
+
+public extension Gesture where Value: Equatable {
+    nonisolated func onChanged(_ action: @escaping (Value) -> Void) -> _ChangedGesture<Self> {
+        _ChangedGesture(base: self, action: action)
+    }
+}
+
 @frozen public struct GestureStateGesture<Base: Gesture, State>: Gesture {
     public typealias Value = Base.Value
     public var base: Base
