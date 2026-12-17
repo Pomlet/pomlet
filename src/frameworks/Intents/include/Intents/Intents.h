@@ -19,3 +19,8 @@
 
 #import <Intents/INFocusStatus.h>
 #import <Intents/INFocusStatusCenter.h>
+#import <Intents/INIntent.h>
+#import <Intents/INIntentResolutionResult.h>
+#import <Intents/INIntentResponse.h>
+#import <Intents/INObject.h>
+#import <Intents/INObjectResolutionResult.h>

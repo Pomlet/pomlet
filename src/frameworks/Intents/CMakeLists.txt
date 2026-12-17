@@ -20,6 +20,10 @@ add_framework(Intents
 	SOURCES
 		src/INFocusStatus.m
 		src/INFocusStatusCenter.m
+		src/INIntent.m
+		src/INIntentResolutionResult.m
+		src/INIntentResponse.m
+		src/INObject.m
 
 	DEPENDENCIES
 		system
