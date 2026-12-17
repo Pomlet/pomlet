@@ -10,6 +10,7 @@ QuickLookThumbnailing
 ScreenCaptureKit
 SwiftUI
 WidgetKit
+_AppIntents_SwiftUI
 _StoreKit_SwiftUI
 libswiftAVFoundation
 libswiftCallKit
