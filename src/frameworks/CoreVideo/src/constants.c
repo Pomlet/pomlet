@@ -72,3 +72,10 @@ const CFStringRef kCVImageBufferCleanApertureWidthKey = CFSTR("Width");
 const CFStringRef kCVImageBufferCleanApertureHeightKey = CFSTR("Height");
 const CFStringRef kCVImageBufferCleanApertureHorizontalOffsetKey = CFSTR("HorizontalOffset");
 const CFStringRef kCVImageBufferCleanApertureVerticalOffsetKey = CFSTR("VerticalOffset");
+
+const CFStringRef kCVImageBufferFieldCountKey = CFSTR("CVFieldCount");
+const CFStringRef kCVImageBufferFieldDetailKey = CFSTR("CVFieldDetail");
+const CFStringRef kCVImageBufferFieldDetailTemporalTopFirst = CFSTR("TemporalTopFirst");
+const CFStringRef kCVImageBufferFieldDetailTemporalBottomFirst = CFSTR("TemporalBottomFirst");
+const CFStringRef kCVImageBufferFieldDetailSpatialFirstLineEarly = CFSTR("SpatialFirstLineEarly");
+const CFStringRef kCVImageBufferFieldDetailSpatialFirstLineLate = CFSTR("SpatialFirstLineLate");
