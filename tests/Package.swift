@@ -24,7 +24,7 @@ let ownedSources = [
     "LazyState.swift", "LazyVGrid.swift", "LeadingAlignment.swift", "LegacyAccessibilityHidden.swift",
     "LinearGradient.swift", "Mask.swift", "MaskReuse.swift",
     "MatchedGeometryLifecycle.swift", "MeasurementTraversal.swift", "NSViewRepresentable.swift",
-    "NamedAccessibilityActions.swift", "NamespaceInstallation.swift", "NativeController.swift",
+    "NSColorFromColor.swift", "NamedAccessibilityActions.swift", "NamespaceInstallation.swift", "NativeController.swift",
     "NativeEnvironment.swift", "ObservedObject.swift", "OnChangeTwoValue.swift",
     "PaddingGeometry.swift", "Popover.swift", "ProgressView.swift", "ResolvedColor.swift",
     "Scale.swift", "ScrollInitialTop.swift", "ScrollMeasurement.swift",

@@ -124,6 +124,14 @@ import AppKit
 
 }
 
+extension NSColor {
+    // A provider keeps colors that came from AppKit dynamic, so they follow the appearance.
+    public convenience init(_ color: Color) {
+        let resolved = color.storage.renderColor
+        self.init(name: nil, dynamicProvider: { _ in resolved })
+    }
+}
+
 extension Color: View {
     public var body: Never { fatalError() }
 }

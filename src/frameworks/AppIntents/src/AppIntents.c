@@ -1323,7 +1323,6 @@ COMPATIBILITY_ALIAS("_$sSd7SwiftUI10AnimatableAAWP");
 COMPATIBILITY_ALIAS("_$sSi7SwiftUI18_FormatSpecifiableAAWP");
 COMPATIBILITY_FUNCTION("_$sSo22PHPickerViewControllerC8PhotosUIE13configurationAbC0A13ConfigurationV_tcfC");
 COMPATIBILITY_FUNCTION("_$sSo22PHPickerViewControllerC8PhotosUIE8delegateAC0abC8Delegate_pSgvs");
-COMPATIBILITY_FUNCTION("_$sSo7NSColorC7SwiftUIEyAbC5ColorVcfC");
 COMPATIBILITY_ALIAS("_$ss5NeverO16CoreTransferable0C0ACWP");
 COMPATIBILITY_ALIAS("_$sxSg7SwiftUI14ToolbarContentA2bCRzlMc");
 COMPATIBILITY_ALIAS("_AXPrefersNonBlinkingTextInsertionIndicator");
