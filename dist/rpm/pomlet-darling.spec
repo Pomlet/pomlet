@@ -15,9 +15,9 @@ Source0:        pomlet-darling-%{version}-x86_64.tar.zst
 ExclusiveArch:  x86_64
 AutoReqProv:    no
 
-Requires:       glibc >= 2.38
-Requires:       libgcc
-Requires:       libstdc++
+Requires:       libc.so.6(GLIBC_2.38)(64bit)
+Requires:       libgcc_s.so.1()(64bit)
+Requires:       libstdc++.so.6()(64bit)
 Requires:       libcrypto.so.3()(64bit)
 # Darling's bridges load these by name when an application needs them.
 Recommends:     cairo dbus-libs fontconfig freetype fuse-overlayfs giflib libglvnd-egl libglvnd-glx
