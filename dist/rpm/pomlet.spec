@@ -23,6 +23,7 @@ Requires:       /usr/bin/dbus-daemon
 Requires:       /usr/bin/desktop-file-validate
 Requires:       /usr/bin/xdg-open
 Requires:       glib-networking
+Requires:       shared-mime-info
 Requires:       (pomlet-darling or podman)
 
 %description
@@ -49,6 +50,8 @@ done
 %install
 install -Dm755 target/release/pomlet target/release/pomlet-keystore -t %{buildroot}%{_bindir}
 install -Dm644 launcher/data/pomlet-installer.desktop -t %{buildroot}%{_datadir}/applications
+install -Dm644 launcher/data/mime/packages/pomlet.xml -t %{buildroot}%{_datadir}/mime/packages
+cp -r launcher/data/icons %{buildroot}%{_datadir}/
 
 for component in webview auth-session; do
     DESTDIR=%{buildroot} cmake --install build-$component
@@ -67,6 +70,8 @@ CARGO_TARGET_DIR=target cargo test --frozen --release --manifest-path launcher/C
 %{_bindir}/pomlet-keystore
 %{_libexecdir}/pomlet/
 %{_datadir}/applications/pomlet-installer.desktop
+%{_datadir}/mime/packages/pomlet.xml
+%{_datadir}/icons/hicolor/*/mimetypes/pomlet-package.*
 %{_datadir}/applications/org.pomlet.Authentication.desktop
 %{_datadir}/dbus-1/services/org.pomlet.Authentication.service
 

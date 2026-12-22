@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-macos-installer-package">
+    <comment>macOS installer package</comment>
+    <sub-class-of type="application/x-xar"/>
+    <icon name="pomlet-package"/>
+    <generic-icon name="package-x-generic"/>
+    <glob pattern="*.pkg" weight="60"/>
+  </mime-type>
+</mime-info>

@@ -25,6 +25,34 @@ pub struct Bundle {
     pub url_schemes: BTreeSet<String>,
     /// LSBackgroundOnly: the application never shows a user interface.
     pub background_only: bool,
+    /// Document types the application supplies an icon for.
+    pub document_icons: Vec<DocumentIcon>,
+}
+
+/// A document type with the icon the application draws for it.
+pub struct DocumentIcon {
+    /// The uniform type identifier, unless the type comes from a legacy CFBundleDocumentTypes entry.
+    pub identifier: Option<String>,
+    /// UTTypeDescription or CFBundleTypeName.
+    pub description: Option<String>,
+    pub mime_types: Vec<String>,
+    /// Lowercase filename extensions.
+    pub extensions: Vec<String>,
+    pub icon: PathBuf,
+    /// The application declares the type in UTExportedTypeDeclarations, so it owns its icon.
+    pub exported: bool,
+    /// The best LSHandlerRank with which the application opens the type, if it opens it.
+    pub rank: Option<Rank>,
+}
+
+/// A UTExportedTypeDeclarations or UTImportedTypeDeclarations entry.
+struct Declaration {
+    identifier: String,
+    description: Option<String>,
+    mime_types: Vec<String>,
+    extensions: Vec<String>,
+    icon: Option<PathBuf>,
+    exported: bool,
 }
 
 /// Bundle identifiers are reverse-DNS names; anything else is not used in file names or commands.
@@ -49,23 +77,23 @@ impl Bundle {
         let name = string("CFBundleDisplayName")
             .or_else(|| string("CFBundleName"))
             .unwrap_or_else(|| host.file_stem().unwrap_or_default().to_string_lossy().into_owned());
-        let icon = string("CFBundleIconFile").map(|file| {
-            let file = host.join("Contents/Resources").join(file);
-            if file.extension().is_some() { file } else { file.with_extension("icns") }
-        });
+        let resources = host.join("Contents/Resources");
+        let icon = string("CFBundleIconFile").and_then(|file| icon_file(&resources, &file));
         let (mime_types, extensions) = document_types(info);
+        let document_icons = document_icons(info, &resources, icon.as_deref());
         Ok(Bundle {
             path: format!("/{}", host.strip_prefix(prefix)?.display()),
             identifier,
             name,
             executable,
             version: string("CFBundleShortVersionString").unwrap_or_default(),
-            icon: icon.filter(|path| path.is_file()),
+            icon,
             category: string("LSApplicationCategoryType"),
             mime_types,
             extensions,
             url_schemes: url_schemes(info),
             background_only: info.get("LSBackgroundOnly").is_some_and(truthy),
+            document_icons,
         })
     }
 
@@ -158,6 +186,101 @@ fn document_types(info: &Dictionary) -> (BTreeMap<String, Rank>, BTreeMap<String
     }
     mime_types.retain(|mime, _| mime.contains('/') && !mime.contains(';') && mime != "application/octet-stream");
     (mime_types, extensions)
+}
+
+/// An icon named in Info.plist: a file in Resources, with the .icns extension when it has none.
+fn icon_file(resources: &Path, name: &str) -> Option<PathBuf> {
+    if name.is_empty() || name.contains("..") {
+        return None;
+    }
+
+    let file = resources.join(name);
+    let file = if file.extension().is_some() { file } else { file.with_extension("icns") };
+    file.is_file().then_some(file)
+}
+
+fn declarations(info: &Dictionary, resources: &Path) -> Vec<Declaration> {
+    let mut found = Vec::new();
+    for (key, exported) in [("UTExportedTypeDeclarations", true), ("UTImportedTypeDeclarations", false)] {
+        for declaration in info.get(key).and_then(Value::as_array).into_iter().flatten() {
+            let Some(declaration) = declaration.as_dictionary() else { continue };
+            let Some(identifier) = declaration.get("UTTypeIdentifier").and_then(Value::as_string) else { continue };
+            let tags = declaration.get("UTTypeTagSpecification").and_then(Value::as_dictionary);
+            let tag = |name: &str| tags.and_then(|tags| tags.get(name)).map(strings).unwrap_or_default();
+            found.push(Declaration {
+                identifier: identifier.to_owned(),
+                description: declaration.get("UTTypeDescription").and_then(Value::as_string).map(str::to_owned),
+                mime_types: tag("public.mime-type"),
+                extensions: extensions(tag("public.filename-extension")),
+                icon: declaration.get("UTTypeIconFile").and_then(Value::as_string).and_then(|name| icon_file(resources, name)),
+                exported,
+            });
+        }
+    }
+    found
+}
+
+fn extensions(values: Vec<String>) -> Vec<String> {
+    values.into_iter().map(|e| e.to_ascii_lowercase()).filter(|e| !e.is_empty() && e != "*").collect()
+}
+
+/// The document icons of exported type declarations and of CFBundleDocumentTypes entries. An
+/// entry with LSItemContentTypes describes its files through those types; CFBundleTypeIconSystemGenerated
+/// asks for an icon drawn from the application's own.
+fn document_icons(info: &Dictionary, resources: &Path, app_icon: Option<&Path>) -> Vec<DocumentIcon> {
+    let declared = declarations(info, resources);
+    let from = |declaration: &Declaration, icon: PathBuf| DocumentIcon {
+        identifier: Some(declaration.identifier.clone()),
+        description: declaration.description.clone(),
+        mime_types: declaration.mime_types.clone(),
+        extensions: declaration.extensions.clone(),
+        icon,
+        exported: declaration.exported,
+        rank: None,
+    };
+    let mut icons: Vec<DocumentIcon> = declared
+        .iter()
+        .filter(|declaration| declaration.exported)
+        .filter_map(|declaration| Some(from(declaration, declaration.icon.clone()?)))
+        .collect();
+
+    for kind in info.get("CFBundleDocumentTypes").and_then(Value::as_array).into_iter().flatten() {
+        let Some(kind) = kind.as_dictionary() else { continue };
+        let rank = Rank::parse(kind.get("LSHandlerRank").and_then(Value::as_string));
+        let contents = kind.get("LSItemContentTypes").map(strings).unwrap_or_default();
+        for known in icons.iter_mut().filter(|known| known.identifier.as_ref().is_some_and(|id| contents.contains(id))) {
+            known.rank = known.rank.max(rank);
+        }
+
+        let named = kind.get("CFBundleTypeIconFile").and_then(Value::as_string).and_then(|name| icon_file(resources, name));
+        let generated = kind.get("CFBundleTypeIconSystemGenerated").is_some_and(truthy);
+        let Some(icon) = named.or_else(|| app_icon.filter(|_| generated).map(Path::to_path_buf)) else { continue };
+        if contents.is_empty() {
+            icons.push(DocumentIcon {
+                identifier: None,
+                description: kind.get("CFBundleTypeName").and_then(Value::as_string).map(str::to_owned),
+                mime_types: kind.get("CFBundleTypeMIMETypes").map(strings).unwrap_or_default(),
+                extensions: extensions(kind.get("CFBundleTypeExtensions").map(strings).unwrap_or_default()),
+                icon,
+                exported: false,
+                rank,
+            });
+            continue;
+        }
+
+        for content in contents {
+            if icons.iter().any(|known| known.identifier.as_deref() == Some(content.as_str())) {
+                continue;
+            }
+
+            // Types declared nowhere in the bundle are system types, which keep the system's icon.
+            if let Some(declaration) = declared.iter().find(|d| d.identifier == content) {
+                icons.push(DocumentIcon { rank, ..from(declaration, icon.clone()) });
+            }
+        }
+    }
+    icons.retain(|icon| !icon.extensions.is_empty() || !icon.mime_types.is_empty());
+    icons
 }
 
 /// Info.plist Booleans also appear as strings and integers.
@@ -271,5 +394,61 @@ mod tests {
         let mut info = Dictionary::new();
         info.insert("CFBundleURLTypes".into(), Value::Array(vec![Value::Dictionary(kind)]));
         assert_eq!(url_schemes(&info), BTreeSet::from(["x-doc".to_owned(), "x-a+b.c".to_owned()]));
+    }
+
+    fn dictionary(pairs: &[(&str, Value)]) -> Value {
+        Value::Dictionary(pairs.iter().map(|(key, value)| ((*key).to_owned(), value.clone())).collect())
+    }
+
+    fn text(value: &str) -> Value {
+        Value::String(value.into())
+    }
+
+    fn list(values: &[&str]) -> Value {
+        Value::Array(values.iter().map(|value| text(value)).collect())
+    }
+
+    fn declaration(identifier: &str, extension: &str, icon: Option<&str>) -> Value {
+        let mut pairs = vec![
+            ("UTTypeIdentifier", text(identifier)),
+            ("UTTypeDescription", text("Example document")),
+            ("UTTypeTagSpecification", dictionary(&[("public.filename-extension", list(&[extension]))])),
+        ];
+        pairs.extend(icon.map(|icon| ("UTTypeIconFile", text(icon))));
+        dictionary(&pairs)
+    }
+
+    #[test]
+    fn document_icons_follow_declarations_and_document_types() {
+        let resources = std::env::temp_dir().join(format!("pomlet-document-icons-{}", std::process::id()));
+        fs::create_dir_all(&resources).unwrap();
+        for name in ["App.icns", "Note.icns", "Other.icns", "Shared.icns", "Text.icns", "Old.icns"] {
+            fs::write(resources.join(name), b"").unwrap();
+        }
+        let mut info = Dictionary::new();
+        info.insert("UTExportedTypeDeclarations".into(), Value::Array(vec![declaration("com.example.note", "Note", Some("Note"))]));
+        info.insert("UTImportedTypeDeclarations".into(), Value::Array(vec![declaration("org.example.shared", "shared", None)]));
+        let kinds = vec![
+            dictionary(&[("LSItemContentTypes", list(&["com.example.note"])), ("CFBundleTypeIconFile", text("Other")), ("LSHandlerRank", text("Owner"))]),
+            dictionary(&[("LSItemContentTypes", list(&["org.example.shared"])), ("CFBundleTypeIconSystemGenerated", Value::Boolean(true))]),
+            dictionary(&[("LSItemContentTypes", list(&["public.plain-text"])), ("CFBundleTypeIconFile", text("Text.icns"))]),
+            dictionary(&[("CFBundleTypeExtensions", list(&["OLD"])), ("CFBundleTypeName", text("Old document")), ("CFBundleTypeIconFile", text("Old"))]),
+            dictionary(&[("CFBundleTypeExtensions", list(&["gone"])), ("CFBundleTypeIconFile", text("Missing"))]),
+        ];
+        info.insert("CFBundleDocumentTypes".into(), Value::Array(kinds));
+        let icons = document_icons(&info, &resources, Some(&resources.join("App.icns")));
+        fs::remove_dir_all(&resources).unwrap();
+        let summary: Vec<_> = icons
+            .iter()
+            .map(|icon| (icon.identifier.as_deref(), icon.extensions.clone(), icon.icon.file_name().unwrap().to_str().unwrap(), icon.exported, icon.rank))
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                (Some("com.example.note"), vec!["note".to_owned()], "Note.icns", true, Some(Rank::Owner)),
+                (Some("org.example.shared"), vec!["shared".to_owned()], "App.icns", false, Some(Rank::Default)),
+                (None, vec!["old".to_owned()], "Old.icns", false, Some(Rank::Default)),
+            ]
+        );
     }
 }
