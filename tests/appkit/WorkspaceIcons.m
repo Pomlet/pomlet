@@ -80,8 +80,8 @@ int main(int argc, char **argv) {
         UTType *imageType = [UTType importedTypeWithIdentifier:@"public.png"];
         NSImage *imageFallback = [workspace iconForContentType:imageType];
         require(imageFallback != nil, "image type generic fallback");
-        require(pixels(imageFallback, "image-generic") == pixels(fallback, "unknown-generic"),
-                "image/unknown fallback use the real same generic resource");
+        require(pixels(imageFallback, "image-generic") != pixels(fallback, "unknown-generic"),
+                "image types get an image kind icon, not the unknown-type document icon");
         printf("GENERIC icon=%d\n", fallback != nil);
         if (fallback != nil)
             pixels(fallback, "generic");
