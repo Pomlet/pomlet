@@ -27,7 +27,7 @@ system="$tree/usr/libexec/darling"
 cp -a "$output/darling-libs/lib" "$system/usr/libexec/darling/lib"
 patchelf --add-rpath '$ORIGIN/../usr/libexec/darling/lib' "$system/bin/mldr"
 patchelf --add-rpath '$ORIGIN/lib' "$system/usr/libexec/darling/mldr"
-patchelf --add-rpath '$ORIGIN/../../../../../usr/libexec/darling/lib' "$system/Library/Developer/DarlingCLT/usr/bin/ld"
+patchelf --add-rpath '$ORIGIN/../libexec/darling/usr/libexec/darling/lib' "$tree/usr/bin/darlingserver"
 
 archive="$(realpath "$output")/pomlet-darling-$version-x86_64.tar.zst"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git -C "$root" log -1 --format=%ct)" \

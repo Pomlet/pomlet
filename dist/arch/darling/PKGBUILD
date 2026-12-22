@@ -19,7 +19,7 @@ optdepends=('cairo: drawing' 'dbus: system services' 'fontconfig: host fonts' 'f
 conflicts=(darling)
 options=(!strip !debug)
 source=("pomlet-darling-$pkgver-x86_64.tar.zst")
-sha256sums=('7fcee45f57a4a4e03e5719ffb4f1841bead34ab479ace9dcf320f9c3d2eb3a7c')
+sha256sums=('be4f77a3b60eef8cbd0612500061b674f03998823632aab949725431501c6abb')
 
 package() {
   cd "pomlet-darling-$pkgver"
