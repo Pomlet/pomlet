@@ -7,17 +7,17 @@
 // read from the index and table files of
 // /System/Library/Security/Certificates.bundle: certsIndex.data maps the SHA-1 of
 // a certificate's normalized subject to an offset into certsTable.data, which
-// holds the DER certificates. This tool
+// holds the DER certificates. /System is read-only, so these two files are links
+// to /private/var/db/TrustAnchors, where the prefix holds them. This tool
 //
 //   1. finds the host's PEM bundle under /Volumes/SystemRoot and parses it;
 //   2. writes new certsIndex.data and certsTable.data for exactly the
-//      certificates of that bundle into the bundle's Resources directory (in the
-//      guest's overlay of /System, beside the shipped files), so a root that the
-//      host does not trust is not trusted by the guest, and one the host adds is;
-//   3. without a usable host bundle, restores the shipped anchors (copies of the
-//      files that Darling's build generated, kept in /usr/libexec/darling-hostcerts
-//      so that they cannot be confused with older installed files), but only if an
-//      earlier run replaced them; otherwise it leaves the shipped files alone;
+//      certificates of that bundle into /private/var/db/TrustAnchors, so a root
+//      that the host does not trust is not trusted by the guest, and one the host
+//      adds is;
+//   3. without a usable host bundle, puts back the shipped anchors (copies of the
+//      files that Darling's build generated, kept in /usr/libexec/darling-hostcerts),
+//      so that the prefix follows a Darling update too;
 //   4. stops trustd when the files changed, because trustd reads the anchors once
 //      at start; the next request starts it again with the new anchors;
 //   5. creates /Library/Keychains/System.keychain with an empty password if it
@@ -91,7 +91,7 @@
 extern char** environ;
 
 #define HOST_ROOT "/Volumes/SystemRoot"
-#define ANCHOR_DIRECTORY "/System/Library/Security/Certificates.bundle/Contents/Resources"
+#define ANCHOR_DIRECTORY "/private/var/db/TrustAnchors"
 #define SHIPPED_DIRECTORY "/usr/libexec/darling-hostcerts"
 #define CERT_PEM_PATH "/etc/ssl/cert.pem"
 #define SYSTEM_KEYCHAIN_PATH "/Library/Keychains/System.keychain"
@@ -1013,10 +1013,8 @@ int main(int argc, char** argv)
 	host = load_host_anchors(bundlePath, &anchors, &bundleDigest, usedPath, sizeof(usedPath));
 	if (host)
 		source = "host";
-	else if (state_source(oldState) != NULL)
-		source = "shipped"; // the host bundle is gone: back to what Darling ships
 	else
-		hc_log(OS_LOG_TYPE_DEFAULT, "no usable host certificate bundle; the shipped anchors stay");
+		source = "shipped";
 
 	if (source != NULL)
 	{

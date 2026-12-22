@@ -406,11 +406,6 @@ add_subdirectory(external/zlib)
 add_subdirectory(shellspawn)
 # hands the system preferences to darlingserver before shellspawn accepts commands
 add_subdirectory(prefsd)
-# imports the host's CA certificates into the guest's System keychain
-# Security and build-security-certificates are available with the system component.
-if (COMPONENT_system)
-	add_subdirectory(hostcerts)
-endif()
 
 # typically considered CLI components, but required by launchctl (which is necessary for launchd to bootstrap)
 add_subdirectory(external/libedit)
@@ -434,6 +429,9 @@ if (COMPONENT_system)
 	add_subdirectory(external/liblzma)
 	add_subdirectory(external/OpenDirectory)
 	add_subdirectory(external/openssl_certificates)
+	# makes the host's CA certificates the guest's system anchors; after openssl_certificates,
+	# whose anchor files it replaces with links
+	add_subdirectory(hostcerts)
 	add_subdirectory(external/bash)
 	add_subdirectory(external/zsh)
 	add_subdirectory(external/tcsh)

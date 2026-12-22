@@ -8,7 +8,7 @@
 // padding to 8 bytes), that exactly the host bundle's certificates are in them
 // and none of the shipped ones, that an unchanged bundle writes nothing, that a
 // changed one is picked up, that without a host bundle the shipped anchor files
-// come back (only after an earlier replacement), and that duplicates and
+// are written, and that duplicates and
 // unparseable blocks are handled. The same certificates must also end up in the
 // guest's /etc/ssl/cert.pem (the CA file of the libcurl-based networking): the
 // test points the tool's --cert-pem at a temporary file and checks that it holds
@@ -348,12 +348,14 @@ int main(int argc, char** argv)
 		write_file(g_certpem, kShippedHeader, kCA3, "");
 	}
 
-	// 1. no host bundle and no earlier replacement: the shipped files are left
-	// alone (nothing is written), and the System keychain's stand-in is created
-	// with an empty password
+	// 1. no host bundle: the shipped anchors (CA 3 only) are written, as the
+	// prefix's copy may be older than the shipped one, and the System keychain's
+	// stand-in is created with an empty password
 	CHECK(run_tool(false, g_missing) == 0);
-	CHECK(stat(g_index, &(struct stat){0}) != 0);
-	CHECK(stat(g_state, &(struct stat){0}) != 0);
+	n = read_anchors(a, 16);
+	CHECK(n == 1);
+	CHECK(has_anchor(a, n, "Darling Host CA Test 3", kHash3));
+	CHECK(stat(g_state, &(struct stat){0}) == 0);
 	CHECK(SecKeychainOpen(g_keychain, &keychain) == errSecSuccess && keychain != NULL);
 	CHECK(stat(g_keychain, &(struct stat){0}) == 0);
 	CHECK(SecKeychainUnlock(keychain, 0, "", true) == errSecSuccess);
