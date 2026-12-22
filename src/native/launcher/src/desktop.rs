@@ -3,7 +3,7 @@
 //! Each application gets `<bundle identifier>.desktop`, the name Wayland compositors derive from
 //! its app_id. Entries carry `X-Pomlet-Bundle`, so entries of removed applications are found again.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use std::process::{Command, ExitCode};
 use anyhow::{bail, Context, Result};
 use freedesktop_desktop_entry::DesktopEntry;
 
-use crate::apps::{self, Bundle};
+use crate::apps::{self, Bundle, Rank};
 use crate::paths;
 use crate::session::{self, Session};
 
@@ -134,13 +134,52 @@ fn remove_legacy() {
     let _ = forget_associations(&BTreeSet::from([installer]));
 }
 
-/// Whether a package installed the installer entry in one of the system data directories.
-fn packaged_installer() -> bool {
+/// The applications directories of the system data directories.
+fn system_applications() -> Vec<PathBuf> {
     let dirs = std::env::var("XDG_DATA_DIRS").ok().filter(|dirs| !dirs.is_empty());
     let dirs = dirs.as_deref().unwrap_or("/usr/local/share:/usr/share");
-    dirs.split(':')
-        .filter(|dir| Path::new(dir).is_absolute())
-        .any(|dir| Path::new(dir).join("applications").join(INSTALLER_ENTRY).is_file())
+    dirs.split(':').filter(|dir| Path::new(dir).is_absolute()).map(|dir| Path::new(dir).join("applications")).collect()
+}
+
+/// Whether a package installed the installer entry in one of the system data directories.
+fn packaged_installer() -> bool {
+    system_applications().iter().any(|dir| dir.join(INSTALLER_ENTRY).is_file())
+}
+
+/// MIME types that host applications, not Pomlet's entries, open.
+fn native_types() -> BTreeSet<String> {
+    let mut types = BTreeSet::new();
+    for dir in std::iter::once(applications()).chain(system_applications()) {
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.extension().is_none_or(|e| e != "desktop") {
+                continue;
+            }
+
+            let Ok(desktop) = DesktopEntry::from_path(&path, None::<&[&str]>) else { continue };
+            let keys = [BUNDLE_KEY, INSTALLER_KEY, FORMER_BUNDLE_KEY, FORMER_INSTALLER_KEY];
+            let pomlet = keys.iter().any(|key| desktop.desktop_entry(key).is_some());
+            if pomlet || desktop.desktop_entry("Hidden") == Some("true") {
+                continue;
+            }
+
+            let mime_types = desktop.desktop_entry("MimeType").unwrap_or_default();
+            types.extend(mime_types.split(';').filter(|mime| !mime.is_empty()).map(str::to_owned));
+        }
+    }
+    types
+}
+
+/// The MIME types an entry advertises. Desktop entries have no handler rank and xdg-open falls
+/// back to any entry that lists a type, so like Launch Services' ranking, an application takes a
+/// type from host applications only when it owns it.
+fn advertised(mime_types: &BTreeMap<String, Rank>, native: &BTreeSet<String>) -> Vec<String> {
+    mime_types
+        .iter()
+        .filter(|(mime, rank)| **rank == Rank::Owner || !native.contains(*mime))
+        .map(|(mime, _)| mime.clone())
+        .filter(|mime| mime.chars().all(|c| c.is_ascii_graphic()))
+        .collect()
 }
 
 fn write_installer(path: &Path, command: &str) -> Result<()> {
@@ -177,6 +216,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
     fs::create_dir_all(applications())?;
     let mut current = BTreeSet::new();
     let mut names = Vec::new();
+    let native = native_types();
     for bundle in apps::installed(prefix) {
         // The newest version of an identifier comes first; runtime demos stay off the desktop.
         if bundle.is_runtime() || !current.insert(bundle.identifier.clone()) {
@@ -197,7 +237,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
         if bundle.background_only {
             fields.push(("NoDisplay", "true".to_owned()));
         }
-        let mut mime_types: Vec<String> = bundle.mime_types.iter().filter(|m| m.chars().all(|c| c.is_ascii_graphic())).cloned().collect();
+        let mut mime_types = advertised(&bundle.mime_types, &native);
         mime_types.extend(bundle.url_schemes.iter().map(|scheme| format!("x-scheme-handler/{scheme}")));
         if !mime_types.is_empty() {
             fields.push(("MimeType", mime_types.join(";") + ";"));
@@ -316,5 +356,18 @@ mod tests {
         let text = "[Default Applications]\napplication/x-xar=pomlet-installer.desktop\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=com.example.Editor.desktop;org.gnome.TextEditor.desktop;\n";
         let expected = "[Default Applications]\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=org.gnome.TextEditor.desktop;\n";
         assert_eq!(without_entries(text, &names), expected);
+    }
+
+    #[test]
+    fn host_applications_keep_types_the_application_does_not_own() {
+        let mime_types = BTreeMap::from([
+            ("text/html".to_owned(), Rank::Default),
+            ("text/plain".to_owned(), Rank::Alternate),
+            ("application/msword".to_owned(), Rank::Owner),
+            ("application/rtf".to_owned(), Rank::Owner),
+            ("application/x-example".to_owned(), Rank::Alternate),
+        ]);
+        let native = BTreeSet::from(["text/html".to_owned(), "text/plain".to_owned(), "application/rtf".to_owned()]);
+        assert_eq!(advertised(&mime_types, &native), ["application/msword", "application/rtf", "application/x-example"]);
     }
 }

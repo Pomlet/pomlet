@@ -17,8 +17,8 @@ pub struct Bundle {
     pub version: String,
     pub icon: Option<PathBuf>,
     pub category: Option<String>,
-    /// MIME types of the documents the application opens.
-    pub mime_types: BTreeSet<String>,
+    /// MIME types of the documents the application opens, with the best LSHandlerRank for each.
+    pub mime_types: BTreeMap<String, Rank>,
     /// Document extensions with the best LSHandlerRank the application claims for each.
     pub extensions: BTreeMap<String, Rank>,
     /// URL schemes of CFBundleURLTypes, lowercase; never `file`.
@@ -119,7 +119,7 @@ impl Rank {
 
 /// The MIME types and extensions of CFBundleDocumentTypes, using the bundle's type declarations
 /// first and the shared extension table second.
-fn document_types(info: &Dictionary) -> (BTreeSet<String>, BTreeMap<String, Rank>) {
+fn document_types(info: &Dictionary) -> (BTreeMap<String, Rank>, BTreeMap<String, Rank>) {
     let mut declared = Vec::new();
     for key in ["UTExportedTypeDeclarations", "UTImportedTypeDeclarations"] {
         for declaration in info.get(key).and_then(Value::as_array).into_iter().flatten() {
@@ -132,26 +132,31 @@ fn document_types(info: &Dictionary) -> (BTreeSet<String>, BTreeMap<String, Rank
         }
     }
 
-    let mut mime_types = BTreeSet::new();
+    let mut mime_types = BTreeMap::new();
     let mut extensions = BTreeMap::new();
     for kind in info.get("CFBundleDocumentTypes").and_then(Value::as_array).into_iter().flatten() {
         let Some(kind) = kind.as_dictionary() else { continue };
         let Some(rank) = Rank::parse(kind.get("LSHandlerRank").and_then(Value::as_string)) else { continue };
-        mime_types.extend(kind.get("CFBundleTypeMIMETypes").map(strings).unwrap_or_default());
+        let mut kind_types = kind.get("CFBundleTypeMIMETypes").map(strings).unwrap_or_default();
         for content in kind.get("LSItemContentTypes").map(strings).unwrap_or_default() {
-            mime_types.extend(declared.iter().filter(|(id, _)| *id == content).map(|(_, mime)| mime.clone()));
+            kind_types.extend(declared.iter().filter(|(id, _)| *id == content).map(|(_, mime)| mime.clone()));
         }
         for extension in kind.get("CFBundleTypeExtensions").map(strings).unwrap_or_default() {
             let extension = extension.to_ascii_lowercase();
             if extension == "*" || extension.is_empty() {
                 continue;
             }
-            mime_types.extend(mime_guess::from_ext(&extension).iter().map(|mime| mime.essence_str().to_owned()));
+            kind_types.extend(mime_guess::from_ext(&extension).iter().map(|mime| mime.essence_str().to_owned()));
             let best = extensions.entry(extension).or_insert(rank);
             *best = rank.max(*best);
         }
+
+        for mime in kind_types {
+            let best = mime_types.entry(mime).or_insert(rank);
+            *best = rank.max(*best);
+        }
     }
-    mime_types.retain(|mime| mime.contains('/') && !mime.contains(';') && mime != "application/octet-stream");
+    mime_types.retain(|mime, _| mime.contains('/') && !mime.contains(';') && mime != "application/octet-stream");
     (mime_types, extensions)
 }
 
@@ -253,7 +258,9 @@ mod tests {
         assert_eq!(extensions.get("rtf"), Some(&Rank::Owner));
         assert_eq!(extensions.get("txt"), Some(&Rank::Default));
         assert_eq!(extensions.get("csv"), None);
-        assert!(!mime_types.contains("text/csv"));
+        assert_eq!(mime_types.get("application/rtf"), Some(&Rank::Owner));
+        assert_eq!(mime_types.get("text/plain"), Some(&Rank::Default));
+        assert!(!mime_types.contains_key("text/csv"));
     }
 
     #[test]
