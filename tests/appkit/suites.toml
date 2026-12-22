@@ -6,13 +6,15 @@ layout = [
     "ButtonImageHugsTitle", "ButtonSizing", "ClipViewConstrainBounds", "CollectionViewConstrainedFrame",
     "CollectionViewUnconstrainedDocument", "ConstraintLayoutLifecycle", "ConstraintOwnership", "ConstraintUpdates",
     "ContentPriorities", "DirectionalButtonPosition", "IntrinsicSizeCache", "LayoutSubtreeStaleAncestor",
-    "MissingConstraintItem", "NegativeAutoresizingMargin", "NSImageViewSizing",     "NSTextFieldSizing", "RuntimeConstraintRecovery", "SplitViewArrangedSubviews", "SplitViewAutosave",
+    "MissingConstraintItem", "NegativeAutoresizingMargin", "NSImageViewSizing", "NSTextFieldSizing",
+    "RuntimeConstraintRecovery", "SplitViewArrangedSubviews", "SplitViewAutosave",
     "StackConstraintLayout", "StackGeneratedConstraints", "StackHiddenState", "StackMembership",
     "StackVerticalEqualSpacing", "StackVisibilityPriority", "ViewFittingBoundsOrigin", "ViewFittingMaskScope",
     "WindowContentLayoutGuide", "WindowContentLimits", "WindowContentViewConstraints",
 ]
 drawing = [
     "AnimationGroup", "BackgroundImageFocus", "BackingComposition", "BackingDamage", "ClippingArchiveRoundTrip",
+    "DisplayDuringDraw",
     "ClipViewViewport", "ClipViewWindowPixels", "DrawingAppearance", "DrawingHandler", "EffectiveVisibility",
     "FrameDamage", "HitTestOwnArea", "ImplicitAnimation", "LayerAnimationAdoption", "LayerButtonPixels",
     "LayerCompositionRedraw", "LayerContentsPixelSnap", "LayerContextOwnership", "LayerDisplayPixels",
@@ -98,7 +100,8 @@ backends = [
 office = [
     "OfficeAccountPersistence", "OfficeAuthConfiguration", "OfficeBrowserSelection", "OfficeBuyUseView",
     "OfficeCacheConstruction", "OfficeCachePersistence", "OfficeColorMaskImage", "OfficeDataProtectionAvailability",
-    "OfficeGalleryContainer", "OfficeGalleryImageDrawing", "OfficeHostedOAuthDelegate", "OfficeHttpSessionLifecycle",
+    "OfficeGalleryContainer", "OfficeGalleryImageDrawing", "OfficeHostedOAuthDelegate",
+    "OfficeHttpSessionLifecycle",
     "OfficeLicensingTransport", "OfficeMenuNib", "OfficeOAuthCallback", "OfficeOAuthDelegate",
     "OfficeOAuthRequestBuilder", "OfficeOAuthSchemeCase", "OfficeOneAuthContext", "OfficeOneAuthWrapper",
     "OfficeOwnedTokenResponse", "OfficeProviderMetadata", "OfficeProviderRequest", "OfficeSilentRefresh",
