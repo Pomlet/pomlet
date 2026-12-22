@@ -473,7 +473,9 @@ int main(int argc, char **argv)
     gboolean callback_service = argc == 2 && !strcmp(argv[1], "--callback-service");
     serving = argc == 2 && !strcmp(argv[1], "--serve");
     if (argc != 1 && !serving && !check && !callback_service) return 2;
-    if (!check && !callback_service) {
+    // A serving broker is shared by sessions and stopped by the last one, so only one that serves a
+    // single client ends with its parent.
+    if (argc == 1) {
         pid_t parent = getppid();
         if (parent == 1 || prctl(PR_SET_PDEATHSIG, SIGTERM) || getppid() != parent) return 2;
     }

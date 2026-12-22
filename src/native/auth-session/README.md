@@ -40,7 +40,8 @@ Any number of brokers, one per Pomlet prefix, run at once. Each queues for the
 bus name, and the desktop delivers callbacks to the one that owns it. A callback
 that matches none of its sessions goes to the queued brokers in turn, by their
 unique bus names, until one takes it. When the owner exits, the bus passes the
-name to the next queued broker.
+name to the next queued broker. A `--serve` broker outlives the process that
+started it and stops on SIGTERM.
 
 The package includes desktop and D-Bus service entries using
 `DBusActivatable=true` and Exec commands without URI placeholders. MIME

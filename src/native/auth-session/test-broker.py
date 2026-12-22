@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import resource
 import select
+import signal
 import socket
 import struct
 import subprocess
@@ -281,7 +282,10 @@ with tempfile.TemporaryDirectory(prefix='pomlet-auth-session-') as temporary:
         descriptor = os.pidfd_open(child_pid)
         middle.terminate()
         middle.wait(timeout=3)
-        assert select.select([descriptor], [], [], 5)[0], 'Broker survived parent death'
+        # Sessions share a serving broker, so it outlives the one that started it.
+        assert not select.select([descriptor], [], [], 2)[0], 'Serving broker exited with its parent'
+        os.kill(child_pid, signal.SIGTERM)
+        assert select.select([descriptor], [], [], 5)[0], 'Serving broker ignored SIGTERM'
     finally:
         if middle.poll() is None:
             middle.terminate()
@@ -290,5 +294,5 @@ with tempfile.TemporaryDirectory(prefix='pomlet-auth-session-') as temporary:
             os.close(descriptor)
         os.close(inherited)
         death_socket.close()
-    print('AUTH BROKER PASS parent-death cleanup')
+    print('AUTH BROKER PASS serving broker outlives its parent and stops on SIGTERM')
 print('AUTH BROKER COMPLETE synthetic browser service only')
