@@ -34,11 +34,11 @@ graphics = [
     "TIFFConsumerRoundTrip", "TIFFDimensionBoundary", "TIFFRowExport", "TIFFSourceLifetime",
 ]
 text = [
-    "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes", "AttributedStringAlignment",
-    "CellAttributedStoredValue", "CoreTextMenlo", "FontCacheLifetime", "FontCollection", "FontLifecycle", "FontPaintLifetime",
-    "GlyphABI", "GlyphLocations", "MixedFontRuns", "StringBoundsContext", "StringDrawingBaseline",
-    "TextBaselineResize", "TextContainerSize", "TextInputClient", "TextInputCoordinates", "TextStorageInitializers",
-    "TextViewLinkAttributes",
+    "AttributedFontAttributes", "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes",
+    "AttributedStringAlignment", "CellAttributedStoredValue", "CoreTextMenlo", "FontCacheLifetime", "FontCollection",
+    "FontLifecycle", "FontPaintLifetime", "GlyphABI", "GlyphLocations", "MixedFontRuns", "StringBoundsContext",
+    "StringDrawingBaseline", "TextBaselineResize", "TextContainerSize", "TextInputClient", "TextInputCoordinates",
+    "TextStorageInitializers", "TextViewLinkAttributes",
 ]
 controls = [
     "AccessibilityScalarProperties", "AppKitBundleResources", "ApplicationMenuValidation", "BrowserColumnAutosave",
@@ -53,9 +53,10 @@ controls = [
     "WindowSharingSession",
 ]
 panels = [
-    "AsyncSavePanel", "DocumentSheets", "FilePanelConfirmationCancel", "FilePanelDirectorySnapshot",
-    "FilePanelModeReuse", "FilePanelNavigationPolicy", "FilePanelTypes", "ModelessFilePanel", "NewFileSavePanel",
-    "PrintPanelOperation", "SavePanelCurrentType", "SavePanelFormatControl", "SavePanelLifecycle",
+    "AsyncSavePanel", "DocumentFilePresenter", "DocumentSheets", "FilePanelConfirmationCancel",
+    "FilePanelDirectorySnapshot", "FilePanelModeReuse", "FilePanelNavigationPolicy", "FilePanelTypes",
+    "ModelessFilePanel", "NewFileSavePanel", "PrintPanelOperation", "SavePanelCurrentType", "SavePanelFormatControl",
+    "SavePanelLifecycle",
 ]
 events = [
     "DefaultEventTimestamps", "EventCopying", "EventQueue", "EventWake", "IdleDispatchCadence",
