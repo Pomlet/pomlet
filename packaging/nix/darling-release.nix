@@ -24,6 +24,8 @@ stdenv.mkDerivation {
     runHook preInstall
     cp -a usr $out
     system=$out/libexec/darling
+    # The archive bundles libraries that Nix's versions do not replace, such as libxml2 2.15.
+    addAutoPatchelfSearchPath $system/usr/libexec/darling/lib
     for path in bin/mldr usr/libexec/darling/mldr usr/libexec/darling/lib Library/Developer/DarlingCLT/usr/bin/ld; do
       [ ! -e $system/$path ] || autoPatchelf $system/$path
     done
