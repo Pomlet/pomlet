@@ -130,6 +130,47 @@
         font-weight: 500;
         color: var(--muted);
       }
+      #split {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 912px 912px;
+        grid-template-rows: 513px 513px;
+        gap: 16px;
+        place-content: center;
+      }
+      .tile {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--raised);
+        box-shadow: 0 0 0 1px var(--rule), 0 24px 60px rgba(0, 0, 0, 0.5);
+      }
+      .tile video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .tile figcaption {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        background: rgba(20, 20, 7, 0.86);
+        font-size: 24px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .tile figcaption b {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      #split .cap {
+        position: static;
+        align-self: center;
+        padding-left: 48px;
+      }
     </style>
   </head>
   <body>
@@ -146,13 +187,18 @@
 
 {{CAPTIONS}}
 
-      <div id="outro" class="title clip" data-start="{{FRAME_END}}" data-duration="{{OUTRO}}" data-track-index="2">
+      <div id="split" class="clip" data-start="{{SPLIT_START}}" data-duration="{{SPLIT_DURATION}}" data-track-index="1">
+{{TILES}}
+        <div id="c-split" class="cap"><span class="step">{{SPLIT_STEP}}</span><div><div class="big">{{SPLIT_BIG}}</div><div class="small">{{SPLIT_SMALL}}</div></div></div>
+      </div>
+
+      <div id="outro" class="title clip" data-start="{{SPLIT_END}}" data-duration="{{OUTRO}}" data-track-index="2">
         <div class="mark">Pomlet</div>
         <div class="tag">Mac applications on Linux.</div>
         <div class="link">github.com/pomlet/pomlet</div>
         <div class="note">
-          Recorded in an Arch Linux virtual machine with GNOME; the last three shots are from an earlier session.<br />
-          Microsoft, Word and PowerPoint are trademarks of Microsoft Corporation. Pomlet is not affiliated with or endorsed by Microsoft.
+          Recorded in an Arch Linux virtual machine with GNOME.<br />
+          Microsoft, Word and PowerPoint are trademarks of Microsoft Corporation; FL Studio is a trademark of Image-Line.<br />Pomlet is not affiliated with or endorsed by either.
         </div>
       </div>
     </div>
@@ -187,9 +233,13 @@
       }
       tl.to("#frame", { opacity: 0, duration: fade, ease: "power1.in" }, {{FRAME_END}} - fade);
 
-      tl.fromTo("#outro .mark", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, {{FRAME_END}} + 0.1);
-      tl.fromTo("#outro .tag, #outro .link", { opacity: 0 }, { opacity: 1, duration: 0.6, stagger: 0.25 }, {{FRAME_END}} + 0.5);
-      tl.fromTo("#outro .note", { opacity: 0 }, { opacity: 0.8, duration: 0.6 }, {{FRAME_END}} + 1.1);
+      tl.fromTo("#split .tile", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, stagger: 0.12, ease: "power2.out" }, {{SPLIT_START}});
+      tl.fromTo("#c-split", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, {{SPLIT_START}} + 0.5);
+      tl.to("#split", { opacity: 0, duration: fade, ease: "power1.in" }, {{SPLIT_END}} - fade);
+
+      tl.fromTo("#outro .mark", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, {{SPLIT_END}} + 0.1);
+      tl.fromTo("#outro .tag, #outro .link", { opacity: 0 }, { opacity: 1, duration: 0.6, stagger: 0.25 }, {{SPLIT_END}} + 0.5);
+      tl.fromTo("#outro .note", { opacity: 0 }, { opacity: 0.8, duration: 0.6 }, {{SPLIT_END}} + 1.1);
 
       window.__timelines["main"] = tl;
       tl.seek(0);
