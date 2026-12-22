@@ -36,21 +36,22 @@ graphics = [
 text = [
     "AttributedFontAttributes", "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes",
     "AttributedStringAlignment", "CellAttributedStoredValue", "CoreTextMenlo", "FontCacheLifetime", "FontCollection",
-    "FontLifecycle", "FontPaintLifetime", "GlyphABI", "GlyphLocations", "MixedFontRuns", "StringBoundsContext",
-    "StringDrawingBaseline", "TextBaselineResize", "TextContainerSize", "TextInputClient", "TextInputCoordinates",
-    "TextStorageInitializers", "TextViewLinkAttributes",
+    "FontLifecycle", "FontPaintLifetime", "GlyphABI", "GlyphLocations", "LayoutManagerGlyphIndex",
+    "LayoutManagerHyphenationFactor", "MixedFontRuns", "StringBoundsContext", "StringDrawingBaseline",
+    "TextBaselineResize", "TextContainerSize", "TextInputClient", "TextInputCoordinates", "TextStorageInitializers",
+    "TextViewLinkAttributes", "TypesetterBaselineOffset",
 ]
 controls = [
     "AccessibilityScalarProperties", "AppKitBundleResources", "ApplicationMenuValidation", "BrowserColumnAutosave",
     "BrowserEmptyLoad", "BrowserItemRows", "ButtonImageActivation", "ClickRegression", "CompiledNibPayload",
     "CustomAccessibilityActions", "EmbeddedChildFocus", "EscapeKeyEquivalent", "KeyViewLoopDealloc",
-    "MediaLibraryBrowser", "MenuArchiveOwnership", "MenuCancelTracking", "MenuItemSetMenu", "MenuStickyClick",
-    "NibInlineDictionary", "PopupKeyboardSelection", "RadioButtonFactory", "ResponderTouchBar", "ScrollerParts",
-    "ScrollViewFindBar", "SearchFieldInitialization", "TableArchivedNibs", "TableCellViews", "TableRowUpdates",
-    "TableUpdateGroups", "TableViewSelectionClicks", "TextFieldLabelClicks", "TextFieldMainQueue",
-    "ToolbarCenteredIdentifiers", "TooltipDisplay", "TooltipResize", "TooltipResizeReference", "TouchBarProperties",
-    "ViewControllerAppearance", "ViewControllerLoaded", "WindowCallbackSnapshot", "WindowContentController",
-    "WindowSharingSession",
+    "MediaLibraryBrowser", "MenuArchiveOwnership", "MenuCancelTracking", "MenuFont", "MenuItemSetMenu",
+    "MenuStickyClick", "NibInlineDictionary", "PopupKeyboardSelection", "PreviewPanelExists", "RadioButtonFactory",
+    "ResponderTouchBar", "ScrollerParts", "ScrollViewFindBar", "SearchFieldInitialization", "TableArchivedNibs",
+    "TableCellViews", "TableRowUpdates", "TableUpdateGroups", "TableViewSelectionClicks", "TextFieldLabelClicks",
+    "TextFieldMainQueue", "TextFieldTightening", "ToolbarCenteredIdentifiers", "TooltipDisplay", "TooltipResize",
+    "TooltipResizeReference", "TouchBarProperties", "ViewControllerAppearance", "ViewControllerLoaded",
+    "WindowCallbackSnapshot", "WindowContentController", "WindowSharingSession",
 ]
 panels = [
     "AsyncSavePanel", "DocumentFilePresenter", "DocumentSheets", "FilePanelConfirmationCancel",
@@ -74,7 +75,8 @@ system = [
     "ApplicationRestoreNextLaunch", "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion",
     "CodeSigningAuditToken", "ConnectionCancelLifetime", "ConnectionSendRights", "DocumentedStringConstants",
     "ExecutableImageLifetime", "ExtendedAttributes", "FalseExecNotification", "FrameworkBundleIdentifiers",
-    "KqueueTimerUpdate", "PlatformMemoryCopy", "ReallocationCopy", "WorkqueueStack",
+    "KqueueTimerUpdate", "PlatformMemoryCopy", "QuartzCoreStringConstants", "ReallocationCopy", "StringNilURL",
+    "WorkqueueStack",
 ]
 network = [
     "LicensingEndpointAvailability", "MicrosoftTokenPost", "Reachability", "ResponseEncoding",
