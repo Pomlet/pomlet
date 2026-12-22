@@ -66,10 +66,10 @@ events = [
 ]
 foundation = [
     "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "IndexSetManyRanges",
-    "ISO8601Telemetry", "JSONFailure", "KeyedArchiveClassFallbacks", "LocalizedStringFormatting", "MemoryInputStream",
-    "NotificationQueueDestination", "NotificationQueueLifetime", "NotificationQueueModes",
-    "NotificationQueueReentrancy", "NumberObjectComparison", "OpenDocumentsFileURLs", "OperationInitializationLifetime",
-    "UndoActionState", "URLComponentsEncoding",
+    "ISO8601Telemetry", "JSON5Reading", "JSONFailure", "KeyedArchiveClassFallbacks", "LocalizedStringFormatting",
+    "MemoryInputStream", "NotificationQueueDestination", "NotificationQueueLifetime", "NotificationQueueModes",
+    "NotificationQueueReentrancy", "NumberObjectComparison", "OldStylePlistSemicolons", "OpenDocumentsFileURLs",
+    "OperationInitializationLifetime", "UndoActionState", "URLComponentsEncoding",
 ]
 system = [
     "ApplicationRestoreNextLaunch", "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion",
