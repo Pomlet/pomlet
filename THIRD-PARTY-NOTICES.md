@@ -92,6 +92,18 @@ darling-swift.
 - Use: linked into the built `CryptoKit.framework`. Whether the licence texts and `NOTICE.txt` are installed with
   the framework, as the Helvetica Neue entry above does, is an open question for the maintainers.
 
+## swift-foundation, `src/external/swift-foundation`
+
+`libswiftFoundation.dylib` compiles files of apple/swift-foundation (the submodule) in place, as darling-swift's
+`overlays/swift-foundation-sources.cmake` lists, among them `FoundationEssentials/SortComparator.swift`. The files
+it has to change are copies in darling-swift's `overlays/Foundation`, listed in its `DARLING-CHANGES.md`. Each file
+keeps its upstream header.
+
+- swift-foundation, tag `swift-6.3.3-RELEASE`, commit `d72ae913dc24638420d319df8d6805b8b7f55592`,
+  <https://github.com/apple/swift-foundation>. Licence: Apache-2.0 with Runtime Library Exception (`LICENSE.md` in
+  the submodule). Copyright: Apple Inc. and the Swift project authors.
+- Use: linked into the built `libswiftFoundation.dylib`.
+
 ## Rust crates, `src/private-frameworks/CoreUI/AssetCatalog/vendor`
 
 - zerocopy and zerocopy-derive 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT), with the build-time
