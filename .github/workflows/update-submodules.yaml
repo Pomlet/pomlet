@@ -12,6 +12,7 @@ jobs:
     steps:
     # Scoped to the darlinghq installation of the Darling bot app, and expires
     # on its own about an hour after the job starts.
+    # v3 prefers client-id; switching needs the app's client ID stored as a new secret.
     - name: Mint an org-wide token
       id: app-token
       uses: actions/create-github-app-token@v3

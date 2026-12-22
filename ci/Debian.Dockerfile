@@ -6,6 +6,8 @@ ARG BASE_IMAGE=ubuntu:jammy
 # The Swift overlays need a Linux swiftc, SHA-pinned and kept
 # in its own cached stage. The macOS runtime comes from the swift submodule (Git
 # LFS). The toolchain is the Ubuntu 24.04 build, so use BASE_IMAGE=ubuntu:noble.
+# Keep SWIFT_VERSION at the release of that prebuilt runtime: the overlays import
+# its stdlib interfaces, so bump both together.
 FROM $BASE_IMAGE AS swift
 ARG SWIFT_VERSION=6.3.3
 ARG SWIFT_LINUX_SHA256=da8272a5fddccd65b1529ed0e52e04526e2eadd4237d58d6220efeb973c6cd19
