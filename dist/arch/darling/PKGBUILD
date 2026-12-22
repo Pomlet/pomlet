@@ -7,7 +7,7 @@ pkgdesc='Darling, the macOS translation layer, as built for Pomlet'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
 url='https://github.com/pomlet/pomlet'
-depends=(gcc-libs glibc openssl)
+depends=(gcc-libs glibc openssl-3)
 # Darling's bridges load these by name when an application needs them. It carries its own ffmpeg 8,
 # libjpeg 8 and libxml2 2.15, which not every distribution ships.
 optdepends=('cairo: drawing' 'dbus: system services' 'fontconfig: host fonts' 'freetype2: host fonts'
