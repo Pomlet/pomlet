@@ -2,7 +2,8 @@
 # Install Pomlet in a clean container of a distribution the way its users do, with install.sh from
 # the release assets in ASSETS (dist/release.sh), as a user with sudo, then run `sw_vers` in the
 # new prefix. Containers are privileged, so Darling can create its user namespace inside them, and
-# their image is removed afterwards.
+# their image is removed afterwards. Home is a tmpfs, as Darling's overlay cannot sit on the
+# container's own overlay.
 # For nix the flake is this checkout's HEAD and the Darling archive comes from ASSETS.
 # Usage: tools/test-dist debian|ubuntu|fedora|opensuse|arch|silverblue|nix ASSETS
 set -euo pipefail
@@ -41,7 +42,9 @@ silverblue)
     ;;
 nix)
     image=docker.io/nixos/nix:latest
-    prepare="nix-store --add-fixed sha256 /assets/pomlet-darling-*-x86_64.tar.zst >/dev/null"
+    prepare="nix-store --add-fixed sha256 /assets/pomlet-darling-*-x86_64.tar.zst >/dev/null
+        export HOME=/home/root
+        mkdir -p \$HOME"
     ;;
 *)
     echo "unknown distribution $distro" >&2
@@ -65,11 +68,11 @@ if [ "$distro" = nix ]; then
     flake=$(mktemp -d)
     trap 'rm -rf "$flake"' EXIT
     git -C "$root" archive HEAD | tar -x -C "$flake"
-    podman run --rm --rmi --privileged --cpuset-cpus="$cpus" -v "$assets:/assets:ro" -v "$flake:/flake:ro" "$image" \
+    podman run --rm --rmi --privileged --tmpfs /home:exec --cpuset-cpus="$cpus" -v "$assets:/assets:ro" -v "$flake:/flake:ro" "$image" \
         sh -ec "$prepare
         $check"
 else
-    podman run --rm --rmi --privileged --cpuset-cpus="$cpus" -v "$assets:/assets:ro" "$image" bash -ec "$prepare
+    podman run --rm --rmi --privileged --tmpfs /home:exec --cpuset-cpus="$cpus" -v "$assets:/assets:ro" "$image" bash -ec "$prepare
         runuser -l tester -c 'set -e
 $check'"
 fi
