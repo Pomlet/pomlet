@@ -70,5 +70,6 @@ if [ "$distro" = nix ]; then
         $check"
 else
     podman run --rm --rmi --privileged --cpuset-cpus="$cpus" -v "$assets:/assets:ro" "$image" bash -ec "$prepare
-        sudo -iu tester bash -ec '$check'"
+        runuser -l tester -c 'set -e
+$check'"
 fi
