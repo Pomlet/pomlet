@@ -147,7 +147,10 @@ The configuration is at `~/.config/pomlet/profile.json`.
 
 - `just --list` groups the recipes.
 - `just build-image` builds the Podman image (Ubuntu 26.04 with clang 21) and
-  `just build` compiles Darling in it into `./build`. `just runtime-image`
+  `just build` compiles Darling in it into `./build`; `just build AppKit`
+  builds only that target and what it needs, and `just swap CONTAINER
+  src/external/cocotron/AppKit` installs that build directory into a running
+  runtime container. `just runtime-image`
   packs that tree as the container runtime, `just darling-nix` as a host
   Darling.
 - `just package` builds the launcher and helpers with Nix as `./result`;
