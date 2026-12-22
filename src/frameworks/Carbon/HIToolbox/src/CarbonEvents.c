@@ -274,3 +274,62 @@ Boolean IsSecureEventInputEnabled(void)
 {
 	return __atomic_load_n(&g_secureEventInputCount, __ATOMIC_SEQ_CST) > 0;
 }
+
+// Symbolic hot key modes. Each process keeps a stack of mode requests; the most recent one is
+// the mode in use, and removing a request below the top leaves the mode alone. On macOS the
+// window server applies the mode to the system's symbolic hot keys. Darling binds no system
+// actions to symbolic hot keys (see _IsSymbolicHotKeyEvent), so the stack is all there is: the
+// requests change what GetSymbolicHotKeyMode reports, not which keys reach the application.
+// This matches what the documentation describes for a process without assistive-device
+// access, where the request is stacked and a valid token returned but the mode does not change.
+typedef struct SymbolicHotKeyModeRequest
+{
+	OptionBits options;
+	struct SymbolicHotKeyModeRequest* below;
+} SymbolicHotKeyModeRequest;
+
+static pthread_mutex_t g_hotKeyModeLock = PTHREAD_MUTEX_INITIALIZER;
+static SymbolicHotKeyModeRequest* g_hotKeyModeTop;
+
+void* PushSymbolicHotKeyMode(OptionBits inOptions)
+{
+	SymbolicHotKeyModeRequest* request = malloc(sizeof(*request));
+
+	if (request == NULL)
+		return NULL;
+
+	request->options = inOptions;
+	pthread_mutex_lock(&g_hotKeyModeLock);
+	request->below = g_hotKeyModeTop;
+	g_hotKeyModeTop = request;
+	pthread_mutex_unlock(&g_hotKeyModeLock);
+	return request;
+}
+
+void PopSymbolicHotKeyMode(void* inToken)
+{
+	SymbolicHotKeyModeRequest** link;
+
+	pthread_mutex_lock(&g_hotKeyModeLock);
+	for (link = &g_hotKeyModeTop; *link != NULL; link = &(*link)->below)
+	{
+		if (*link == inToken)
+		{
+			*link = (*link)->below;
+			free(inToken);
+			break;
+		}
+	}
+	// A token that is not on the stack (popped before, or never pushed) is ignored.
+	pthread_mutex_unlock(&g_hotKeyModeLock);
+}
+
+OptionBits GetSymbolicHotKeyMode(void)
+{
+	OptionBits mode;
+
+	pthread_mutex_lock(&g_hotKeyModeLock);
+	mode = g_hotKeyModeTop != NULL ? g_hotKeyModeTop->options : kHIHotKeyModeAllEnabled;
+	pthread_mutex_unlock(&g_hotKeyModeLock);
+	return mode;
+}

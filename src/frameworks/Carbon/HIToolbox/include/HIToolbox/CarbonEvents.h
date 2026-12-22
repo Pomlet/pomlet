@@ -68,6 +68,17 @@ void QuitApplicationEventLoop(void);
 OSStatus RegisterEventHotKey(UInt32 inHotKeyCode, UInt32 inHotKeyModifiers, EventHotKeyID inHotKeyID, EventTargetRef inTarget, OptionBits inOptions, EventHotKeyRef *outRef);
 OSStatus UnregisterEventHotKey(EventHotKeyRef inHotKey);
 
+// Symbolic hot key modes (PushSymbolicHotKeyMode options)
+enum {
+	kHIHotKeyModeAllEnabled = 0,
+	kHIHotKeyModeAllDisabled = 1 << 0,
+	kHIHotKeyModeAllDisabledExceptUniversalAccess = 1 << 1,
+};
+
+void *PushSymbolicHotKeyMode(OptionBits inOptions);
+void PopSymbolicHotKeyMode(void *inToken);
+OptionBits GetSymbolicHotKeyMode(void);
+
 // Window and control events (class, kinds, parameters and parameter types)
 enum {
 	kEventClassControl = 'cntl',
