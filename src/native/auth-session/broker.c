@@ -350,16 +350,86 @@ static gboolean accept_client(GSocket *listener, GIOCondition condition, gpointe
     return G_SOURCE_CONTINUE;
 }
 
+/* A callback that no session of this broker takes, offered to the brokers queued for the name. */
+typedef struct Forward {
+    GDBusMethodInvocation *invocation;
+    const char *error_name, *error_message;
+    char **peers;
+    guint next;
+} Forward;
+
+static void forward_finish(Forward *forward, gboolean taken)
+{
+    if (taken) g_dbus_method_invocation_return_value(forward->invocation, NULL);
+    else g_dbus_method_invocation_return_dbus_error(forward->invocation, forward->error_name, forward->error_message);
+    g_strfreev(forward->peers);
+    g_free(forward);
+}
+
+static void forward_next(Forward *forward);
+
+static void forwarded(GObject *source, GAsyncResult *result, gpointer data)
+{
+    GVariant *value = g_dbus_connection_call_finish(bus, result, NULL);
+    if (value) {
+        g_variant_unref(value);
+        forward_finish(data, TRUE);
+    } else {
+        forward_next(data);
+    }
+}
+
+static void forward_next(Forward *forward)
+{
+    const char *peer = forward->peers ? forward->peers[forward->next] : NULL;
+    if (!peer) {
+        forward_finish(forward, FALSE);
+        return;
+    }
+    forward->next++;
+    g_dbus_connection_call(bus, peer, APP_PATH, "org.freedesktop.Application", "Open",
+        g_dbus_method_invocation_get_parameters(forward->invocation), NULL,
+        G_DBUS_CALL_FLAGS_NO_AUTO_START, 3000, NULL, forwarded, forward);
+}
+
+static void listed(GObject *source, GAsyncResult *result, gpointer data)
+{
+    Forward *forward = data;
+    GVariant *value = g_dbus_connection_call_finish(bus, result, NULL);
+    if (value) {
+        g_variant_get(value, "(^as)", &forward->peers);
+        g_variant_unref(value);
+    }
+    /* Only the owner of the name forwards, so a forwarded callback goes no further. */
+    if (forward->peers && forward->peers[0] && !strcmp(forward->peers[0], g_dbus_connection_get_unique_name(bus))) {
+        forward->next = 1;
+        forward_next(forward);
+    } else {
+        forward_finish(forward, FALSE);
+    }
+}
+
+static void forward(GDBusMethodInvocation *invocation, const char *error_name, const char *error_message)
+{
+    Forward *forward = g_new0(Forward, 1);
+    forward->invocation = invocation;
+    forward->error_name = error_name;
+    forward->error_message = error_message;
+    g_dbus_connection_call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+        "ListQueuedOwners", g_variant_new("(s)", APP_NAME), G_VARIANT_TYPE("(as)"),
+        G_DBUS_CALL_FLAGS_NONE, 3000, NULL, listed, forward);
+}
+
 static void application_open(GDBusConnection *connection, const char *sender, const char *path,
     const char *interface, const char *method, GVariant *parameters,
     GDBusMethodInvocation *invocation, gpointer data)
 {
-    if (strcmp(method, "Open") || !active) {
-        g_dbus_method_invocation_return_dbus_error(invocation, APP_NAME ".NoSession", "No active authentication session");
-        return;
-    }
     if (g_variant_get_size(parameters) > OA_MAX_PAYLOAD + 1024) {
         g_dbus_method_invocation_return_dbus_error(invocation, APP_NAME ".InvalidCallback", "Callback is too large");
+        return;
+    }
+    if (!active) {
+        forward(invocation, APP_NAME ".NoSession", "No active authentication session");
         return;
     }
     char **uris;
@@ -381,7 +451,7 @@ static void application_open(GDBusConnection *connection, const char *sender, co
         client_unref(client);
         g_dbus_method_invocation_return_value(invocation, NULL);
     } else {
-        g_dbus_method_invocation_return_dbus_error(invocation, APP_NAME ".InvalidCallback", "Callback does not match active session");
+        forward(invocation, APP_NAME ".InvalidCallback", "Callback does not match active session");
     }
     g_free(scheme);
     g_strfreev(uris);
@@ -415,11 +485,12 @@ int main(int argc, char **argv)
     g_dbus_connection_set_exit_on_close(bus, FALSE);
     if (check) { g_object_unref(bus); return 0; }
     GVariant *ownership = g_dbus_connection_call_sync(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
-        "org.freedesktop.DBus", "RequestName", g_variant_new("(su)", APP_NAME, 4u),
+        "org.freedesktop.DBus", "RequestName", g_variant_new("(su)", APP_NAME, callback_service ? 4u : 0u),
         G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, 5000, NULL, NULL);
     guint32 code = 0;
     if (ownership) { g_variant_get(ownership, "(u)", &code); g_variant_unref(ownership); }
-    if (code != 1 && code != 4) return 2;
+    if (code == 3) return 3;
+    if (code != 1 && code != 2 && code != 4) return 2;
     const char *xml = "<node><interface name='org.freedesktop.Application'><method name='Open'>"
         "<arg type='as' direction='in'/><arg type='a{sv}' direction='in'/></method></interface></node>";
     GDBusNodeInfo *info = g_dbus_node_info_new_for_xml(xml, NULL);

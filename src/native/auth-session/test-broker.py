@@ -114,12 +114,41 @@ with tempfile.TemporaryDirectory(prefix='pomlet-auth-session-') as temporary:
         assert child.stdout.readline().strip() == 'POMLET_AUTH_SESSION_READY'
         collision = subprocess.run([broker, '--callback-service'], stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, timeout=3)
-        assert collision.returncode == 2 and not collision.stderr
+        assert collision.returncode == 3 and not collision.stderr
 
-        def connect():
-            client = Client(endpoint)
+        def connect(path=endpoint):
+            client = Client(path)
             clients.append(client)
             return client
+
+        # Every further broker queues for the name, and the owner hands it callbacks it has no session for.
+        queued = []
+        for index in range(3):
+            path = root / f'queued-{index}.sock'
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            server.bind(str(path))
+            server.listen(4)
+            process = subprocess.Popen([broker, '--serve'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, close_fds=False,
+                preexec_fn=lambda fd=server.fileno(): os.dup2(fd, 3, inheritable=True))
+            queued.append((process, server, path))
+            assert select.select([process.stdout], [], [], 5)[0]
+            assert process.stdout.readline().strip() == 'POMLET_AUTH_SESSION_READY'
+        try:
+            a = connect(queued[-1][2])
+            a.start()
+            assert a.receive() == (101, 0, b'')
+            command('--callback-good')
+            assert a.receive() == (102, 0, b'pomlet-auth://done?code=owned-only')
+            command('--callback-good', success=False)
+            a.close()
+        finally:
+            for process, server, _ in queued:
+                process.terminate()
+                process.wait(timeout=5)
+                server.close()
+        assert all(process.returncode == 0 and not process.stderr.read() for process, _, _ in queued)
+        print('AUTH BROKER PASS callbacks reach the session of a queued broker')
 
         a = connect()
         a.start()
