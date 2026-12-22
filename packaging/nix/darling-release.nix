@@ -11,7 +11,7 @@ stdenv.mkDerivation {
   inherit version;
   src = fetchurl {
     url = "https://github.com/pomlet/pomlet/releases/download/v${version}/pomlet-darling-${version}-x86_64.tar.zst";
-    hash = "sha256-Ab9zxIZ67dupqw9tU/0uJrXznLe6tpOGdJbZ6bq5gy0=";
+    hash = "sha256-SWO/6pyEywBWorMrnIGPBfM6vTxViKr23dteU993KbM=";
   };
   nativeBuildInputs = [ autoPatchelfHook zstd ];
   buildInputs = [ stdenv.cc.cc.lib openssl zlib ];
