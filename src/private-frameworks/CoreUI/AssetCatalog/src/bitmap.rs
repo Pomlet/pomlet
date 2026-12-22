@@ -174,14 +174,11 @@ fn palette(header: &Header, stream: &[u8], output: usize, format: Format) -> Res
 /// Decodes one LZFSE stream that yields exactly `expected` bytes and ends
 /// exactly at its end block.
 fn lzfse(source: &[u8], expected: usize) -> Result<Vec<u8>, Error> {
-    let [rest @ .., _] = source else { return Err(Error::DecodeFailed) };
     let mut output = vec![0; expected];
-    let exact = ferrosys_lzfse::decompress_lzfse(source, &mut output) == Ok(expected);
-    // Trailing bytes go unread, so without its last byte the stream must lose its end block.
-    if !exact || ferrosys_lzfse::decompress_lzfse(rest, &mut vec![0; expected]).is_ok() {
-        return Err(Error::DecodeFailed);
+    match ferrosys_lzfse::decompress_lzfse(source, &mut output) {
+        Ok(decoded) if decoded.produced == expected && decoded.consumed == source.len() => Ok(output),
+        _ => Err(Error::DecodeFailed),
     }
-    Ok(output)
 }
 
 /// Method 2 layout: an alpha plane, one predictor per row, then high and
