@@ -2,7 +2,7 @@
 
 The launcher ensures `/private/var/tmp` exists with sticky mode 1777 after
 checking prefix ownership and before starting the runtime. This also covers
-prepopulated `DARLING_NOOVERLAYFS` prefixes, which skip new-prefix setup.
+prepopulated prefixes, which skip new-prefix setup.
 
 Filesystem operations use the original caller's effective UID/GID. The final
 directory is opened without following a symlink; its permissions are inspected
