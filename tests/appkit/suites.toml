@@ -30,8 +30,8 @@ graphics = [
     "CachedImageRepCopy", "CellImageInvalidation", "ControlAccentColor", "DynamicProviderColor", "ImageCGSnapshot",
     "ImageCrop", "ImageDrawingCache", "ImageFlippedDrawing", "ImageHandlerLifetime", "ImageRepresentationSelection",
     "ImageValidity", "ImageViewContentTint", "LayerContentsCenter", "NamedColorCatalog", "NSImageResizing",
-    "PatternColorLifetime", "PlatformPatternFill", "SystemColorEffect", "SystemPaletteColors", "TIFFConsumerRoundTrip",
-    "TIFFDimensionBoundary", "TIFFRowExport", "TIFFSourceLifetime",
+    "OpenGLContextStrings", "PatternColorLifetime", "PlatformPatternFill", "SystemColorEffect", "SystemPaletteColors",
+    "TIFFConsumerRoundTrip", "TIFFDimensionBoundary", "TIFFRowExport", "TIFFSourceLifetime",
 ]
 text = [
     "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes", "AttributedStringAlignment",
