@@ -153,6 +153,25 @@ public extension ForEach where Data == Range<Int>, ID == Int {
     }
 }
 
+public extension ForEach where Content: TabContent {
+    init<V>(_ data: Data, id: KeyPath<Data.Element, ID>, @TabContentBuilder<V> content: @escaping (Data.Element) -> Content)
+        where V == Content.TabValue {
+        self.init(data: data, content: content, identifier: { $0[keyPath: id] })
+    }
+}
+
+public extension ForEach where ID == Data.Element.ID, Content: TabContent, Data.Element: Identifiable {
+    init<V>(_ data: Data, @TabContentBuilder<V> content: @escaping (Data.Element) -> Content) where V == Content.TabValue {
+        self.init(data: data, content: content, identifier: { $0.id })
+    }
+}
+
+public extension ForEach where Data == Range<Int>, ID == Int, Content: TabContent {
+    init<V>(_ data: Range<Int>, @TabContentBuilder<V> content: @escaping (Int) -> Content) where V == Content.TabValue {
+        self.init(data: data, content: content, identifier: { $0 })
+    }
+}
+
 extension ForEach: View where Content: View {
     public var body: Never { fatalError() }
 }
