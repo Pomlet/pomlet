@@ -24,7 +24,7 @@ set(SWIFT_TOOLCHAIN "" CACHE STRING
 	"Swift toolchain used to build the Swift SDK overlays (root directory, empty to auto-detect, OFF to skip)")
 # Explicit executable takes precedence over automatic root/PATH search; OFF still disables overlays.
 set(SWIFT_COMPILER_EXECUTABLE "" CACHE FILEPATH "Explicit host Swift compiler/legacy driver executable")
-set(SWIFT_TOOLCHAIN_MIN_VERSION "6.3" CACHE INTERNAL "Oldest Swift compiler that can read the shipped stdlib interfaces")
+set(SWIFT_TOOLCHAIN_MIN_VERSION "6.4" CACHE INTERNAL "Oldest Swift compiler that can read the shipped stdlib interfaces")
 
 set(SWIFT_TOOLCHAIN_FOUND FALSE)
 unset(SWIFT_COMPILER)

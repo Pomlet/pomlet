@@ -9,8 +9,8 @@ ARG BASE_IMAGE=ubuntu:jammy
 # Keep SWIFT_VERSION at the release of that prebuilt runtime: the overlays import
 # its stdlib interfaces, so bump both together.
 FROM $BASE_IMAGE AS swift
-ARG SWIFT_VERSION=6.3.3
-ARG SWIFT_LINUX_SHA256=da8272a5fddccd65b1529ed0e52e04526e2eadd4237d58d6220efeb973c6cd19
+ARG SWIFT_VERSION=6.4.4
+ARG SWIFT_LINUX_SHA256=d43c5cd756284117b617ffc7a2bfa262073c2777eb13c26ef5f2fc68b6e28ef6
 RUN apt-get -y update && DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends ca-certificates curl libarchive-tools
 WORKDIR /tmp/swift
 RUN curl -fsSLo linux.tar.gz "https://download.swift.org/swift-$SWIFT_VERSION-release/ubuntu2404/swift-$SWIFT_VERSION-RELEASE/swift-$SWIFT_VERSION-RELEASE-ubuntu24.04.tar.gz" \
