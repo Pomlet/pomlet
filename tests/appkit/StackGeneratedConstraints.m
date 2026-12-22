@@ -219,10 +219,10 @@ static void extraControls(void) {
                     (unsigned long)stack.constraints.count, expected[index].width, expected[index].height,
                     (unsigned long)rows[index]);
         require(NSEqualSizes(fit,expected[index]) && stack.constraints.count == rows[index],
-                index, "native Word settings");
-        require(NSEqualRects(before,stack.frame),index,"Word-settings root query purity");
+                index, "native gravity and alignment settings");
+        require(NSEqualRects(before,stack.frame),index,"gravity settings root query purity");
         for (StackMetricView *child in children)
-            require(NSEqualRects(child.frame,NSZeroRect),index,"Word-settings child query purity");
+            require(NSEqualRects(child.frame,NSZeroRect),index,"gravity settings child query purity");
         [stack release];
     }
     const NSSize verticalSizes[] = {{50,38},{50,38},{50,48},{50,38},{50,38},{50,38}};
@@ -257,7 +257,7 @@ static void extraControls(void) {
                 hidden,"hidden origin rows and visible chains");
         [stack release];
     }
-    // Actual Word Fill container: zero spacing with no visible arranged views.
+    // Fill distribution: zero spacing with no visible arranged views.
     const NSSize fillSizes[] = {{0,0},{50,20},{0,0},{50,20}};
     const NSUInteger fillRows[] = {4,7,6,7};
     for (unsigned mode = 0; mode != 4; ++mode) {
