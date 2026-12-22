@@ -111,7 +111,9 @@ fn setup_keychain(session: &Session) {
 
 pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
     let package = args.pkg.as_deref().map(Path::canonicalize).transpose()?;
-    let prefix = if args.host { Some(setup_host(args)?) } else { setup_container(args).map(|()| None)? };
+    // The pomlet-darling packages install Darling without Podman, so setup uses the host's Darling then.
+    let host = args.host || (!session::command_exists("podman") && session::command_exists("darling"));
+    let prefix = if host { Some(setup_host(args)?) } else { setup_container(args).map(|()| None)? };
     let ready = match &prefix {
         Some(prefix) => format!("the Darling prefix {}", prefix.display()),
         None => format!("container {}", args.container),
@@ -119,9 +121,9 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
 
     // An existing profile keeps its other settings and only changes its runtime.
     let mut profile = Profile::load(profile_path).unwrap_or_else(|_| Profile::new("", None, None));
-    profile.runtime.container = if args.host { String::new() } else { args.container.clone() };
+    profile.runtime.container = if host { String::new() } else { args.container.clone() };
     profile.runtime.prefix = prefix;
-    profile.runtime.darling = if args.host { args.darling.as_deref().map(absolute).transpose()? } else { None };
+    profile.runtime.darling = if host { args.darling.as_deref().map(absolute).transpose()? } else { None };
     profile.save(profile_path)?;
 
     let session = Session::load(profile_path)?;
