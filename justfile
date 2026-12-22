@@ -7,7 +7,7 @@ pomlet *args:
 
 # Build the launcher and native sign-in helpers with Nix.
 [group('launcher')]
-pomlet-package:
+package:
     nix-build packaging/nix -A pomlet
 
 # Pack the launcher and native helpers of a commit, with vendored crates, as the source of the distribution packages.
