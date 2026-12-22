@@ -1,6 +1,6 @@
 ---
 name: Miscellaneous Bug
-about: A miscellaneous bug in Darling
+about: A miscellaneous bug in Pomlet
 labels: 'bug'
 ---
 
@@ -13,6 +13,14 @@ What did happen?
 **Steps To Reproduce**
 1. If possible, what steps can you take to reproduce the issue?
 
+**Application**
+Which application and version, if any, shows the bug?
+
+**`pomlet doctor` Output**
+```
+Put the command output here!
+```
+
 **System Information**
 What system are you using?
 
@@ -20,4 +28,4 @@ What system are you using?
 | --- | --- |
 | Linux Kernel | X.Y.Z |
 | Distro | Distro X.Y |
-| Darling | Git Commit Hash |
+| Pomlet | Git Commit Hash |

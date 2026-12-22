@@ -8,7 +8,7 @@ labels: 'libraries, application compatibility'
 What library is required? What does Apple's developer documentation say about it? Is it open-source?
 
 **Test Application**
-What application requires this library?
+What application, and which version, requires this library?
 
 **Steps To Reproduce**
 1. If possible, what steps can you take to reproduce the issue?
@@ -18,4 +18,4 @@ What system are you running?
 
 | Software | Version |
 | --- | --- |
-| Darling | Git Commit Hash |
+| Pomlet | Git Commit Hash |
