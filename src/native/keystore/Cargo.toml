@@ -7,10 +7,10 @@ description = "Keeps the class keys of Darling's AppleKeyStore in the Linux Secr
 
 [dependencies]
 pomlet-keystore-protocol = { path = "protocol" }
-aes-kw = { version = "0.2", features = ["alloc"] }
-hkdf = "0.12"
-sha2 = "0.10"
-getrandom = "0.2"
+aes-kw = "0.3"
+hkdf = "0.13"
+sha2 = "0.11"
+getrandom = "0.4"
 libc = "0.2"
 zeroize = "1"
 

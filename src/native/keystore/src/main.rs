@@ -15,7 +15,7 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use aes_kw::KekAes256;
+use aes_kw::{KeyInit, KwAes256};
 use hkdf::Hkdf;
 use sha2::Sha256;
 use pomlet_keystore_protocol::{
@@ -129,7 +129,7 @@ fn read_key_file(path: &Path) -> Option<Secret> {
 
 fn random_secret() -> Option<Secret> {
     let mut secret = Zeroizing::new([0u8; SECRET_LEN]);
-    getrandom::getrandom(&mut secret[..]).ok()?;
+    getrandom::fill(&mut secret[..]).ok()?;
     Some(secret)
 }
 
@@ -165,11 +165,25 @@ fn derive<const N: usize>(secret: &Secret, info: &[u8]) -> Zeroizing<[u8; N]> {
 // Each key class has its own key-encryption key, so a key wrapped for one class does not unwrap
 // as another. The derivation labels keep the project's former name: other labels would derive
 // other keys and lose every wrapped key.
-fn class_kek(secret: &Secret, class: u32) -> KekAes256 {
+fn class_kek(secret: &Secret, class: u32) -> KwAes256 {
     let mut info = b"org.darlinghq.Oriel.Keybag class ".to_vec();
     info.extend_from_slice(&class.to_be_bytes());
     let key = derive::<32>(secret, &info);
-    KekAes256::from(*key)
+    KwAes256::new_from_slice(&key[..]).expect("AES-256 key length")
+}
+
+fn wrap_item_key(kek: &KwAes256, key: &[u8]) -> Result<Vec<u8>, aes_kw::Error> {
+    let mut wrapped = vec![0; key.len() + 8];
+    kek.wrap_key(key, &mut wrapped)?;
+    Ok(wrapped)
+}
+
+// The buffer is zeroized when the integrity check fails, as it then holds unchecked plaintext.
+fn unwrap_item_key(kek: &KwAes256, wrapped: &[u8]) -> Result<Vec<u8>, aes_kw::Error> {
+    let mut key = Zeroizing::new(vec![0; wrapped.len()]);
+    let len = kek.unwrap_key(wrapped, &mut key)?.len();
+    key.truncate(len);
+    Ok(std::mem::take(&mut *key))
 }
 
 fn bag_uuid(secret: &Secret) -> [u8; 16] {
@@ -195,12 +209,12 @@ fn answer(keybag: &Keybag, cache: &Mutex<Cache>, op: u32, class: u32, payload: &
         OP_UUID => (STATUS_OK, bag_uuid(secret).to_vec()),
         // RFC 3394 takes at least two 64-bit blocks
         OP_WRAP if payload.len() < 16 || payload.len() % 8 != 0 => (STATUS_BAD_ARGUMENT, Vec::new()),
-        OP_WRAP => match class_kek(secret, class).wrap_vec(payload) {
+        OP_WRAP => match wrap_item_key(&class_kek(secret, class), payload) {
             Ok(wrapped) => (STATUS_OK, wrapped),
             Err(_) => (STATUS_BAD_ARGUMENT, Vec::new()),
         },
         OP_UNWRAP if payload.len() < 24 => (STATUS_DECODE, Vec::new()),
-        OP_UNWRAP => match class_kek(secret, class).unwrap_vec(payload) {
+        OP_UNWRAP => match unwrap_item_key(&class_kek(secret, class), payload) {
             Ok(key) => (STATUS_OK, key),
             Err(_) => (STATUS_DECODE, Vec::new()),
         },
@@ -356,11 +370,11 @@ mod tests {
     #[test]
     fn wraps_per_class() {
         let key = [7u8; 32];
-        let wrapped = class_kek(&secret(1), 3).wrap_vec(&key).unwrap();
+        let wrapped = wrap_item_key(&class_kek(&secret(1), 3), &key).unwrap();
         assert_eq!(wrapped.len(), key.len() + 8);
-        assert_eq!(class_kek(&secret(1), 3).unwrap_vec(&wrapped).unwrap(), key);
-        assert!(class_kek(&secret(1), 4).unwrap_vec(&wrapped).is_err());
-        assert!(class_kek(&secret(2), 3).unwrap_vec(&wrapped).is_err());
+        assert_eq!(unwrap_item_key(&class_kek(&secret(1), 3), &wrapped).unwrap(), key);
+        assert!(unwrap_item_key(&class_kek(&secret(1), 4), &wrapped).is_err());
+        assert!(unwrap_item_key(&class_kek(&secret(2), 3), &wrapped).is_err());
     }
 
     #[test]
