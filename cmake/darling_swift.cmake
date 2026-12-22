@@ -48,6 +48,7 @@
 
 include(CMakeParseArguments)
 include(InstallSymlink)
+include(darling_framework_info_plist)
 
 cmake_host_system_information(RESULT _darling_swift_cores QUERY NUMBER_OF_LOGICAL_CORES)
 set(DARLING_SWIFT_JOBS "${_darling_swift_cores}" CACHE STRING
@@ -360,6 +361,11 @@ function(add_darling_swift_library module)
 		install(TARGETS swift${module} DESTINATION "${framework_root}/Versions/A")
 		InstallSymlink(A "${CMAKE_INSTALL_PREFIX}/${framework_root}/Versions/Current")
 		InstallSymlink("Versions/Current/${module}" "${CMAKE_INSTALL_PREFIX}/${framework_root}/${module}")
+
+		framework_resources_with_info_plist(resources ${module} A)
+		list(GET resources 1 plist)
+		install(FILES "${plist}" DESTINATION "${framework_root}/Versions/A/Resources" RENAME Info.plist)
+		InstallSymlink("Versions/Current/Resources" "${CMAKE_INSTALL_PREFIX}/${framework_root}/Resources")
 	else()
 		install(TARGETS swift${module} DESTINATION libexec/darling/usr/lib/swift)
 	endif()

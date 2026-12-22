@@ -3,6 +3,7 @@ include(darling_lib)
 include(swift_dylib_map)
 include(darling_open_source_sdk)
 include(InstallSymlink)
+include(darling_framework_info_plist)
 
 define_property(TARGET PROPERTY DYLIB_INSTALL_NAME BRIEF_DOCS "Stores the DYLIB_INSTALL_NAME of the framework's main binary"
 	FULL_DOCS "Used to make reexporting child frameworks less painful.")
@@ -113,6 +114,7 @@ function(add_framework name)
 
 	install(TARGETS ${my_name} DESTINATION "libexec/darling${root_dir}/${name}.framework/Versions/${FRAMEWORK_VERSION}/" ${EXCLUDE_FROM_ALL_ARG})
 
+	framework_resources_with_info_plist(FRAMEWORK_RESOURCES ${name} ${FRAMEWORK_VERSION} ${FRAMEWORK_RESOURCES})
 	if (FRAMEWORK_RESOURCES)
 		if (FRAMEWORK_CURRENT_VERSION)
 			InstallSymlink("Versions/Current/Resources" "${CMAKE_INSTALL_PREFIX}/libexec/darling${root_dir}/${name}.framework/Resources" ${EXCLUDE_FROM_ALL_ARG})
@@ -229,6 +231,7 @@ function(add_separated_framework name)
 
 	install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${my_name} DESTINATION "libexec/darling/${sys_library_dir}/${dir_name}/${name}.framework/Versions/${FRAMEWORK_VERSION}/")
 
+	framework_resources_with_info_plist(FRAMEWORK_RESOURCES ${name} ${FRAMEWORK_VERSION} ${FRAMEWORK_RESOURCES})
 	if (FRAMEWORK_RESOURCES)
 		if (FRAMEWORK_CURRENT_VERSION)
 			InstallSymlink("Versions/Current/Resources" "${CMAKE_INSTALL_PREFIX}/libexec/darling/${sys_library_dir}/${dir_name}/${name}.framework/Resources")

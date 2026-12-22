@@ -72,8 +72,8 @@ foundation = [
 system = [
     "ApplicationRestoreNextLaunch", "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion",
     "CodeSigningAuditToken", "ConnectionCancelLifetime", "ConnectionSendRights", "DocumentedStringConstants",
-    "ExecutableImageLifetime", "ExtendedAttributes", "FalseExecNotification", "KqueueTimerUpdate", "PlatformMemoryCopy",
-    "ReallocationCopy", "WorkqueueStack",
+    "ExecutableImageLifetime", "ExtendedAttributes", "FalseExecNotification", "FrameworkBundleIdentifiers",
+    "KqueueTimerUpdate", "PlatformMemoryCopy", "ReallocationCopy", "WorkqueueStack",
 ]
 network = [
     "LicensingEndpointAvailability", "MicrosoftTokenPost", "Reachability", "ResponseEncoding",
