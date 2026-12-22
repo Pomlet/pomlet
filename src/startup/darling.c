@@ -318,6 +318,7 @@ int main(int argc, char ** argv)
 	ensureZoneinfoLink();
 	ensureGlobalPreferences();
 	ensureSharedTmpModes();
+	noteHostBoot();
 
 	// The host's Kerberos configuration is only visible in the guest when the launcher points the guest's
 	// /private/etc/krb5.conf at it. Do this before the server starts, so daemons and applications see the
@@ -2120,6 +2121,31 @@ void ensureSharedTmpModes()
 
 	useInvokingIds();
 	launcherEnsureSharedTmpModes(prefix, geteuid());
+	restoreRootIds();
+}
+
+// Tells launchctl whether the container starts under the same host boot as the last time the prefix
+// was booted (see launcherNoteHostBoot). Only the host knows its boot id; without one, every start
+// counts as a boot.
+void noteHostBoot()
+{
+	char bootId[128] = "";
+	FILE* file;
+
+	if (getInitProcess() != 0)
+		return;
+
+	file = fopen("/proc/sys/kernel/random/boot_id", "re");
+	if (file != NULL)
+	{
+		if (fgets(bootId, sizeof(bootId), file) == NULL)
+			bootId[0] = '\0';
+		fclose(file);
+	}
+	bootId[strcspn(bootId, "\n")] = '\0';
+
+	useInvokingIds();
+	launcherNoteHostBoot(prefix, bootId, geteuid());
 	restoreRootIds();
 }
 

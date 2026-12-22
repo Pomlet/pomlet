@@ -192,3 +192,77 @@ int launcherEnsureSharedTmpModes(const char* prefix, uid_t uid)
 	}
 	return changed;
 }
+
+// Opens a directory of the prefix, found without following links, if it is owned by uid.
+static int openOwnedPrefixDir(const char* prefix, const char* rel, uid_t uid)
+{
+	struct stat st;
+	int fd = open(prefix, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+
+	if (fd < 0 || !openPrefixDirNoFollow(&fd, rel))
+		return -1;
+	if (fstat(fd, &st) != 0 || st.st_uid != uid)
+	{
+		close(fd);
+		return -1;
+	}
+	return fd;
+}
+
+bool launcherNoteHostBoot(const char* prefix, const char* bootId, uid_t uid)
+{
+	char recorded[128];
+	const char* recordName = strrchr(LAUNCHER_HOST_BOOT_RECORD, '/') + 1;
+	const char* flagName = strrchr(LAUNCHER_SAME_HOST_BOOT_FLAG, '/') + 1;
+	size_t length = strlen(bootId);
+	bool same = false;
+	int dbFd, runFd, fd;
+
+	dbFd = openOwnedPrefixDir(prefix, "private/var/db", uid);
+	runFd = openOwnedPrefixDir(prefix, "private/var/run", uid);
+	if (dbFd < 0 || runFd < 0)
+	{
+		if (runFd >= 0)
+			unlinkat(runFd, flagName, 0);
+		goto out;
+	}
+
+	fd = length > 0 && length < sizeof(recorded) ? openat(dbFd, recordName, O_RDONLY | O_NOFOLLOW | O_CLOEXEC) : -1;
+	if (fd >= 0)
+	{
+		ssize_t got = read(fd, recorded, sizeof(recorded));
+
+		same = got == (ssize_t) length && memcmp(recorded, bootId, length) == 0;
+		close(fd);
+	}
+
+	if (same)
+	{
+		fd = openat(runFd, flagName, O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0644);
+		same = fd >= 0;
+		if (fd >= 0)
+			close(fd);
+		goto out;
+	}
+
+	unlinkat(runFd, flagName, 0);
+	if (length == 0 || length >= sizeof(recorded))
+	{
+		unlinkat(dbFd, recordName, 0);
+		goto out;
+	}
+	fd = openat(dbFd, recordName, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
+	if (fd >= 0)
+	{
+		if (write(fd, bootId, length) != (ssize_t) length)
+			unlinkat(dbFd, recordName, 0);
+		close(fd);
+	}
+
+out:
+	if (dbFd >= 0)
+		close(dbFd);
+	if (runFd >= 0)
+		close(runFd);
+	return same;
+}

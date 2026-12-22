@@ -73,6 +73,7 @@ void ensureSystemAccounts(void);
 void ensureZoneinfoLink(void);
 void ensureGlobalPreferences(void);
 void ensureSharedTmpModes(void);
+void noteHostBoot(void);
 
 int isModuleLoaded(void);
 

@@ -196,6 +196,62 @@ int main(void)
 		CHECK(launcherEnsureSharedTmpModes("/nonexistent-prefix", me) == 0);
 	}
 
+	// the host boot: the first start and a changed boot id are boots, a start under the same one is not
+	{
+		char p[512], flag[512], record[512];
+
+		dir("boot", 0700);
+		dir("boot/private", 0755);
+		dir("boot/private/var", 0755);
+		dir("boot/private/var/db", 0755);
+		dir("boot/private/var/run", 0755);
+		at(p, sizeof(p), "boot");
+		at(flag, sizeof(flag), "boot/" LAUNCHER_SAME_HOST_BOOT_FLAG);
+		at(record, sizeof(record), "boot/" LAUNCHER_HOST_BOOT_RECORD);
+
+		CHECK(!launcherNoteHostBoot(p, "boot-a", me));
+		CHECK(lstat(flag, &st) != 0);
+		CHECK(stat(record, &st) == 0 && st.st_size == 6);
+		CHECK(launcherNoteHostBoot(p, "boot-a", me));
+		CHECK(lstat(flag, &st) == 0);
+		CHECK(launcherNoteHostBoot(p, "boot-a", me));
+		CHECK(!launcherNoteHostBoot(p, "boot-b", me));
+		CHECK(lstat(flag, &st) != 0);
+		CHECK(launcherNoteHostBoot(p, "boot-b", me));
+
+		// a prefix of the recorded id is another boot
+		CHECK(!launcherNoteHostBoot(p, "boot", me));
+		CHECK(lstat(flag, &st) != 0);
+
+		// no boot id: every start is a boot, and a stale flag goes
+		CHECK(launcherNoteHostBoot(p, "boot", me));
+		CHECK(!launcherNoteHostBoot(p, "", me));
+		CHECK(lstat(flag, &st) != 0);
+		CHECK(lstat(record, &st) != 0);
+		CHECK(!launcherNoteHostBoot(p, "", me));
+
+		// not the owner's prefix, or a prefix without the directories
+		CHECK(!launcherNoteHostBoot(p, "boot-c", me));
+		CHECK(!launcherNoteHostBoot(p, "boot-c", me + 1));
+		CHECK(lstat(flag, &st) != 0);
+		dir("bare", 0700);
+		at(p, sizeof(p), "bare");
+		CHECK(!launcherNoteHostBoot(p, "boot-c", me));
+		CHECK(!launcherNoteHostBoot(p, "boot-c", me));
+
+		// a link as the record directory is not followed
+		dir("bootlink", 0700);
+		dir("bootlink/private", 0755);
+		dir("bootlink/private/var", 0755);
+		dir("bootlink/private/var/run", 0755);
+		dir("elsewhere", 0700);
+		link_("../../../elsewhere", "bootlink/private/var/db");
+		at(p, sizeof(p), "bootlink");
+		CHECK(!launcherNoteHostBoot(p, "boot-d", me));
+		at(p, sizeof(p), "elsewhere/darling.host-boot-id");
+		CHECK(lstat(p, &st) != 0);
+	}
+
 	chdir("/");
 	nftw(base, removeEntry, 16, FTW_DEPTH | FTW_PHYS);
 	if (g_failures == 0)

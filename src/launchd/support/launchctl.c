@@ -2543,9 +2543,14 @@ system_specific_bootstrap(bool sflag)
 	// In Darling, /tmp may be a symlink into the host's root filesystem (/private/tmp ->
 	// /Volumes/SystemRoot/tmp). Emptying it at container boot would delete the host user's
 	// files, including live sockets such as /tmp/.X11-unix/X0. /var/run is never emptied.
+	// The container also starts without a boot of the host, when the launcher restarts it after its
+	// last application quit. The launcher leaves this flag for such a start, and /tmp keeps its files
+	// as it does on macOS until the next boot.
 	{
 		char resolved[PATH_MAX];
-		if (realpath(_PATH_TMP, resolved) != NULL
+		if (unlink("/private/var/run/darling.same-host-boot") == 0) {
+			launchctl_log(LOG_NOTICE, "Not emptying %s: the host has not booted since it was last emptied", _PATH_TMP);
+		} else if (realpath(_PATH_TMP, resolved) != NULL
 			&& (strncmp(resolved, "/Volumes/SystemRoot/", 20) == 0 || strcmp(resolved, "/Volumes/SystemRoot") == 0)) {
 			launchctl_log(LOG_NOTICE, "Not emptying %s: it is the host's %s", _PATH_TMP, resolved + 19);
 		} else {
