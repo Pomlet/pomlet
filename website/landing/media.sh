@@ -10,7 +10,7 @@ mkdir -p "$out"
 ff() { ffmpeg -v error -y "$@"; }
 
 ff -i "$trailer/trailer.mp4" -vf scale=1280:-2 -c:v libx264 -preset slow -crf 26 -c:a aac -b:a 96k -movflags +faststart "$out/trailer.mp4"
-ff -ss 38 -i "$trailer/trailer.mp4" -frames:v 1 -vf scale=1280:-2 -q:v 4 "$out/trailer.jpg"
+ff -ss 7 -i "$trailer/trailer.mp4" -frames:v 1 -vf scale=1280:-2 -q:v 4 "$out/trailer.jpg"
 
 for pair in type:w-type ribbon:w-ribbon slides:p-tour; do
   name=${pair%%:*}

@@ -36,210 +36,80 @@
         color: var(--ink);
         background: var(--ground);
       }
-      .title {
+      .shot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      #flash {
+        position: absolute;
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #end {
         position: absolute;
         inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 28px;
-        text-align: center;
+        gap: 30px;
+        background: var(--ground);
       }
       .mark {
-        font-size: 168px;
+        font-size: 200px;
         font-weight: 800;
-        letter-spacing: -0.045em;
+        letter-spacing: -0.05em;
         line-height: 1;
       }
-      .tag {
-        font-size: 48px;
-        font-weight: 500;
-        color: var(--muted);
-      }
       .link {
-        font-size: 40px;
+        font-size: 44px;
         font-weight: 600;
         color: var(--accent);
-      }
-      .note {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 44px;
-        text-align: center;
-        font-size: 22px;
-        line-height: 1.5;
-        color: var(--muted);
-        opacity: 0.8;
-      }
-      #frame {
-        position: absolute;
-        left: 192px;
-        top: 52px;
-        width: 1536px;
-        height: 864px;
-        border-radius: 14px;
-        overflow: hidden;
-        background: var(--raised);
-        box-shadow: 0 0 0 1px var(--rule), 0 40px 120px rgba(0, 0, 0, 0.55);
-      }
-      #frame video {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        transform-origin: 0 0;
-      }
-      #cut {
-        position: absolute;
-        inset: 0;
-        background: var(--ground);
-        opacity: 0;
-      }
-      .cap {
-        position: absolute;
-        left: 192px;
-        top: 948px;
-        display: flex;
-        align-items: center;
-        gap: 26px;
-      }
-      .step {
-        flex: none;
-        width: 76px;
-        height: 76px;
-        border-radius: 50%;
-        background: var(--accent);
-        color: var(--on-accent);
-        font-size: 42px;
-        font-weight: 800;
-        line-height: 76px;
-        text-align: center;
-      }
-      .cap .big {
-        font-size: 46px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.1;
-      }
-      .cap .small {
-        margin-top: 6px;
-        font-size: 26px;
-        font-weight: 500;
-        color: var(--muted);
-      }
-      #split {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        grid-template-columns: 912px 912px;
-        grid-template-rows: 513px 513px;
-        gap: 16px;
-        place-content: center;
-      }
-      .tile {
-        position: relative;
-        border-radius: 10px;
-        overflow: hidden;
-        background: var(--raised);
-        box-shadow: 0 0 0 1px var(--rule), 0 24px 60px rgba(0, 0, 0, 0.5);
-      }
-      .tile video {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      .tile figcaption {
-        position: absolute;
-        left: 14px;
-        bottom: 14px;
-        padding: 8px 16px;
-        border-radius: 8px;
-        background: rgba(20, 20, 7, 0.86);
-        font-size: 24px;
-        font-weight: 500;
-        color: var(--muted);
-      }
-      .tile figcaption b {
-        color: var(--ink);
-        font-weight: 700;
-      }
-      #split .cap {
-        position: static;
-        align-self: center;
-        padding-left: 48px;
       }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-width="1920" data-height="1080">
-      <div id="intro" class="title clip" data-start="0" data-duration="{{INTRO}}" data-track-index="2">
-        <div class="mark">Pomlet</div>
-        <div class="tag">Mac applications on Linux.</div>
-      </div>
-
-      <div id="frame" class="clip" data-start="{{INTRO}}" data-duration="{{FRAME_DURATION}}" data-track-index="0">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-width="1920" data-height="1080" data-motion-blur="on">
 {{VIDEOS}}
-        <div id="cut"></div>
-      </div>
-
-{{CAPTIONS}}
-
-      <div id="split" class="clip" data-start="{{SPLIT_START}}" data-duration="{{SPLIT_DURATION}}" data-track-index="1">
-{{TILES}}
-        <div id="c-split" class="cap"><span class="step">{{SPLIT_STEP}}</span><div><div class="big">{{SPLIT_BIG}}</div><div class="small">{{SPLIT_SMALL}}</div></div></div>
-      </div>
-
-      <div id="outro" class="title clip" data-start="{{SPLIT_END}}" data-duration="{{OUTRO}}" data-track-index="2">
+      <div id="flash"></div>
+      <div id="end" class="clip" data-start="{{END_START}}" data-duration="{{END}}" data-track-index="2">
         <div class="mark">Pomlet</div>
-        <div class="tag">Mac applications on Linux.</div>
         <div class="link">github.com/pomlet/pomlet</div>
-        <div class="note">
-          Recorded in an Arch Linux virtual machine with GNOME.<br />
-          Microsoft, Word and PowerPoint are trademarks of Microsoft Corporation; FL Studio is a trademark of Image-Line.<br />Pomlet is not affiliated with or endorsed by either.
-        </div>
       </div>
     </div>
     <script>
       const tl = gsap.timeline({ paused: true });
-      const shots = {{SHOTS}};
-      const fade = {{FADE}};
-      const zooms = {{ZOOMS}};
+      const cuts = {{CUTS}};
+      const punch = {{PUNCH}};
 
-      // Scale around a source point, keeping it centred where the frame edges allow.
-      function camera(scale, cx, cy) {
-        const w = 1536, h = 864, k = w / 1920;
+      // Place a recording so that (cx, cy) of its pixels sits at the centre, scaled over a frame-filling fit,
+      // without showing past its edges.
+      function camera(cut, scale, cx, cy) {
+        const s = Math.max(1920 / cut.width, 1080 / cut.height) * scale;
         const clamp = (v, lo) => Math.min(0, Math.max(lo, v));
-        return { scale, x: clamp(w / 2 - cx * k * scale, w - w * scale), y: clamp(h / 2 - cy * k * scale, h - h * scale) };
+        return { scale: s, x: clamp(960 - cx * s, 1920 - cut.width * s), y: clamp(540 - cy * s, 1080 - cut.height * s) };
       }
 
-      tl.fromTo("#intro .mark", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.2);
-      tl.fromTo("#intro .tag", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.out" }, 0.7);
-      tl.to("#intro", { opacity: 0, duration: fade, ease: "power1.in" }, {{INTRO}} - fade);
-
-      tl.fromTo("#frame", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, {{INTRO}});
-      for (const [name, start] of shots.slice(1)) {
-        tl.fromTo("#cut", { opacity: 1 }, { opacity: 0, duration: fade, ease: "power1.out", immediateRender: false }, start);
-      }
-      for (const [name, start] of shots) {
-        tl.fromTo(`#c-${name}`, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, start + 0.1);
-      }
-      for (const [name, keys] of Object.entries(zooms)) {
-        for (const [at, scale, cx, cy] of keys) {
-          tl.to(`#v-${name}`, { ...camera(scale, cx, cy), duration: 1.1, ease: "power2.inOut" }, at - 1.1);
+      for (const cut of cuts) {
+        const el = `#${cut.id}`;
+        const [first, ...rest] = cut.keys;
+        tl.set(el, camera(cut, first[1] * 1.12, first[2], first[3]), cut.start);
+        tl.to(el, { ...camera(cut, ...first.slice(1)), duration: punch, ease: "expo.out" }, cut.start);
+        let at = 0;
+        for (const key of rest) {
+          const from = Math.max(at, punch);
+          tl.to(el, { ...camera(cut, ...key.slice(1)), duration: key[0] - from, ease: cut.smooth ? "none" : "power1.inOut" }, cut.start + from);
+          at = key[0];
         }
+        if (cut.start > 0) tl.fromTo("#flash", { opacity: 0.18 }, { opacity: 0, duration: 0.14, ease: "power2.out", immediateRender: false }, cut.start);
       }
-      tl.to("#frame", { opacity: 0, duration: fade, ease: "power1.in" }, {{FRAME_END}} - fade);
 
-      tl.fromTo("#split .tile", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, stagger: 0.12, ease: "power2.out" }, {{SPLIT_START}});
-      tl.fromTo("#c-split", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, {{SPLIT_START}} + 0.5);
-      tl.to("#split", { opacity: 0, duration: fade, ease: "power1.in" }, {{SPLIT_END}} - fade);
-
-      tl.fromTo("#outro .mark", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, {{SPLIT_END}} + 0.1);
-      tl.fromTo("#outro .tag, #outro .link", { opacity: 0 }, { opacity: 1, duration: 0.6, stagger: 0.25 }, {{SPLIT_END}} + 0.5);
-      tl.fromTo("#outro .note", { opacity: 0 }, { opacity: 0.8, duration: 0.6 }, {{SPLIT_END}} + 1.1);
+      tl.fromTo("#end .mark", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" }, {{END_START}});
+      tl.fromTo("#end .link", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, {{END_START}} + 0.3);
 
       window.__timelines["main"] = tl;
       tl.seek(0);
