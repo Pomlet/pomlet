@@ -17,11 +17,21 @@ int main(void) {
             fprintf(stderr, "RESTORE FAIL no -shouldRestoreStateOnNextLaunch\n");
             return 1;
         }
-        // Without a log out that reopens windows, only NSQuitAlwaysKeepsWindows keeps them.
-        if ([NSApp shouldRestoreStateOnNextLaunch]) {
-            fprintf(stderr, "RESTORE FAIL kept without a log out\n");
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        NSString *key = @"NSQuitAlwaysKeepsWindows";
+
+        // It reports NSQuitAlwaysKeepsWindows as set at the first call and keeps that answer,
+        // as observed on macOS 27.2.1.
+        [defaults setBool:YES forKey:key];
+        BOOL first = [NSApp shouldRestoreStateOnNextLaunch];
+        [defaults setBool:NO forKey:key];
+        BOOL later = [NSApp shouldRestoreStateOnNextLaunch];
+        [defaults removeObjectForKey:key];
+        if (!first || !later) {
+            fprintf(stderr, "RESTORE FAIL first=%d later=%d\n", first, later);
             return 1;
         }
+
         puts("RESTORE PASS");
     }
     return 0;
