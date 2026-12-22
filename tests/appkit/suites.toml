@@ -49,8 +49,8 @@ controls = [
     "ResponderTouchBar", "ScrollerParts", "ScrollViewFindBar", "SearchFieldInitialization", "TableArchivedNibs",
     "TableCellViews", "TableRowUpdates", "TableUpdateGroups", "TableViewSelectionClicks", "TextFieldLabelClicks",
     "TextFieldMainQueue", "TextFieldTightening", "ToolbarCenteredIdentifiers", "TooltipDisplay", "TooltipResize",
-    "TooltipResizeReference", "TouchBarProperties", "ViewControllerAppearance", "ViewControllerLoaded",
-    "WindowCallbackSnapshot", "WindowContentController", "WindowSharingSession",
+    "TooltipResizeReference", "TouchBarCoding", "TouchBarProperties", "ViewControllerAppearance",
+    "ViewControllerLoaded", "WindowCallbackSnapshot", "WindowContentController", "WindowSharingSession",
 ]
 panels = [
     "AsyncSavePanel", "DocumentFilePresenter", "DocumentSheets", "FilePanelConfirmationCancel",
