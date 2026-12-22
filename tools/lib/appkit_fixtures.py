@@ -31,8 +31,14 @@ class RunError(RuntimeError):
     pass
 
 
+def xdg_home(variable, fallback):
+    """An XDG base directory; empty and relative values are ignored, as the specification says."""
+    path = Path(os.environ.get(variable, ""))
+    return path if path.is_absolute() else Path.home() / fallback
+
+
 def default_profile():
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    config_home = xdg_home("XDG_CONFIG_HOME", ".config")
     return Path(os.environ.get("POMLET_TEST_PROFILE", config_home / "pomlet/appkit-test.json"))
 
 

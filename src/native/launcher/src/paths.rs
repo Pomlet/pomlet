@@ -8,11 +8,14 @@ fn home() -> PathBuf {
     env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
+/// An XDG base directory: the variable if it holds an absolute path, else FALLBACK in the home
+/// directory. The specification says to ignore empty and relative values.
 fn xdg(variable: &str, fallback: &str) -> PathBuf {
-    env::var_os(variable)
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .unwrap_or_else(|| home().join(fallback))
+    absolute_variable(variable).unwrap_or_else(|| home().join(fallback))
+}
+
+fn absolute_variable(variable: &str) -> Option<PathBuf> {
+    env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute())
 }
 
 pub fn config() -> PathBuf {
@@ -53,8 +56,7 @@ pub fn data() -> PathBuf {
 }
 
 pub fn runtime() -> PathBuf {
-    env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
+    absolute_variable("XDG_RUNTIME_DIR")
         .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", rustix::process::getuid().as_raw())))
 }
 
@@ -98,4 +100,107 @@ pub fn command() -> PathBuf {
         .map(|directory| directory.join("pomlet"))
         .find(|candidate| candidate.canonicalize().is_ok_and(|resolved| resolved == real))
         .unwrap_or(program)
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use std::sync::{Mutex, MutexGuard};
+
+    static ENVIRONMENT: Mutex<()> = Mutex::new(());
+
+    const VARIABLES: [&str; 5] = ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR"];
+
+    /// Holds the process environment for one test: HOME is HOME, the XDG variables are as given
+    /// or unset, and the previous values return on drop.
+    pub struct Environment {
+        saved: Vec<(&'static str, Option<std::ffi::OsString>)>,
+        _lock: MutexGuard<'static, ()>,
+    }
+
+    impl Environment {
+        pub fn new(home: &Path, xdg: &[(&str, &str)]) -> Environment {
+            let lock = ENVIRONMENT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let saved = VARIABLES.iter().map(|&name| (name, env::var_os(name))).collect();
+            for name in VARIABLES {
+                env::remove_var(name);
+            }
+            env::set_var("HOME", home);
+            for (name, value) in xdg {
+                env::set_var(name, value);
+            }
+            Environment { saved, _lock: lock }
+        }
+    }
+
+    impl Drop for Environment {
+        fn drop(&mut self) {
+            for (name, value) in &self.saved {
+                match value {
+                    Some(value) => env::set_var(name, value),
+                    None => env::remove_var(name),
+                }
+            }
+        }
+    }
+
+    const HOME: &str = "/nonexistent/home";
+
+    #[test]
+    fn unset_variables_fall_back_to_the_home_directory() {
+        let _environment = Environment::new(Path::new(HOME), &[]);
+
+        assert_eq!(config(), Path::new("/nonexistent/home/.config"));
+        assert_eq!(profile(), Path::new("/nonexistent/home/.config/pomlet/profile.json"));
+        assert_eq!(state(), Path::new("/nonexistent/home/.local/state/pomlet"));
+        assert_eq!(data(), Path::new("/nonexistent/home/.local/share"));
+        assert_eq!(runtime(), PathBuf::from(format!("/run/user/{}", rustix::process::getuid().as_raw())));
+    }
+
+    #[test]
+    fn set_variables_replace_the_home_directory() {
+        let _environment = Environment::new(
+            Path::new(HOME),
+            &[
+                ("XDG_CONFIG_HOME", "/scratch/config"),
+                ("XDG_DATA_HOME", "/scratch/data"),
+                ("XDG_STATE_HOME", "/scratch/state"),
+                ("XDG_RUNTIME_DIR", "/scratch/runtime"),
+            ],
+        );
+
+        assert_eq!(profile(), Path::new("/scratch/config/pomlet/profile.json"));
+        assert_eq!(state(), Path::new("/scratch/state/pomlet"));
+        assert_eq!(runtime(), Path::new("/scratch/runtime"));
+    }
+
+    #[test]
+    fn empty_and_relative_variables_are_ignored() {
+        let _environment = Environment::new(
+            Path::new(HOME),
+            &[("XDG_CONFIG_HOME", ""), ("XDG_DATA_HOME", "data"), ("XDG_STATE_HOME", ""), ("XDG_RUNTIME_DIR", "")],
+        );
+
+        assert_eq!(profile(), Path::new("/nonexistent/home/.config/pomlet/profile.json"));
+        assert_eq!(state(), Path::new("/nonexistent/home/.local/state/pomlet"));
+        assert!(runtime().starts_with("/run/user"));
+    }
+
+    #[test]
+    fn legacy_configuration_moves_within_the_xdg_directories() {
+        let root = env::temp_dir().join(format!("pomlet-paths-test-{}", std::process::id()));
+        let config_home = root.join("config");
+        fs::create_dir_all(config_home.join(FORMER_NAME)).unwrap();
+        fs::write(config_home.join(FORMER_NAME).join("profile.json"), "{}").unwrap();
+        let _environment = Environment::new(
+            &root.join("home"),
+            &[("XDG_CONFIG_HOME", config_home.to_str().unwrap()), ("XDG_STATE_HOME", root.join("state").to_str().unwrap())],
+        );
+
+        migrate_legacy();
+
+        assert!(profile().is_file());
+        assert!(!root.join("home").exists());
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

@@ -392,3 +392,25 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     check("desktop entries", desktop::entries_exist(), "run `pomlet desktop`");
     Ok(if healthy { ExitCode::SUCCESS } else { ExitCode::FAILURE })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paths::tests::Environment;
+
+    #[test]
+    fn a_profile_prefix_wins_over_the_data_directory() {
+        let root = env::temp_dir().join(format!("pomlet-setup-test-{}", std::process::id()));
+        let profile_path = root.join("config/pomlet/profile.json");
+        Profile::new("", Some("/elsewhere/prefix".into()), None).save(&profile_path).unwrap();
+        let _environment = Environment::new(
+            &root.join("home"),
+            &[("XDG_CONFIG_HOME", root.join("config").to_str().unwrap()), ("XDG_DATA_HOME", root.join("data").to_str().unwrap())],
+        );
+
+        assert_eq!(paths::profile(), profile_path);
+        let session = Session::load(&paths::profile()).unwrap();
+        assert!(matches!(session.runtime, Runtime::Host(host) if host.prefix == Path::new("/elsewhere/prefix")));
+        fs::remove_dir_all(&root).unwrap();
+    }
+}
