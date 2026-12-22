@@ -227,14 +227,6 @@ appkit-build $fixture $output="debbuild/compat":
 cfnetwork-content-test:
     @python3 tests/cfnetwork/response-encoding.py
 
-# Fixtures that exercise code of an installed Microsoft Office (Word) run with `just test office --with office`. They
-# test Pomlet against that one application's private classes, not generic behaviour; see docs/app-specific-hacks.md.
-
-# Verify owned OAuth POST/302 callbacks, cookies and user-agent through Office/WK.
-[group('office-specific')]
-word-oauth-test $config $helper $xvfb $output:
-    @python3 tests/native/word-oauth.py --config "$config" "$helper" "$xvfb" "$output"
-
 # Render website/trailer into website/trailer/trailer.mp4 from the screen recordings in its assets/ (not tracked).
 [group('website')]
 [script('bash')]

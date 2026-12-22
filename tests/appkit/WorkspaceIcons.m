@@ -64,20 +64,15 @@ static void check(NSWorkspace *workspace, NSString *identifier, NSString *fileTy
     printf("ICON %s PASS\n", [identifier UTF8String]);
 }
 
-int main(void) {
+// usage: WorkspaceIcons [<type identifier> <file type or extension> <registered icon file>]...
+// Each triple names a type an installed application registers and the icon file it registers for it.
+int main(int argc, char **argv) {
+    if ((argc - 1) % 3 != 0) return 2;
     @autoreleasepool {
         NSWorkspace *workspace = [NSWorkspace sharedWorkspace];
         require([workspace respondsToSelector:@selector(iconForContentType:)], "modern workspace selector");
-        NSString *resources = @"/Applications/Microsoft Word.app/Contents/Resources";
-        check(workspace, @"org.openxmlformats.wordprocessingml.document", @"docx",
-              [resources stringByAppendingPathComponent:@"WXBN.icns"]);
-        check(workspace, @"com.microsoft.word.openxmlformats.wordprocessingml.document",
-              @"com.microsoft.word.openxmlformats.wordprocessingml.document",
-              [resources stringByAppendingPathComponent:@"WXBN.icns"]);
-        check(workspace, @"com.microsoft.word.doc", @".doc",
-              [resources stringByAppendingPathComponent:@"W8BN.icns"]);
-        check(workspace, @"public.plain-text", @"public.plain-text",
-              [resources stringByAppendingPathComponent:@"TEXT.icns"]);
+        for (int index = 1; index < argc; index += 3)
+            check(workspace, @(argv[index]), @(argv[index + 1]), @(argv[index + 2]));
         UTType *unknown = [UTType importedTypeWithIdentifier:@"org.pomlet.unknown-icon"];
         NSImage *fallback = [workspace iconForContentType:unknown];
         require(fallback != nil, "provisioned generic fallback");

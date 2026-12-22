@@ -77,10 +77,9 @@ network = [
     "URLSessionInvalidation", "URLSessionTaskMetadata", "URLSessionTimeout", "URLSessionTLSVersions",
 ]
 webkit = [
-    "NativeWebviewHost", "OwnedWebViewOAuthTransfer", "WebDataRemoval", "WebDataStore", "WebViewCoding",
+    "NativeWebviewHost", "WebDataRemoval", "WebDataStore", "WebViewCoding",
     "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation", "WebViewNavigation",
-    "WebViewNavigationActionFrame", "WebViewOAuthLifecycle", "WebViewOAuthProviderError", "WebViewOAuthRedirect",
-    "WebViewUIDelegate",
+    "WebViewNavigationActionFrame", "WebViewUIDelegate",
 ]
 security = [
     "AuthorizationService", "DefaultKeychainStatus", "ECFieldReduction", "ECKeyAgreement", "ECKeyGeneration",
@@ -96,29 +95,13 @@ backends = [
     "NativeWindowInput", "PopoverWaylandPopup", "X11ChildRetention", "X11ConfigureChanges", "X11ControlShortcuts",
     "X11MouseButtons", "X11NativeEventWakeup", "X11ResizeBackground", "X11SizeHints", "X11WindowPolicy",
 ]
-# Fixtures against an installed Microsoft Office's private classes; see docs/app-specific-hacks.md.
-office = [
-    "OfficeAccountPersistence", "OfficeAuthConfiguration", "OfficeBrowserSelection", "OfficeBuyUseView",
-    "OfficeCacheConstruction", "OfficeCachePersistence", "OfficeColorMaskImage", "OfficeDataProtectionAvailability",
-    "OfficeGalleryContainer", "OfficeGalleryImageDrawing", "OfficeHostedOAuthDelegate",
-    "OfficeHttpSessionLifecycle",
-    "OfficeLicensingTransport", "OfficeMenuNib", "OfficeOAuthCallback", "OfficeOAuthDelegate",
-    "OfficeOAuthRequestBuilder", "OfficeOAuthSchemeCase", "OfficeOneAuthContext", "OfficeOneAuthWrapper",
-    "OfficeOwnedTokenResponse", "OfficeProviderMetadata", "OfficeProviderRequest", "OfficeSilentRefresh",
-    "OfficeWebviewContract", "RibbonCatalogImages", "WordKeychainMetadata", "WordPinnedSignature",
-    "WordSigningMetadata", ]
 
 # Suite runs skip a fixture (or every fixture of a suite named here) that needs something the cohort lacks,
 # unless `--with NEED` is given:
-# office (an installed Microsoft Office), network (Internet access), x11 or wayland (that display),
-# driver (arguments or an external driver; run it on its own with them), intree (compiles Pomlet's own sources,
+# network (Internet access), x11 or wayland (that display), driver (arguments or an external driver; run it on
+# its own with them), intree (compiles Pomlet's own sources,
 # which the public SDK cannot; build it with `just darling-test`).
 [needs]
-office = [
-    "office", "NamedColorCatalog", "OwnedWebViewOAuthTransfer", "RibbonCatalogImages", "SecurityAccessObjects",
-    "URLSessionTLSVersions", "WebViewOAuthLifecycle", "WebViewOAuthProviderError", "WebViewOAuthRedirect",
-    "WorkspaceIcons",
-]
 network = ["LicensingEndpointAvailability", "MicrosoftTokenPost", "URLSessionTLSVersions"]
 x11 = [
     "EmbeddedChildFocus", "FilePanelModeReuse", "ModelessFilePanel", "NativeWindowInput", "X11ChildRetention",
@@ -130,13 +113,12 @@ intree = ["UTTypeReadSnapshot", "UTTypeRegisteredConformance", "UTTypeRegistryMe
 driver = [
     "AuditTokenLifecycle", "CodeSigningAuditToken", "ExecutableImageLifetime", "FalseExecNotification",
     "FileCacheHint", "FontLifecycle", "LayerAnimationAdoption", "LayerFramePresentation", "LayerVisibilityOracle",
-    "LicensingEndpointAvailability", "NamedColorCatalog", "NativeWebviewHost", "OfficeAccountPersistence",
-    "OfficeCachePersistence", "OfficeDataProtectionAvailability", "OfficeLicensingTransport", "OfficeSilentRefresh",
-    "ResizePresentationOracle", "ResponseEncoding", "RibbonCatalogImages", "SingleSignOnAvailability",
+    "LicensingEndpointAvailability", "NamedColorCatalog", "NativeWebviewHost", "ResizePresentationOracle",
+    "ResponseEncoding", "SingleSignOnAvailability",
     "SystemBrowserAuthentication", "TooltipDisplay", "TooltipResize", "TooltipResizeReference",
     "UntrustedCertificate", "WebDataRemoval", "WebDataStore", "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers",
     "WebViewFormNavigation", "WebViewNavigation", "WebViewNavigationActionFrame", "WebViewUIDelegate",
-    "WordKeychainMetadata", "WordPinnedSignature", "WordSigningMetadata", "WorkspaceOpenURL", "X11ChildRetention",
+    "WorkspaceOpenURL", "X11ChildRetention",
 ]
 
 # Compiler arguments beyond the profile's, relative to the repository root.

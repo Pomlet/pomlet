@@ -1,23 +1,18 @@
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
 #include <stdio.h>
-#include <string.h>
 
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
 // These objects describe the caller and a new in-memory ACL. No keychain is
 // opened, searched or modified, and no credential data is requested.
-int main(int argc, char **argv)
+int main(void)
 {
-    BOOL word = argc == 2 && strcmp(argv[1], "--word") == 0;
-    if (argc != 1 && !word) return 2;
     @autoreleasepool {
         SecTrustedApplicationRef application = NULL;
-        const char *path = word ?
-            "/Applications/Microsoft Word 16.113.4.app/Contents/MacOS/Microsoft Word" : NULL;
-        OSStatus trustedStatus = SecTrustedApplicationCreateFromPath(path, &application);
-        printf("SECURITY ACCESS wordTarget=%d trustedStatus=%d trustedPresent=%d\n",
-            word, (int)trustedStatus, application != NULL);
+        OSStatus trustedStatus = SecTrustedApplicationCreateFromPath(NULL, &application);
+        printf("SECURITY ACCESS trustedStatus=%d trustedPresent=%d\n",
+            (int)trustedStatus, application != NULL);
         if (trustedStatus != errSecSuccess || !application)
             return 1;
 

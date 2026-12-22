@@ -18,7 +18,7 @@ import uuid
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests/appkit"
-NEEDS = ("office", "network", "x11", "wayland", "driver", "intree")
+NEEDS = ("network", "x11", "wayland", "driver", "intree")
 FIXTURE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 ENVIRONMENT_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 

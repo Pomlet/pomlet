@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Office's TLS configuration against disposable local protocol endpoints.
+"""Check URLSession TLS protocol bounds against disposable local protocol endpoints.
 
 The server runs in the existing Darling container's network namespace. Its fresh
 self-signed certificate must remain untrusted; no trust store is modified.
@@ -41,8 +41,6 @@ def endpoint(container, directory, version, redirect):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True, type=Path)
-    parser.add_argument('--public-discovery', action='store_true',
-        help='also fetch fixed public Microsoft metadata without account input')
     parser.add_argument('output', type=Path)
     options = parser.parse_args()
     profile = json.loads(options.config.read_text())
@@ -107,8 +105,6 @@ def main():
         for name, version, mode, redirect, error in cases:
             with endpoint(container, directory, version, redirect) as url:
                 check(name, [url, str(error)] + ([mode] if mode else []))
-    if options.public_discovery:
-        check('public-discovery', ['public-discovery'])
     (output / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
     return int(any(result['exit'] for result in results))
 

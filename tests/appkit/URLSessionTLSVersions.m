@@ -5,12 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-@interface NSObject (OwnedOfficeTLSAPI)
-+ (id)getDefault;
-- (id)initWithConfiguration:(id)configuration;
-- (NSURLSession *)newURLSessionWithConfiguration:(id)configuration;
-@end
-
 // Both APIs describe the same bounds, with different enum encodings.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -122,11 +116,8 @@ int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     @autoreleasepool {
         if (argc > 4) return 2;
-        BOOL publicDiscovery = argc == 2 && !strcmp(argv[1], "public-discovery");
-        NSURL *url = publicDiscovery ? [NSURL URLWithString:
-            @"https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration"] :
-            (argc >= 2 ? [NSURL URLWithString:[NSString stringWithUTF8String:argv[1]]] : nil);
-        if (argc >= 2 && !publicDiscovery && (!url ||
+        NSURL *url = argc >= 2 ? [NSURL URLWithString:[NSString stringWithUTF8String:argv[1]]] : nil;
+        if (argc >= 2 && (!url ||
                 ![@[@"https", @"http"] containsObject:url.scheme] ||
                 ![url.host isEqualToString:@"127.0.0.1"] || url.user || url.password || url.query || url.fragment))
             return 2;
@@ -144,40 +135,27 @@ int main(int argc, char **argv) {
             puts("SESSION TLS configurationException=1");
         }
 
-        NSBundle *office = [NSBundle bundleWithPath:
-            @"/Applications/Microsoft Word 16.113.4.app/Contents/Frameworks/mso30.framework"];
-        if (![office load]) return 2;
-        BOOL factoryPassed = NO;
+        BOOL requestPassed = YES;
         NSURLSession *session = nil;
         @try {
-            id configuration = [NSClassFromString(@"MSAIAuthConfigurationInternal") getDefault];
-            id factory = [[[NSClassFromString(@"MSAIHttpClientFactoryImpl") alloc]
-                initWithConfiguration:configuration] autorelease];
-            session = [factory newURLSessionWithConfiguration:configuration];
-            factoryPassed = session && session.configuration.TLSMinimumSupportedProtocolVersion == tls_protocol_version_TLSv12;
-            printf("SESSION TLS factorySession=%d factoryMinimumTLS12=%d\n", session != nil, factoryPassed);
-            if (mode && factoryPassed) {
-                NSURLSessionConfiguration *bounds = session.configuration;
-                bounds.TLSMinimumSupportedProtocolVersion = [mode isEqualToString:@"owned-max11"] ?
-                    tls_protocol_version_TLSv10 : tls_protocol_version_TLSv12;
+            NSURLSessionConfiguration *bounds = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+            bounds.TLSMinimumSupportedProtocolVersion = tls_protocol_version_TLSv12;
+            if ([mode isEqualToString:@"owned-max11"])
+                bounds.TLSMinimumSupportedProtocolVersion = tls_protocol_version_TLSv10;
+            if ([mode isEqualToString:@"owned-max11"] || [mode isEqualToString:@"owned-invalid-range"])
                 bounds.TLSMaximumSupportedProtocolVersion = tls_protocol_version_TLSv11;
-                if ([mode isEqualToString:@"owned-min13"]) {
-                    bounds.TLSMinimumSupportedProtocolVersion = tls_protocol_version_TLSv13;
-                    bounds.TLSMaximumSupportedProtocolVersion = 0;
-                }
-                [session invalidateAndCancel];
-                [session release];
-                session = [[NSURLSession sessionWithConfiguration:bounds] retain];
-            }
-            if (url && factoryPassed)
-                factoryPassed &= checkOwnedRequest(session, url, argc >= 3, expectedCode);
+            if ([mode isEqualToString:@"owned-min13"])
+                bounds.TLSMinimumSupportedProtocolVersion = tls_protocol_version_TLSv13;
+            session = [[NSURLSession sessionWithConfiguration:bounds] retain];
+            if (url)
+                requestPassed = checkOwnedRequest(session, url, argc >= 3, expectedCode);
             [session invalidateAndCancel];
         } @catch (NSException *exception) {
-            puts("SESSION TLS factoryException=1");
-            factoryPassed = NO;
+            puts("SESSION TLS requestException=1");
+            requestPassed = NO;
         }
         [session release];
-        BOOL passed = aliases && snapshots && factoryPassed;
+        BOOL passed = aliases && snapshots && requestPassed;
         printf("SESSION TLS passed=%d\n", passed);
         return passed ? 0 : 1;
     }
