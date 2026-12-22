@@ -20,4 +20,10 @@
 #import <QuickLookUI/QLPreviewPanel.h>
 
 @implementation QLPreviewPanel
+
+// No shared panel is ever created here (+sharedPreviewPanel is not implemented), so none exists.
++ (BOOL) sharedPreviewPanelExists {
+    return NO;
+}
+
 @end
