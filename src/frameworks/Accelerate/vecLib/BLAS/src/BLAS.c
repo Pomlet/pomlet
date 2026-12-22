@@ -2453,6 +2453,14 @@ void* cblas_sgemm(void)
     return NULL;
 }
 
+// The ILP64 entry point of the macOS 13.3 BLAS interface (ACCELERATE_NEW_LAPACK with ACCELERATE_LAPACK_ILP64).
+void* cblas_sgemm_new_lapack_ilp64(void) __asm__("_cblas_sgemm$NEWLAPACK$ILP64");
+void* cblas_sgemm_new_lapack_ilp64(void)
+{
+    if (verbose) puts("STUB: cblas_sgemm$NEWLAPACK$ILP64 called");
+    return NULL;
+}
+
 void* cblas_sgemv(void)
 {
     if (verbose) puts("STUB: cblas_sgemv called");
