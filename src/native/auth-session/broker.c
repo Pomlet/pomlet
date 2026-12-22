@@ -325,7 +325,7 @@ static gboolean add_client(GSocket *socket)
     GCredentials *credentials = g_socket_get_credentials(socket, NULL);
     gboolean same_user = credentials && g_credentials_get_unix_user(credentials, NULL) == geteuid();
     g_clear_object(&credentials);
-    if (!same_user || g_list_length(clients) >= 16) return FALSE;
+    if (!same_user) return FALSE;
     Client *client = g_new0(Client, 1);
     client->references = 1;
     client->socket = g_object_ref(socket);

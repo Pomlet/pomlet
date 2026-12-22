@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory(prefix='pomlet-auth-session-') as temporary:
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     endpoint = root / 'session.sock'
     listener.bind(str(endpoint))
-    listener.listen(16)
+    listener.listen(32)
     duplicate = fcntl.fcntl(listener.fileno(), fcntl.F_DUPFD_CLOEXEC, 10)
     portal = subprocess.Popen([peer], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     child = None
@@ -150,6 +150,15 @@ with tempfile.TemporaryDirectory(prefix='pomlet-auth-session-') as temporary:
                 server.close()
         assert all(process.returncode == 0 and not process.stderr.read() for process, _, _ in queued)
         print('AUTH BROKER PASS callbacks reach the session of a queued broker')
+
+        # Any number of applications may hold a connection at once.
+        many = [connect() for _ in range(24)]
+        for client in many:
+            client.start(flags=1)
+        assert all(client.receive() == (101, 2, b'') for client in many)
+        for client in many:
+            client.close()
+        print('AUTH BROKER PASS 24 clients at once')
 
         a = connect()
         a.start()
