@@ -122,13 +122,8 @@ fn managed() -> Vec<(PathBuf, Option<String>)> {
     found
 }
 
-/// The entry of the launcher before per-application entries, and the installer entry and its
-/// file associations under the former name.
+/// The installer entry and its file associations under the former name.
 fn remove_legacy() {
-    let word = format!("{}-word", paths::FORMER_NAME);
-    let _ = fs::remove_file(applications().join(format!("{word}.desktop")));
-    remove_icons(&word);
-
     let installer = format!("{}-installer.desktop", paths::FORMER_NAME);
     let _ = fs::remove_file(applications().join(&installer));
     let _ = forget_associations(&BTreeSet::from([installer]));

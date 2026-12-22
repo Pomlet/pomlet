@@ -35,8 +35,7 @@ pub fn state() -> PathBuf {
 /// is its keybag ID.
 pub const FORMER_NAME: &str = "oriel";
 
-/// Moves the configuration and state of the former name, then the profile and keychain state of
-/// launchers that served a single application to their application-neutral places, once.
+/// Moves the configuration and state of the former name to the current one, once.
 pub fn migrate_legacy() {
     let renamed = [
         (config().join(FORMER_NAME), config().join("pomlet")),
@@ -47,19 +46,6 @@ pub fn migrate_legacy() {
             let _ = fs::rename(&old, &new);
         }
     }
-
-    let moves = [
-        (config().join("pomlet/word.json"), profile()),
-        (state().join("word/keychain"), state().join("keychain")),
-        (state().join("word/keychain.enabled"), state().join("keychain.enabled")),
-    ];
-    for (old, new) in moves {
-        if !new.exists() && fs::symlink_metadata(&old).is_ok() {
-            let _ = fs::rename(&old, &new);
-        }
-    }
-
-    let _ = fs::remove_dir(state().join("word"));
 }
 
 pub fn data() -> PathBuf {

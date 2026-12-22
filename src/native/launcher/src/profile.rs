@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize)]
 pub struct Profile {
     pub runtime: Runtime,
-    #[serde(default, alias = "word")]
+    #[serde(default)]
     pub applications: Applications,
     #[serde(default)]
     pub native: Native,
@@ -90,20 +90,4 @@ pub fn valid_variable(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn legacy_word_settings_load_as_applications() {
-        let legacy = r#"{"runtime":{"container":"c"},"word":{"user_bootstrap":true,"workspace":"x"}}"#;
-        let profile: Profile = serde_json::from_str(legacy).unwrap();
-        assert!(profile.applications.user_bootstrap);
-
-        let saved: serde_json::Value = serde_json::to_value(&profile).unwrap();
-        assert_eq!(saved["applications"]["workspace"], "x");
-        assert!(saved.get("word").is_none());
-    }
 }
