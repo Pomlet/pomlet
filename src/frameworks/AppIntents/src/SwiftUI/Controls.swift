@@ -511,6 +511,14 @@ public extension TextField where Label == Text {
                                                  onCommit: @escaping () -> Void = {}) {
         self.init(text: text, label: Text(title), onEditingChanged: onEditingChanged, onCommit: onCommit)
     }
+
+    // The field edits the formatted value; text that the format cannot parse leaves the value unchanged.
+    @_disfavoredOverload init<S: StringProtocol, F: ParseableFormatStyle>(_ title: S, value: Binding<F.FormatInput>, format: F,
+                                                                          prompt: Text? = nil) where F.FormatOutput == String {
+        let text = Binding(get: { format.format(value.wrappedValue) },
+                           set: { if let parsed = try? format.parseStrategy.parse($0) { value.wrappedValue = parsed } })
+        self.init(text: text, label: prompt ?? Text(title), onEditingChanged: { _ in }, onCommit: {})
+    }
 }
 
 private struct NativeTextFieldControl<Label: View>: NSViewRepresentable {

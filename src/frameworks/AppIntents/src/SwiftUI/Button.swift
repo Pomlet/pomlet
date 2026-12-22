@@ -412,6 +412,10 @@ public struct SheetModifier<Content: View>: ViewModifier {
     }
 }
 
+extension Anchor: Equatable where Value: Equatable {
+    public static func == (lhs: Anchor, rhs: Anchor) -> Bool { lhs.box === rhs.box }
+}
+
 public extension Anchor.Source where Value == CGRect {
     static var bounds: Self { Self(box: AnchorBox()) }
 }
