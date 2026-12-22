@@ -29,8 +29,8 @@ graphics = [
     "AppearanceMatching", "BitmapAlphaOrder", "BitmapContextBounds", "BitmapImageLifetime", "BitmapMaterialization",
     "CachedImageRepCopy", "CellImageInvalidation", "ControlAccentColor", "DynamicProviderColor", "ImageCGSnapshot",
     "ImageCrop", "ImageDrawingCache", "ImageFlippedDrawing", "ImageHandlerLifetime", "ImageRepresentationSelection",
-    "ImageValidity", "ImageViewContentTint", "NamedColorCatalog", "NSImageResizing", "PatternColorLifetime",
-    "PlatformPatternFill", "SystemColorEffect", "SystemPaletteColors", "TIFFConsumerRoundTrip",
+    "ImageValidity", "ImageViewContentTint", "LayerContentsCenter", "NamedColorCatalog", "NSImageResizing",
+    "PatternColorLifetime", "PlatformPatternFill", "SystemColorEffect", "SystemPaletteColors", "TIFFConsumerRoundTrip",
     "TIFFDimensionBoundary", "TIFFRowExport", "TIFFSourceLifetime",
 ]
 text = [
