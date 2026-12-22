@@ -9,8 +9,8 @@ layout = [
     "MissingConstraintItem", "NegativeAutoresizingMargin", "NSImageViewSizing", "NSTextFieldSizing",
     "RuntimeConstraintRecovery", "SplitViewArrangedSubviews", "SplitViewAutosave",
     "StackConstraintLayout", "StackGeneratedConstraints", "StackHiddenState", "StackMembership",
-    "StackVerticalEqualSpacing", "StackVisibilityPriority", "ViewFittingBoundsOrigin", "ViewFittingMaskScope",
-    "WindowContentLayoutGuide", "WindowContentLimits", "WindowContentViewConstraints",
+    "StackVerticalEqualSpacing", "StackVisibilityPriority", "ViewControllerLayoutCallbacks", "ViewFittingBoundsOrigin",
+    "ViewFittingMaskScope", "WindowContentLayoutGuide", "WindowContentLimits", "WindowContentViewConstraints",
 ]
 drawing = [
     "AnimationGroup", "BackgroundImageFocus", "BackingComposition", "BackingDamage", "ClippingArchiveRoundTrip",
