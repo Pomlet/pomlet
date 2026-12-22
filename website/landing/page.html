@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<meta name="description" content="$tagline">
+<link rel="alternate" hreflang="en" href="${root}">
+<link rel="alternate" hreflang="de" href="${root}de/">
+<link rel="stylesheet" href="${root}style.css">
+$redirect</head>
+<body>
+<header>
+  <p class="name"><a href="$here">Pomlet</a></p>
+  <p class="tagline">$tagline</p>
+  <nav aria-label="$language_label">$languages</nav>
+</header>
+
+<main>
+<p>$lead</p>
+
+<p class="status"><strong>$status_title</strong> $status</p>
+
+<h2>$what_title</h2>
+<dl>
+  <dt>$install_title</dt><dd>$install</dd>
+  <dt>$open_title</dt><dd>$open</dd>
+  <dt>$signin_title</dt><dd>$signin</dd>
+  <dt>$runtime_title</dt><dd>$runtime</dd>
+</dl>
+
+<h2>$requirements_title</h2>
+<ul>
+  <li>$req_linux</li>
+  <li>$req_display</li>
+  <li>$req_tools</li>
+  <li>$req_disk</li>
+  <li>$req_installer</li>
+</ul>
+
+<h2>$build_title</h2>
+<p>$build_intro</p>
+<pre><code>git clone --recurse-submodules https://github.com/pomlet/pomlet.git
+cd pomlet
+just build-image
+just build
+just darling-nix
+just pomlet-bundle result
+nix profile install ./result
+pomlet setup --host
+pomlet install ~/Downloads/App.pkg</code></pre>
+<p>$build_outro</p>
+
+<h2>$darling_title</h2>
+<p>$darling</p>
+
+<h2>$license_title</h2>
+<p>$license</p>
+</main>
+
+<footer>
+  <p><a href="https://github.com/pomlet/pomlet">github.com/pomlet/pomlet</a></p>
+</footer>
+<script>
+  document.querySelectorAll("nav a[hreflang]").forEach(function (a) {
+    a.addEventListener("click", function () {
+      try { localStorage.setItem("lang", a.hreflang); } catch (e) {}
+    });
+  });
+</script>
+</body>
+</html>

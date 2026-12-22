@@ -234,3 +234,13 @@ cfnetwork-content-test:
 [group('office-specific')]
 word-oauth-test $config $helper $xvfb $output:
     @python3 tests/native/word-oauth.py --config "$config" "$helper" "$xvfb" "$output"
+
+# Render the landing page in every language into OUTPUT.
+[group('website')]
+landing output="build/landing":
+    python3 -I website/landing/build.py '{{output}}'
+
+# Render the landing page and serve it on http://pomlet-landing.localhost:PORT.
+[group('website')]
+landing-serve port="3071": landing
+    python3 -m http.server --bind 127.0.0.1 --directory build/landing '{{port}}'
