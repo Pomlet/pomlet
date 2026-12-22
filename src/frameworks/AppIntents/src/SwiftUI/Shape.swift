@@ -89,6 +89,42 @@ extension Path {
     public mutating func addPath(_ path: Path, transform: CGAffineTransform = .identity) {
         edit { $0.addPath(path.cgPath, transform: transform) }
     }
+
+    public init(_ callback: (inout Path) -> ()) {
+        self.init()
+        callback(&self)
+    }
+
+    // Continuous corners draw as circular arcs.
+    public init(roundedRect rect: CGRect, cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous) {
+        self.init()
+        addRoundedRect(in: rect, cornerSize: CGSize(width: cornerRadius, height: cornerRadius), style: style)
+    }
+
+    public mutating func addLines(_ lines: [CGPoint]) { edit { $0.addLines(between: lines) } }
+
+    public mutating func addRect(_ rect: CGRect, transform: CGAffineTransform = .identity) {
+        edit { $0.addRect(rect, transform: transform) }
+    }
+
+    public mutating func addRoundedRect(in rect: CGRect, cornerSize: CGSize, style: RoundedCornerStyle = .continuous,
+                                        transform: CGAffineTransform = .identity) {
+        let width = min(max(cornerSize.width, 0), rect.width / 2)
+        let height = min(max(cornerSize.height, 0), rect.height / 2)
+        edit { $0.addRoundedRect(in: rect, cornerWidth: width, cornerHeight: height, transform: transform) }
+    }
+
+    public mutating func addArc(center: CGPoint, radius: CGFloat, startAngle: Angle, endAngle: Angle, clockwise: Bool,
+                                transform: CGAffineTransform = .identity) {
+        edit {
+            $0.addArc(center: center, radius: radius, startAngle: CGFloat(startAngle.radians), endAngle: CGFloat(endAngle.radians),
+                      clockwise: clockwise, transform: transform)
+        }
+    }
+
+    public mutating func addArc(tangent1End: CGPoint, tangent2End: CGPoint, radius: CGFloat, transform: CGAffineTransform = .identity) {
+        edit { $0.addArc(tangent1End: tangent1End, tangent2End: tangent2End, radius: radius, transform: transform) }
+    }
 }
 
 @frozen public struct ForegroundStyle: ShapeStyle {

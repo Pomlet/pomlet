@@ -270,6 +270,12 @@ private final class AttributedTextStorage: AnyTextStorage {
         return text
     }
     public func bold() -> Text { fontWeight(.bold) }
+
+    public func monospacedDigit() -> Text {
+        var text = self
+        text.modifiers.append(.anyTextModifier(NativeMonospacedDigitModifier()))
+        return text
+    }
     public static func == (lhs: Text, rhs: Text) -> Bool {
         guard lhs.content == rhs.content, lhs.modifiers.count == rhs.modifiers.count else { return false }
         let leftRich: AttributedTextStorage?
@@ -352,6 +358,7 @@ private struct NativeTextContent: NSViewControllerRepresentable {
         var nativeFont = environmentFont?.nativeFont
         var weightOverride = environmentFont?.weightOverride ?? false
         var tracking: CGFloat = 0
+        var monospacedDigits = false
         for modifier in text.modifiers {
             switch modifier {
             case .font(let font):
@@ -372,6 +379,7 @@ private struct NativeTextContent: NSViewControllerRepresentable {
                 color = value?.storage.renderColor ?? .textColor
             case .anyTextModifier(let modifier as NativeTextStyleModifier):
                 color = modifier.color(context.environment)
+            case .anyTextModifier(is NativeMonospacedDigitModifier): monospacedDigits = true
             default: break
             }
         }
@@ -380,6 +388,8 @@ private struct NativeTextContent: NSViewControllerRepresentable {
             if weightOverride {
                 font = weight.value >= Font.Weight.semibold.value ? NSFontManager.shared.convert(nativeFont, toHaveTrait: .boldFontMask) : NSFontManager.shared.convert(nativeFont, toNotHaveTrait: .boldFontMask)
             } else { font = nativeFont }
+        } else if monospacedDigits {
+            font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight.value >= Font.Weight.semibold.value ? 0.4 : 0)
         } else {
             font = weight.value >= Font.Weight.semibold.value ? NSFont.boldSystemFont(ofSize: size) : NSFont.systemFont(ofSize: size)
         }
@@ -591,6 +601,8 @@ private final class NativeTextStyleModifier: AnyTextModifier {
         super.init()
     }
 }
+
+private final class NativeMonospacedDigitModifier: AnyTextModifier {}
 
 // Retain requested text decorations while native underline/strike rendering is pending.
 private final class NativeTextLineModifier: AnyTextModifier {

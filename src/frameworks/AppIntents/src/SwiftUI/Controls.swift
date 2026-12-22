@@ -521,6 +521,46 @@ public extension TextField where Label == Text {
     }
 }
 
+// Typed text stays as typed until the field commits or ends editing; then the formatter parses it into the value,
+// and text it cannot parse leaves the value unchanged.
+private final class NativeFormatterEdit {
+    var pending: String?
+}
+
+public extension TextField where Label == Text {
+    init<V>(_ titleKey: LocalizedStringKey, value: Binding<V>, formatter: Formatter,
+            onEditingChanged: @escaping (Bool) -> Void = { _ in }, onCommit: @escaping () -> Void = {}) {
+        self.init(label: Text(titleKey), value: value, formatter: formatter, onEditingChanged: onEditingChanged, onCommit: onCommit)
+    }
+
+    @_disfavoredOverload init<S: StringProtocol, V>(_ title: S, value: Binding<V>, formatter: Formatter,
+                                                    onEditingChanged: @escaping (Bool) -> Void = { _ in },
+                                                    onCommit: @escaping () -> Void = {}) {
+        self.init(label: Text(title), value: value, formatter: formatter, onEditingChanged: onEditingChanged, onCommit: onCommit)
+    }
+
+    private init<V>(label: Text, value: Binding<V>, formatter: Formatter, onEditingChanged: @escaping (Bool) -> Void,
+                    onCommit: @escaping () -> Void) {
+        let edit = NativeFormatterEdit()
+        let text = Binding(get: { edit.pending ?? formatter.string(for: value.wrappedValue) ?? "" }, set: { edit.pending = $0 })
+        let commit = {
+            guard let pending = edit.pending else { return }
+            edit.pending = nil
+            var object: AnyObject?
+            if formatter.getObjectValue(&object, for: pending, errorDescription: nil), let parsed = object as? V {
+                value.wrappedValue = parsed
+            }
+        }
+        self.init(text: text, label: label, onEditingChanged: { editing in
+            if !editing { commit() }
+            onEditingChanged(editing)
+        }, onCommit: {
+            commit()
+            onCommit()
+        })
+    }
+}
+
 private struct NativeTextFieldControl<Label: View>: NSViewRepresentable {
     let text: Binding<String>
     let label: Label
