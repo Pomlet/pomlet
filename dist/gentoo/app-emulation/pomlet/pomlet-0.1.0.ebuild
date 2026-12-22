@@ -23,6 +23,7 @@ DEPEND="
 	dev-libs/json-glib
 	net-libs/webkit-gtk:6
 	x11-libs/libX11
+	x11-libs/libxkbcommon
 "
 RDEPEND="${DEPEND}
 	app-containers/podman

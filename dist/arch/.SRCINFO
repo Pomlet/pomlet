@@ -17,6 +17,7 @@ pkgbase = pomlet
 	depends = libsecret
 	depends = libsoup3
 	depends = libx11
+	depends = libxkbcommon
 	depends = podman
 	depends = webkitgtk-6.0
 	depends = xdg-utils
