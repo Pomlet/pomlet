@@ -65,7 +65,7 @@ foundation = [
     "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "ISO8601Telemetry",
     "JSONFailure", "LocalizedStringFormatting", "MemoryInputStream", "NotificationQueueDestination",
     "NotificationQueueLifetime", "NotificationQueueModes", "NotificationQueueReentrancy", "NumberObjectComparison",
-    "OperationInitializationLifetime", "URLComponentsEncoding",
+    "OpenDocumentsFileURLs", "OperationInitializationLifetime", "URLComponentsEncoding",
 ]
 system = [
     "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion", "CodeSigningAuditToken",
