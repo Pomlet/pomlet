@@ -14,16 +14,15 @@ layout = [
 ]
 drawing = [
     "AnimationGroup", "BackgroundImageFocus", "BackingComposition", "BackingDamage", "ClippingArchiveRoundTrip",
-    "DisplayDuringDraw",
-    "ClipViewViewport", "ClipViewWindowPixels", "DrawingAppearance", "DrawingHandler", "EffectiveVisibility",
-    "FrameDamage", "HitTestOwnArea", "ImplicitAnimation", "LayerAnimationAdoption", "LayerButtonPixels",
-    "LayerCompositionRedraw", "LayerContentsPixelSnap", "LayerContextOwnership", "LayerDisplayPixels",
-    "LayerDrawsNothing", "LayerFocusPixels", "LayerFramePresentation", "LayerMoveComposes", "LayerReuseComposes",
-    "LayerReuseScrollComposes", "LayerVisibilityOracle", "ManualFrameCallback", "MaskDisplayPass",
-    "RepeatedRedrawErases", "ResizePresentationOracle", "ResizeTransformCache", "RoundedButtonPixels",
-    "SubviewRemoval", "UpdateLayerDisplay", "ViewBitmapSnapshot", "ViewFrameDispatch", "ViewLayerFlip",
-    "ViewOffscreenPixels", "WindowExposePixels", "WindowManagerResizePresentation", "WindowQueuedDamage",
-    "WindowResizePresentation",
+    "ClipViewViewport", "ClipViewWindowPixels", "DisplayDuringDraw", "DrawingAppearance", "DrawingHandler",
+    "EffectiveVisibility", "FrameDamage", "HitTestOwnArea", "ImplicitAnimation", "LayerAnimationAdoption",
+    "LayerButtonPixels", "LayerCompositionRedraw", "LayerContentsPixelSnap", "LayerContextOwnership",
+    "LayerDisplayPixels", "LayerDrawsNothing", "LayerFocusPixels", "LayerFramePresentation", "LayerMoveComposes",
+    "LayerReuseComposes", "LayerReuseScrollComposes", "LayerTreeDamage", "LayerVisibilityOracle", "ManualFrameCallback",
+    "MaskDisplayPass", "RepeatedRedrawErases", "ResizePresentationOracle", "ResizeTransformCache",
+    "RoundedButtonPixels", "SubviewRemoval", "UpdateLayerDisplay", "ViewBitmapSnapshot", "ViewFrameDispatch",
+    "ViewLayerFlip", "ViewOffscreenPixels", "WindowExposePixels", "WindowManagerResizePresentation",
+    "WindowQueuedDamage", "WindowResizePresentation",
 ]
 graphics = [
     "AppearanceMatching", "BitmapAlphaOrder", "BitmapContextBounds", "BitmapImageLifetime", "BitmapMaterialization",
