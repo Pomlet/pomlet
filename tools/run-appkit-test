@@ -2,126 +2,52 @@
 """Build an SDK fixture offline, then run it against a configured Darling cohort."""
 
 import argparse
-import fcntl
-import json
-import os
 from pathlib import Path
-import re
-import shutil
 import subprocess
 import sys
 import tempfile
-import uuid
 
-
-def run(*args, **kwargs):
-    return subprocess.run(args, check=True, **kwargs)
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import appkit_fixtures as fixtures
 
 
 def main():
-    repo = Path(__file__).resolve().parent.parent
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=os.environ.get(
-        "POMLET_TEST_PROFILE", config_home / "pomlet/appkit-test.json"))
+    parser.add_argument("--config", type=Path, default=fixtures.default_profile())
     parser.add_argument("--clang-flag", action="append",
                         help="override profile compiler flags; repeat for each argument")
+    parser.add_argument("--timeout", type=int, default=300, help="seconds the fixture may run")
     parser.add_argument("fixture", help="basename of tests/appkit/NAME.m")
     parser.add_argument("arguments", nargs=argparse.REMAINDER, help="fixture arguments")
     args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", args.fixture):
+    if not fixtures.FIXTURE_NAME.fullmatch(args.fixture):
         parser.error("fixture must be a source basename, without a path or extension")
-    if not (repo / "tests/appkit" / (args.fixture + ".m")).is_file():
+    if not (fixtures.FIXTURES / (args.fixture + ".m")).is_file():
         parser.error(f"unknown AppKit fixture: {args.fixture}")
 
-    with args.config.open() as stream:
-        profile = json.load(stream)
-    build = profile["build"]
-    compiler_flags = args.clang_flag if args.clang_flag is not None else build.get("clang_flags", [])
-    if not isinstance(compiler_flags, list) or any(not isinstance(flag, str) for flag in compiler_flags):
-        parser.error("build.clang_flags must be a list of compiler arguments")
-    runtime = profile["runtime"]
-    container = runtime.get("container")
-    environment = runtime["environment"]
-    for key, value in environment.items():
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key) or not isinstance(value, str):
-            parser.error("runtime environment must map variable names to strings")
-
-    run_id = uuid.uuid4().hex
-    destination = f"/private/var/pomlet-tests/fixtures/{run_id}"
+    profile = fixtures.load_profile(args.config)
+    manifest = fixtures.load_manifest()
     with tempfile.TemporaryDirectory(prefix="pomlet-appkit-") as scratch:
-        command = ["podman", "run", "--rm", "--pull=never", "--network=none",
-                   "--user", "0", "--cpus=1", "--cpu-shares=128",
-                   "--memory=2g", "--memory-swap=2g",
-                   "-v", f"{repo}:/src/mnt:ro", "-v", f"{scratch}:/work:rw"]
-        for target, source in build["mounts"].items():
-            command += ["-v", f"{source}:{target}:ro"]
-        for key, value in build["environment"].items():
-            command += ["-e", f"{key}={value}"]
-        command += ["-e", "POMLET_SWIFT_MODE=build-tests", build["image"],
-                    "bash", "/src/mnt/tools/build-appkit-fixture", args.fixture, "/work", *compiler_flags]
+        print(f"Building {args.fixture}", flush=True)
+        failures = fixtures.build(profile, manifest, [args.fixture], Path(scratch), 1, args.clang_flag)
+        if failures:
+            sys.stderr.write(failures[args.fixture])
+            return 1
 
-        # Share the existing build lock with the component build commands.
-        with open("/tmp/pomlet-appkit-build.lock", "a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            print(f"Building {args.fixture}", flush=True)
-            run(*command)
-
-        binary = args.fixture + "-sdk-test"
-        if runtime.get("prefix"):
-            sys.exit(run_on_host(runtime, environment, Path(scratch) / binary, destination, args))
-        prefix_dir = "/prefix" + destination
-        run("podman", "exec", container, "mkdir", "-p", prefix_dir)
-        try:
-            run("podman", "cp", str(Path(scratch) / binary), f"{container}:{prefix_dir}/{binary}")
-            # darling shell quotes each argument before invoking its login shell.
-            invocation = ["/usr/bin/env", *(
-                f"{key}={value}" for key, value in environment.items()),
-                f"{destination}/{binary}", *args.arguments]
-            # Read the child status explicitly: some Darling shell versions
-            # return zero even when the launched program fails.
-            status_path = destination + "/exit-status"
-            wrapper = ('"$@"\nfixture_status=$?\n'
-                       f'printf "%s\\n" "$fixture_status" > "{status_path}"\n'
-                       'exit "$fixture_status"')
-            print(f"Running {args.fixture} in {container}", flush=True)
-            run("podman", "exec", "-e", "DPREFIX=/prefix", "-e", "DARLING_NOOVERLAYFS=1",
-                container, "darling", "shell", "/bin/bash", "-c", wrapper, "appkit-test", *invocation)
-            fixture_status = int(subprocess.check_output(
-                ["podman", "exec", container, "cat", prefix_dir + "/exit-status"], text=True).strip())
-            if not 0 <= fixture_status <= 255:
-                raise ValueError("fixture returned an invalid exit status")
-            if fixture_status:
-                raise subprocess.CalledProcessError(fixture_status, invocation)
-        finally:
-            run("podman", "exec", container, "rm", "-rf", prefix_dir)
-
-
-def run_on_host(runtime, environment, binary, destination, args):
-    """Runs the fixture in a host Darling prefix, as `pomlet setup --host` writes its profile."""
-    prefix = Path(runtime["prefix"])
-    directory = prefix / destination.removeprefix("/")
-    directory.mkdir(parents=True)
-    darling = runtime.get("darling") or shutil.which("darling")
-    host = dict(os.environ, DPREFIX=str(prefix))
-    if not os.stat(darling).st_mode & 0o4000:
-        host["DARLING_ROOTLESS"] = "1"
-    try:
-        shutil.copy2(binary, directory / binary.name)
-        print(f"Running {args.fixture} in {prefix}", flush=True)
-        invocation = ["/usr/bin/env", *(f"{key}={value}" for key, value in environment.items()),
-                      f"{destination}/{binary.name}", *args.arguments]
-        wrapper = f'"$@"\nprintf "%s\\n" "$?" > "{destination}/exit-status"'
-        subprocess.run([darling, "shell", "/bin/bash", "-c", wrapper, "appkit-test",
-                        *invocation], env=host, check=False)
-        return int((directory / "exit-status").read_text())
-    finally:
-        shutil.rmtree(directory)
+        binary = Path(scratch) / (args.fixture + "-sdk-test")
+        with fixtures.Cohort(profile) as cohort:
+            cohort.install([binary])
+            print(f"Running {args.fixture}", flush=True)
+            status = cohort.run(binary.name, args.arguments, args.timeout, sys.stdout)
+    if status is None:
+        print(f"appkit-test: {args.fixture} timed out after {args.timeout} seconds", file=sys.stderr)
+        return 124
+    return status
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except subprocess.CalledProcessError as error:
         sys.exit(error.returncode)
     except (OSError, ValueError, KeyError) as error:

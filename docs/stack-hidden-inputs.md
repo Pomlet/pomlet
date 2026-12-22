@@ -14,7 +14,7 @@ remain deferred. In particular, native YES→NO transitions can retain detached
 metadata after removing hidden children from the actual hierarchy. This derived
 getter does not claim parity for those transitional states.
 
-`tools/build-constraint-update-test` builds the shared StackHiddenState-sdk-test.
+`just test StackHiddenState` runs the shared fixture.
 Its helper runs actual constraint and layout passes and asserts clean flags
 before each mutation. Native and candidate controls cover changed arranged
 children (constraintsYES/layoutNO), unchanged values and ordinary children

@@ -18,7 +18,7 @@ priorities. The same source runs against native AppKit and Darling. Checks cover
 fitting sizes, observable row counts, intrinsic wrappers and query purity. The
 custom-priority controls also inspect row families, relations and priorities.
 Its private branch checks row identity, authored-row preservation and rollback.
-Build both branches with `tools/build-constraint-update-test`.
+Run it with `just test StackGeneratedConstraints`.
 
 Required hugging on both axes changes the Gravity row topology: cross edges
 become required equalities, alignment and containment rows disappear, and gaps

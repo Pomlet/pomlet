@@ -1,13 +1,111 @@
-#!/usr/bin/env bash
-# Run every tests/appkit fixture of this tree against the container in
-# CONFIG, one log per fixture. Usage: run-appkit-suite CONFIG OUT → OUT/_status.txt ("exit name", 124 = timeout)
-set -u
-repo=$(cd "$(dirname "$0")/.." && pwd)
-config=$1 out=$2
-mkdir -p "$out"
-: > "$out/_status.txt"
-for fixture in "$repo"/tests/appkit/*.m; do
-    name=$(basename "$fixture" .m)
-    timeout 120 python3 "$repo/tools/run-appkit-test" --config "$config" "$name" > "$out/$name.log" 2>&1
-    echo "$? $name" >> "$out/_status.txt"
-done
+#!/usr/bin/env python3
+"""Build tests/appkit fixtures together, then run them one after another in the configured cohort.
+
+Selects suites and fixtures by name (all suites when none is given) and skips fixtures whose needs
+(tests/appkit/suites.toml) are not granted with --with. Prints one line per run and keeps each log in OUT.
+"""
+
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import appkit_fixtures as fixtures
+
+
+def select(manifest, names, granted):
+    chosen = []
+    for name in names or manifest["suites"]:
+        if name in manifest["suites"]:
+            chosen += manifest["suites"][name]
+        elif name in manifest["owners"]:
+            chosen.append(name)
+        else:
+            raise fixtures.ProfileError(f"no suite or fixture named {name}")
+    explicit = set(names) & manifest["owners"].keys()
+    runnable, skipped = [], []
+    for name in dict.fromkeys(chosen):
+        missing = fixtures.needs_of(manifest, name) - granted
+        # Naming a fixture grants what it needs.
+        (skipped if missing and name not in explicit else runnable).append(name)
+    return runnable, skipped
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=fixtures.default_profile())
+    parser.add_argument("--with", dest="granted", action="append", default=[], choices=fixtures.NEEDS,
+                        help="also run fixtures with this need; repeat for each")
+    parser.add_argument("--jobs", type=int, default=2, help="parallel compilers")
+    parser.add_argument("--timeout", type=int, default=60, help="seconds each run may take")
+    parser.add_argument("--out", type=Path, default=fixtures.REPO / "build/appkit-tests",
+                        help="binaries, logs and status.tsv")
+    parser.add_argument("--list", action="store_true", help="print the selection and exit")
+    parser.add_argument("--build-only", action="store_true", help="compile the selection without running it")
+    parser.add_argument("names", nargs="*", metavar="SUITE|FIXTURE")
+    args = parser.parse_args()
+
+    manifest = fixtures.load_manifest()
+    runnable, skipped = select(manifest, args.names, set(args.granted))
+    if args.list:
+        for name in runnable:
+            print(manifest["owners"][name], name)
+        for name in skipped:
+            print(manifest["owners"][name], name, "skipped: needs", ",".join(sorted(fixtures.needs_of(manifest, name))))
+        return 0
+    profile = fixtures.load_profile(args.config)
+
+    logs = args.out / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    failures = fixtures.build(profile, manifest, runnable, args.out / "bin", args.jobs)
+    for name, log in failures.items():
+        (logs / f"{name}.build.log").write_text(log)
+    print(f"Built {len(runnable) - len(failures)} of {len(runnable)} fixtures in "
+          f"{time.monotonic() - started:.0f} s; skipped {len(skipped)}.", flush=True)
+    if args.build_only:
+        for name in failures:
+            print(f"  build: {name}")
+        return 1 if failures else 0
+
+    results = [(name, "", "build", 0.0) for name in failures]
+    built = [name for name in runnable if name not in failures]
+    with fixtures.Cohort(profile) as cohort:
+        cohort.install([args.out / "bin" / f"{name}-sdk-test" for name in built])
+        for name in built:
+            for arguments in [[], *manifest.get("variants", {}).get(name, [])]:
+                label = " ".join([name, *arguments])
+                log_path = logs / ("-".join([name, *arguments]).replace("/", "_") + ".log")
+                begun = time.monotonic()
+                with log_path.open("w") as log:
+                    status = cohort.run(f"{name}-sdk-test", arguments, args.timeout, log)
+                elapsed = time.monotonic() - begun
+                outcome = "pass" if status == 0 else "timeout" if status is None else f"exit {status}"
+                results.append((name, " ".join(arguments), outcome, elapsed))
+                print(f"{outcome.upper() if status == 0 else outcome:>9}  {label}  {elapsed:.1f} s", flush=True)
+
+    with (args.out / "status.tsv").open("w") as table:
+        for name, arguments, outcome, elapsed in results:
+            table.write(f"{manifest['owners'][name]}\t{name}\t{arguments}\t{outcome}\t{elapsed:.1f}\n")
+        for name in skipped:
+            needs = ",".join(sorted(fixtures.needs_of(manifest, name)))
+            table.write(f"{manifest['owners'][name]}\t{name}\t\tskipped: {needs}\t0\n")
+
+    failed = [result for result in results if result[2] != "pass"]
+    print(f"{len(results) - len(failed)} passed, {len(failed)} failed, {len(skipped)} skipped "
+          f"in {time.monotonic() - started:.0f} s; logs in {logs}")
+    for name, arguments, outcome, _ in failed:
+        print(f"  {outcome}: {' '.join(filter(None, [name, arguments]))}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)
+    except (OSError, ValueError, KeyError) as error:
+        print(f"appkit-suite: {error}", file=sys.stderr)
+        sys.exit(2)

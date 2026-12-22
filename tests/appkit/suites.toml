@@ -1,0 +1,157 @@
+# Every tests/appkit fixture belongs to one suite; `just test SUITE...` builds and runs them.
+
+[suites]
+layout = [
+    "AlignmentGeometryAPIs", "AutoresizingArchive", "BaselineAnchors",
+    "ButtonImageHugsTitle", "ButtonSizing", "ClipViewConstrainBounds", "CollectionViewConstrainedFrame",
+    "CollectionViewUnconstrainedDocument", "ConstraintLayoutLifecycle", "ConstraintOwnership", "ConstraintUpdates",
+    "ContentPriorities", "DirectionalButtonPosition", "IntrinsicSizeCache", "LayoutSubtreeStaleAncestor",
+    "MissingConstraintItem", "NegativeAutoresizingMargin", "NSImageViewSizing",     "NSTextFieldSizing", "RuntimeConstraintRecovery", "SplitViewArrangedSubviews", "SplitViewAutosave",
+    "StackConstraintLayout", "StackGeneratedConstraints", "StackHiddenState", "StackMembership",
+    "StackVerticalEqualSpacing", "StackVisibilityPriority", "ViewFittingBoundsOrigin", "ViewFittingMaskScope",
+    "WindowContentLayoutGuide", "WindowContentLimits", "WindowContentViewConstraints",
+]
+drawing = [
+    "AnimationGroup", "BackgroundImageFocus", "BackingComposition", "BackingDamage", "ClippingArchiveRoundTrip",
+    "ClipViewViewport", "ClipViewWindowPixels", "DrawingAppearance", "DrawingHandler", "EffectiveVisibility",
+    "FrameDamage", "HitTestOwnArea", "ImplicitAnimation", "LayerAnimationAdoption", "LayerButtonPixels",
+    "LayerCompositionRedraw", "LayerContentsPixelSnap", "LayerContextOwnership", "LayerDisplayPixels",
+    "LayerDrawsNothing", "LayerFocusPixels", "LayerFramePresentation", "LayerMoveComposes", "LayerReuseComposes",
+    "LayerReuseScrollComposes", "LayerVisibilityOracle", "ManualFrameCallback", "MaskDisplayPass",
+    "RepeatedRedrawErases", "ResizePresentationOracle", "ResizeTransformCache", "RoundedButtonPixels",
+    "SubviewRemoval", "UpdateLayerDisplay", "ViewBitmapSnapshot", "ViewFrameDispatch", "ViewLayerFlip",
+    "ViewOffscreenPixels", "WindowExposePixels", "WindowManagerResizePresentation", "WindowQueuedDamage",
+    "WindowResizePresentation",
+]
+graphics = [
+    "AppearanceMatching", "BitmapAlphaOrder", "BitmapContextBounds", "BitmapImageLifetime", "BitmapMaterialization",
+    "CachedImageRepCopy", "CellImageInvalidation", "ControlAccentColor", "DynamicProviderColor", "ImageCGSnapshot",
+    "ImageCrop", "ImageDrawingCache", "ImageFlippedDrawing", "ImageHandlerLifetime", "ImageRepresentationSelection",
+    "ImageValidity", "ImageViewContentTint", "NamedColorCatalog", "NSImageResizing", "PatternColorLifetime",
+    "PlatformPatternFill", "SystemColorEffect", "SystemPaletteColors", "TIFFConsumerRoundTrip",
+    "TIFFDimensionBoundary", "TIFFRowExport", "TIFFSourceLifetime",
+]
+text = [
+    "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes", "AttributedStringAlignment",
+    "CellAttributedStoredValue", "FontCacheLifetime", "FontCollection", "FontLifecycle", "FontPaintLifetime",
+    "GlyphABI", "GlyphLocations", "MixedFontRuns", "StringBoundsContext", "StringDrawingBaseline",
+    "TextBaselineResize", "TextContainerSize", "TextInputClient", "TextInputCoordinates", "TextStorageInitializers",
+    "TextViewLinkAttributes",
+]
+controls = [
+    "AccessibilityScalarProperties", "AppKitBundleResources", "ApplicationMenuValidation", "BrowserColumnAutosave",
+    "BrowserEmptyLoad", "BrowserItemRows", "ButtonImageActivation", "ClickRegression", "CompiledNibPayload",
+    "CustomAccessibilityActions", "EmbeddedChildFocus", "EscapeKeyEquivalent", "KeyViewLoopDealloc",
+    "MediaLibraryBrowser", "MenuArchiveOwnership", "MenuCancelTracking", "MenuStickyClick", "NibInlineDictionary",
+    "PopupKeyboardSelection", "RadioButtonFactory", "ResponderTouchBar", "ScrollerParts",
+    "SearchFieldInitialization", "TableArchivedNibs", "TableCellViews", "TableRowUpdates", "TableUpdateGroups",
+    "TableViewSelectionClicks", "TextFieldLabelClicks", "TextFieldMainQueue", "ToolbarCenteredIdentifiers",
+    "TooltipDisplay", "TooltipResize", "TooltipResizeReference", "TouchBarProperties", "ViewControllerAppearance",
+    "ViewControllerLoaded", "WindowCallbackSnapshot", "WindowContentController", "WindowSharingSession",
+]
+panels = [
+    "AsyncSavePanel", "DocumentSheets", "FilePanelConfirmationCancel", "FilePanelDirectorySnapshot",
+    "FilePanelModeReuse", "FilePanelNavigationPolicy", "FilePanelTypes", "ModelessFilePanel", "NewFileSavePanel",
+    "SavePanelCurrentType", "SavePanelFormatControl", "SavePanelLifecycle",
+]
+events = [
+    "DefaultEventTimestamps", "EventQueue", "EventWake", "IdleDispatchCadence", "KeyboardAccessPreference",
+    "KeyboardEventMetadata", "MainThreadTermination", "MainThreadWakeup", "ModalIdleSDK", "ModalStopRace",
+    "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines", "RunLoopDispatchTimers", "RunLoopInputDeadline",
+]
+foundation = [
+    "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "ISO8601Telemetry",
+    "JSONFailure", "LocalizedStringFormatting", "MemoryInputStream", "NotificationQueueDestination",
+    "NotificationQueueLifetime", "NotificationQueueModes", "NotificationQueueReentrancy", "NumberObjectComparison",
+    "OperationInitializationLifetime", "URLComponentsEncoding",
+]
+system = [
+    "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion", "CodeSigningAuditToken",
+    "ConnectionCancelLifetime", "ConnectionSendRights", "ExecutableImageLifetime", "ExtendedAttributes",
+    "FalseExecNotification", "KqueueTimerUpdate", "PlatformMemoryCopy", "ReallocationCopy", "WorkqueueStack",
+]
+network = [
+    "LicensingEndpointAvailability", "MicrosoftTokenPost", "Reachability", "ResponseEncoding",
+    "URLSessionInvalidation", "URLSessionTaskMetadata", "URLSessionTimeout", "URLSessionTLSVersions",
+]
+webkit = [
+    "NativeWebviewHost", "OwnedWebViewOAuthTransfer", "WebDataRemoval", "WebDataStore", "WebViewCoding",
+    "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation", "WebViewNavigation",
+    "WebViewNavigationActionFrame", "WebViewOAuthLifecycle", "WebViewOAuthProviderError", "WebViewOAuthRedirect",
+    "WebViewUIDelegate",
+]
+security = [
+    "AuthorizationService", "DefaultKeychainStatus", "ECFieldReduction", "ECKeyAgreement", "ECKeyGeneration",
+    "ECPointImport", "ECScalarVectors", "PrivateKeychainLifecycle", "SecurityAccessObjects", "SecurityAvailability",
+    "SecurityRequirements", "SingleSignOnAvailability", "SystemBrowserAuthentication", "TrustStoreAvailability",
+    "UntrustedCertificate",
+]
+services = [
+    "StoreKitProductRequest", "UTTypeCopying", "UTTypeReadSnapshot", "UTTypeRegisteredConformance",
+    "UTTypeRegistryMetadata", "WorkspaceIcons", "WorkspaceOpenURL",
+]
+backends = [
+    "NativeWindowInput", "PopoverWaylandPopup", "X11ChildRetention", "X11ConfigureChanges", "X11ControlShortcuts",
+    "X11MouseButtons", "X11NativeEventWakeup", "X11ResizeBackground", "X11SizeHints", "X11WindowPolicy",
+]
+# Fixtures against an installed Microsoft Office's private classes; see docs/app-specific-hacks.md.
+office = [
+    "OfficeAccountPersistence", "OfficeAuthConfiguration", "OfficeBrowserSelection", "OfficeBuyUseView",
+    "OfficeCacheConstruction", "OfficeCachePersistence", "OfficeColorMaskImage", "OfficeDataProtectionAvailability",
+    "OfficeGalleryContainer", "OfficeGalleryImageDrawing", "OfficeHostedOAuthDelegate", "OfficeHttpSessionLifecycle",
+    "OfficeLicensingTransport", "OfficeMenuNib", "OfficeOAuthCallback", "OfficeOAuthDelegate",
+    "OfficeOAuthRequestBuilder", "OfficeOAuthSchemeCase", "OfficeOneAuthContext", "OfficeOneAuthWrapper",
+    "OfficeOwnedTokenResponse", "OfficeProviderMetadata", "OfficeProviderRequest", "OfficeSilentRefresh",
+    "OfficeWebviewContract", "RibbonCatalogImages", "WordKeychainMetadata", "WordPinnedSignature",
+    "WordSigningMetadata", ]
+
+# Suite runs skip a fixture (or every fixture of a suite named here) that needs something the cohort lacks,
+# unless `--with NEED` is given:
+# office (an installed Microsoft Office), network (Internet access), x11 or wayland (that display),
+# driver (arguments or an external driver; run it on its own with them), intree (compiles Pomlet's own sources,
+# which the public SDK cannot; build it with `just darling-test`).
+[needs]
+office = [
+    "office", "NamedColorCatalog", "OwnedWebViewOAuthTransfer", "RibbonCatalogImages", "SecurityAccessObjects",
+    "URLSessionTLSVersions", "WebViewOAuthLifecycle", "WebViewOAuthProviderError", "WebViewOAuthRedirect",
+    "WorkspaceIcons",
+]
+network = ["LicensingEndpointAvailability", "MicrosoftTokenPost", "URLSessionTLSVersions"]
+x11 = [
+    "EmbeddedChildFocus", "FilePanelModeReuse", "ModelessFilePanel", "NativeWindowInput", "X11ChildRetention",
+    "X11ConfigureChanges", "X11ControlShortcuts", "X11MouseButtons", "X11NativeEventWakeup", "X11ResizeBackground",
+    "X11SizeHints", "X11WindowPolicy",
+]
+wayland = ["PopoverWaylandPopup"]
+intree = ["UTTypeReadSnapshot", "UTTypeRegisteredConformance", "UTTypeRegistryMetadata"]
+driver = [
+    "AuditTokenLifecycle", "CodeSigningAuditToken", "ExecutableImageLifetime", "FalseExecNotification",
+    "FileCacheHint", "FontLifecycle", "LayerAnimationAdoption", "LayerFramePresentation", "LayerVisibilityOracle",
+    "LicensingEndpointAvailability", "NamedColorCatalog", "NativeWebviewHost", "OfficeAccountPersistence",
+    "OfficeCachePersistence", "OfficeDataProtectionAvailability", "OfficeLicensingTransport", "OfficeSilentRefresh",
+    "ResizePresentationOracle", "ResponseEncoding", "RibbonCatalogImages", "SingleSignOnAvailability",
+    "SystemBrowserAuthentication", "TooltipDisplay", "TooltipResize", "TooltipResizeReference",
+    "UntrustedCertificate", "WebDataRemoval", "WebDataStore", "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers",
+    "WebViewFormNavigation", "WebViewNavigation", "WebViewNavigationActionFrame", "WebViewUIDelegate",
+    "WordKeychainMetadata", "WordPinnedSignature", "WordSigningMetadata", "WorkspaceOpenURL", "X11ChildRetention",
+]
+
+# Compiler arguments beyond the profile's, relative to the repository root.
+[flags]
+ECFieldReduction = ["-Isrc/external/corecrypto/include", "-Wl,-undefined,dynamic_lookup"]
+ECKeyAgreement = ["-Isrc/external/corecrypto/include", "-Wl,-undefined,dynamic_lookup"]
+ECKeyGeneration = ["-Isrc/external/corecrypto/include", "-Wl,-undefined,dynamic_lookup"]
+ECPointImport = ["-Isrc/external/corecrypto/include", "-Wl,-undefined,dynamic_lookup"]
+ECScalarVectors = ["-Isrc/external/corecrypto/include", "-Wl,-undefined,dynamic_lookup"]
+AuditSessionDevice = ["-lbsm"]
+CustomAccessibilityActions = ["-fobjc-weak"]
+MaskDisplayPass = ["-fobjc-weak"]
+X11ChildRetention = ["-Wl,-undefined,dynamic_lookup"]
+ReallocationCopy = ["-O2"]
+
+# Further runs with arguments; a suite run also runs each fixture once without any.
+[variants]
+ConnectionSendRights = [["workloop"]]
+DrawingHandler = [["bitmap-control"]]
+MenuCancelTracking = [["tracking-loop"]]
+SubviewRemoval = [["--safety"]]

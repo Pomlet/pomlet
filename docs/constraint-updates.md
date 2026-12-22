@@ -5,9 +5,7 @@ and a competing constraint's priority, then asks the parent to lay out without
 explicitly marking any view dirty. It also checks that unchanged values and
 inactive edits do not schedule layout. The window is never ordered onscreen.
 
-Build with `tools/build-constraint-update-test`. With the native Darwin toolchain,
-`POMLET_SWIFT_MODE=verify` also executes it; cross builds produce
-`ConstraintUpdates-sdk-test` for execution in Darling.
+Run it with `just test ConstraintUpdates`, or the whole `layout` suite.
 
 Native macOS 26.3.1 and the updated Darling Foundation produce widths 100, 125,
 then 200. The previous Darling Foundation retains width 100 after the constant

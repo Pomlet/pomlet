@@ -191,35 +191,25 @@ app-profile seconds="6" rate="2" app="":
 app-handoff app="":
     @python3 tools/app-session {{ if app == "" { "" } else { "--app " + quote(app) } }} handoff
 
-# Build and run a standalone Objective-C AppKit fixture in the configured cohort.
+# Build and run fixture suites or single fixtures (tests/appkit/suites.toml); `--with NEED` adds skipped ones.
 [group('test')]
-appkit-test $fixture:
-    @python3 tools/run-appkit-test "$fixture"
+[positional-arguments]
+test *args:
+    @python3 tools/run-appkit-suite "$@"
 
-# Reject TIFF decoding failures without publishing uninitialized pixels.
+# Build and run one AppKit fixture with its own arguments.
 [group('test')]
-tiff-decode-failure-test:
-    @python3 tools/run-appkit-test TIFFDecodeFailure
+[positional-arguments]
+appkit-test fixture *args:
+    @python3 tools/run-appkit-test "$@"
 
-# Keep menu drawing, hit testing and overflow aligned around hidden items.
+# Build the offline fixture toolchain (clang, ld64.lld, macOS SDK) and print the profile's build section for it.
 [group('test')]
-menu-hidden-geometry-test:
-    @python3 tools/run-appkit-test MenuHiddenGeometry
-
-# Observe direct nib outlet assignments as well as setter connections.
-[group('test')]
-nib-outlet-observation-test:
-    @python3 tools/run-appkit-test NibOutletObservation
-
-# Numeric booleans must compare equally in predicates and collections.
-[group('test')]
-number-boolean-predicates-test:
-    @python3 tools/run-appkit-test NumberBooleanPredicates
-
-# Match native button coordinates without losing text-only/image content.
-[group('test')]
-button-drawing-orientation-test:
-    @python3 tools/run-appkit-test ButtonDrawingOrientation
+fixture-toolchain:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    toolchain=$(nix-build -o build/fixture-toolchain -E "(import $(nix eval --raw --inputs-from . nixpkgs#path) {}).callPackage ./packaging/nix/fixture-toolchain.nix {}")
+    printf '{"build": {"environment": {"POMLET_SWIFT_CLANG": "%s/bin/clang", "POMLET_DARWIN_SDK": "%s/sdk", "POMLET_DARWIN_LINKER": "%s/bin/ld64.lld"}, "clang_flags": ["-idirafter", "%s/x11-include"]}}\n' "$toolchain" "$toolchain" "$toolchain" "$toolchain"
 
 # Compile a C/Objective-C test with the in-tree SDK and run it in a throwaway runtime container.
 [group('test')]
@@ -237,197 +227,10 @@ appkit-build $fixture $output="debbuild/compat":
 cfnetwork-content-test:
     @python3 tests/cfnetwork/response-encoding.py
 
-# Check stalled-request errors and a subsequent successful local HTTP request.
-[group('test')]
-url-session-timeout-test:
-    @python3 tools/run-appkit-test URLSessionTimeout
-
-# Failed JSON data parses must return an error to their callers.
-[group('test')]
-json-failure-test:
-    @python3 tools/run-appkit-test JSONFailure
-
-# Deliver each cross-thread request once across nested run-loop modes.
-[group('test')]
-thread-perform-modes-test:
-    @python3 tools/run-appkit-test ThreadPerformModes
-
-# Route immediate and deferred notifications to their queue's selected center.
-[group('test')]
-notification-queue-destination-test:
-    @python3 tools/run-appkit-test NotificationQueueDestination
-
-# Allow observer cancellation and defer re-enqueued idle work to later phases.
-[group('test')]
-notification-queue-reentrancy-test:
-    @python3 tools/run-appkit-test NotificationQueueReentrancy
-
-# Preserve requested modes, cancellation identity, common-mode FIFO and dequeue-all.
-[group('test')]
-notification-queue-modes-test:
-    @python3 tools/run-appkit-test NotificationQueueModes
-
-# Release pending senders on cancellation and queue destruction, including empty modes.
-[group('test')]
-notification-queue-lifetime-test:
-    @python3 tools/run-appkit-test NotificationQueueLifetime
-
-
-# Update active and disabled kqueue timers using combined change flags.
-[group('test')]
-kqueue-timer-update-test:
-    @python3 tools/run-appkit-test KqueueTimerUpdate
-
-# Verify direct memory-stream buffers and JSON stream consumption.
-[group('test')]
-memory-input-stream-test:
-    @python3 tools/run-appkit-test MemoryInputStream
-
-# Ask trustd for public trust-store metadata without accessing keychain items.
-[group('test')]
-trust-store-test:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security TrustStoreAvailability
-
-# Evaluate a generated, untrusted public DER certificate through trustd.
-[group('test')]
-untrusted-certificate-test $certificate:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security UntrustedCertificate "$certificate"
-
-# Check canonical EC point import/export using Darling's typed private headers.
-[group('test')]
-corecrypto-point-test:
-    @python3 tools/run-appkit-test --clang-flag=-I/src/mnt/src/external/corecrypto/include --clang-flag=-Wl,-undefined,dynamic_lookup ECPointImport
-
-# Verify public field remainders and all five curve reciprocal tables.
-[group('test')]
-corecrypto-field-test:
-    @python3 tools/run-appkit-test --clang-flag=-I/src/mnt/src/external/corecrypto/include --clang-flag=-Wl,-undefined,dynamic_lookup ECFieldReduction
-
-# Reject invalid scalar candidates and propagate random-generator failures.
-[group('test')]
-corecrypto-keygen-test:
-    @python3 tools/run-appkit-test --clang-flag=-I/src/mnt/src/external/corecrypto/include --clang-flag=-Wl,-undefined,dynamic_lookup ECKeyGeneration
-
-# Compare public scalar products with an independent affine integer oracle.
-[group('test')]
-corecrypto-scalar-test:
-    @python3 tools/run-appkit-test --clang-flag=-I/src/mnt/src/external/corecrypto/include --clang-flag=-Wl,-undefined,dynamic_lookup ECScalarVectors
-
-# Generate disposable fresh key pairs and compare their ECDH results privately.
-[group('test')]
-corecrypto-agreement-test:
-    @python3 tools/run-appkit-test --clang-flag=-I/src/mnt/src/external/corecrypto/include --clang-flag=-Wl,-undefined,dynamic_lookup ECKeyAgreement
-
-# Check web-view hierarchy, configuration copies and archive restoration.
-[group('test')]
-webkit-coding-test:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=WebKit WebViewCoding
-
-# Check Darwin extended-attribute names, byte counts and missing-attribute errors.
-[group('test')]
-extended-attributes-test:
-    @python3 tools/run-appkit-test ExtendedAttributes
-
-# Check runtime version boundaries and first use on a minimum-size pthread stack.
-[group('test')]
-availability-version-test:
-    @python3 tools/run-appkit-test AvailabilityVersion
-
-# Preserve the worker stack reset when relinking libsystem_kernel components.
-[group('test')]
-worker-stack-test:
-    @python3 tools/run-appkit-test WorkqueueStack
-
-# Check the combined kernel cohort rather than only the newly rebuilt syscall.
-[group('test')]
-kernel-compat-test: worker-stack-test extended-attributes-test availability-version-test
-
-# Check byte preservation and measure copies across malloc's VM-copy threshold.
-[group('test')]
-reallocation-copy-test:
-    @python3 tools/run-appkit-test --clang-flag=-O2 ReallocationCopy
-
-# Check raw allocation, failed invocation initialization and queued destruction.
-[group('test')]
-operation-lifetime-test:
-    @python3 tools/run-appkit-test OperationInitializationLifetime
-
-# Inspect missing platform services without requesting rights or reading items.
-[group('test')]
-security-status:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security SecurityAvailability
-
-# Construct a caller descriptor and a new in-memory ACL without keychain access.
-[group('test')]
-security-access-objects-test:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security SecurityAccessObjects
-
-# Exercise only a generated private keychain; preserve login/default preferences.
-[group('test')]
-private-keychain-test:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security PrivateKeychainLifecycle
-
-# Diagnose process termination after the initial pthread has exited.
-[group('test')]
-main-thread-termination-test:
-    @python3 tools/run-appkit-test MainThreadTermination
-
-# Missing audit devices must take the caller's unavailable path without blocking.
-[group('test')]
-audit-session-device-test:
-    @python3 tools/run-appkit-test --clang-flag=-lbsm AuditSessionDevice
-
-# Exercise rights-free authorization and an existing deny policy through authd.
-[group('test')]
-authorization-service-test:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=Security AuthorizationService
-
-# Check peer cancellation lifetime and message rights on both queue modes.
-[group('test')]
-xpc-connection-test:
-    @python3 tools/run-appkit-test ConnectionCancelLifetime
-    @python3 tools/run-appkit-test ConnectionSendRights
-    @python3 tools/run-appkit-test ConnectionSendRights workloop
-
-# Fixtures that exercise code of an installed Microsoft Office (Word) in the configured cohort. They test
-# Pomlet against that one application's private classes, not generic behaviour; see docs/app-specific-hacks.md.
-
-# Exercise the installed Word menu resource and its outlet initialization.
-[group('office-specific')]
-office-menu-nib-test:
-    @python3 tools/run-appkit-test OfficeMenuNib
-
-# Exercise the installed Office ribbon engines with visible and hidden views.
-[group('office-specific')]
-office-ribbon-layout-test:
-    @python3 tools/run-appkit-test OfficeRibbonLayout
+# Fixtures that exercise code of an installed Microsoft Office (Word) run with `just test office --with office`. They
+# test Pomlet against that one application's private classes, not generic behaviour; see docs/app-specific-hacks.md.
 
 # Verify owned OAuth POST/302 callbacks, cookies and user-agent through Office/WK.
 [group('office-specific')]
 word-oauth-test $config $helper $xvfb $output:
     @python3 tests/native/word-oauth.py --config "$config" "$helper" "$xvfb" "$output"
-
-# Exercise the installed Word parser with synthetic and public discovery data.
-[group('office-specific')]
-office-provider-metadata-test:
-    @python3 tools/run-appkit-test OfficeProviderMetadata
-
-# Fetch public discovery metadata through Office's own HTTP wrapper and parser.
-[group('office-specific')]
-office-provider-request-test:
-    @python3 tools/run-appkit-test OfficeProviderRequest
-
-# Construct the installed Office embedded-browser host without starting authentication.
-[group('office-specific')]
-office-webview-contract-test:
-    @python3 tools/run-appkit-test --clang-flag=-framework --clang-flag=WebKit OfficeWebviewContract
-
-# Construct Office caches with an owned group; never invoke credential operations.
-[group('office-specific')]
-office-cache-construction-test:
-    @python3 tools/run-appkit-test OfficeCacheConstruction
-
-# Parse manufactured provider responses through Office's actual token models.
-[group('office-specific')]
-office-owned-token-response-test:
-    @python3 tools/run-appkit-test OfficeOwnedTokenResponse

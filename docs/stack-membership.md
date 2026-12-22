@@ -20,7 +20,7 @@ follow their separate effective-priority contract; see
 remaps valid cross-axis alignments using native-observed rules. Baseline
 alignments remain unchanged. No new fields or public APIs were added.
 
-`tools/build-constraint-update-test` builds `StackMembership-sdk-test`. The same
+`just test StackMembership` builds and runs it. The same
 public-SDK source passes on native AppKit and the composed Darling provider. The
 old provider fails the initial spacing default assertion. It checks defaults,
 settings, group order, retained array snapshots, plain-child exclusion,

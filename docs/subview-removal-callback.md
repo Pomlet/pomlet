@@ -5,7 +5,7 @@ the child or removing ancestor-owned endpoint constraints. The ordinary callback
 observes an attached child and active authored constraints. The default hook is
 a no-op. Self and old parent are retained throughout the callback and removal.
 
-`tools/build-constraint-update-test` builds `SubviewRemoval-sdk-test`. Its default
+`just test SubviewRemoval` runs both modes. Its default
 mode passes on native AppKit and Darling: ordinary removal, nested removal and
 ordinary reparenting, with callback counts and constraint lifetime checks.
 The old Darling implementation fails because it never calls the hook.
