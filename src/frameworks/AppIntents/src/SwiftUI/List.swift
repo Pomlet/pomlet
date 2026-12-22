@@ -119,7 +119,11 @@ public extension ListStyle {
 public struct DefaultListStyle: ListStyle { public init() {} }
 public struct PlainListStyle: ListStyle { public init() {} }
 public struct SidebarListStyle: ListStyle { public init() {} }
-public struct InsetListStyle: ListStyle { public init() {} }
+public struct InsetListStyle: ListStyle {
+    fileprivate let alternatesRowBackgrounds: Bool
+    public init() { alternatesRowBackgrounds = false }
+    public init(alternatesRowBackgrounds: Bool) { self.alternatesRowBackgrounds = alternatesRowBackgrounds }
+}
 
 public struct BorderedListStyle: ListStyle {
     fileprivate let alternatesRowBackgrounds: Bool
@@ -166,6 +170,8 @@ public extension View {
         if let bordered = style as? BorderedListStyle {
             appearance.bordered = true
             appearance.alternatesRowBackgrounds = bordered.alternatesRowBackgrounds
+        } else if let inset = style as? InsetListStyle {
+            appearance.alternatesRowBackgrounds = inset.alternatesRowBackgrounds
         }
         return NativeListStyleContent(content: self, appearance: appearance)
     }

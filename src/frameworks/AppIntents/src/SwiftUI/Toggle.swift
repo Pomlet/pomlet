@@ -97,6 +97,14 @@ public struct Toggle<Label: View>: View {
         self.label = label()
     }
 
+    // The toggle is on when every source is on; turning it on or off sets all sources.
+    public init<C: RandomAccessCollection>(sources: C, isOn: KeyPath<C.Element, Binding<Bool>>, label: () -> Label) {
+        let bindings = sources.map { $0[keyPath: isOn] }
+        self.isOn = Binding(get: { !bindings.isEmpty && bindings.allSatisfy(\.wrappedValue) },
+                            set: { value in for binding in bindings { binding.wrappedValue = value } })
+        self.label = label()
+    }
+
     public var body: some View { NativeToggleContent(isOn: isOn, label: label) }
 }
 
@@ -107,6 +115,15 @@ public extension Toggle where Label == Text {
 
     @_disfavoredOverload init<Title: StringProtocol>(_ title: Title, isOn: Binding<Bool>) {
         self.init(isOn: isOn) { Text(title) }
+    }
+
+    init<C: RandomAccessCollection>(_ titleKey: LocalizedStringKey, sources: C, isOn: KeyPath<C.Element, Binding<Bool>>) {
+        self.init(sources: sources, isOn: isOn) { Text(titleKey) }
+    }
+
+    @_disfavoredOverload init<S: StringProtocol, C: RandomAccessCollection>(_ title: S, sources: C,
+                                                                            isOn: KeyPath<C.Element, Binding<Bool>>) {
+        self.init(sources: sources, isOn: isOn) { Text(title) }
     }
 }
 

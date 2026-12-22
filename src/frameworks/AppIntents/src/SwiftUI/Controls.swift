@@ -519,6 +519,44 @@ public extension TextField where Label == Text {
                            set: { if let parsed = try? format.parseStrategy.parse($0) { value.wrappedValue = parsed } })
         self.init(text: text, label: prompt ?? Text(title), onEditingChanged: { _ in }, onCommit: {})
     }
+
+    // The field keeps its own selection and does not write it to the binding; it stays one line for either axis.
+    init(_ titleKey: LocalizedStringKey, text: Binding<String>, selection: Binding<TextSelection?>, prompt: Text? = nil,
+         axis: Axis? = nil) {
+        self.init(text: text, label: prompt ?? Text(titleKey), onEditingChanged: { _ in }, onCommit: {})
+    }
+
+    @_disfavoredOverload init<S: StringProtocol>(_ title: S, text: Binding<String>, selection: Binding<TextSelection?>,
+                                                 prompt: Text? = nil, axis: Axis? = nil) {
+        self.init(text: text, label: prompt ?? Text(title), onEditingChanged: { _ in }, onCommit: {})
+    }
+}
+
+public enum TextSelectionAffinity: Hashable {
+    case automatic
+    case upstream
+    case downstream
+}
+
+public struct TextSelection: Hashable {
+    public enum Indices: Hashable {
+        case selection(Range<String.Index>)
+        case multiSelection(RangeSet<String.Index>)
+    }
+
+    public var indices: Indices
+    public var affinity: TextSelectionAffinity { .automatic }
+
+    public init(range: Range<String.Index>) { indices = .selection(range) }
+    public init(ranges: RangeSet<String.Index>) { indices = .multiSelection(ranges) }
+    public init(insertionPoint: String.Index) { indices = .selection(insertionPoint..<insertionPoint) }
+
+    public var isInsertion: Bool {
+        switch indices {
+        case .selection(let range): return range.isEmpty
+        case .multiSelection(let ranges): return ranges.ranges.allSatisfy(\.isEmpty)
+        }
+    }
 }
 
 // Typed text stays as typed until the field commits or ends editing; then the formatter parses it into the value,
@@ -809,6 +847,30 @@ public struct TapGesture: Gesture {
     public var body: Never { fatalError() }
 }
 
+public struct SpatialTapGesture: Gesture {
+    public struct Value: Equatable, @unchecked Sendable {
+        public var location: CGPoint
+    }
+
+    public var count: Int
+    public var coordinateSpace: CoordinateSpace
+
+    @_disfavoredOverload public init(count: Int = 1, coordinateSpace: CoordinateSpace = .local) {
+        self.count = count
+        self.coordinateSpace = coordinateSpace
+    }
+
+    public init(count: Int = 1, coordinateSpace: some CoordinateSpaceProtocol = .local) {
+        self.count = count
+        self.coordinateSpace = coordinateSpace.coordinateSpace
+    }
+
+    nonisolated public static func _makeGesture(gesture: _GraphValue<Self>, inputs: _GestureInputs) -> _GestureOutputs<Value> {
+        fatalError("Direct SwiftUI gesture graph construction is not implemented")
+    }
+    public var body: Never { fatalError() }
+}
+
 public struct _ModifiersGesture<Content: Gesture>: Gesture {
     public typealias Value = Content.Value
     public var content: Content
@@ -868,6 +930,16 @@ public struct SymbolVariants: Hashable, Sendable {
     public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
 }
 
+@frozen public struct _SaturationEffect: ViewModifier, Equatable {
+    public var amount: Double
+    @inlinable public init(amount: Double) { self.amount = amount }
+    public var animatableData: Double {
+        get { amount }
+        set { amount = newValue }
+    }
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
 public struct OnMoveTraitKey: _ViewTraitKey {
     public static var defaultValue: ((IndexSet, Int) -> Void)? { nil }
 }
@@ -902,6 +974,7 @@ public struct PresentationAdaptation: Sendable {
 
 public extension View {
     @inlinable func brightness(_ amount: Double) -> some View { modifier(_BrightnessEffect(amount: amount)) }
+    @inlinable func saturation(_ amount: Double) -> some View { modifier(_SaturationEffect(amount: amount)) }
 
     func symbolVariant(_ variant: SymbolVariants) -> some View { modifier(NativeUndrawnModifier()) }
 
