@@ -42,7 +42,7 @@
   "footer_trademarks": "macOS and AppKit are trademarks of Apple Inc., Microsoft Word and PowerPoint of Microsoft Corporation, FL Studio of Image-Line. Pomlet is not affiliated with them or with the Darling project.",
   "nav_integration": "Integration",
   "nav_tested": "Tested software",
-  "integration_title": "Seamless desktop integration",
+  "integration_title": "Desktop integration",
   "integration_note": "This is Pomlet's main feature: a Mac application installs, starts and opens files like any other program on your Linux desktop. There is no virtual machine window and no separate macOS desktop.",
   "int_menu_title": "Application menu",
   "int_menu": "Each installed application gets a desktop entry with its own icon and starts from your launcher like a native program.",
