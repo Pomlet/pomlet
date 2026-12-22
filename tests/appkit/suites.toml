@@ -46,10 +46,11 @@ controls = [
     "CustomAccessibilityActions", "EmbeddedChildFocus", "EscapeKeyEquivalent", "KeyViewLoopDealloc",
     "MediaLibraryBrowser", "MenuArchiveOwnership", "MenuCancelTracking", "MenuItemSetMenu", "MenuStickyClick",
     "NibInlineDictionary", "PopupKeyboardSelection", "RadioButtonFactory", "ResponderTouchBar", "ScrollerParts",
-    "SearchFieldInitialization", "TableArchivedNibs", "TableCellViews", "TableRowUpdates", "TableUpdateGroups",
-    "TableViewSelectionClicks", "TextFieldLabelClicks", "TextFieldMainQueue", "ToolbarCenteredIdentifiers",
-    "TooltipDisplay", "TooltipResize", "TooltipResizeReference", "TouchBarProperties", "ViewControllerAppearance",
-    "ViewControllerLoaded", "WindowCallbackSnapshot", "WindowContentController", "WindowSharingSession",
+    "ScrollViewFindBar", "SearchFieldInitialization", "TableArchivedNibs", "TableCellViews", "TableRowUpdates",
+    "TableUpdateGroups", "TableViewSelectionClicks", "TextFieldLabelClicks", "TextFieldMainQueue",
+    "ToolbarCenteredIdentifiers", "TooltipDisplay", "TooltipResize", "TooltipResizeReference", "TouchBarProperties",
+    "ViewControllerAppearance", "ViewControllerLoaded", "WindowCallbackSnapshot", "WindowContentController",
+    "WindowSharingSession",
 ]
 panels = [
     "AsyncSavePanel", "DocumentSheets", "FilePanelConfirmationCancel", "FilePanelDirectorySnapshot",
@@ -68,9 +69,10 @@ foundation = [
     "OpenDocumentsFileURLs", "OperationInitializationLifetime", "UndoActionState", "URLComponentsEncoding",
 ]
 system = [
-    "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion", "CodeSigningAuditToken",
-    "ConnectionCancelLifetime", "ConnectionSendRights", "ExecutableImageLifetime", "ExtendedAttributes",
-    "FalseExecNotification", "KqueueTimerUpdate", "PlatformMemoryCopy", "ReallocationCopy", "WorkqueueStack",
+    "ApplicationRestoreNextLaunch", "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion",
+    "CodeSigningAuditToken", "ConnectionCancelLifetime", "ConnectionSendRights", "DocumentedStringConstants",
+    "ExecutableImageLifetime", "ExtendedAttributes", "FalseExecNotification", "KqueueTimerUpdate", "PlatformMemoryCopy",
+    "ReallocationCopy", "WorkqueueStack",
 ]
 network = [
     "LicensingEndpointAvailability", "MicrosoftTokenPost", "Reachability", "ResponseEncoding",
