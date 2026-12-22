@@ -35,7 +35,8 @@ patchelf --add-rpath '$ORIGIN/../usr/libexec/darling/lib' "$system/bin/mldr"
 patchelf --add-rpath '$ORIGIN/lib' "$system/usr/libexec/darling/mldr"
 patchelf --add-rpath '$ORIGIN/../libexec/darling/usr/libexec/darling/lib' "$tree/usr/bin/darlingserver"
 
+# The Nix package pins the archive's hash, so commits that only change packaging/nix keep its time.
 archive="$(realpath "$output")/pomlet-darling-$version-x86_64.tar.zst"
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git -C "$root" log -1 --format=%ct)" \
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git -C "$root" log -1 --format=%ct -- . ':!packaging/nix')" \
     -C "$work" -c "pomlet-darling-$version" | zstd -q -T0 -19 > "$archive"
 sha256sum "$archive"
