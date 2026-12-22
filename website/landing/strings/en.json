@@ -57,7 +57,7 @@
   "int_signin_title": "Account sign-in",
   "int_signin": "Sign-in pages open in a separate web-view window, and the keychain keeps the session. Pomlet never reads or logs your credentials.",
   "tested_title": "Tested software",
-  "tested_intro": "Tested on x86_64 Linux with the versions below. Other applications are untested.",
+  "tested_intro": "Tested on x86_64 Linux with the versions below. The video is a fresh Arch Linux install with GNOME. Other applications are untested.",
   "col_app": "Application",
   "col_version": "Version",
   "col_works": "What works",

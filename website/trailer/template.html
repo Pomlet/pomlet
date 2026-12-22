@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #141407;
+        --raised: #202012;
+        --rule: #48482d;
+        --ink: #e6e3cd;
+        --muted: #c9c8a5;
+        --accent: #ffb874;
+        --on-accent: #4b2800;
+        --font: "Inter", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: var(--font);
+        color: var(--ink);
+        background: var(--ground);
+      }
+      .title {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        text-align: center;
+      }
+      .mark {
+        font-size: 168px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+        line-height: 1;
+      }
+      .tag {
+        font-size: 48px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .link {
+        font-size: 40px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .note {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 44px;
+        text-align: center;
+        font-size: 22px;
+        line-height: 1.5;
+        color: var(--muted);
+        opacity: 0.8;
+      }
+      #frame {
+        position: absolute;
+        left: 192px;
+        top: 52px;
+        width: 1536px;
+        height: 864px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--raised);
+        box-shadow: 0 0 0 1px var(--rule), 0 40px 120px rgba(0, 0, 0, 0.55);
+      }
+      #frame video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        transform-origin: 0 0;
+      }
+      #cut {
+        position: absolute;
+        inset: 0;
+        background: var(--ground);
+        opacity: 0;
+      }
+      .cap {
+        position: absolute;
+        left: 192px;
+        top: 948px;
+        display: flex;
+        align-items: center;
+        gap: 26px;
+      }
+      .step {
+        flex: none;
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 42px;
+        font-weight: 800;
+        line-height: 76px;
+        text-align: center;
+      }
+      .cap .big {
+        font-size: 46px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+      .cap .small {
+        margin-top: 6px;
+        font-size: 26px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-width="1920" data-height="1080">
+      <div id="intro" class="title clip" data-start="0" data-duration="{{INTRO}}" data-track-index="2">
+        <div class="mark">Pomlet</div>
+        <div class="tag">Mac applications on Linux.</div>
+      </div>
+
+      <div id="frame" class="clip" data-start="{{INTRO}}" data-duration="{{FRAME_DURATION}}" data-track-index="0">
+{{VIDEOS}}
+        <div id="cut"></div>
+      </div>
+
+{{CAPTIONS}}
+
+      <div id="outro" class="title clip" data-start="{{FRAME_END}}" data-duration="{{OUTRO}}" data-track-index="2">
+        <div class="mark">Pomlet</div>
+        <div class="tag">Mac applications on Linux.</div>
+        <div class="link">github.com/pomlet/pomlet</div>
+        <div class="note">
+          Recorded in an Arch Linux virtual machine with GNOME; the last three shots are from an earlier session.<br />
+          Microsoft, Word and PowerPoint are trademarks of Microsoft Corporation. Pomlet is not affiliated with or endorsed by Microsoft.
+        </div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const shots = {{SHOTS}};
+      const fade = {{FADE}};
+      const zooms = {{ZOOMS}};
+
+      // Scale around a source point, keeping it centred where the frame edges allow.
+      function camera(scale, cx, cy) {
+        const w = 1536, h = 864, k = w / 1920;
+        const clamp = (v, lo) => Math.min(0, Math.max(lo, v));
+        return { scale, x: clamp(w / 2 - cx * k * scale, w - w * scale), y: clamp(h / 2 - cy * k * scale, h - h * scale) };
+      }
+
+      tl.fromTo("#intro .mark", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.2);
+      tl.fromTo("#intro .tag", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.out" }, 0.7);
+      tl.to("#intro", { opacity: 0, duration: fade, ease: "power1.in" }, {{INTRO}} - fade);
+
+      tl.fromTo("#frame", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, {{INTRO}});
+      for (const [name, start] of shots.slice(1)) {
+        tl.fromTo("#cut", { opacity: 1 }, { opacity: 0, duration: fade, ease: "power1.out", immediateRender: false }, start);
+      }
+      for (const [name, start] of shots) {
+        tl.fromTo(`#c-${name}`, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, start + 0.1);
+      }
+      for (const [name, keys] of Object.entries(zooms)) {
+        for (const [at, scale, cx, cy] of keys) {
+          tl.to(`#v-${name}`, { ...camera(scale, cx, cy), duration: 1.1, ease: "power2.inOut" }, at - 1.1);
+        }
+      }
+      tl.to("#frame", { opacity: 0, duration: fade, ease: "power1.in" }, {{FRAME_END}} - fade);
+
+      tl.fromTo("#outro .mark", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, {{FRAME_END}} + 0.1);
+      tl.fromTo("#outro .tag, #outro .link", { opacity: 0 }, { opacity: 1, duration: 0.6, stagger: 0.25 }, {{FRAME_END}} + 0.5);
+      tl.fromTo("#outro .note", { opacity: 0 }, { opacity: 0.8, duration: 0.6 }, {{FRAME_END}} + 1.1);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

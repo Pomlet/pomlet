@@ -71,3 +71,8 @@ cmake-build-*
 /result
 
 /website/landing/media
+
+/website/trailer/assets
+/website/trailer/index.html
+/website/trailer/trailer.mp4
+/website/trailer/.hyperframes
