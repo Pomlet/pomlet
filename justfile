@@ -235,6 +235,11 @@ cfnetwork-content-test:
 word-oauth-test $config $helper $xvfb $output:
     @python3 tests/native/word-oauth.py --config "$config" "$helper" "$xvfb" "$output"
 
+# Encode the trailer and clips of a demo recording directory into the landing page's media.
+[group('website')]
+landing-media demo:
+    nix shell nixpkgs#ffmpeg-headless --command website/landing/media.sh '{{demo}}' website/landing/media
+
 # Render the landing page in every language into OUTPUT.
 [group('website')]
 landing output="build/landing":

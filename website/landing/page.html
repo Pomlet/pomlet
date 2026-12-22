@@ -4,42 +4,79 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$title</title>
-<meta name="description" content="$tagline">
+<meta name="description" content="$description">
+<meta name="color-scheme" content="dark">
 <link rel="alternate" hreflang="en" href="${root}">
 <link rel="alternate" hreflang="de" href="${root}de/">
 <link rel="stylesheet" href="${root}style.css">
 $redirect</head>
 <body>
-<header>
-  <p class="name"><a href="$here">Pomlet</a></p>
-  <p class="tagline">$tagline</p>
-  <nav aria-label="$language_label">$languages</nav>
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="$here">Pom<span>let</span></a>
+    <nav aria-label="$nav_label">
+      <a href="#features">$nav_features</a>
+      <a href="#install">$nav_install</a>
+      <a href="#faq">$nav_faq</a>
+      <a href="https://github.com/pomlet/pomlet">GitHub</a>
+    </nav>
+    <nav class="languages" aria-label="$language_label">$languages</nav>
+  </div>
 </header>
 
 <main>
-<p>$lead</p>
+<section class="hero wrap">
+  <p class="status">$status</p>
+  <h1>$headline</h1>
+  <p class="lead">$lead</p>
+  <p class="actions">
+    <a class="button primary" href="#install">$cta_install</a>
+    <a class="button" href="https://github.com/pomlet/pomlet">$cta_source</a>
+  </p>
+  <figure class="trailer">
+    <video controls muted autoplay loop playsinline preload="metadata" poster="${root}media/trailer.jpg">
+      <source src="${root}media/trailer.mp4" type="video/mp4">
+    </video>
+  </figure>
+</section>
 
-<p class="status"><strong>$status_title</strong> $status</p>
+<section class="facts wrap" aria-label="$facts_label">
+  <div><h2>$fact_vm_title</h2><p>$fact_vm</p></div>
+  <div><h2>$fact_desktop_title</h2><p>$fact_desktop</p></div>
+  <div><h2>$fact_signin_title</h2><p>$fact_signin</p></div>
+</section>
 
-<h2>$what_title</h2>
-<dl>
-  <dt>$install_title</dt><dd>$install</dd>
-  <dt>$open_title</dt><dd>$open</dd>
-  <dt>$signin_title</dt><dd>$signin</dd>
-  <dt>$runtime_title</dt><dd>$runtime</dd>
-</dl>
+<section id="features" class="features wrap">
+  <article>
+    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/type.jpg" aria-label="$clip_type_label"><source src="${root}media/type.mp4" type="video/mp4"></video>
+    <div><h2>$feature_code_title</h2><p>$feature_code</p></div>
+  </article>
+  <article>
+    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/ribbon.jpg" aria-label="$clip_ribbon_label"><source src="${root}media/ribbon.mp4" type="video/mp4"></video>
+    <div><h2>$feature_install_title</h2><p>$feature_install</p></div>
+  </article>
+  <article>
+    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/slides.jpg" aria-label="$clip_slides_label"><source src="${root}media/slides.mp4" type="video/mp4"></video>
+    <div><h2>$feature_layer_title</h2><p>$feature_layer</p></div>
+  </article>
+</section>
 
-<h2>$requirements_title</h2>
-<ul>
-  <li>$req_linux</li>
-  <li>$req_display</li>
-  <li>$req_tools</li>
-  <li>$req_disk</li>
-  <li>$req_installer</li>
-</ul>
-
-<h2>$build_title</h2>
-<p>$build_intro</p>
+<section id="install" class="install wrap">
+  <h2>$install_title</h2>
+  <p>$install_intro</p>
+  <div class="columns">
+    <div>
+      <h3>$requirements_title</h3>
+      <ul>
+        <li>$req_linux</li>
+        <li>$req_display</li>
+        <li>$req_tools</li>
+        <li>$req_disk</li>
+        <li>$req_installer</li>
+      </ul>
+    </div>
+    <div>
+      <h3>$commands_title</h3>
 <pre><code>git clone --recurse-submodules https://github.com/pomlet/pomlet.git
 cd pomlet
 just build-image
@@ -49,20 +86,28 @@ just pomlet-bundle result
 nix profile install ./result
 pomlet setup --host
 pomlet install ~/Downloads/App.pkg</code></pre>
-<p>$build_outro</p>
+      <p>$install_outro</p>
+    </div>
+  </div>
+</section>
 
-<h2>$darling_title</h2>
-<p>$darling</p>
-
-<h2>$license_title</h2>
-<p>$license</p>
+<section id="faq" class="faq wrap">
+  <h2>$faq_title</h2>
+  <details><summary>$faq_vm_q</summary><p>$faq_vm_a</p></details>
+  <details><summary>$faq_mac_q</summary><p>$faq_mac_a</p></details>
+  <details><summary>$faq_apps_q</summary><p>$faq_apps_a</p></details>
+  <details><summary>$faq_arm_q</summary><p>$faq_arm_a</p></details>
+  <details><summary>$faq_darling_q</summary><p>$faq_darling_a</p></details>
+  <details><summary>$faq_license_q</summary><p>$faq_license_a</p></details>
+</section>
 </main>
 
-<footer>
-  <p><a href="https://github.com/pomlet/pomlet">github.com/pomlet/pomlet</a></p>
+<footer class="wrap">
+  <p>$footer_license</p>
+  <p>$footer_trademarks</p>
 </footer>
 <script>
-  document.querySelectorAll("nav a[hreflang]").forEach(function (a) {
+  document.querySelectorAll(".languages a[hreflang]").forEach(function (a) {
     a.addEventListener("click", function () {
       try { localStorage.setItem("lang", a.hreflang); } catch (e) {}
     });

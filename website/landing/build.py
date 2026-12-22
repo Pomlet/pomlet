@@ -46,3 +46,5 @@ for lang in LANGUAGES:
     (directory / "index.html").write_text(html)
 
 shutil.copy(source / "style.css", output / "style.css")
+if (source / "media").is_dir():
+    shutil.copytree(source / "media", output / "media", dirs_exist_ok=True)

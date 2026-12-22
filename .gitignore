@@ -69,3 +69,5 @@ cmake-build-*
 .worktrees/
 
 /result
+
+/website/landing/media
