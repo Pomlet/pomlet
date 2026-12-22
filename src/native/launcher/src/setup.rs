@@ -175,7 +175,7 @@ fn setup_container(args: &SetupArgs) -> Result<()> {
     create
         .args(["create", "--name", &args.container, "--privileged", "--security-opt", "unmask=all"])
         .args(["--cpus", &args.cpus.to_string(), "--memory", &args.memory, "--memory-swap", &args.memory])
-        .args(["-e", "DPREFIX=/prefix", "-e", "DARLING_NOOVERLAYFS=1"])
+        .args(["-e", "DPREFIX=/prefix"])
         .args(["-v", &format!("{}:/prefix", args.volume), "-v", "/tmp/.X11-unix:/tmp/.X11-unix"])
         .args(["-v", &format!("{}:{}", paths::wayland_share().display(), paths::WAYLAND_MOUNT)])
         .args(shares.iter().map(|share| format!("-v={0}:{0}", share.display())))
@@ -279,8 +279,8 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
     Ok(ExitCode::SUCCESS)
 }
 
-/// Removes a host Darling prefix, whose system directories are read-only, and Darling's overlay work
-/// directory beside it.
+/// Removes a host Darling prefix, whose directories may be read-only, and the overlay work directory
+/// that older Darling versions kept beside it.
 fn remove_prefix(prefix: &Path) -> Result<()> {
     let mut workdir = prefix.as_os_str().to_owned();
     workdir.push(".workdir");

@@ -17,8 +17,12 @@ struct load_results {
 	bool _32on64;
 	unsigned long base;
 	uint32_t bprefs[4];
+	// the data root (the prefix) and the system root, whose host paths make up the guest's
+	// (darlingserver/firmlinks.h); root_path is NULL outside a prefix
 	char* root_path;
 	size_t root_path_length;
+	char* system_root_path;
+	size_t system_root_path_length;
 	unsigned long stack_top;
 	// size of the initial mapping below stack_top
 	unsigned long stack_map_size;

@@ -320,7 +320,7 @@ impl Container {
             command.arg("-i");
         }
         command
-            .args(["-e", "DPREFIX=/prefix", "-e", "DARLING_NOOVERLAYFS=1", &self.name, "darling", "shell"])
+            .args(["-e", "DPREFIX=/prefix", &self.name, "darling", "shell"])
             .args(arguments);
         command
     }

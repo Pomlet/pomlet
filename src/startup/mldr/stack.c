@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include "loader.h"
 #include <darling-config.h>
+#include <darlingserver/firmlinks.h>
 #include "elfcalls/elfcalls.h"
 
 #if defined(GEN_64BIT)
@@ -124,21 +125,10 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 
 	if (lr->root_path)
 	{
-		exepath_len = strlen(executable_path);
-
-		if (strncmp(executable_path, lr->root_path, lr->root_path_length) == 0)
+		if (!darling_firmlink_unexpand(executable_path, lr->root_path, lr->root_path_length, lr->system_root_path, lr->system_root_path_length, executable_buf, sizeof(executable_buf)))
 		{
-			memmove(executable_buf, executable_path + lr->root_path_length, exepath_len - lr->root_path_length + 1);
-		}
-		else
-		{
-			if (exepath_len + sizeof(SYSTEM_ROOT) > sizeof(executable_buf))
-			{
-				fprintf(stderr, "File path was too big\n");
-				exit(1);
-			}
-			memmove(executable_buf + sizeof(SYSTEM_ROOT) - 1, executable_path, exepath_len + 1);
-			memcpy(executable_buf, SYSTEM_ROOT, sizeof(SYSTEM_ROOT) - 1);
+			fprintf(stderr, "File path was too big\n");
+			exit(1);
 		}
 		executable_path = executable_buf;
 	}
