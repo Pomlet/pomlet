@@ -94,6 +94,7 @@ fn main() -> ExitCode {
     );
     let profile = cli.profile.unwrap_or_else(|| {
         paths::migrate_legacy();
+        setup::migrate_legacy_prefix(&paths::profile());
         paths::profile()
     });
     let failed_to_open = match &cli.command {

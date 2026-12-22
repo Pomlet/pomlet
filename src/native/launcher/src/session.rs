@@ -52,6 +52,14 @@ impl Session {
         Ok(Session { profile, runtime })
     }
 
+    /// The name that keys the keychain state: the container, or the host prefix's keychain path.
+    pub fn keychain_name(&self) -> String {
+        match &self.runtime {
+            Runtime::Container(container) => container.name.clone(),
+            Runtime::Host(host) => self.profile.keychain_path(&host.prefix).display().to_string(),
+        }
+    }
+
     pub fn prefix(&self) -> Result<PathBuf> {
         self.runtime.prefix()
     }

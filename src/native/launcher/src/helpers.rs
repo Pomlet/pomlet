@@ -24,6 +24,7 @@ use rustix::fs::{flock, FlockOperation, Mode};
 use crate::bus;
 use crate::container::Runtime;
 use crate::paths;
+use crate::profile::Profile;
 use crate::session::{self, Session};
 use crate::shared::{self, Lease, Process, Record};
 
@@ -406,6 +407,17 @@ fn webview_data(state: &Path) -> Result<(PathBuf, OwnedFd)> {
     }
 }
 
+/// The keybag ID of the host prefix PREFIX: its keychain path flattened to a file name.
+pub fn host_keybag(profile: &Profile, prefix: &Path) -> String {
+    profile
+        .keychain_path(prefix)
+        .to_string_lossy()
+        .trim_start_matches('/')
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || "._-".contains(c) { c } else { '_' })
+        .collect()
+}
+
 /// The keychain database lives in the prefix, so its keybag follows the prefix volume.
 pub fn keybag_arguments(session: &Session) -> Result<Vec<String>> {
     let keybag = match &session.runtime {
@@ -416,14 +428,7 @@ pub fn keybag_arguments(session: &Session) -> Result<Vec<String>> {
             .find(|mount| mount.destination == Path::new("/prefix"))
             .and_then(|mount| mount.name)
             .unwrap_or_else(|| container.name.clone()),
-        // A keybag ID is a file name, so a host prefix's path is flattened.
-        Runtime::Host(host) => host
-            .prefix
-            .to_string_lossy()
-            .trim_start_matches('/')
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || "._-".contains(c) { c } else { '_' })
-            .collect(),
+        Runtime::Host(host) => host_keybag(&session.profile, &host.prefix),
     };
     Ok(vec![
         "--keybag".into(),

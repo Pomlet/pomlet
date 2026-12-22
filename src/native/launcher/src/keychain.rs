@@ -99,7 +99,7 @@ pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstr
     if !metadata.is_dir() || metadata.uid() != rustix::process::getuid().as_raw() || metadata.mode() & 0o7777 != 0o700 {
         bail!("the managed keychain state directory must be private");
     }
-    let identity = identity(&session.runtime.name());
+    let identity = identity(&session.keychain_name());
     let secret = state.join(format!("{identity}.unlock"));
     let lock = OpenOptions::new()
         .read(true)
