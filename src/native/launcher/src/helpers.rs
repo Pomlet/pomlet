@@ -31,8 +31,11 @@ const BUS_CONFIG: &str = r#"<busconfig><type>session</type><listen>unix:tmpdir=/
 
 pub struct Helpers<'a> {
     session: &'a Session,
-    sockets: Vec<(PathBuf, u64)>,
-    directory: Option<PathBuf>,
+    /// The sockets of this session, by name, with their inodes.
+    sockets: Vec<(String, u64)>,
+    /// This session's directory, open, since its path through /proc/PID/root stops resolving when
+    /// another session shuts Darling down; and its parent, from which it is removed.
+    directory: Option<(File, File, String)>,
     shared: Vec<Lease>,
 }
 
@@ -168,9 +171,9 @@ impl<'a> Helpers<'a> {
         let virtual_directory = format!("/private/var/run/pomlet/{}", std::process::id());
         private_directory(&sockets)?;
         private_directory(&directory)?;
-        self.directory = Some(directory.clone());
         let socket_directory = File::open(&sockets)?;
         let session_directory = File::open(&directory)?;
+        self.directory = Some((socket_directory.try_clone()?, session_directory.try_clone()?, std::process::id().to_string()));
 
         let runtime_bus = paths::runtime().join("bus");
         let desktop_bus = env::var("DBUS_SESSION_BUS_ADDRESS")
@@ -178,7 +181,7 @@ impl<'a> Helpers<'a> {
             .or_else(|| runtime_bus.exists().then(|| format!("unix:path={}", runtime_bus.display())));
         match desktop_bus.as_deref().and_then(bus::Address::parse) {
             Some(address) => {
-                let listener = self.listen(&session_directory, &directory, "bus.sock")?;
+                let listener = self.listen(&session_directory, "bus.sock")?;
                 bus::serve(listener, address);
                 let path = self.session.runtime.native_path(&format!("{virtual_directory}/bus.sock"))?;
                 environment.insert("DBUS_SESSION_BUS_ADDRESS".into(), bus::path_address(&path.to_string_lossy()));
@@ -248,10 +251,9 @@ impl<'a> Helpers<'a> {
         Ok(OpenOptions::new().write(true).custom_flags(libc::O_CLOEXEC).open(procs).ok())
     }
 
-    fn listen(&mut self, directory: &File, host_directory: &Path, name: &str) -> Result<UnixListener> {
+    fn listen(&mut self, directory: &File, name: &str) -> Result<UnixListener> {
         let listener = bind(directory, name)?;
-        let path = host_directory.join(name);
-        self.sockets.push((path.clone(), fs::metadata(&path)?.ino()));
+        self.sockets.push((name.into(), fs::metadata(short_path(directory, name))?.ino()));
         Ok(listener)
     }
 
@@ -260,13 +262,14 @@ impl<'a> Helpers<'a> {
     }
 
     pub fn stop(&mut self) {
-        for (path, inode) in self.sockets.drain(..) {
-            if fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.ino() == inode) {
-                let _ = fs::remove_file(path);
+        if let Some((parent, directory, name)) = self.directory.take() {
+            for (socket, inode) in self.sockets.drain(..) {
+                let path = short_path(&directory, &socket);
+                if fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.ino() == inode) {
+                    let _ = fs::remove_file(path);
+                }
             }
-        }
-        if let Some(directory) = self.directory.take() {
-            let _ = fs::remove_dir(directory);
+            let _ = fs::remove_dir(short_path(&parent, &name));
         }
         // The last session to end stops the shared helpers.
         self.shared.clear();

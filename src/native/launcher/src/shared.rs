@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::thread::sleep;
@@ -129,7 +130,10 @@ impl Guard {
 
 /// One session's use of the shared helpers; dropping it stops them if no other session uses them.
 pub struct Lease {
+    /// The directory, reached through an open handle, since its path in a Darling prefix runs
+    /// through /proc/PID/root, which stops resolving when another session shuts that Darling down.
     directory: PathBuf,
+    _handle: File,
     users: Option<File>,
 }
 
@@ -177,7 +181,13 @@ pub fn attach(directory: &Path, start: impl FnOnce(&mut Record) -> Result<()>) -
     };
     let users = lock_file(&directory.join("users.lock"))?;
     flock(&users, FlockOperation::LockShared)?;
-    Ok((Lease { directory: directory.to_owned(), users: Some(users) }, record.environment))
+    let handle = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)
+        .open(directory)
+        .with_context(|| format!("cannot open {}", directory.display()))?;
+    let directory = PathBuf::from(format!("/proc/self/fd/{}", handle.as_raw_fd()));
+    Ok((Lease { directory, _handle: handle, users: Some(users) }, record.environment))
 }
 
 #[cfg(test)]
@@ -233,6 +243,20 @@ mod tests {
         assert!(!helper.alive());
         assert!(!directory.join(RECORD).exists());
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn the_last_session_stops_the_helpers_after_their_path_is_gone() {
+        let directory = directory("unreachable");
+        let (lease, _) = attach(&directory, start_fake(&directory)).unwrap();
+        let helper = record(&directory).processes[0];
+        let moved = directory.with_extension("moved");
+        fs::rename(&directory, &moved).unwrap();
+
+        drop(lease);
+        assert!(!helper.alive());
+        assert!(!moved.join(RECORD).exists());
+        fs::remove_dir_all(moved).unwrap();
     }
 
     #[test]
