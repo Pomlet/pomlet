@@ -19,6 +19,18 @@ components, the MIT License (README) is listed here.
   in the prefix, with the licence texts and `src/fonts/HelveticaNeue-NOTICE.txt` under
   `usr/share/licenses/darling-helvetica-neue`.
 
+## DejaVu Sans Mono, `src/fonts/dejavu-sans-mono`
+
+- Copyright 2003 Bitstream, Inc. (Bitstream Vera); glyphs imported from Arev copyright 2006
+  Tavmjong Bah; DejaVu changes are in the public domain.
+- Source: DejaVu fonts 2.37, <https://github.com/dejavu-fonts/dejavu-fonts> (tag `version_2_37`);
+  the four faces Book, Bold, Oblique and Bold Oblique of DejaVu Sans Mono, unmodified.
+- Licence: Bitstream Vera and Arev font licences (`src/fonts/dejavu-sans-mono/LICENSE`), which allow
+  redistribution with the licence text and require modified versions to be renamed. The fonts are
+  separate data files, not linked into any Darling program.
+- Use: installed unmodified as `/System/Library/Fonts/DejaVuSansMono*.ttf` in the prefix, with the
+  licence text under `usr/share/licenses/darling-dejavu-sans-mono`.
+
 ## Adwaita icon theme, `src/Finder/Finder.iconset` and `src/DiskImageMounter/DiskImageMounter.iconset`
 
 - Copyright the GNOME Project, <https://www.gnome.org>.

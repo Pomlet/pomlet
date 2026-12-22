@@ -35,7 +35,7 @@ graphics = [
 ]
 text = [
     "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes", "AttributedStringAlignment",
-    "CellAttributedStoredValue", "FontCacheLifetime", "FontCollection", "FontLifecycle", "FontPaintLifetime",
+    "CellAttributedStoredValue", "CoreTextMenlo", "FontCacheLifetime", "FontCollection", "FontLifecycle", "FontPaintLifetime",
     "GlyphABI", "GlyphLocations", "MixedFontRuns", "StringBoundsContext", "StringDrawingBaseline",
     "TextBaselineResize", "TextContainerSize", "TextInputClient", "TextInputCoordinates", "TextStorageInitializers",
     "TextViewLinkAttributes",
