@@ -112,6 +112,8 @@ extension PrimitiveButtonStyleConfiguration.Label: HostingContent {
 public struct GlassButtonStyle: PrimitiveButtonStyle {
     public init() {}
 
+    public init(_ glass: Glass) {}
+
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label, isBordered: true)
     }
@@ -156,6 +158,20 @@ public struct BorderlessButtonStyle: PrimitiveButtonStyle {
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label, isBordered: false)
     }
+}
+
+// A borderless button whose label takes the system link color.
+public struct LinkButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
+        NativePrimitiveButtonContent(action: configuration.trigger, label: configuration.label.foregroundStyle(Color(nsColor: .linkColor)),
+                                     isBordered: false)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == LinkButtonStyle {
+    @_alwaysEmitIntoClient public static var link: LinkButtonStyle { .init() }
 }
 
 extension PrimitiveButtonStyle where Self == BorderedButtonStyle {
