@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Usage: tools/build-container COMMAND...
+#
+# Runs COMMAND offline in the build image with the checkout at /src/mnt, its `build` directory at
+# /build/cmake and the shared ccache at /ccache. Every checkout mounts the same container paths, so
+# compiler commands, and with them ccache keys, are identical in all of them.
+#
+# A git worktree whose submodules are not checked out gets the main worktree's checkouts of them,
+# read-only: that saves a few GB per worktree, but builds whatever those checkouts hold.
+#
+# Environment: JOBS (CPU quota, default all), CPUSET (cores to pin to, e.g. 0-7), MEMORY (default 8g),
+# IMAGE (default localhost/pomlet-darling-build:latest), OUT (directory mounted at /out).
+set -euo pipefail
+
+main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+mounts=()
+while read -r commit path; do
+    if [ ! -e "$path/.git" ] && [ -e "$main/$path/.git" ]; then
+        mounts+=(-v "$main/$path:/src/mnt/$path:ro")
+
+        if [ "$(git -C "$main/$path" rev-parse HEAD)" != "$commit" ]; then
+            echo "build-container: $path is the main worktree's checkout, not the commit this one records" >&2
+        fi
+    fi
+done < <(git ls-tree -r --format='%(objecttype) %(objectname) %(path)' HEAD | sed -n 's/^commit //p')
+
+limits=(--cpus "${JOBS:-$(nproc)}" --memory "${MEMORY:-8g}")
+if [ -n "${CPUSET:-}" ]; then
+    limits+=(--cpuset-cpus "$CPUSET")
+fi
+
+if [ -n "${OUT:-}" ]; then
+    mounts+=(-v "$OUT:/out")
+fi
+
+mkdir -p build "$HOME/.cache/pomlet-ccache"
+# File times are ignored, as in upstream CI, so fresh checkouts hit. The cache is uncapped: one build
+# needs about 1.5 GB, and a cap evicts the entries of the other checkouts' versions.
+exec podman run --rm --network none "${limits[@]}" --userns keep-id -u "$(id -u):$(id -g)" \
+    -v "$PWD:/src/mnt" "${mounts[@]}" -v "$PWD/build:/build/cmake" -v "$HOME/.cache/pomlet-ccache:/ccache" \
+    -e CCACHE_DIR=/ccache -e CCACHE_MAXSIZE=0 -e CCACHE_COMPILERCHECK=content \
+    -e CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime -w /src/mnt \
+    "${IMAGE:-localhost/pomlet-darling-build:latest}" "$@"

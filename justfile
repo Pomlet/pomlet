@@ -39,30 +39,50 @@ lfs-fetch:
     git_dir="$(git rev-parse --path-format=absolute --git-common-dir)"; \
     podman run --rm --userns keep-id -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -v "$git_dir:$git_dir" -w "$PWD" \
         localhost/pomlet-darling-build:latest \
-        sh -ec 'for m in src/external/swift src/external/icu; do git -C "$m" lfs pull; done'
+        sh -ec 'for m in src/external/swift src/external/icu; do if [ -e "$m/.git" ]; then git -C "$m" lfs pull; fi; done'
 
-# Builds incrementally into the checkout's one `build` directory. Every checkout shares one ccache
-# (~/.cache/pomlet-ccache, at most 2 GB), as all mount at the same paths; as in upstream CI, file
-# times are ignored so fresh checkouts hit. The profile applies when `build` is first configured:
-# release (-O2 -g) or dev (-O1, line tables only: smaller objects and quicker links, backtraces
-# still show functions and lines).
-[doc('Fetch LFS files, then compile Darling incrementally into ./build inside the build image (hours the first time).')]
+# Builds incrementally into the checkout's one `build` directory, all of it or only the named Ninja
+# targets with their dependencies, e.g. `just build AppKit` (a framework's target is its name, a
+# Swift overlay's swift<Module>). tools/build-container shares one ccache between all checkouts.
+# The profile applies when `build` is first configured: release (-O2 -g) or dev (-O1, line tables
+# only: smaller objects and quicker links, backtraces still show functions and lines). POMLET_JOBS
+# and POMLET_CPUSET (cores, e.g. 0-7) set the defaults of --jobs and --cpuset.
+[doc('Fetch LFS files, then compile Darling, or the named targets, incrementally into ./build inside the build image.')]
 [group('build')]
-build $jobs=num_cpus() $memory="8g" $profile="release" $image="localhost/pomlet-darling-build:latest": lfs-fetch
-    mkdir -p build "$HOME/.cache/pomlet-ccache"
-    podman run --rm --network none --cpus "$jobs" --memory "$memory" --userns keep-id -u "$(id -u):$(id -g)" \
-        -v "$PWD:/src/mnt" -v "$PWD/build:/build/cmake" -v "$HOME/.cache/pomlet-ccache:/ccache" \
-        -e JOBS="$jobs" -e PROFILE="$profile" -e CCACHE_DIR=/ccache -e CCACHE_MAXSIZE=2G -e CCACHE_COMPILERCHECK=content \
-        -e CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime -w /src/mnt \
-        "$image" sh -ec ' \
-        case "$PROFILE" in release) flags="-O2 -g";; dev) flags="-O1 -gline-tables-only";; \
-            *) echo "unknown profile $PROFILE (release or dev)" >&2; exit 2;; esac; \
+[positional-arguments]
+[arg('jobs', long)]
+[arg('cpuset', long)]
+[arg('memory', long)]
+[arg('profile', long)]
+[arg('image', long)]
+build $jobs=env("POMLET_JOBS", num_cpus()) $cpuset=env("POMLET_CPUSET", "") $memory="8g" $profile="release" $image="localhost/pomlet-darling-build:latest" *targets: lfs-fetch
+    shift 5; JOBS="$jobs" CPUSET="$cpuset" MEMORY="$memory" IMAGE="$image" tools/build-container sh -ec ' \
+        case "$0" in release) flags="-O2 -g";; dev) flags="-O1 -gline-tables-only";; \
+            *) echo "unknown profile $0 (release or dev)" >&2; exit 2;; esac; \
+        jobs="$1"; shift; \
         test -f /build/cmake/build.ninja || cmake -G Ninja -S /src/mnt -B /build/cmake -DCOMPONENTS=stock,jsc \
-            -DTARGET_i386=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_TESTS=OFF -DDARLING_SWIFT_JOBS="$JOBS" \
+            -DTARGET_i386=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_TESTS=OFF -DDARLING_SWIFT_JOBS="$jobs" \
             -DCMAKE_C_FLAGS_RELWITHDEBINFO="$flags -DNDEBUG" -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="$flags -DNDEBUG" \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache; \
-        cmake --build /build/cmake --parallel "$JOBS"'
+        ninja -C /build/cmake -j "$jobs" "$@"' "$profile" "$jobs" "$@"
+
+# Installs build subdirectories, e.g. src/external/cocotron/AppKit, into a running runtime container
+# and stops its Darling, which copies the new files into the prefix when it next starts. Build them
+# first, e.g. `just build AppKit`.
+[doc('Hot-swap built components (build subdirectories) into a runtime container, e.g. `just swap pomlet-test src/external/cocotron/AppKit`.')]
+[group('build')]
+[positional-arguments]
+swap container +directories:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    stage=$(mktemp -d)
+    trap 'rm -rf "$stage"' EXIT
+    OUT="$stage" CPUSET="${POMLET_CPUSET:-}" tools/build-container sh -ec \
+        'for d; do DESTDIR=/out cmake --install "/build/cmake/$d" >/dev/null; done' sh "${@:2}"
+    podman cp "$stage/." "$1:/"
+    # Fails when Darling is not running, which needs no restart.
+    podman exec -e DPREFIX=/prefix -e DARLING_NOOVERLAYFS=1 "$1" darling shutdown || true
 
 # Install a built Darling tree and package it as the runtime image.
 [group('build')]
