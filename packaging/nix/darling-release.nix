@@ -1,5 +1,6 @@
 # The released Darling archive (dist/darling/pack.sh), runnable on the host: its Linux programs find
-# the libraries they link and Darling's Mach-O bridges load in Nix. dist/release.sh prints the hash.
+# the libraries they link and Darling's Mach-O bridges load in Nix. The hash is the archive's
+# `nix hash file --sri`.
 { lib, stdenv, callPackage, fetchurl, autoPatchelfHook, zstd, openssl, zlib }:
 
 let
