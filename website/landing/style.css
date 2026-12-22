@@ -1,12 +1,31 @@
+/* Material "fruit-salad" scheme, source #a3a600. */
 :root {
-  --ground: #0a0e16;
-  --raised: #111724;
-  --rule: #222a3a;
-  --ink: #f6f3ec;
-  --muted: #8d96a6;
-  --accent: #f0a63a;
+  color-scheme: light dark;
+  --ground: #fdfae3;
+  --raised: #f1efd8;
+  --rule: #c9c8a5;
+  --ink: #1c1c0f;
+  --muted: #48482d;
+  --accent: #8c4f00;
+  --on-accent: #ffffff;
+  --accent-soft: #ffdcc0;
+  --tertiary: #606219;
   --font: "Inter", "Inter Variable", system-ui, sans-serif;
   --mono: ui-monospace, "JetBrains Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #141407;
+    --raised: #202012;
+    --rule: #48482d;
+    --ink: #e6e3cd;
+    --muted: #c9c8a5;
+    --accent: #ffb874;
+    --on-accent: #4b2800;
+    --accent-soft: #6b3b00;
+    --tertiary: #cacb77;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -18,8 +37,8 @@ body {
   font: 1.0625rem/1.6 var(--font);
   color: var(--ink);
   background:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 60px 60px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(color-mix(in srgb, var(--rule) 35%, transparent) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, color-mix(in srgb, var(--rule) 35%, transparent) 1px, transparent 1px) 0 0 / 60px 60px,
     var(--ground);
 }
 
@@ -33,7 +52,7 @@ code { font: 0.9em var(--mono); }
   position: sticky;
   top: 0;
   z-index: 1;
-  background: rgba(10, 14, 22, 0.88);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--rule);
 }
@@ -82,8 +101,8 @@ h1 {
 }
 
 .button:hover { border-color: var(--muted); }
-.button.primary { background: var(--accent); border-color: var(--accent); color: var(--ground); }
-.button.primary:hover { background: #f5b85c; }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.button.primary:hover { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
 
 video { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--raised); }
 
@@ -91,7 +110,7 @@ video { display: block; width: 100%; height: auto; border-radius: 8px; backgroun
 
 .trailer video {
   border: 1px solid var(--rule);
-  box-shadow: 0 0 120px rgba(240, 166, 58, 0.12), 0 24px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 120px color-mix(in srgb, var(--accent) 14%, transparent), 0 24px 60px color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
 
@@ -131,7 +150,7 @@ h3 { margin: 0 0 0.75rem; font-size: 0.875rem; text-transform: uppercase; letter
 
 ul { margin: 0; padding-left: 1.1rem; }
 li { margin-bottom: 0.4rem; }
-li::marker { color: var(--accent); }
+li::marker { color: var(--tertiary); }
 
 pre {
   margin: 0 0 1rem;
@@ -175,8 +194,9 @@ footer p { margin: 0.25rem 0; }
 .note {
   max-width: 44rem;
   margin: 0 0 2.5rem;
-  padding-left: 1rem;
   border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 35%, transparent);
+  padding: 0.75rem 1rem;
   font-size: 1.125rem;
 }
 
