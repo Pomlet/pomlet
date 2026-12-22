@@ -58,9 +58,10 @@ panels = [
     "PrintPanelOperation", "SavePanelCurrentType", "SavePanelFormatControl", "SavePanelLifecycle",
 ]
 events = [
-    "DefaultEventTimestamps", "EventQueue", "EventWake", "IdleDispatchCadence", "KeyboardAccessPreference",
-    "KeyboardEventMetadata", "MainThreadTermination", "MainThreadWakeup", "ModalIdleSDK", "ModalStopRace",
-    "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines", "RunLoopDispatchTimers", "RunLoopInputDeadline",
+    "DefaultEventTimestamps", "EventCopying", "EventQueue", "EventWake", "IdleDispatchCadence",
+    "KeyboardAccessPreference", "KeyboardEventMetadata", "MainThreadTermination", "MainThreadWakeup", "ModalIdleSDK",
+    "ModalStopRace", "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines", "RunLoopDispatchTimers",
+    "RunLoopInputDeadline",
 ]
 foundation = [
     "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "ISO8601Telemetry",
