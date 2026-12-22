@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Darling
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     # actions/checkout fetches submodules one at a time, which is slow with the
     # number of submodules this repo has. Fetch them ourselves in parallel.
@@ -65,7 +65,7 @@ jobs:
         EOF
 
     - name: Restore ccache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ~/.ccache
         key: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}
@@ -88,7 +88,7 @@ jobs:
     # end still leaves its object files behind for the next run.
     - name: Save ccache
       if: always() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: ~/.ccache
         key: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}
@@ -98,7 +98,7 @@ jobs:
         mkdir dist && mv ../*.deb dist
 
     - name: Upload artifacts
-      uses: actions/upload-artifact@v4.1.0
+      uses: actions/upload-artifact@v7
       with:
         name: debs
         path: dist/
@@ -113,7 +113,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Darling
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     # actions/checkout fetches submodules one at a time, which is slow with the
     # number of submodules this repo has. Fetch them ourselves in parallel.
@@ -133,7 +133,7 @@ jobs:
         mkdir source && mv ../*~$(lsb_release -cs)[-._]* source
 
     - name: Upload artifacts
-      uses: actions/upload-artifact@v4.1.0
+      uses: actions/upload-artifact@v7
       with:
         name: 'deb-source'
         path: source/
@@ -142,7 +142,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Darling
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: source/darling
 
@@ -160,7 +160,7 @@ jobs:
             darling
 
     - name: Upload artifacts
-      uses: actions/upload-artifact@v4.1.0
+      uses: actions/upload-artifact@v7
       with:
         name: 'source'
         path: archive/

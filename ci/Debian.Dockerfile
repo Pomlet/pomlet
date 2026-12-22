@@ -18,10 +18,10 @@ RUN curl -fsSLo linux.tar.gz "https://download.swift.org/swift-$SWIFT_VERSION-re
 # Rust components built for the Darling target (src/libaks/client) need cargo and
 # Rust's prebuilt x86_64-apple-darwin std, SHA-pinned in a cached stage of their own.
 FROM $BASE_IMAGE AS rust
-ARG RUST_VERSION=1.100.0
-ARG RUST_DATE=2026-11-12
-ARG RUST_LINUX_SHA256=98ee6bec240e1cfe944f17e7092412dc5ef6e008484bb668c6936d35a7d15acd
-ARG RUST_STD_DARWIN_SHA256=1cc179e8e58af18b6fcfc095065a75fb6ed9afb9e33dc7fd596551cf755efe9f
+ARG RUST_VERSION=1.100.1
+ARG RUST_DATE=2026-11-27
+ARG RUST_LINUX_SHA256=cf0d1dc00dbccc0bc63ec0bdb3da8bafe3e969cb3fbfa36dc5e6205467a50fea
+ARG RUST_STD_DARWIN_SHA256=c3e882195d02fc6af0444a67e2929431f041d867ca1018a853acb61052108c4c
 RUN apt-get -y update && DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends ca-certificates curl xz-utils
 WORKDIR /tmp/rust
 RUN curl -fsSLo rust.tar.xz "https://static.rust-lang.org/dist/$RUST_DATE/rust-$RUST_VERSION-x86_64-unknown-linux-gnu.tar.xz" \

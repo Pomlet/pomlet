@@ -14,14 +14,14 @@ jobs:
     # on its own about an hour after the job starts.
     - name: Mint an org-wide token
       id: app-token
-      uses: actions/create-github-app-token@v1
+      uses: actions/create-github-app-token@v3
       with:
         app-id: ${{ secrets.DARLING_BOT_APP_ID }}
         private-key: ${{ secrets.DARLING_BOT_PRIVATE_KEY }}
         owner: darlinghq
 
     - name: Checkout Darling
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: recursive
         token: ${{ steps.app-token.outputs.token }}
