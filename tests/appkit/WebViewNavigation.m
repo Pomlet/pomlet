@@ -1,6 +1,5 @@
 #import <AppKit/AppKit.h>
-#import <WebKit/WKWebView.h>
-#import <WebKit/WKWebsiteDataStore.h>
+#import <WebKit/WebKit.h>
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
