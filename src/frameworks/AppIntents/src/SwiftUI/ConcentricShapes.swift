@@ -172,7 +172,11 @@ public struct ConcentricRectangle: Shape {
 
     public var body: _ShapeView<Self, ForegroundStyle> { _ShapeView(shape: self, style: ForegroundStyle()) }
 
-    public func path(in rect: CGRect) -> Path { UnevenRoundedRectangle(cornerRadii: corners.radii).path(in: rect) }
+    public func path(in rect: CGRect) -> Path {
+        let radii = corners.radii
+        let isSquare = [radii.topLeading, radii.topTrailing, radii.bottomLeading, radii.bottomTrailing].allSatisfy { $0 == 0 }
+        return isSquare ? Rectangle().path(in: rect) : UnevenRoundedRectangle(cornerRadii: radii).path(in: rect)
+    }
 }
 
 public extension Shape where Self == ConcentricRectangle {

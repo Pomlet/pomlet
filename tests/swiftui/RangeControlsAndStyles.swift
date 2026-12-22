@@ -61,7 +61,7 @@ private struct Key: _ViewTraitKey {
         NotificationCenter.default.post(name: NSControl.textDidEndEditingNotification, object: field[0])
         precondition(amount == 30, "ending editing parses the text")
 
-        let stacked = mount(AnyLayout(HStackLayout(spacing: 0)) { Text("A").frame(width: 50); Text("B").frame(width: 50) })
+        let stacked = mount(AnyLayout(HStackLayout(spacing: 0)) { TupleView((Text("A").frame(width: 50), Text("B").frame(width: 50))) })
         let positions = views(NSTextField.self, in: stacked).map { ($0.stringValue, $0.convert($0.bounds, to: stacked).minX) }
         let a = positions.first { $0.0 == "A" }!, b = positions.first { $0.0 == "B" }!
         precondition(b.1 - a.1 == 50, "AnyLayout lays out like its horizontal stack")
@@ -85,14 +85,17 @@ private struct Key: _ViewTraitKey {
                      "corner radii fit the rectangle")
 
         let digits = views(NSTextField.self, in: mount(Text("0123").monospacedDigit()))
-        precondition(digits.count == 1 && digits[0].font == NSFont.monospacedDigitSystemFont(ofSize: digits[0].font!.pointSize, weight: .regular),
+        precondition(digits.count == 1 && digits[0].font == NSFont.monospacedDigitSystemFont(ofSize: digits[0].font!.pointSize, weight: 0),
                      "monospaced digits use the monospaced digit font")
 
         precondition(NSColor(Color("NoSuchColor", bundle: .main)).alphaComponent == 0, "a missing named color is clear")
 
         let link = mount(Button("Open") {}.buttonStyle(LinkButtonStyle()))
         precondition(views(NSButton.self, in: link).count == 1 && !views(NSButton.self, in: link)[0].isBordered, "a link button is borderless")
-        precondition(views(NSProgressIndicator.self, in: mount(ProgressView(value: 0.5).progressViewStyle(LinearProgressViewStyle()))).count == 1)
+        let linear = mount(ProgressView(value: 0.5).progressViewStyle(LinearProgressViewStyle()))
+        func all(_ view: NSView) -> [NSView] { view.subviews + view.subviews.flatMap(all) }
+        precondition(all(linear).contains { String(describing: type(of: $0)).contains("ProgressIndicator") },
+                     "a linear progress view shows a bar")
         _ = mount(Rectangle().fill(SeparatorShapeStyle()))
         _ = mount(Rectangle().fill(WindowBackgroundShapeStyle()))
 

@@ -97,8 +97,9 @@ extension Path {
 
     // Continuous corners draw as circular arcs.
     public init(roundedRect rect: CGRect, cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous) {
+        let radius = min(cornerRadius, min(rect.width, rect.height) / 2)
         self.init()
-        addRoundedRect(in: rect, cornerSize: CGSize(width: cornerRadius, height: cornerRadius), style: style)
+        addRoundedRect(in: rect, cornerSize: CGSize(width: radius, height: radius), style: style)
     }
 
     public mutating func addLines(_ lines: [CGPoint]) { edit { $0.addLines(between: lines) } }
