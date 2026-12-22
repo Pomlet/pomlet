@@ -1,6 +1,7 @@
 AppIntents
 swift:AppKit
 Accessibility
+Charts
 Combine
 CoreTransferable
 CryptoKit

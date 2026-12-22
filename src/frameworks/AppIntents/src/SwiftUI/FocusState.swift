@@ -62,4 +62,9 @@ public extension View {
     func focused<Value: Hashable>(_ binding: FocusState<Value>.Binding, equals value: Value) -> some View {
         ModifiedContent(content: self, modifier: NativeFocusModifier(binding: binding, value: value))
     }
+
+    // Native views draw their own focus ring, so the view is returned unchanged.
+    func focusEffectDisabled(_ disabled: Bool = true) -> some View {
+        self
+    }
 }
