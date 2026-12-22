@@ -208,6 +208,12 @@ add_framework(WebKit
         CFNetwork
 )
 
+# WebKit re-exports libobjc on macOS: its load commands and the SDK's text
+# stub both list /usr/lib/libobjc.A.dylib as re-exported, and dlsym on a
+# WebKit handle finds libobjc's symbols. Old two-level binaries bound
+# libobjc symbols to WebKit's ordinal and rely on this.
+reexport(WebKit objc ${CMAKE_BINARY_DIR}/src/external/objc4/runtime/libobjc.A.dylib)
+
 # The SDK's WebKit headers belong to the real WebKit (src/external/WebKit), which does not carry
 # the stub's private _WK* headers. Let <WebKit/...> resolve to the stub's own headers first when
 # the stub is what is being built.
