@@ -73,6 +73,7 @@ add_framework(WebKit
         src/DOMObject.m
         src/DOMRange.m
         src/DOMText.m
+        src/WebPreferences.m
         src/WebView.m
         src/WebArchive.m
         src/WebBackForwardList.m
@@ -227,5 +228,7 @@ set_source_files_properties(
     src/WKWebView.m
     src/WKWebViewConfiguration.m
     src/WKWebsiteDataStore.m
+    src/WebPreferences.m
+    src/WebView.m
     PROPERTIES COMPILE_FLAGS "-fobjc-arc"
 )

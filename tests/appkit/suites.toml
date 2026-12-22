@@ -77,7 +77,7 @@ network = [
     "URLSessionInvalidation", "URLSessionTaskMetadata", "URLSessionTimeout", "URLSessionTLSVersions",
 ]
 webkit = [
-    "NativeWebviewHost", "WebDataRemoval", "WebDataStore", "WebViewCoding",
+    "LegacyWebViewCoding", "NativeWebviewHost", "WebDataRemoval", "WebDataStore", "WebViewCoding",
     "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation", "WebViewNavigation",
     "WebViewNavigationActionFrame", "WebViewUIDelegate",
 ]
