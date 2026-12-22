@@ -36,7 +36,7 @@ unresponsive remote/container child exited.
 Use `--expect-discard` only to establish the old backend's failure: gravity zero
 and black old-area points during both delayed-paint intervals.
 
-The controlled baseline discarded all sampled old pixels; the candidate retained
-all of them in all three captures per size. This is runtime proof for actual
-backend GL children. It does not establish that every Word resize is correct:
-Word also has independent contexts, new-area painting and application layout.
+The previous backend discarded all sampled old pixels; with `NorthWestGravity`
+all of them are retained in all three captures per size. This is runtime proof
+for backend GL children. Independent GL contexts, new-area painting and
+application layout are separate from old-pixel retention.

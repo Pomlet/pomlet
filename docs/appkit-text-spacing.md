@@ -1,6 +1,6 @@
 # Attributed text spacing
 
-Cocotron now consumes finite NSKernAttributeName values in text measurement,
+Cocotron consumes finite NSKernAttributeName values in text measurement,
 line wrapping, drawing, and selection geometry. A shared helper reads the
 attribute. Nonzero spacing adds an advance after every glyph, including the
 last. Each attributed run uses its own value. Missing, zero, and nonfinite values
@@ -22,7 +22,7 @@ natural pair kerning, so absolute AV/To widths are not claimed to match macOS.
 
 Build the untouched SDK fixture on a Mac:
 
-    xcrun swiftc -parse-as-library -target x86_64-apple-macos14 tests/appkit/TrackingLayout.swift -o /tmp/TrackingLayout-sdk-test
+    xcrun swiftc -parse-as-library -target x86_64-apple-macos14 tests/appkit/TrackingLayout.swift -o OUTPUT_DIRECTORY/TrackingLayout-sdk-test
 
 Run on macOS and under Darling with rebuilt AppKit and Onyx2D. The test uses an
 explicit RGBA bitmap context; it does not depend on NSImage caching or TIFF capture.

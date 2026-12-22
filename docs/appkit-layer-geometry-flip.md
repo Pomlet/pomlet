@@ -8,7 +8,7 @@ orientation and existing root/child positioning use the current layer tree.
 
 The assigned layer object and nongeometry properties remain owned by the caller.
 Native controls show AppKit also normalizes geometry for an explicit custom layer,
-including layer-hosting views with wantsLayerNO and custom makeBackingLayer values.
+including layer-hosting views with wantsLayer NO and custom makeBackingLayer values.
 This change retains the existing root position policy; exact detached native root
 position equivalence is not claimed.
 
@@ -18,7 +18,7 @@ runs it offscreen. Darling staging is separate and requires the genuine QuartzCo
 geometryFlipped/contentsAreFlipped implementation before this AppKit feature.
 
 The native and Darling control covers all eight three-view flip combinations,
-local flags, cumulative parity and16 comparisons between NSView and CALayer point
+local flags, cumulative parity and 16 comparisons between NSView and CALayer point
 conversion. It exercises attachment, reparenting, detachment, explicit layer
 replacement, object identity and retained background color. Native offscreen
 reparenting publishes the layer graph lazily; transition local flags are checked

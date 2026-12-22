@@ -16,21 +16,22 @@ Generation numbers do not wrap into reusable tokens. The real `libsimple_lock`
 protects registry operations, replacing the old weak no-op unfair-lock functions.
 The opaque FSRef storage remains 80 bytes, checked when compiling both architectures.
 
-The SDK control `tests/core-services/FSRefIdentity.c` was compiled with the macOS
-26.2 SDK and executed in a separate Darling prefix backed by the host filesystem.
-Before the change, the first file/path roundtrip reached obsolete LKM call 4157
-and aborted. The candidate passed ordinary file and directory roundtrips, an
-original reference following `FSRenameUnicode`, refusal after unlink and pathname
-replacement, leaf symlink follow/do-not-follow semantics, eight concurrent reference
-creations, 250 references to one identity without eviction, safe expiration after
-201 distinct identities, and rejection of an invalid reference. Loader evidence
-identified the complete `/usr/lib/system/libsystem_kernel.dylib` provider UUID
-`F5FCB8CE-A274-3CD5-84CE-F26F44A89606`.
+`tools/build-core-services-fsref-test [OUTPUT]` compiles the SDK controls
+`tests/core-services/FSRefIdentity.c` and `tests/core-services/FSRefFork.c`
+against the macOS 26.2 SDK. Run them in a private Darling prefix backed by the
+host filesystem, with a disposable parent directory.
 
-The prior unchanged Trash and exclusive-rename SDK controls also passed on the
-host-backed directory with the descriptor backend. The files were not moved to an overlay
-filesystem to avoid the failing handle backend. No user files, canonical prefix
-or capabilities were changed.
+Before the change, the first file/path roundtrip reached obsolete LKM call 4157
+and aborted. `FSRefIdentity` now passes ordinary file and directory roundtrips,
+an original reference following `FSRenameUnicode`, refusal after unlink and
+pathname replacement, leaf symlink follow/do-not-follow semantics, eight
+concurrent reference creations, 250 references to one identity without eviction,
+safe expiration after 201 distinct identities, and rejection of an invalid
+reference.
+
+The Trash and exclusive-rename SDK controls from
+`core-services-trash-no-replace.md` also pass on a host-backed directory with
+the descriptor backend.
 
 The existing kernel fork path locks the registry before the Linux fork, unlocks
 it in the parent and on errors, and closes/clears inherited entries and resets
@@ -50,14 +51,12 @@ and resolves a fresh reference. The parent remains able to use its original
 reference. A separate real kernel failure uses a temporarily lowered process
 limit and `syscall(SYS_fork)`; it returns `EAGAIN`, then another reference lookup
 succeeds. The generic syscall entry exercises the same kernel fork slot without
-client atfork handlers that themselves may need resources. This control passed
-with the actual complete candidate kernel.
+client atfork handlers that themselves may need resources.
 
 These references remain process-local and bounded to 200 distinct identities.
 Native macOS persistent references, cross-process or exec transfer, arbitrary
 filesystem changes during lookup, and general application file open/save are
 not established. Returning a path is a snapshot, not a guarantee against a later
-rename or replacement before a consumer opens it. Word's file open/save workflow
-must be revalidated separately after deployment. Native macOS comparison was not
-run. A public libc `fork()` under the forced zero-process limit stalled separately;
-its client handler/wrapper behavior is outside this FSRef change.
+rename or replacement before a consumer opens it. The controls have not been run
+on native macOS. A public libc `fork()` under the forced zero-process limit stalls
+separately; its client handler/wrapper behavior is outside this FSRef change.

@@ -19,7 +19,7 @@ replacement framework implementation.
 
 Build the untouched SDK fixture on a Mac:
 
-    xcrun swiftc -parse-as-library -target x86_64-apple-macos14 -import-objc-header tests/appkit/GlyphAdvances.h tests/appkit/GlyphAdvances.swift -o /tmp/GlyphAdvances-sdk-test
+    xcrun swiftc -parse-as-library -target x86_64-apple-macos14 -import-objc-header tests/appkit/GlyphAdvances.h tests/appkit/GlyphAdvances.swift -o GlyphAdvances-sdk-test
 
 Run the binary on macOS and under Darling with the rebuilt Onyx2D. This change
 implements positioning; it does not repair the existing FreeType limitations

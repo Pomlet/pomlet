@@ -20,16 +20,15 @@ selects the Linux compiler, SDK and linker. On macOS `POMLET_SWIFT_MODE=verify`
 runs only the genuine SDK controls; the owned subclass runs only in Darling.
 `POMLET_ONYX_RUNTIME` selects the owned link input. Darling deployment is separate.
 
-Eight nested rectangle save/draw/restore rounds replace coverage 16 times in the
-baseline, zero times in the candidate. Every colored child, nested child and
+Eight nested rectangle save/draw/restore rounds previously replaced coverage 16
+times; they now replace it zero times. Every colored child, nested child and
 restored parent draw matches a separate owned context forced through full replay.
 The resulting nonempty image retains transparent background and ink beyond the
-child rectangle. Baseline/candidate pixel checksums match. Both public SDK controls
+child rectangle. Pixel checksums match the previous provider. Both public SDK controls
 also run offscreen on macOS; font/backend-independent native pixel parity is not
 claimed. Fallback tests cover nonrectangular and rotated tails, new mask phases,
 AA and quality changes, interpolation, same-size resize, device reset and a changed
 rectangle preceding a mask. The original `ClipRestorePixels` regression remains.
 
-Actual Word verification remains a separate parent-owned workflow. The optimization
-addresses the observed mask reconstruction under descendant `NSViewClipToRect`;
-it does not establish that document text is readable.
+The optimization targets mask reconstruction when nested descendant views each
+clip to a rectangle with `CGContextClipToRect` inside a masked ancestor.

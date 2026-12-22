@@ -1,6 +1,6 @@
 # Individual AppKit glyph locations
 
-`locationForGlyphAtIndex:` now returns the selected glyph's visual position
+`locationForGlyphAtIndex:` returns the selected glyph's visual position
 within its line. Previously every glyph in an attributed fragment returned the
 fragment origin. Positions include positive and negative `NSKernAttributeName`
 spacing and respect the visual order of right-to-left runs.

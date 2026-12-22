@@ -19,24 +19,19 @@ retires selection; borrowed registrations never terminate their display.
 
 ## Evidence
 
-The baseline unmapped 16×16 control succeeds before a worker registers display B.
+The previous unmapped 16×16 control succeeds before a worker registers display B.
 After registration, CGL incorrectly reports success while EGL returns BAD_CONTEXT
 and BAD_SURFACE for display A; original A handles still work directly in EGL.
-The candidate passes that same control. OwnerLifetime passes owner teardown,
+The corrected backend passes that same control. `OwnerLifetime.m` passes owner teardown,
 weak ownership, cross-thread sharing, A-drawable context creation while B is
-selected, mismatch rejection, and live-lease close rejection. X11OwnerCycle passes
+selected, mismatch rejection, and live-lease close rejection. `X11OwnerCycle.m` passes
 original-display dictionary removal and repeated invalidation with an unmapped
 platform window. Its NSApp is initialized first: NSApplication intentionally
 retains its own display, so the destruction assertion tests a separate display.
 
-The verified pair is OpenGL
-`c9a23b6f6053b4a5853487cee8c682555489c11df359dce81f4431b75179f974`
-and X11 backend
-`cdc93c46b6c002c7b78509ce06e710d7c59cea7591f548b23c0b2cf59eed52e7`.
-Word 16.113.1 also rendered nonblack document content after growth and shrinkage.
-These tests establish presentation ownership, not successful editing/save/reopen.
+These tests establish presentation ownership only.
 
-The sources in tests/opengl-owned are Darling-only controls, not native AppKit
+The sources in `tests/opengl-owned` are Darling-only controls, not native AppKit
 parity fixtures. They do not map windows, order them, change focus or post input.
 Their direct native wrapper imports require `-Wl,-no_fixup_chains` with the pinned
 Darling stub resolver. Use the declared private CGLNativeDisplay.h, genuine native

@@ -1,6 +1,6 @@
 # PNG-backed ICNS representations
 
-The ICNS decoder now dispatches recognized PNG-backed icon chunks through the
+The ICNS decoder dispatches recognized PNG-backed icon chunks through the
 existing Onyx2D image-source factory. Each private representation owns its image
 and DPI together; public properties expose pixel dimensions and 72/144 DPI.
 NSBitmapImageRep therefore preserves Retina logical sizes without an ICNS ivar
@@ -16,42 +16,38 @@ payloads. Declared container length limits parsing, including trailing data.
 
 The untouched SDK fixture runs on native macOS and Darling. Eleven generated
 PNG controls assert pixel sizes, red/transparent pixels, DPI and NSBitmapImageRep
-logical sizes. Native PASS; original Darling fails the first representation
-count with exit 21; the isolated candidate passes all controls. Strict malformed
-fixtures assert target rejection of short containers, overflowing/underflowing
-chunk lengths, unknown chunks, truncated PNG and truncated RLE, including header-only and exact red/red+green
-channel boundaries. Native is more
-permissive for PNG missing IEND, so strict rejection is a separate target policy.
-A combined stream verifies every available PNG representation remains retained.
+logical sizes. Native passes; the previous Darling decoder fails the first
+representation count with exit 21; the corrected decoder passes all controls.
+Strict malformed fixtures assert target rejection of short containers,
+overflowing/underflowing chunk lengths, unknown chunks, truncated PNG and
+truncated RLE, including header-only and exact red/red+green channel boundaries.
+Native is more permissive for PNG missing IEND, so strict rejection is a separate
+target policy. A combined stream verifies every available PNG representation
+remains retained.
 
-ActualIcons.swift exercises installed Word WXBN/W8BN/TEXT resources without
-logging text content. WXBN and W8BN each decode eight genuine PNG representations
-including alpha (32 through 1024 pixels); NSImage reports 512 logical points.
-TEXT retains exactly the original three representations and identical visible,
-transparent and aggregate channel counts. Native includes additional ARGB and
-legacy indexed representations, and orders images differently. Exact count/order
-parity is not claimed. Existing PNG partial-alpha rounding differs slightly from
-native; this feature does not change the shared PNG decoder.
+ActualIcons.swift decodes real application icon files without logging their
+content. Icons with eight genuine PNG representations (32 through 1024 pixels,
+with alpha) decode all of them; NSImage reports 512 logical points. A legacy
+three-representation document icon retains exactly its original representations
+and identical visible, transparent and aggregate channel counts. Native includes
+additional ARGB and legacy indexed representations, and orders images
+differently. Exact count/order parity is not claimed. Existing PNG partial-alpha
+rounding differs slightly from native; this feature does not change the shared
+PNG decoder.
 
 ARGB and JPEG2000 decoding remain unsupported. No placeholder pixels or icon
 substitutions are supplied. Tests generate their own PNG/ICNS controls using
-Python's standard zlib; proprietary Word resources are not committed.
+Python's standard zlib; proprietary icon resources are not committed.
 
 ## Reproduction
 
 Generate controls with `python tests/imageio/icns/generate.py OUTPUT_DIRECTORY`.
-Compile the SDK fixtures with `tools/darwin-swiftc -parse-as-library tests/imageio/icns/ICNS.swift -o ICNS` and the corresponding ActualIcons.swift.
+Compile the SDK fixtures with `tools/darwin-swiftc -parse-as-library tests/imageio/icns/ICNS.swift -o ICNS` and the corresponding `tests/imageio/icns/ActualIcons.swift`.
 Run ICNS with the generated directory. On Darling set POMLET_ICNS_STRICT=1 and
-stage the candidate Onyx2D.framework under a process-private DYLD_FRAMEWORK_PATH.
-Run ActualIcons with paths to real ICNS resources; compare TEXT output against
-the original framework. Use the project's existing owned prefix and providers.
+stage the Onyx2D.framework under test under a process-private
+DYLD_FRAMEWORK_PATH. Run ActualIcons with paths to real ICNS resources; compare
+its output against the previous framework. ActualIcons exempts files named
+`TEXT.icns` from its transparent-pixel check.
 
-The isolated cached backend build replaces only O2ImageSource_ICNS.m.o among 91
-objects. Preserve all other 90 object hashes and current exports. Its build is
-serialized by /tmp/pomlet-appkit-build.lock and capped at two CPUs and 3 GiB
-memory plus swap. Neither central libraries nor the repository are modified by
-these gates.
-
-Revision2 also proves the prior PNG candidate fails header-only RLE rejection
-(exit21), while the corrected candidate passes every channel-boundary fixture.
-The original frozen package remains unchanged in the parent scratch directory.
+The change replaces only O2ImageSource_ICNS.m.o in the backend and preserves
+current exports.

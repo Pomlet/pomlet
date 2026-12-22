@@ -1,20 +1,16 @@
 # Swift async frames in x86-64 compact unwind
 
-Word748 raised a missing-selector exception from
-`[NSWorkspace.sharedWorkspace iconForContentType:UTTypeItem]`. While inspecting
-that exception, the older unwinder read a noncanonical address containing
-Swift's bit 60 frame marker. This compatibility fix addresses stack traversal;
-the missing icon API remains a separate consumer issue.
+While unwinding through an exception raised beneath Swift async code, the older
+unwinder read a noncanonical address containing Swift's bit 60 frame marker.
+This fix addresses stack traversal only.
 
 Darwin Swift marks saved frame pointers with bit 60. This is documented in the
 [Swift frame-pointer unwinder](https://github.com/swiftlang/swift/blob/main/stdlib/public/RuntimeModule/FramePointerUnwinder.swift)
 and emitted by [LLVM's x86 frame lowering](https://llvm.org/doxygen/X86FrameLowering_8cpp_source.html).
-The captured Word prologue at 0x1002b05f0 sets the same marker. Its actual fault
-address 0x10007ac50b912918 becomes a valid mapped stack address after clearing
-only that bit. Word's UTType accessor, metadata and field-layout pointer were
-already bound to the genuine Swift provider in that trace.
+In the observed fault, clearing only that bit turned the faulting address into a
+valid mapped stack address.
 
-`CompactUnwinder_x86_64` now uses a private hidden `frameAddress` helper when
+`CompactUnwinder_x86_64` uses a private hidden `frameAddress` helper when
 locating saved registers and the frame's previous pointer, return address and
 restored stack pointer. It clears only bit 60 for addressing. The stored and
 publicly observable RBP value stays unchanged, including a restored caller's
@@ -31,14 +27,9 @@ It verifies that raw tagged RBP values remain visible, traversal continues
 past them, and the walk ends normally. A separate ordinary C stack checks the
 untagged path.
 
-The same Linux-built binaries pass on native macOS and the isolated Darling
-candidate: async paths 5/7 frames with genuine tags; ordinary path 3 frames with
-none. The installed Darling baseline stops after exposing the tagged frame.
-The candidate's actual selection was recorded with dyld loading diagnostics.
+The same Linux-built binaries pass on native macOS and corrected Darling: async
+paths walk 5/7 frames with genuine tags; the ordinary path walks 3 frames with
+none. The previous Darling unwinder stops after exposing the tagged frame.
 
-The cached and installed libunwind baselines have different hashes. Their
-normalized x86-64/i386 instructions and public export names/flags match;
-differences are CI diagnostic source paths, their PIC relocations, text layout
-and an extra CI runpath. The candidate rebuilds only `libunwind.cpp.o`; eight
-other cached objects remain byte-identical. Both architectures retain all 105
-public export names and flags. Only x86-64 runtime execution was exercised.
+Both architectures retain all public export names and flags. Only x86-64 runtime
+execution is exercised.

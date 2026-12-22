@@ -6,4 +6,4 @@ Each corner is clamped against its neighbors separately. Circular corners use a 
 
 The owned and SDK UnevenRoundedRectangle fixtures contain 36 full paths captured from native x86_64 macOS26.2. They verify both styles, horizontal/vertical asymmetric radii, oversized corners, zero/negative radii, positive/negative/overlarge insets, repeated inset composition, frozen layouts, animation order, CGPath ownership, shape protocol direction witnesses and hosting updates. Native SDK and isolated HEAD-owned runs pass. Comparison arithmetic uses Double because Darling's unrelated CGFloat SignedNumeric conformance is incomplete.
 
-The new shape and inset expose native `.mirrors(in: .rightToLeft)` protocol witnesses. The broader Shape extension default and automatic rendering of mirrored environments remain separate existing compatibility issues. These focused checks do not prove Word document display or editing.
+The new shape and inset expose native `.mirrors(in: .rightToLeft)` protocol witnesses. The broader Shape extension default and automatic rendering of mirrored environments remain separate existing compatibility issues.

@@ -6,13 +6,14 @@ default exists, one family is accepted; multiple families are ambiguous. Missing
 scales and unsupported decoding never switch to another family. Failed lookups
 leave existing output untouched.
 
-The owned ASan Catalog-test covers unique nonzero families, default priority,
+The owned ASan `Catalog-test` (`tests/coreui/Catalog.cpp`, built by
+`tools/build-coreui-catalog-tests`) covers unique nonzero families, default priority,
 cross-scale consistency, ambiguity, facet constraints, unavailable scales and
 unsupported default decoding. The old reader fails the unique-family control.
 
 Build public runtime fixtures with tools/build-coreui-catalog-runtime-tests,
 passing -DPOMLET_CATALOG_PROVIDER=/absolute/path/CoreUI after the output directory.
-MailFamily takes an owned bundle path and a bounded resource-key file. Its
+`MailFamily` (`tests/coreui/runtime/MailFamily.m`) takes an owned bundle path and a bounded resource-key file. Its
 --family-only mode checks both native source SHA256 values and metadata, logical
 18-point size, both genuine representations, copy/pool lifetime and exact native
 1x wrapped/direct RGBA. Vendor catalogs and provider bytes are external fixtures,

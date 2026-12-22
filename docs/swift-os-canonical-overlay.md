@@ -9,7 +9,7 @@ Build with `POMLET_ENABLE_SWIFT_OS_RUNTIME=ON` and the shared Darwin compiler in
 Then stage three libraries using a Mach-O linker and the existing lipo tool:
 
 ```nu
-tools/stage-swift-os-overlay --provider debbuild/src/external/swift/libPomletOSLog.dylib --legacy /path/to/audited/libswiftos.dylib --output /tmp/os-overlay --linker /path/to/ld64.lld --lipo debbuild/src/external/cctools-port/cctools/misc/lipo
+tools/stage-swift-os-overlay --provider debbuild/src/external/swift/libPomletOSLog.dylib --legacy /path/to/audited/libswiftos.dylib --output OUTPUT_DIRECTORY --linker /path/to/ld64.lld --lipo debbuild/src/external/cctools-port/cctools/misc/lipo
 ```
 
 The tool derives exports from the genuine provider and removes only overlapping
@@ -50,7 +50,6 @@ with no inserted libraries and no forced flat namespace. Loader output confirmed
 the staged canonical facade, genuine provider and renamed legacy dependency.
 The staged fat image preserves i386 while x86_64 loads the genuine getter.
 
-The current audited legacy copy retained 2719 identical export terminals per
-slice. Staging also succeeded against the earlier unfiltered backup, removing
-only the provider overlap. This verifies the getter and loader mechanism; Word's
-runtime logging object and broader application behavior have separate checks.
+All remaining legacy export terminals are identical per slice. Staging an
+unfiltered legacy stub also succeeds, removing only the provider overlap. This
+verifies the getter and loader mechanism, not broader os logging behavior.

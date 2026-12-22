@@ -1,7 +1,7 @@
 # SwiftUI environment font
 
 `EnvironmentValues.font` provides the genuine optional-font getter, setter, and
-compiler-emitted property descriptor used by Word's external computed key path.
+compiler-emitted property descriptor used by external computed key paths.
 The default is nil, matching native SwiftUI.
 
 The property reuses the existing private reference storage slot through an

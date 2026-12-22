@@ -13,18 +13,11 @@ that a failed masked poll retains a key, repeated peeks return that same key,
 and selecting a mouse event behind a key preserves FIFO order for later key
 and mouse dequeues.
 
-Native macOS passes the unchanged fixture. The previous Darling AppKit
-fails its first key-retention assertion after the unmatched poll. This contract
-fix does not by itself establish that Word accepts editing or that every wheel
-event reaches its document view.
-
-The cached candidate rebuild changes only NSDisplay.m.o;334 other AppKit objects
-remain byte-for-byte unchanged. Both Mach-O slices preserve all previous export
-names and flags (3498 x86_64,1536 i386). The newly built managed public SDK
-fixture passes with candidate8389ea80, retaining unmatched events and preserving
-peek/FIFO behavior. The i386 slice is compiled but not behaviorally tested. The
-first private-dylib test could not discover the window-server bundle resources;
-the successful gate uses a complete owned AppKit.framework resource layout and
-DYLD_FRAMEWORK_PATH, with no duplicate inserted AppKit image. Real Word remains
-the subsequent application gate; no editing/save/reopen claim follows from this
-queue fixture.
+Native macOS passes the fixture. A Darling AppKit that drops unmatched events
+fails its first key-retention assertion after the unmatched poll; the corrected
+provider passes, retaining unmatched events and preserving peek/FIFO behavior.
+Both Mach-O slices preserve all previous export names and flags. The i386 slice
+is compiled but not behaviorally tested. A private AppKit under test needs a
+complete AppKit.framework resource layout selected with `DYLD_FRAMEWORK_PATH`
+so the window-server bundle resources can be discovered; do not also insert a
+duplicate AppKit image.

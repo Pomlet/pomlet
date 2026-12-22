@@ -34,9 +34,8 @@ The SDK 26.2 x86_64 fixture reproduced 576 bytes of loss per reuse on Darling,
 stopping at 65,664 bytes. Native macOS completed 128 jobs with zero drift. The
 fixed Darling kernel completed 128 jobs on one worker with zero drift and all
 file checks passing. Both architectures compile; emitted trampolines preserve
-the special entry ABI. The rebuilt kernel retains its 1,379 x86_64 and 1,453
-i386 external symbols. The runtime regression exercises x86_64; i386 has compile
+the special entry ABI. The runtime regression exercises x86_64; i386 has compile
 and disassembly coverage only.
 
-This fixes the Word launch worker's guard overflow. It does not prove editor
-rendering, editing, saving or reopening; those require a separate Word workflow.
+Without the reset, a long-lived worker that runs many jobs overflows its guard
+page.

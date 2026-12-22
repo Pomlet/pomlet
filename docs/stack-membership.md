@@ -18,7 +18,7 @@ mark constraints/layout pending, including unchanged values. Visibility setters
 follow their separate effective-priority contract; see
 [Stack visibility priorities](stack-visibility-priorities.md). Orientation
 remaps valid cross-axis alignments using native-observed rules. Baseline
-alignments remain unchanged. No new fields or public APIs were added.
+alignments remain unchanged. No new fields or public APIs are added.
 
 `just test StackMembership` builds and runs it. The same
 public-SDK source passes on native AppKit and the composed Darling provider. The
@@ -29,5 +29,4 @@ removeArranged retention, external removal/reparenting and visibility metadata.
 This does not add generated constraints or change the existing manual layout
 algorithm. Archive initialization, custom spacing, hidden-view detachment and
 stack-specific hugging/clipping-priority stubs remain outside this prerequisite.
-Invalid-state validation is not expanded. No Word behavior is claimed by these
-unshown component fixtures.
+Invalid-state validation is not expanded. These are unshown component fixtures.

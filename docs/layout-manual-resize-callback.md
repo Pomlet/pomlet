@@ -1,6 +1,6 @@
 # Manual resizing during constraint layout
 
-`ManualFrameCallback.m` is an unshown attached-window control. Constraint layout
+`tests/appkit/ManualFrameCallback.m` is an unshown attached-window control. Constraint layout
 assigns a nontranslating parent a width of 100. Its resize callback assigns its
 manual child that size; the child autoresizes a descendant. A positional equation
 enrolls this branch in the model. A required width minimum remains active on the
@@ -13,6 +13,5 @@ on this valid callback and leaves the root pending. Rebuilding its geometry
 snapshot after this specific reference-frame change passes the same control;
 that experimental traversal is not yet committed or ready for general use.
 
-The Word trace reproduces the manual descendant change. It also encounters
-separate constraint invalidations in ribbon and document callbacks. Passing this
-control does not prove the ribbon, popup, resize presentation or editing works.
+Passing this control does not cover separate constraint invalidations raised from
+other layout callbacks.

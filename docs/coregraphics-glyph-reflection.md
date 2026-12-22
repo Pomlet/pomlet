@@ -17,7 +17,7 @@ claimed. Normal draws after reflected draws also test shared-face reset.
 
 Build with the configured Darwin compiler:
 
-    tools/darwin-swiftc -parse-as-library -import-objc-header tests/appkit/GlyphReflection.h tests/appkit/GlyphReflection.swift -o /tmp/GlyphReflection-sdk-test
+    tools/darwin-swiftc -parse-as-library -import-objc-header tests/appkit/GlyphReflection.h tests/appkit/GlyphReflection.swift -o GlyphReflection-sdk-test
 
 With the separate AppKit focus-context correction, the complete mixed-view
 fixture passes both supplied context flags, nonzero bounds, existing CTMs,

@@ -8,6 +8,8 @@ A private provider subclass owns the callback without changing the base class la
 
 ## Verification
 
-The unchanged public SDK fixture checks exact callback arguments and counts, ordinary retain/release, image-copy retention, copied data after callback overwrites and frees the original bytes, and NULL callback safety. The previous provider fails at the final callback-count assertion after all owned references are released; the private candidate passes.
+`tests/coregraphics/DataProviderLifetime.m` is an unchanged public SDK fixture. It checks exact callback arguments and counts, ordinary retain/release, image-copy retention, copied data after callback overwrites and frees the original bytes, and NULL callback safety. The previous provider fails at the final callback-count assertion after all owned references are released; the fix passes. The fixture also passes on native macOS.
 
-The candidate relinks from the exact deployed row-batching baseline. Only O2DataProvider.m.o changes among 91 objects. Both architectures preserve all old exported names and flags, imports and dependencies; hidden visibility keeps the x86_64 export set unchanged. The legacy i386 runtime emits one new subclass registration symbol; all existing exports remain unchanged. Seven existing named-gray, coverage, mask and clip regression clients pass. The native numeric diagnostic confirmed shared-storage retention (callback count zero after explicit provider/image release, one after copied data release). The initial immediate-callback assertion was superseded by the portable ownership criterion; the revised same-source native gate passes (native-final.log).
+Native macOS retains shared storage: the callback count is zero after explicit provider/image release and one after the copied data is released. The fixture therefore accepts either safe timing instead of requiring an immediate callback.
+
+Both architectures preserve all old exported names and flags, imports and dependencies; hidden visibility keeps the x86_64 export set unchanged. The legacy i386 runtime emits one new subclass registration symbol. Existing named-gray, coverage, mask and clip regression clients pass.

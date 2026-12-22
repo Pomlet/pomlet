@@ -6,9 +6,9 @@ Swift descriptors, conformances, constructors, and opaque body/style exports.
 All are nonfrozen SDK types; the provider owns their storage and retains typed
 labels instead of depending on the SDK's private graph layout.
 
-Word imports the empty and label closure constructors plus the circular style's
-explicit tint constructor. Numeric constructors, localized/string titles, and
-reconstruction from a style configuration are also implemented. Label closures
+The empty and label closure constructors, the circular style's explicit tint
+constructor, numeric constructors, localized/string titles, and reconstruction
+from a style configuration are implemented. Label closures
 are evaluated during initialization; style configurations preserve optional
 label/current-value content. Custom styles receive these configurations and
 render their returned view using the existing native hosting mechanism.

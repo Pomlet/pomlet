@@ -4,7 +4,7 @@ FreeType glyph drawing now primes the existing paint/blend dispatch from the
 current graphics state. It uses the resulting paint, including global alpha,
 instead of retaining the previous shape's opaque Copy optimization. The byte
 coverage path rounds the combined 0..255 interpolation once; independently
-truncated products previously turned opaque destination alpha255 into254.
+truncated products previously turned opaque destination alpha 255 into 254.
 
 Modes without an 8-bit blend callback use the existing float blend implementation
 through bounded temporary storage and existing byte/float conversions. Requested
@@ -23,14 +23,14 @@ known glyph prefix. Every Normal/global-alpha destination pixel must remain
 opaque, zero alpha must leave no ink, Copy must produce nonopaque pixels, and
 red Multiply must change green/blue without brightening red as Normal would.
 Both opaque and translucent nonzero cases require actual ink. Float-only Multiply
-also exercises the new dispatch fallback. Native and candidate pass all six.
+also exercises the new dispatch fallback. Native macOS and the fix pass all six.
 Unchanged Darling fails white/half destination opacity and Multiply color.
 
 Glyph raster coverage can vary by font backend. The Copy control checks its
 permitted alpha interval rather than assuming a small glyph contains a fully
-covered pixel. It does not relax the exact255 opaque-destination invariant.
+covered pixel. It does not relax the exact 255 opaque-destination invariant.
 
-This commit does not repair clip-mask handling, bitmap-only font decoding, or
+This change does not repair clip-mask handling, bitmap-only font decoding, or
 scalable fonts' embedded packed bitmap strikes. Those are separate issues;
 the independent fixture uses DejaVu Sans vector glyphs to avoid the known strike
 reader problem. It does not claim pixel-identical native glyph antialiasing.

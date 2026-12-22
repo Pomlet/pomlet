@@ -9,5 +9,5 @@ All individual crop, decode, scale, bounds and ambiguity validation remains.
 The owned varying-geometry control uses one real decoded 4px raster at both
 scale slots: the old reader rejects it; the corrected reader returns both and
 preserves their pixels. Existing family and malformed-input ASan controls pass.
-The actual catalog has 15 size discrepancies across 9957 selected two-scale
+A real vendor catalog has 15 size discrepancies across 9957 selected two-scale
 families in a header-only inventory; that inventory is not decode/parity proof.

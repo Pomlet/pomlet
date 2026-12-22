@@ -12,7 +12,8 @@ pattern4. No public interface, symbol or dependency changes are required.
 
 ## Controls
 
-`tools/build-pattern-fill-tests <output-directory>` produces:
+`tools/build-pattern-fill-tests <output-directory>` builds
+`tests/libplatform/PatternFill.c` into:
 
 - `PatternFill-instrumented-test`, which compiles the real generic pattern and
   ordinary memset sources with an instrumented scalar memmove recipient. The
@@ -31,20 +32,16 @@ was observed to read its pattern even at zero length; the public SDK control use
 a valid readable pattern for zero length. No native parity claim covers invalid
 zero-length source pointers.
 
-The baseline passed byte correctness but failed the dispatch count: a 4 MiB
-pattern4 fill made 1,048,576 memmove calls. The candidate requires 21 calls for
-pattern4 and ordinary memset, 20 for pattern8 and 19 for pattern16. These counts
-measure dispatch complexity, not wall-clock speed or overall Word performance.
+The previous implementation passed byte correctness but failed the dispatch
+count: a 4 MiB pattern4 fill made 1,048,576 memmove calls. The current one
+requires 21 calls for pattern4 and ordinary memset, 20 for pattern8 and 19 for
+pattern16. These counts measure dispatch complexity, not wall-clock speed.
 
-The native public oracle and both canonical/private Darling public controls
-passed with no application setup, windows or input. Darling executed the x86_64
-slice; both production Intel slices compile and retain exports, imports and
-library dependencies. An i386 runtime control has not been executed.
+The native public oracle and the Darling public controls pass with no
+application setup, windows or input. Darling executed the x86_64 slice; both
+production Intel slices compile and retain exports, imports and library
+dependencies. An i386 runtime control has not been executed.
 
-## Provider provenance
-
-The canonical libplatform baseline was reproduced byte for byte from cached
-objects using its existing historical build-directory LC_RPATH. This RPATH is
-retained for the focused provider comparison. Only the generic pattern object
-changes in the candidate. The captured Word stack motivates the fill acceleration
-but does not establish that this change alone fixes rendering or interaction.
+Only the generic pattern object changes. A captured rendering stack motivated the
+fill acceleration; it is not evidence that this change alone fixes rendering or
+interaction.

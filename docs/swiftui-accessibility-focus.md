@@ -23,10 +23,10 @@ to this fixture in both owned and SDK builder loops.
 
 Verified native/owned sizes: technologies 2 bytes/alignment 2; Bool wrapper size 17,
 stride 24; Optional<String> wrapper size/stride 48; nested Bool binding size 17,
-stride 24. Native SDK and isolated HEAD owned tests passed on Mac; Darling SDK run
-537 passed the layout, full set table, unmounted writes, strong ownership and
-custom View.Body hosting tests.
+stride 24. Native SDK and owned tests pass on macOS; the Darling SDK run passes the
+layout, full set table, unmounted writes, strong ownership and custom View.Body
+hosting tests.
 
-Word run 535 proved the genuine metadata unblocks its IPCFeatureCardView metadata
-completion: field offsets became [0, 16, 32, 40, 264, 272, 280, 304], replacing the
-previous incomplete zero offsets. A later independent launch failure remains.
+With the genuine metadata, a client View struct that stores an
+AccessibilityFocusState completes its metadata with real field offsets instead of
+the previous incomplete zero offsets.

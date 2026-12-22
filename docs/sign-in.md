@@ -12,8 +12,6 @@ WebKitGTK process on the host. On Wayland it renders offscreen and the app's
 window draws the page, so no second window appears. Passkeys in this view need
 the experimental Credential portal, which most desktops lack.
 
-Word 16.113 signs in this way.
-
 ## System browser
 
 `ASWebAuthenticationSession` opens the page in the default browser through the
@@ -27,8 +25,8 @@ PKCE and the response itself.
 
 A session starts only when the default handler of the callback scheme is that
 entry; otherwise the start fails. Nothing registers app schemes yet: apps pass
-the scheme at runtime instead of declaring it in Info.plist, and no Office app
-has been seen using this route, so the packages install no entry.
+the scheme at runtime instead of declaring it in Info.plist, so the packages
+install no entry.
 
 Supported: HTTPS start URLs, custom callback schemes, persistent browser
 sessions, one session at a time, cancel and release. Ephemeral sessions are
@@ -37,7 +35,7 @@ browser keeps its tab.
 
 ## Keeping the sign-in
 
-Word keeps its tokens in the keychain. `pomlet setup` creates a managed
+Apps keep their tokens in the keychain. `pomlet setup` creates a managed
 keychain, and `pomlet open` starts `pomlet-keystore` (`src/native/keystore`),
 which holds the keychain's class keys in the Secret Service
 (`org.darlinghq.Pomlet.Keybag`) or, without one, in a 0600 file under
@@ -48,5 +46,6 @@ which holds the keychain's class keys in the Secret Service
 `src/native/auth-session` tests the broker on a private D-Bus with a fake
 OpenURI service and temporary MIME files: callback dispatch, scheme matching,
 registration checks, one active session, cancel, malformed clients, missing
-portals and parent death. The AuthenticationServices fixture covers the Cocoa
-side through the broker. Neither signs in to a real provider.
+portals and parent death. The AuthenticationServices fixture
+`tests/appkit/SystemBrowserAuthentication.m` covers the Cocoa side through the
+broker. Neither signs in to a real provider.

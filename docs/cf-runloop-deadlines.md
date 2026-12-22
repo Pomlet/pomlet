@@ -22,26 +22,24 @@ and infinite runs stopped by a timer, an invalidated timer, and an NS timer.
 Finite waits must take at least 20 ms and finish within 300 ms; the fixture also
 checks callback counts and CF timeout/stop results. Elapsed time uses
 `mach_absolute_time` with its timebase, because Darling's
-`clock_gettime(CLOCK_MONOTONIC)` gave inconsistent results in the diagnostic
-session.
+`clock_gettime(CLOCK_MONOTONIC)` gave inconsistent results.
 
 Compile and run on macOS (Nushell syntax):
 
 ```nu
-xcrun clang -arch x86_64 -mmacosx-version-min=10.15 tests/appkit/RunLoopDeadlines.m -framework Foundation -framework CoreFoundation -framework AppKit -o /tmp/RunLoopDeadlines-test
-/tmp/RunLoopDeadlines-test
+xcrun clang -arch x86_64 -mmacosx-version-min=10.15 tests/appkit/RunLoopDeadlines.m -framework Foundation -framework CoreFoundation -framework AppKit -o RunLoopDeadlines-test
+./RunLoopDeadlines-test
 ```
 
-Run the same executable in the established Darling test prefix. A candidate
-framework can be selected per process with `DYLD_FRAMEWORK_PATH`; this fixture
-does not require Swift providers or a framework installation. Use the owned
-virtual display when checking AppKit without interacting with desktop windows.
+Run the same executable in a Darling test prefix. A rebuilt framework can be
+selected per process with `DYLD_FRAMEWORK_PATH`; this fixture does not require
+Swift providers or a framework installation. Use the private display
+(`just private-display`) when checking AppKit without interacting with desktop
+windows.
 
-Observed native times were 35–40 ms for finite waits and 11–14 ms for stopped
-runs. The reviewed fixture passed on the shared Darling daemon with finite waits
-of 31–32 ms and stopped runs of about 11 ms. The original FrameLayout fixture
-retaining its run-loop waits also passed geometry, pixels, hit testing, identity
-and teardown checks against the candidate.
+Native finite waits take 35–40 ms and stopped runs 11–14 ms; Darling measures
+31–32 ms and about 11 ms. The FrameLayout fixture, which keeps its run-loop
+waits, also passes geometry, pixels, hit testing, identity and teardown checks.
 
 ## Remaining dispatch and daemon limits
 
@@ -49,18 +47,16 @@ and teardown checks against the candidate.
 including main-queue delivery and `dispatch_after`. It is a known failing gate:
 a 10 ms dispatch timer callback was absent when a 30 ms CF run returned after
 AppKit initialization and the preceding timer cases. This result is not a
-passing dispatch-timer compatibility claim. Its native macOS run passed. A
-minimal dispatch timer without AppKit passed on both the Darling baseline and
-candidate; that narrower result does not establish AppKit timing parity.
+passing dispatch-timer compatibility claim. It passes on native macOS. A
+minimal dispatch timer without AppKit passes on Darling; that narrower result
+does not establish AppKit timing parity.
 
 Compile the diagnostic with `-fblocks` in addition to the flags above, substituting
 its source and output names. Its abort on the missing callback is expected until
 the dispatch issue is resolved.
 
-The previous long-running daemon also delayed a plain 30 ms Mach receive by
-4–30 seconds, independently of an NS/CF run-loop wait. The bounded CF receive
-cannot guarantee timely return when the underlying Mach timeout is delayed.
-The fresh isolated daemon returned that plain receive in 30 ms, and the current
-shared daemon returned the NS deadline in about 33 ms. No Darling server change
-is included here, and the cause of the previous daemon's delayed timers remains
-unresolved.
+A long-running darlingserver has been observed delaying a plain 30 ms Mach
+receive by 4–30 seconds, independently of an NS/CF run-loop wait; a fresh daemon
+returns it in 30 ms. The bounded CF receive cannot guarantee timely return when
+the underlying Mach timeout is delayed. This fix does not change darlingserver,
+and the cause of those delayed timers remains unresolved.

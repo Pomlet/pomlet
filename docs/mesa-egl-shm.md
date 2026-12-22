@@ -24,11 +24,11 @@ Use a fresh output directory on Linux with Meson 1.4 or newer, Ninja, GCC/G++,
 Python Mako/packaging, flex/bison and development packages for X11/XCB
 (DRI2/DRI3/present/randr/sync/shm), xshmfence, DRM, GLVND, expat and zlib.
 Build dependencies belong in an isolated container; the tool does not install
-packages. A 3 GiB capped build with two compiler jobs was verified.
+packages. A build capped at 3 GiB with two compiler jobs succeeds.
 
 ```nu
-with-env {POMLET_MESA_SOURCE_CACHE: "/tmp/mesa-source-cache", POMLET_MESA_TEST_CALLBACKS: "1"} {
-    ./tools/build-mesa-egl-compat /tmp/mesa-egl-build
+with-env {POMLET_MESA_SOURCE_CACHE: "SOURCE_CACHE_DIRECTORY", POMLET_MESA_TEST_CALLBACKS: "1"} {
+    ./tools/build-mesa-egl-compat OUTPUT_DIRECTORY
 }
 ```
 
@@ -48,18 +48,14 @@ Different Mesa versions or Gallium builds require renewed ABI verification.
 
 ## Native selection and evidence
 
-Select the candidate using GLVND's __EGL_VENDOR_LIBRARY_FILENAMES. The JSON
+Select the built provider using GLVND's __EGL_VENDOR_LIBRARY_FILENAMES. The JSON
 library_path must be an absolute Linux path visible to the native ELF loader,
 for example /prefix/private/var/pomlet-tests/mesa-egl/libEGL_mesa.so.0 inside
 Darling's container. A Darwin framework search path does not select native Mesa.
 Verify the actual application's /proc/PID/maps and library hash, rather than
 assuming the environment selected it.
 
-The exact tool recipe built successfully, retaining Gallium SHA256
-e37486422ecafdad74fb05bbcdcfc35300241a5f46e72b63ca442d4e0c0cca8b.
-Its EGL output SHA256 was
-7599918e99b8756a3d046cdfc5774a3c2fd664f2d2aae7c6b3be4b7deccd1d68.
-A fresh Darling application mapped that private candidate. Against an unchanged
+With a fresh Darling application mapping the built provider, against an unchanged
 MIT-SHM-enabled Xvfb in a different IPC namespace, actual X pixels changed from
 black to 256 red and 256 green after one CGL flush. The stock provider stays
 black; sharing the application's actual IPC namespace or disabling server
@@ -67,18 +63,18 @@ MIT-SHM also restores pixels. Container-init sharing alone does not suffice.
 GL_FRONT readback remains black even when X pixels are visible and is therefore
 not used as the presentation oracle for this EGL path.
 
-LayerPresentation.m creates an independent real CALayerContext and X11
+`tests/mesa-egl/LayerPresentation.m` creates an independent real CALayerContext and X11
 subwindow so pending NSView bitmap drawing cannot overwrite its image tiles.
 Run it only on a private Xvfb. It waits for
 /private/tmp/pomlet-presentation-flush before swapping and
 /private/tmp/pomlet-presentation-finish before cleanup, allowing actual X capture
-before and after. capture-presentation.py accepts the private display and output
+before and after. `tests/mesa-egl/capture-presentation.py` accepts the private display and output
 JSON path; --expect-colors checks one GL child and both exact color counts.
 POMLET_X11_LIBRARY may select an existing native X11 library on hosts without
 a default loader path. The Objective-C fixture must link the built QuartzCore library and its existing
 private CALayerContext/CGSubWindow headers in addition to public SDK frameworks.
 
-X11ShmCallbacks.c includes the actual patched callback source and links the
+`tests/mesa-egl/X11ShmCallbacks.c` includes the actual patched callback source and links the
 built EGL objects. The optional builder compiles it with exactly the Meson
 flags. Run the resulting native executable with DISPLAY pointing to a private
 Xvfb. It verifies rejected-attachment Get/Put fallback, repeated failure,

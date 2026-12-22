@@ -12,7 +12,7 @@ fallback size. A huge positive sentinel incorrectly allocated child bounds of
 1.383e19, including inside fixed frame and matched geometry wrappers.
 
 `tests/appkit/NoIntrinsicMetric.swift` is compiled against the actual SDK and
-passes on native macOS and Darling with the repaired AppKit candidate. It checks
+passes on native macOS and Darling. It checks
 the SDK constant and an ordinary NSView with a nonzero frame. The unchanged
 matched geometry composition fixture then checks real child placement; no
 SwiftUI assertion or fallback policy is changed by this repair.

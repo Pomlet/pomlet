@@ -4,7 +4,7 @@
 It emits the genuine `$s7SwiftUI4TextV8trackingyAC12CoreGraphics7CGFloatVF`
 function and preserves the frozen 32-byte `Text` layout and its ownership.
 
-Word's secondary button label constructs `Text.font(...).tracking(...).foregroundColor(...)`.
+A button label built as `Text.font(...).tracking(...).foregroundColor(...)` exercises this.
 The former C stub returned stale register values in place of the text's storage
 and modifier-array fields, which the caller subsequently released as heap objects.
 The genuine method initializes and retains every returned field. No button
@@ -38,7 +38,5 @@ field values, so an external mutation is restored on the next update.
 `tests/swiftui-sdk/NativeTextIdle.swift` is a windowless SDK-client control run
 in Darling. It checks field identity and drawing invalidation for unchanged and
 changed plain/tracked text, attribute resets, and external field mutations.
-The original provider fails the unchanged-plain-text case; the candidate passes
+The previous provider fails the unchanged-plain-text case; this change passes
 all controls. This is Darling runtime evidence, not a native Mac parity result.
-The effect on Word's total CPU use requires a separate live measurement; this
-change does not establish that timeline or progress animation costs are fixed.

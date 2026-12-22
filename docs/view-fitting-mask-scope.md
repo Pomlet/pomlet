@@ -23,8 +23,8 @@ querying, without a layout pass. This isolates identical input geometry: the
 legacy frame heuristic otherwise changes the leaf's height first. These are
 query tests, not proof of native frame layout or autoresizing reference epochs.
 
-The Word failure motivating this rule had a fixed zero-size manual host whose
-flexible descendants owned required 320-by-240 minima. Collecting those minima
+The motivating case is a fixed zero-size manual host whose flexible
+descendants own required 320-by-240 minima. Collecting those minima
 into the outer solve contradicted the host's fixed-size mask. Native fitting
 keeps those minima local while querying the host itself still measures them.
 This scoped collection fixes that conflict without weakening the minima.

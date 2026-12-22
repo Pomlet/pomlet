@@ -7,8 +7,8 @@ framework; compile without ARC and with blocks enabled. Compile
 `tests/imageio/ImageSourceSubset.m` separately against ImageIO, CoreGraphics
 and Foundation. Keep assertions enabled.
 
-These controls passed in Darling against private rebuilt providers whose paths
-were verified with `DYLD_PRINT_LIBRARIES`:
+These controls pass in Darling against the corrected providers (verify the
+loaded paths with `DYLD_PRINT_LIBRARIES`):
 
 - Contacts: identifier key only.
 - CoreImage: KVC storage, removal, reset and input-image passthrough.
@@ -20,10 +20,10 @@ were verified with `DYLD_PRINT_LIBRARIES`:
 - ImageIO: partial-to-complete owned PNG data, index bounds, bounded aspect-fit
   thumbnail dimensions, pixels and invalid-size controls.
 
-Original-source controls fail strict UTI comparison, weak delegate release,
-WebKit world names and ImageIO index bounds. The original installed CoreVideo
-provider fails timestamp-version validation. The private corrections pass.
+The previous sources fail strict UTI comparison, weak delegate release,
+WebKit world names and ImageIO index bounds. The previous CoreVideo provider
+fails timestamp-version validation.
 
 These controls do not establish contact storage, image filtering, display-link
 scheduling, the system type database, notification delivery, browser execution
-or EXIF transforms. They do not establish a usable Word editor.
+or EXIF transforms.

@@ -24,6 +24,6 @@ Existing ScrollView axes/update/coordinator-cleanup checks also passed. The same
 oracle fixture on pre-change source exited21 because measurement was absent.
 
 This fixes inner scroll measurement/document fitting. It does not add AppKit
-constraint solving or force outer host/window dimensions. Current Word text traces
-showed correct outer hosting adoption but stale inner640x480 defaults, motivating
-this change. The parent's actual Word workflow remains the deployment gate.
+constraint solving or force outer host/window dimensions. Without it, outer
+hosting adopts the correct size while the inner document keeps stale 640x480
+defaults.

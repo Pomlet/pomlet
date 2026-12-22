@@ -14,28 +14,22 @@ The regression checks one and two nested groups, sequential groups, and outer
 alpha 0.5 applied exactly once. Native output matches the direct control exactly;
 Darling differs by at most one byte value, within the asserted rounding bound.
 The unchanged hosted symbol/text/rectangle/shadow composite also passes all
-red, green, blue and opaque black pixel checks with this candidate and the
-separate AppKit flipped-context candidate.
+red, green, blue and opaque black pixel checks together with the separate AppKit
+flipped-context fix.
 
 Build the SDK fixture with the configured Darwin Swift compiler on Linux or macOS:
 
-    tools/darwin-swiftc -parse-as-library tests/appkit/TextTransparencyLayer.swift -o /tmp/TextTransparencyLayer-sdk-test
+    tools/darwin-swiftc -parse-as-library tests/appkit/TextTransparencyLayer.swift -o TextTransparencyLayer-sdk-test
 
 Run under Darling with the rebuilt Onyx2D. AppKit flipped-context handling and
 FreeType glyph reflection remain separate fixes; this change does not claim
 those behaviors.
 
-Scratch build preserves the central shadow baseline's O2Surface.o and
-O2GraphicsState.o (central Onyx SHA 04e628c40cc311e554e155ade027c405f764059299839bf51ef9a08bc7f7a8fa),
-recompiles the current context/clip/gradient sources and modified FreeType glyph
-source, and links the other cached objects. It uses the rootless cached build
-image with memory and swap both limited to 8 GiB.
-
 ## Empty raster viewports
 
 Glyph drawing is a no-op when either raster viewport dimension is nonpositive.
-Word's transient zero-sized window surface produced a 0x0 transparency layer
-with no compatible raster context; locking its surface previously crashed.
+A transient zero-sized window surface produces a 0x0 transparency layer with
+no compatible raster context; locking its surface previously crashed.
 The geometry check happens before selecting or locking the layer surface.
 It does not redirect drawing to the parent or change CGLayer allocation.
 

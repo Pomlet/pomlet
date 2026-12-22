@@ -11,7 +11,7 @@ the concrete storage's inherited implementation. Native probes verify that nil
 strings raise `NSInvalidArgumentException`, while a nil attributed string creates
 empty storage; the implementation preserves that distinction.
 
-The untouched SDK fixture verifies empty and Unicode strings, independent input
+The SDK fixture `tests/appkit/TextStorageInitializers.m` verifies empty and Unicode strings, independent input
 string/dictionary mutation, nil attributes, copied runs, attribute-value
 ownership, editing notifications, and actual layout-manager/container integration.
 Native SwiftUI/AppKit may normalize fallback fonts when reading Unicode

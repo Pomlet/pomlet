@@ -16,7 +16,8 @@ snapshot until a later pruning pass. Argument-bearing indexed traversals such as
 
 Build the Darling implementation regression with
 `tools/build-window-callback-snapshot-test <output-directory>` using the configured
-Darwin cross compiler and SDK. Run `WindowCallbackSnapshot-owned-test` with the
+Darwin cross compiler and SDK. Run `WindowCallbackSnapshot-owned-test`, built
+from `tests/appkit/WindowCallbackSnapshot.m`, with the
 AppKit provider under test in the existing Darling test environment.
 
 The fixture allocates NSApplication without its display-creating initializer,
@@ -30,14 +31,9 @@ Both display and update checks require original-recipient order, deferral of new
 recipients to the next pass, safe pruning during callbacks, and snapshot cleanup
 after an exception. A nested broadcast must visit its own current registry.
 
-The canonical AppKit baseline failed during the first update callback after
-pruning deallocated its pending B recipient. The candidate passed both callback
-and exception suites and the nested-recipient-order check. The baseline relink
-was byte identical to the canonical provider; only NSApplication.m.o changed
-among 334 linked AppKit objects (335 cached objects). Both slices retain their exported symbols, import flags,
-existing exported ivar offsets and library dependencies.
-
-Word's earlier mutation error was verified to involve NSApplication's actual
-window registry. The precise Word callback callsite is not yet captured. These
-controls prove safe traversal of the changed broadcasts; they do not prove Word
-startup, input, editing or save/reopen is fixed.
+Without the snapshot, the first update callback fails after pruning deallocates
+its pending recipient. The corrected provider passes both callback and exception
+suites and the nested-recipient-order check. Both slices retain their exported
+symbols, import flags, existing exported ivar offsets and library dependencies.
+These controls prove safe traversal of the changed broadcasts, not that every
+registry mutation error observed in applications is fixed.

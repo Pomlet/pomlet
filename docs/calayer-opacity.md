@@ -11,12 +11,12 @@ against the corrected header, including AppKit NSView's `setOpacity:` call.
 
 `tests/quartzcore/LayerOpacity.m` is compiled against the untouched macOS SDK.
 It checks float runtime method encodings, the default value, direct and KVC
-reads for 0, 0.5 and 1, and KVC writes. Native macOS and Darling passed; the
-unchanged Darling provider failed the method encoding check with exit21.
+reads for 0, 0.5 and 1, and KVC writes. It passes on native macOS and Darling;
+the previous Darling provider fails the method encoding check (exit 21).
 
 Compile on Darwin with:
 
 ```sh
-clang -Wno-deprecated-declarations tests/quartzcore/LayerOpacity.m -framework Foundation -framework QuartzCore -o /tmp/LayerOpacity
-/tmp/LayerOpacity
+clang -Wno-deprecated-declarations tests/quartzcore/LayerOpacity.m -framework Foundation -framework QuartzCore -o LayerOpacity
+./LayerOpacity
 ```

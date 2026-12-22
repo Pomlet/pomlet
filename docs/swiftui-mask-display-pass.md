@@ -53,13 +53,6 @@ Native public mask output contains both visible content and transparent corners;
 Darling's same 48 x 40 SDK control checks those properties. Cross-platform antialias
 pixels are not claimed identical.
 
-Word 16.113.26091740 run 764 recorded 124 hits and four misses in the bounded
-128-record trace, all eligible UnevenRoundedRectangle/ForegroundStyle masks.
-Its startup dialog rendered text and white/blue regions after previously remaining
-uniform gray. The main document remained blank; readable document content and
-editing are still unverified. This demonstrates reuse in Word without proving
-that drawing is responsive or that device mask coverage work is eliminated.
-
 Optional `POMLET_SWIFTUI_TRACE_MASKS=1` prints at most 128 attached-provider records
 with hit/miss/uncached/budget, shape/style type, revision and geometry. It records
 no glyph or document values.

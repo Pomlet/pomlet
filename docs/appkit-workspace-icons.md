@@ -22,10 +22,8 @@ configuration. No blank or drawn substitute is fabricated.
 ## Generic resource provisioning
 
 Provision a genuine generic document PNG as an AppKit framework resource named
-NSGenericDocument.png. The private test used the already installed GNOME icon
-theme 3.12 text-x-generic32 PNG, source:
-
-`/nix/store/yjj757svq0bycbrq1aaz8zya392w6bz1-gnome-icon-theme-3.12.0/share/icons/gnome/32x32/mimetypes/text-x-generic.png`
+NSGenericDocument.png. The private test used the GNOME icon theme 3.12
+`share/icons/gnome/32x32/mimetypes/text-x-generic.png` from an installed copy.
 
 This source path is provenance only, not production code. The binary asset is
 not committed or redistributed. The installed theme omits COPYING; review the
@@ -39,30 +37,24 @@ AppKit, UniformTypeIdentifiers and CoreGraphics. The owned fixture uses imported
 UTType objects; it does not validate the separate currently incomplete modern
 UTType global constants.
 
-The normal Darwin namespace fixture used process-private AppKit/LaunchServices
-and ICNS-PNG Onyx2D candidates, with no inserted libraries or flat namespace.
-No NSApplication or windows were created. Modern/legacy docx, doc and text icon
-pixels exactly matched their real registered Word resource files:
+The normal Darwin namespace fixture runs with process-private AppKit,
+LaunchServices and Onyx2D (ICNS embedded-PNG) builds, with no inserted libraries
+or flat namespace. No NSApplication or windows are created. Modern and legacy
+lookups for registered word-processing UTIs (the standard
+org.openxmlformats.wordprocessingml.document, a vendor UTI declaring the same
+document type, and a legacy .doc UTI, each with an 8-representation ICNS) and
+public.plain-text (TEXT.icns, 3 representations) exactly match the pixels of
+their registered resource files. The vendor UTI returns the same
+representations and pixels as the standard identifier, also with unmodified
+installed frameworks.
 
-| Registered type | Asset | Reps | Weighted RGBA sum |
-|---|---|---:|---:|
-| org.openxmlformats.wordprocessingml.document | WXBN.icns | 8 | 2461290293 |
-| com.microsoft.word.openxmlformats.wordprocessingml.document | WXBN.icns | 8 | 2461290293 |
-| com.microsoft.word.doc | W8BN.icns | 8 | 2607498761 |
-| public.plain-text | TEXT.icns | 3 | 25735350 |
-
-Unknown/public.png types used the actual provisioned generic PNG, visible 752,
+Unknown/public.png types use the actual provisioned generic PNG, visible 752,
 transparent 272 pixels, weighted sum 1522000. Their logical size is 32x32. The
-current prefix has no public.png document handler; this gate covers its generic
+test prefix has no public.png document handler; this covers the generic
 fallback, not a missing registered image application's custom icon.
 
 The decoder prerequisite is the independent Onyx2D ICNS embedded-PNG change.
-Native workspace metadata calls also returned 32x32 icons for docx/doc/text/png
-and unknown types. Native IconServices' full representation count and caching
-are not reproduced by this direct registered-resource path.
-
-The actual Word/provider com.microsoft.word.openxmlformats.wordprocessingml.document
-identifier was additionally verified against canonical installed frameworks, with
-no private framework override. Modern and legacy UTI lookup returned the same
-eight WXBN representations and pixel digest as the org identifier. The native
-conditional control recognized the com UTI and returned a 32x32 icon.
+Native workspace metadata calls also return 32x32 icons for docx/doc/text/png
+and unknown types, and recognize the vendor UTI. Native IconServices' full
+representation count and caching are not reproduced by this direct
+registered-resource path.

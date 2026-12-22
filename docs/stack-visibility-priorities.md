@@ -19,6 +19,9 @@ invalidations and changes to other children are preserved. Target lifetime and
 nested transitions require protection across
 overridable callbacks.
 
+`tools/build-constraint-update-test` builds the `StackVisibilityPriority`
+fixture.
+
 Native AppKit uses ordinary constraint rows for optional visibility priorities
 when sufficient space is available. This is not proof of automatic detachment
 under space pressure. With `detachesHiddenViews` disabled, native priority zero
@@ -28,4 +31,4 @@ requires additional bookkeeping and remains explicitly unsupported here.
 Pure fitting preserves geometry. Exact pending flags after generated-row
 installation and frame traversal following a fitting query remain separate
 integration work; passing visibility component tests does not prove working
-Word resizing or input.
+resizing or input.

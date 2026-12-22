@@ -9,7 +9,7 @@ timer. The existing timer creation already retains its scheduled timer.
 `setLayer:` is an identity no-op, retains the incoming root and clears the old
 root's context only when that root still belongs to this context. Deallocation
 uses that setter to release both context and renderer root references. The
-existing texture-deletion queue is now allocated and released, and ignores nil
+existing texture-deletion queue is allocated and released, and ignores nil
 IDs. `setSubwindow:nil` destroys the previous drawable and hides/releases its
 window without attempting to create a drawable from a null native window.
 
@@ -23,8 +23,8 @@ new texture IDs, same-root identity, transferred ownership, current GL context
 preservation and complete layer/context cleanup. Implicit actions are disabled
 so the geometry checks exercise ownership rather than animation timing.
 
-The unchanged production provider fails timer lifetime with exit21. The
-candidate passes the complete GL merge and lifetime fixture. Native NSView
+Without this change the fixture fails timer lifetime with exit 21; with it, the
+complete GL merge and lifetime fixture passes. Native NSView
 attachment/detachment and Xvfb window cleanup are gated by the separate AppKit
 context-ownership fixture; this internal class has no supported public native
 CALayerContext API. Projection, transforms and animation timing are unchanged.

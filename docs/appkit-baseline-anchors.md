@@ -1,7 +1,7 @@
 # Baseline anchors
 
 NSView first/last baseline anchors create real owned NSLayoutConstraints using
-attributes12/11. The existing limited frame solver now handles baseline equalities,
+attributes 12/11. The existing limited frame solver handles baseline equalities,
 constants, priority and both container flip directions. Other edge behavior and
 unsupported general linear/inequality solving are unchanged.
 
@@ -13,25 +13,26 @@ insets. This handles attributed first-run fonts that differ from the field font.
 An empty value uses a space solely for measuring the current font, never display.
 Font/value/bezel/border changes invalidate intrinsic layout.
 
-Previously invalidateIntrinsicContentSize only marked constraint-update flags,
-which layoutSubtreeIfNeeded did not consume. A changed custom offset consequently
-left the old frame in place. It now also marks self and superview for layout.
+invalidateIntrinsicContentSize also marks self and superview for layout.
+Marking only constraint-update flags, which layoutSubtreeIfNeeded does not
+consume, left the old frame in place after a custom offset changed.
 
-The public SDK fixture runs without NSApplication, windows, focus or input:
+The public SDK fixture `tests/appkit/BaselineAnchors.m` runs without
+NSApplication, windows, focus or input:
 
 ```nu
-./tools/build-baseline-anchor-test /tmp/baseline-anchors
+./tools/build-baseline-anchor-test OUTPUT_DIRECTORY
 ```
 
-Native offscreen and private Darling SDK runs pass custom first/last equalities,
-constant5 in both flip modes, changed offsets, priority, default/legacy independence,
-and real text glyph-baseline alignment through font/attributed-font/style changes.
-The baseline runtime fails because firstBaselineAnchor is absent; the initial
-candidate exposed the separate intrinsic-invalidation failure before its fix.
+Native offscreen and Darling SDK runs pass custom first/last equalities,
+constant 5 in both flip modes, changed offsets, priority, default/legacy
+independence, and real text glyph-baseline alignment through
+font/attributed-font/style changes. A provider without firstBaselineAnchor fails,
+as does one without the intrinsic-invalidation fix.
 
-Typography remains an existing compatibility limit. Native Helvetica12/24 uses
-first offsets11/23 and last3/6; the substituted Darling font/layout metrics differ.
-Native bezel inset4 also differs from the existing cell inset3. These getters use
-actual Darling drawing geometry rather than invented corrections. This patch does
-not fix general font precision, alignment-rectangle transforms or the existing
-unflipped non-baseline edge-constant behavior.
+Typography remains an existing compatibility limit. Native Helvetica 12/24 uses
+first offsets 11/23 and last 3/6; the substituted Darling font/layout metrics
+differ. Native bezel inset 4 also differs from the existing cell inset 3. These
+getters use actual Darling drawing geometry rather than invented corrections.
+General font precision, alignment-rectangle transforms and the existing
+unflipped non-baseline edge-constant behavior are not fixed.

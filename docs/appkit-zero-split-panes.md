@@ -1,7 +1,7 @@
 # Initially zero-sized split panes
 
 When the visible panes have no initial extent, proportional division has no
-valid denominator. The split view now lays them out using the native normal-space
+valid denominator. The split view lays them out using the native normal-space
 allocation: two visible panes share the available span; with three or more,
 the outer visible panes remain zero and the inner panes share that span.
 Cumulative pixel rounding matches the native SDK oracle. Hidden panes retain
@@ -20,4 +20,4 @@ is checked exactly; tight-space checks assert finiteness and recovery only.
 
 Build the SDK regression with:
 
-    tools/darwin-swiftc -parse-as-library tests/appkit/ZeroSplitPanes.swift -o /tmp/ZeroSplitPanes-sdk-test
+    tools/darwin-swiftc -parse-as-library tests/appkit/ZeroSplitPanes.swift -o OUTPUT_DIRECTORY/ZeroSplitPanes-sdk-test

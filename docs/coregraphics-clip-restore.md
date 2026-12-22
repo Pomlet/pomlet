@@ -39,21 +39,20 @@ and the nested antialiasing history case. The Darling-only subclass additionally
 counts actual replay calls, retains the existing coverage to prove identity,
 and checks same-size resize invalidation and inside/outside clipping.
 
-On canonical baseline `263013...`, eight unchanged restores caused eight
-replays and the owned regression failed. The candidate causes zero path replays
-and zero image-mask replays; coverage identity is preserved. Native SDK,
-Darling SDK and owned controls pass, including changed/nested restores and
-same-size resize. This proves the bounded bitmap workflow; it does not by itself
-establish a Word startup speedup or visual improvement.
+Before this change, eight unchanged restores caused eight replays and the owned
+regression failed. Now they cause zero path replays and zero image-mask replays,
+and coverage identity is preserved. Native SDK, Darling SDK and owned controls
+pass, including changed/nested restores and same-size resize. This covers the
+bounded bitmap workflow, not an application-level speedup.
 
 Build fixtures with the established Darwin compiler environment:
 
 ```nu
 $env.POMLET_SWIFT_MODE = 'build-tests'
-./tools/build-coregraphics-clip-tests /tmp/clip-tests
+./tools/build-coregraphics-clip-tests OUTPUT
 ```
 
 On macOS, `POMLET_SWIFT_MODE=verify` builds and runs only the genuine SDK control.
 On Linux, `POMLET_ONYX_RUNTIME` can select the link input for private subclass
-symbols. Run Linux-built fixtures separately in Darling, selecting the reviewed
-candidate with `DYLD_FRAMEWORK_PATH`; this builder never deploys it.
+symbols. Run Linux-built fixtures separately in Darling, selecting the rebuilt provider
+with `DYLD_FRAMEWORK_PATH`; this builder never deploys it.

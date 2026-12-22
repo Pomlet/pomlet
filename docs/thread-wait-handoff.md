@@ -20,22 +20,13 @@ thread and mutex translation units, substituting only the server hooks and
 unreached logging/panic/timer dependencies. It forces the boundary signal 1,000
 times and also checks an already-awakened wait.
 
-The previous thread implementation fails the boundary assertion; the candidate
+The previous thread implementation fails the boundary assertion; this change
 passes. A real SDK Mach receive returns `MACH_RCV_TIMED_OUT` after approximately
 30 ms. The existing `tests/dispatch/WaitTimerSDK.swift` binary passes its 32
-sequences (`early=10`, `expired=11`) against the candidate daemon.
+sequences (`early=10`, `expired=11`) against the fixed daemon.
 
-## Runtime evidence and limits
+## Limits
 
-The owned Word container was restarted while Word was closed, with the previous
-daemon saved for rollback. The running candidate executable SHA-256 is
-`682c004d0efe8a36a8dfbb98c39bc0f9b2b111dd23bf95da028e6be369686297`.
-Scratch evidence and the backup are in `/tmp/pomlet-session-suspend-handoff813`.
-
-The previously blocked private modal candidate now delivers its timer callbacks,
-but its nested-session check still hangs. That AppKit change is not promoted.
-A separate Mach receive after the modal diagnostic still times out in 30 ms.
-These results prove the boundary regression and working timed waits in this
-runtime; they do not establish the cause of every historical daemon stall, a
-long-duration stability result, or a fix for Word's black resize frames and CPU
-use. Timer-queue publication races remain a separate investigation.
+This proves the boundary regression and working timed waits. It does not
+establish the cause of every daemon stall or a long-duration stability result.
+Timer-queue publication races remain a separate investigation.

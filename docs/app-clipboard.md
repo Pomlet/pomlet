@@ -42,6 +42,9 @@ with-env { POMLET_CLIPBOARD_HELPER: /path/to/clipferry/target/release/clipferry 
 
 `--backend xclipglue` can be passed directly to `python3 tools/app-clipboard`
 when using the fallback. The helper path can also be supplied with `--helper`.
+Without either, the tool uses a `clipferry-text-only` build in the profile's
+state directory if present, otherwise the backend found on `PATH`. clipferry
+runs with `--text-only`.
 
 Despite the `lazy` option, clipferry captures Wayland payloads in memory before
 claiming X11 ownership, to survive compositor cancellation of the source. X11
@@ -63,5 +66,4 @@ Verification:
 
 The live boundary test passed on 2026-11-02 while a real application kept running.
 This proves the display boundary; document and sign-in controls still need their
-own copy/paste verification. The user's authentication callback screenshot is a
-separate unresolved issue. Never inspect the live callback URL or payload.
+own copy/paste verification.

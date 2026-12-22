@@ -12,4 +12,4 @@ Run `tools/build-coreui-lossless-tests OUTPUT_DIRECTORY` for generated BGRA/GA c
 
 Four optional file arguments enable the saved native comparison: ARGB atlas block, its 1296-byte native crop, GA atlas block, its 512-byte native crop. Vendor catalog blocks and pixels are not committed. The controlled native crops matched all 1808 bytes: bottom-origin rectangles, unchanged row order, BGRA-to-RGBA channel normalization only for comparison.
 
-The unchanged repository libcar decoder was independently compiled against those two complete blocks; both returned no data with `unknown compression algorithm b`. The new checked decoder passed the same inputs. These are library controls, not proof of visible Word ribbon icons.
+The unchanged repository libcar decoder was independently compiled against those two complete blocks; both returned no data with `unknown compression algorithm b`. The new checked decoder passed the same inputs. These are library controls, not proof of rendered icons.

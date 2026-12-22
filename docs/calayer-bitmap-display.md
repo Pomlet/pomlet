@@ -8,4 +8,4 @@ Geometry policy is deliberately local: finite nonnegative bounds, finite origin 
 
 `tests/quartzcore-sdk/Bitmap.swift` passes on native macOS and Darling for delegate/subclass priority, layerWillDraw configuration, integer/fractional bounds and scales, CTM and rounded clip, alpha/pixels, zero bounds and captured-image lifetime. Build normally for native comparison, or add `-D POMLET_CALAYER_OWNED_CONTENTS` for Darling to check the owned public CGImage contents after clearing the layer and the minimum-pixel underflow case. Native Core Animation uses private contents objects; the native fixture never casts those to CGImage.
 
-The old lifecycle/preparation provider fails with zero bitmap callbacks. Actual Word715 created an O2Image text tile after drawing and cleared its dirty flag; the complete editor screenshot remained mostly black, so this does not claim that document visuals are complete.
+A provider without the fallback fails with zero bitmap callbacks.

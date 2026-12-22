@@ -34,7 +34,7 @@ Also provision these files from the matching Apple toolchain's
 
 The tested Linux compiler is compatible with the SDK's textual Apple Swift
 interfaces. Keep the compiler, SDK and support archive together when provisioning
-another machine. The support archive used here is 61,440 bytes.
+another machine.
 
 Use a scratch local linker obtained through `nix shell nixpkgs#llvmPackages_21.lld`;
 verify `ld64.lld --version` reports 21.1.8. The tested store executable is
@@ -119,20 +119,13 @@ For a C fixture linked with the bundled Linux Clang, use
 
 ## Runnable evidence
 
-The Linux compiler emitted `libPomletCrossFrameworks.dylib`, importing Foundation,
-Dispatch and ObjectiveC with genuine Swift metadata and an NSObject subclass.
-Linux Clang emitted `LoadProbe`, which loads the dylib and calls its exported
-probe in Darling. The probe checks synthesized Equatable, String/Date storage,
-Objective-C selector dispatch and `DispatchQueue.sync`.
-
-Darling printed
+A Linux-compiled `libPomletCrossFrameworks.dylib` imported Foundation, Dispatch
+and ObjectiveC with genuine Swift metadata and an NSObject subclass. A
+Linux-Clang-compiled `LoadProbe` loaded the dylib in Darling and called its
+exported probe, which checks synthesized Equatable, String/Date storage,
+Objective-C selector dispatch and `DispatchQueue.sync`. Darling printed
 `LINUX CROSS DARWIN METADATA FOUNDATION OBJC DISPATCH LOAD PASS`
-and exited zero. This used the current compatibility provider set and flat
-namespace configuration; it proves this toolchain can produce working Darwin
-Swift code in the existing runtime, rather than complete SDK implementation.
-
-Evidence artifacts remain under `/tmp/pomlet-session-linux-swift-toolchain`:
-`Frameworks.swift`, `LoadProbe.c`, `libPomletCrossFrameworks.dylib`, `LoadProbe`,
-`run-probe.sh`, successful compile/link logs and `SHA256SUMS`. The dylib SHA256 is
-`c63d82b6f9a43b2b8215b9c52ae8aebc3ffa6ef9af8c16bd61ff6abe67481d18`.
-The runtime log is the owned Darling prefix's `linux-toolchain-load.log`.
+and exited zero. The probe sources are not in the repository. This used the
+current compatibility provider set and flat namespace configuration; it proves
+this toolchain can produce working Darwin Swift code in the existing runtime,
+rather than complete SDK implementation.

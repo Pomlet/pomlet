@@ -6,4 +6,4 @@ Interaction shapes wrap the retained native child in a container whose hitTest c
 
 The container supplies no clipping or drawing hooks. The owned test renders the child into an offscreen bitmap and verifies that rounded corners rejected by hit-testing remain visibly opaque. It also checks rectangle/rounded/uneven geometry, ring holes, noninteraction flags, translated and flipped parents, nonzero bounds, hidden views, child updates/dismantling and captured shape ownership. The SDK test checks native layouts, flags, copies, shape ownership and both opaque-return APIs with hosting updates. Native SDK and isolated HEAD-owned probes pass.
 
-Drag previews, context menus, hover, focus and accessibility flags are retained, but their separate event/rendering backends are not implemented by this change. This does not establish gesture delivery or a usable Word document.
+Drag previews, context menus, hover, focus and accessibility flags are retained, but their separate event/rendering backends are not implemented by this change. Gesture delivery is not established by this change.

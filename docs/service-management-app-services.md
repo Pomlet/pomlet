@@ -1,10 +1,10 @@
 # SMAppService compatibility boundary
 
-Word for Mac 16.113.4 imports `SMAppService` from its mso99 framework. Without
-this class the loader aborts before creating a window. The existing C
-ServiceManagement API does not supply the Objective-C class.
+Applications that import the `SMAppService` class fail to load when it is
+missing, before creating a window. The existing C ServiceManagement API does not
+supply the Objective-C class.
 
-The class now represents main-application, login-item, agent and daemon service
+The class represents main-application, login-item, agent and daemon service
 identities. Login items are matched by bundle identifier; plist names are
 restricted to basenames. The main application identity is stable. A helper
 present in the application bundle reports NotRegistered; an absent helper
@@ -21,6 +21,5 @@ The framework CMake target includes the implementation and Foundation dependency
 `tests/servicemanagement-sdk/SMAppService.m` uses genuine Apple SDK declarations
 but asserts this Darling-specific unsupported-backend behavior. **Do not run it
 against native ServiceManagement**, where registration can have real effects.
-The builder rejects native verify mode. The actual SDK-built client aborts on
-the old provider's missing SMAppServiceErrorDomain and passes with the candidate,
-including status, error codes, null outputs and single asynchronous completion.
+The SDK-built client aborts on the old provider's missing
+SMAppServiceErrorDomain and passes with the current one, including status, error codes, null outputs and single asynchronous completion.

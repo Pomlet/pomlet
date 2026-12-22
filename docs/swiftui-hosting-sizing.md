@@ -20,39 +20,12 @@ The native public SDK control reports:
 - A representable with intrinsic size 73-by-19 reports 73-by-19 for zero, 73-by-23 for 17-by-23, and 525-by-943 for 525-by-943.
 - `EmptyView` exposes ideal 10-by-10 and preserves the explicit offered size.
 
-Word774's pinned read-only policy snapshot identified an actual authored `minWidth = 1064` and `minHeight = 810` at its first 525-to-1064 popup expansion. A reversible compositor resize to 1064-by-850 brought that wrapper back to x=0; after asynchronous repaint the popup used the whole surface. This excludes a Text wrapping clamp as the explanation for that first expansion. It does not prove editing, saving, or complete popup behavior.
+An authored flexible frame with `minWidth = 1064` and `minHeight = 810` inside a window tiled to 525 pixels overflows its root; resizing the window to 1064-by-850 places that wrapper at x=0. Exposing the sizing measurement does not by itself propagate the minimum to an enclosing scroll view or window.
 
 Build the unchanged public SDK fixture with:
 
 ```nu
-./tools/build-hosting-sizing-test /tmp/pomlet-hosting-sizing
+./tools/build-hosting-sizing-test OUTPUT
 ```
 
-The exact managed SDK fixture passed on native macOS. Previous-provider and candidate-provider Darling gates are pending in the review package. Provider promotion and real Word verification are separate steps.
-
-The unchanged public SDK fixture passes natively and on the candidate provider
-(14e4223d). The previous provider (edb23354) fails before main because the exact
-public sizeThatFits dispatch thunk is absent. The candidate preserves all 3795
-previous export names/flags and adds 12 hosting sizing API exports. The existing
-hosting-root flag/order/opaque bitmap and content-shape group geometry/identity
-fixtures also pass unchanged against this candidate. Real Word verification
-remains pending at this API checkpoint.
-
-## Word775 checkpoint
-
-The promoted 14e4223d provider launched the owned Word 16.113.26091740 document
-and marketing popup on DISPLAY=:0 in the pomlet workspace. The upright document
-paragraph remains visible; no uncaught exception was observed. The enclosing
-popup still tiles to 525 pixels, and an explicit compositor resize to 1064x850
-again centers its headline/card. The API correction does not automatically
-propagate a minimum through Word's scroll view/window. The popup remains
-incomplete and editing/save/reopen remain unproven. The owned document is
-unchanged (918 bytes, SHA256 f090ffdd34278b0b7c899dd6b4c7d94c798d0a9120ab4cb1a3c8bcc62b3ecedc).
-
-The bounded asset observer completed with 59 original fallbacks, 32 copies,
-three representation selections and no read errors/retirements; the parent's
-SIGINT cleanly detached it. Actual resource/bundle digests identify the initial
-missing source representation as a 20x20 GA8 atlas-linked catalog rendition,
-whose 156x156 atlas uses compression 11. Existing libcar lacks that link/codec
-support; decoded pixels and whole-ribbon attribution remain unproven. The
-later two selections use generated caches, not nil representations.
+The fixture passes on native macOS and on Darling. A provider without this change fails before `main` because the public `sizeThatFits(in:)` dispatch thunk is absent.

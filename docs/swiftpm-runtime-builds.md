@@ -15,20 +15,15 @@ The implementation is grouped by responsibility under AppIntents/src/SwiftUI.
 The module name and public frozen layouts remain unchanged. Shared implementation
 helpers are internal; local implementation members retain private access.
 
-## Pinned Linux cross-build
+## Linux cross-build
 
-The toolchain named context supplies Linux Swift6.2.4, macOS26.2 SDK and separate
-Darwin Swift resources. The base image supplies native Darwin libtool; a separate
-named context supplies the verified Darwin-capable ld64. The package's macOS14
-platform declaration does not itself select that cross toolchain. In that image,
-testing defaults to Debug; SwiftPM supplies `-Onone`, `-DDEBUG`, debug symbols
-and testability. The SDK and resource flags remain explicit:
-
-```nu
-with-env { LIBTOOL: "/usr/bin/llvm-libtool-darwin-18" } {
-    /toolchain/toolchain/usr/bin/swift-build --package-path /src/src/frameworks/AppIntents --product PomletSwiftUIRuntime --scratch-path /cache/providers --jobs 2 -c debug --disable-index-store --sdk /toolchain/MacOSX26.2.sdk --triple x86_64-apple-macosx14.0 -Xswiftc -resource-dir -Xswiftc /toolchain/darwin-resource -Xswiftc -use-ld=/opt/pomlet-toolchain/ld64.lld -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker 26.2
-}
-```
+`tools/build-swiftui-runtime` cross-builds with Linux Swift 6.2.4, the macOS 26.2
+SDK, separate Darwin Swift resources and a Darwin-capable ld64; see
+[Darwin Swift builds](darwin-swift-builds.md) for the inputs and
+[Linux toolchain setup](linux-darwin-swift-toolchain.md) for their layout. The
+package's macOS 14 platform declaration does not itself select that cross
+toolchain. Debug is the default; SwiftPM supplies `-Onone`, `-DDEBUG`, debug
+symbols and testability.
 
 SwiftUI uses normal Debug per-file incremental compilation. A private empty
 `SwiftUICore` package target satisfies the pinned AppKit SDK's unused transitive
@@ -38,26 +33,14 @@ or put on genuine SDK clients' import paths. The macOS26.2 AppKit interface impo
 SwiftUICore without referring to its declarations; changing SDK versions requires
 reviewing that assumption again. Original SDK files are unchanged.
 
-On the constrained two-core/3GiB builder, a forced unchanged package run took
-0.34 seconds and compiled nothing. An equivalent body edit in Animation.swift
-took 2.25 seconds: only its object changed, with all other 22 objects reused. A
-public frozen layout change rebuilt the affected dependent files (6.59 seconds).
-Foundation was reused. Final production settings build successfully, preserve
-all 4,675 SwiftUI and 1,834 Foundation exports/flags, introduce no SwiftUICore
-runtime dependency, and pass six unchanged genuine SDK controls in Darling.
-These checks do not establish a usable Word window or complete application support.
+An unchanged rerun compiles nothing. A function-body edit recompiles only its
+file; a public frozen layout change rebuilds the files that depend on it. Neither
+rebuilds Foundation. Production settings keep the baseline SwiftUI and Foundation
+exports and flags and add no SwiftUICore runtime dependency.
 
-Release must be selected explicitly (`swift build -c release`, or container build
-argument `POMLET_SWIFT_CONFIGURATION=release`); no `-Onone` override is applied to
-that configuration.
-
-A rootless container build can use a locked named `RUN --mount=type=cache` at
-`/cache/providers`, with ownership matching the image user. The current image uses
-UID/GID1111. Compiler/SDK inputs stay in the pinned immutable image/named context;
-source changes rerun SwiftPM against the persisted dependency graph. Use separate
-cache namespaces for a different compiler/SDK image and for genuine SDK clients.
-No host build directory bind mount or complete image rebuild is required for
-each Swift source change.
+Release must be selected explicitly (`swift build -c release`, or
+`POMLET_SWIFT_CONFIGURATION=release`); no `-Onone` override is applied to that
+configuration.
 
 ## Interface boundary and required checks
 
@@ -84,49 +67,11 @@ Foundation source changes must rebuild that dependency and affected consumer.
 The canonical source layout and these no-op/invalidation gates are separate from
 compiler-configuration experiments on copied scratch sources.
 
-## Rootless cached container build
-
-`tools/containers/SwiftUI.Containerfile` uses the repository root as its source
-context and copies only these packages, their source/header inputs and modulemap.
-The toolchain and linker are named read-only inputs; no compiler or SDK binary is
-committed. The provisioned toolchain context contains `toolchain/`,
-`MacOSX26.2.sdk/`, and `darwin-resource/`; the linker context contains the verified
-Darwin-capable `ld64.lld`. Its Nix runtime must be available read-only during RUN.
-
-For the current session's provisioned inputs, from the repository root:
-
-```nu
-podman build --pull=never --network=none --cpuset-cpus=0-1 --cpus=2 --memory=3g --memory-swap=3g --volume /nix/store:/nix/store:ro --build-context toolchain=/tmp/pomlet-session-linux-swift-toolchain --build-context darwin-linker=/tmp/pomlet-session-build-speed796/linker --file tools/containers/SwiftUI.Containerfile --target artifacts --tag localhost/pomlet-swiftpm-artifacts .
-```
-
-The base image is preinstalled; `--pull=never` and `--network=none` keep the build
-offline. The linker path above is disposable session provisioning, not a new
-repository dependency. Select a different `POMLET_SWIFT_CACHE` build argument when
-the immutable compiler/SDK image changes. For a real incremental no-op check,
-repeat with `--build-arg POMLET_BUILD_CHECK=second` so RUN executes SwiftPM again
-while its locked cache remains; image-layer reuse alone is not that proof.
-
-The `artifacts` stage contains only two dylibs and is not a runnable image. They
-can be copied from a stopped container without executing it:
-
-```nu
-let artifact = (podman create localhost/pomlet-swiftpm-artifacts /bin/true | str trim)
-mkdir debbuild/compat
-podman cp $"($artifact):/pomlet-artifacts/." debbuild/compat
-podman rm $artifact
-```
-
-Do not start that artifact container. Extraction is separate from installation;
-these commands do not replace canonical providers or launch the application.
-The Containerfile passed a forced no-op rerun (SwiftPM: 0.30 seconds). Unchanged
-SDK controls also passed against the providers built from this source layout.
-
 ## Normal provider and fixture commands
 
 `tools/build-swiftui-runtime` defaults to building the Debug package product once, reusing SwiftPM outputs.
 `POMLET_SWIFT_CONFIGURATION=release` explicitly selects Release.
-`POMLET_SWIFT_SCRATCH_PATH` chooses the native package cache; the container recipe
-sets it to its named cache mount. Its build uses the same normal entrypoint.
+`POMLET_SWIFT_SCRATCH_PATH` chooses the native package cache.
 
 `POMLET_SWIFT_MODE=build-tests` explicitly builds all fixtures; `verify` additionally
 runs them on macOS. Trailing native product names select controls in any mode:
@@ -158,5 +103,5 @@ Shared assertions live once in `tests/swiftui-shared`; their conditional import
 selects the owned test module or Apple SDK SwiftUI. SDK controls still compile
 directly without owned module search paths and receive `POMLET_SWIFTUI_SDK`.
 Selected private/public owned controls and the shared SDK control are separate
-runtime checks, not a claim that all fixtures or Word itself work. No coverage
+runtime checks, not a claim that all fixtures or applications work. No coverage
 instrumentation is enabled.

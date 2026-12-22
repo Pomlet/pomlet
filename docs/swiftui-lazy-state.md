@@ -14,8 +14,8 @@ Apps built with it import these symbols:
 - the type's metadata, and the nested `Storage` enum's metadata and `value` case
 
 Apps inline the type: it is frozen, starts with the `Storage` enum, and apps
-write `.value(_)` into it themselves. Word 16.115 also checks at runtime that
-`MemoryLayout<LazyState<Int>>.size == 24` and traps otherwise, so a
+write `.value(_)` into it themselves. Shipping apps also check at runtime that
+`MemoryLayout<LazyState<Int>>.size == 24` and trap otherwise, so a
 pointer-sized field follows the storage. Its role in Apple's type is unknown;
 ours keeps it nil.
 
@@ -27,8 +27,8 @@ copies share a single value box.
 `with-env {POMLET_SWIFT_MODE: build-tests} { tools/build-swiftui-runtime OUTPUT LazyState-test }`
 builds the fixture. It checks single lazy evaluation, shared copies, the
 binding, a write that skips evaluation, a stored value, and the 24-byte size.
-The last two checks need an extracted macOS SDK and have not run yet; Word
-16.115 gets past its size check.
+The last two checks need an extracted macOS SDK; a shipping app's runtime size
+check passes with this layout.
 
 Sources:
 

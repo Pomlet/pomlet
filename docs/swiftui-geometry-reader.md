@@ -13,7 +13,7 @@ bounds and placed at the container's top leading origin.
 
 The previous eager HostingContent expansion evaluated the geometry closure once.
 An owned pre-change fixture initialized640x480 and, after host resize580x672,
-retained a child at(-30,96,640,480), reproducing Word's stale inner boundary.
+retained a child at(-30,96,640,480), a stale inner boundary.
 The retained implementation passes proposal/resize cases including1064x810/943,
 identity/coordinator reuse, unchanged-bounds deduplication, red-to-blue environment
 updates, cleanup and closure ARC.
@@ -26,8 +26,7 @@ A one-shot construction update previously produced created2/dismantled1, and now
 produces created1/dismantled0 with the latest value before one final cleanup.
 
 This scope updates geometry size. GeometryProxy's existing safe-area/coordinate
-behavior is unchanged. App-declared minimum sizes are preserved, including Word's
-1064x810 requirement; the reader does not clamp them to a tiled window.
+behavior is unchanged. App-declared minimum sizes such as 1064x810 are
+preserved; the reader does not clamp them to a tiled window.
 Native callback counts/timing are not asserted: initial update can evaluate zero
 bounds before its first allocation, then resize evaluates the actual bounds.
-Actual Word deployment remains a separate runtime gate.

@@ -17,19 +17,19 @@ failure, restores the limit, verifies `-1` and positive `EAGAIN`, then verifies
 another successful fork. It creates no documents and requires execution in a
 separate disposable Darling process.
 
-Actual x86_64 Darling results: baseline returned `-35` with errno `0`; the
-candidate returned `-1` with errno `35` (`EAGAIN`) and passed success/recovery.
-The full candidate kernel loaded with UUID
-`29007328-BBF3-3A00-9375-AFD22D68C7C9`. Both i386 and x86_64 assembly slices were
-compiled and their error conversion/child branches inspected in the fat object.
-i386 runtime execution and native macOS comparison were not performed.
+On x86_64 Darling the previous wrapper returns `-35` with errno `0`; the fixed
+wrapper returns `-1` with errno `35` (`EAGAIN`) and passes success/recovery. Both
+i386 and x86_64 assembly slices compile. i386 runtime execution and native macOS
+comparison have not been performed.
 
-Only `libsyscall/custom/__fork.S` is the tracked source for this wrapper. Existing
-syscall generation copies that custom source to generated `___fork.S` files.
+Only `src/external/xnu/libsyscall/custom/__fork.S` is the tracked source for this
+wrapper. Existing syscall generation copies that custom source to generated
+`___fork.S` files such as `gen/bsdsyscalls/___fork.S`.
 Refresh the generated source used by the build before rebuilding its object;
 generated copies should not become separate handwritten fixes.
 
 This control exercises the kernel wrapper and the actual syscall provider.
 Client libSystem atfork handlers used by public libc `fork()` are a separate
-execution path. Normal public forks were exercised by the FSRef concurrency
-control; their forced resource-failure behavior is not established here.
+execution path. Normal public forks are exercised by the FSRef concurrency
+control (`tests/core-services/FSRefFork.c`); their forced resource-failure
+behavior is not established here.

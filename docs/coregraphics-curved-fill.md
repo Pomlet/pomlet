@@ -21,7 +21,7 @@ controls, including loops, cusps, collinear reversal, implicit closes, even-odd
 holes, quadratic curves, affine transforms, combined fill/stroke, large geometry,
 and empty paths. Native macOS 26.3.1 and Darling pass. Six dashed-stroke bitmap
 checksums match the previous Darling provider exactly. Six existing clipping and
-mask regressions also pass with the new provider.
+mask regressions also pass.
 
 Pixel identity is not claimed. Against a 4096-segment polygon reference, the new
 Darling fixture has maximum channel error 8/255 and worst integrated alpha error
@@ -29,13 +29,9 @@ Darling fixture has maximum channel error 8/255 and worst integrated alpha error
 and polygon antialiasing differ more, especially on tiny shapes. The fixture checks
 both image-wide error and foreground-relative error.
 
-For optional CPU timing, run `CurvedFill-sdk-test --benchmark 1000`. An isolated
-Debug provider comparison measured 1.485 to 0.340 CPU seconds for reused CGPath
-fills, and 1.466 to 0.297 seconds when rebuilding the CGPath. These 4.4–4.9x
-results concern the tested fill calls, not the whole application.
+For optional CPU timing, run `CurvedFill-sdk-test --benchmark 1000`. A Debug
+provider comparison measured 1.485 to 0.340 CPU seconds for reused CGPath fills,
+and 1.466 to 0.297 seconds when rebuilding the CGPath. These 4.4–4.9x results
+concern the tested fill calls, not whole-application performance.
 
-Word 16.113.4 runs with the candidate. A four-resize check sampled 111 pairs of
-window strips over 13.12 seconds and consumed 4.89 Word CPU seconds. Transient black
-strips persisted; layout, responsiveness, input, editing, save, and reopen still
-require real workflow verification. Do not treat this optimization as a complete
-resize repair. Evidence is in `/tmp/pomlet-session-layer-render829`.
+This optimization is not a complete live-resize repair.

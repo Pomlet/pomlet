@@ -8,8 +8,16 @@ Native CALayer bitmap rows are normalized vertically once to the bottom-first gl
 
 ## Results
 
-The final native bitmap control passed all cases. Private QuartzCore f8d6f573bffc passed the same pixel scene through CGL. Its target-only partial-stroke control also verified NSInvalidArgumentException before framebuffer modification. Native partial stroke rendering exists, but trimming is not implemented in this slice; rejection is not native rendering parity.
+The native bitmap control passes all cases, and Darling's renderer passes the
+same pixel scene through CGL. Its target-only partial-stroke control verifies
+NSInvalidArgumentException before framebuffer modification. Native partial
+stroke rendering exists, but trimming is not implemented; rejection is not
+native rendering parity.
 
-Canonical 4b73 baseline failed at the CAShapeLayer.path getter before painting. Cached LayerFlip SDK and 16-case owned layer-flip pixel controls passed with the private candidate, including fractional dimensions and nonzero bounds origins. Loader records confirm the candidate provider. No deployment or actual Word caret/selection result is claimed here.
+The previous QuartzCore failed at the CAShapeLayer.path getter before painting.
+The LayerFlip SDK and 16-case owned layer-flip pixel controls also pass,
+including fractional dimensions and nonzero bounds origins.
 
-An earlier native test expected CGL row orientation directly and failed; the final run supersedes that readback assumption. A target attempt without display bootstrap returned CGL unavailable before rendering, and an unnecessary addUpdateRect hint exposed a preexisting missing selector. The final renderer path uses the approved non-UI bootstrap and supported begin/render/end calls; it does not add either missing API to production.
+The Darling control requires the non-UI NSApplication display bootstrap;
+without it CGL is unavailable. It uses only begin/render/end; CARenderer
+`addUpdateRect:` is missing on Darling and is not added.

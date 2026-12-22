@@ -24,20 +24,19 @@ The owned CALayerContext fixture proves the actual context path: a child created
 by the root callback receives a texture ID before drawing, its image uploads
 once, the resulting pixel is red, and a clean second frame does not repeat the
 callbacks or upload. A delegate supplying no contents runs once per context
-frame even though it remains dirty. Lifecycle-only QuartzCore fails with exit21
-before preparation; the candidate passes. Actual Word714 also advances from
-undisplayed AS layers to a new 612x25 text tile with a real drawLayer delegate.
+frame even though it remains dirty. QuartzCore without this preparation fails
+with exit 21; the corrected one passes.
 
 ## Running the fixtures
 
-ContextPreparation.m is an owned private-API test. Compile it with the genuine
+`tests/quartzcore/ContextPreparation.m` is an owned private-API test. Compile it with the genuine
 CALayerContext.h and CGSubWindow.h from the repository, the rebuilt QuartzCore
 library, and the Foundation, CoreGraphics, QuartzCore, OpenGL and AppKit frameworks.
 It initializes NSApplication to register Darling's native EGL display but creates
 no application window. It owns and deletes its offscreen GL framebuffer and
 renderbuffer before releasing the context.
 
-NativeRendererPreparation.m uses public APIs only and runs on macOS with the
+`tests/quartzcore/NativeRendererPreparation.m` uses public APIs only and runs on macOS with the
 Foundation, CoreGraphics, QuartzCore and OpenGL frameworks. CGL must be available.
 
 ## Remaining renderer gaps

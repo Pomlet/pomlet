@@ -7,10 +7,10 @@ its return, while preserving the asynchronous queue and capture ownership.
 The change does not bypass coordination or fabricate grants.
 
 Darling uses the real `com.apple.FileCoordination` service. A reachable service
-must grant the intent and acknowledge completion. The owned runtime originally
-lacked `/private/var/tmp`, so launchd could not create its control socket and
-the installed service was unregistered. The separate launcher prerequisite
-ensures that directory is usable for new and prepopulated prefixes. Existing
+must grant the intent and acknowledge completion. A prefix lacking
+`/private/var/tmp` prevents launchd from creating its control socket, leaving the
+installed service unregistered; the launcher now ensures that directory
+(`darling-prefix-temporary-directory.md`). Existing
 runtime service registration still needs the normal launchd job-loading path.
 
 `tools/build-foundation-file-coordination-tests` builds public SDK fixtures
@@ -25,7 +25,7 @@ pool drain and capture destruction afterward.
 Failure propagation and the existing synchronous NSError out-parameter
 ownership issue are separate work; this patch leaves those paths unchanged.
 
-The genuine native and Darling synchronous and asynchronous controls pass.
+The native and Darling synchronous and asynchronous controls pass.
 The asynchronous lifetime gate drains its waiting pool before checking capture
 destruction: Darling's wait implementation creates an autoreleased operation
 snapshot that legitimately retains the operation until that pool drains.

@@ -17,7 +17,6 @@ to exercise the float span reader. It does not test a float bitmap destination.
 Pattern transforms and nonzero bounds remain outside this correction. CMYK
 expectations follow the existing device conversion, not ColorSync profiles.
 
-The prior alpha-copy provider fails both fidelity modes. The corrected provider
-passes all 72 combinations and the existing controls in Darling. Both Mach-O
-architectures retain the same exports and dependencies. This isolated result
-does not prove Word's resize or input behavior.
+The previous provider fails both fidelity modes. The corrected provider passes
+all 72 combinations and the existing controls in Darling. Both Mach-O
+architectures retain the same exports and dependencies.

@@ -24,8 +24,8 @@ field identity, child representation changes, plain class-backed source identity
 teardown cancellation, background delivery and accepted queued work after teardown.
 The owned implementation and native SDK lifecycle tests pass on Mac. Native SDK mode
 omits NSTextField inspection because Apple's renderer does not expose that class;
-the Darling SDK client retains those checks and passed in run 530.
+the Darling SDK client retains those checks and passes.
 
 Remaining work includes complete graph dependency tracking and broader publisher
-comparison semantics. The notification provider implements Word's legacy Combine
+comparison semantics. The notification provider implements the legacy Combine
 extension namespace; the newer Foundation extension namespace remains separate work.

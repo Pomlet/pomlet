@@ -16,7 +16,7 @@ getter does not claim parity for those transitional states.
 
 `just test StackHiddenState` runs the shared fixture.
 Its helper runs actual constraint and layout passes and asserts clean flags
-before each mutation. Native and candidate controls cover changed arranged
+before each mutation. Native and Darling controls cover changed arranged
 children (constraintsYES/layoutNO), unchanged values and ordinary children
 (NO/NO), detachesNO (NO/NO), retained snapshots and external removal. All tests
 are unshown. Visibility-priority callback tests separately verify that explicit
@@ -25,8 +25,8 @@ application invalidations survive the setter's target guard.
 The earlier fixture assigned NO to the pending setters to clear them. Native
 setters ignore NO, so those assertions ran with unsettled flags and did not
 prove that unchanged/ordinary-child assignments invalidate layout. The revised
-fixture and implementation supersede that inference; the pre-fix candidate
-fails the settled layout assertion.
+fixture and implementation supersede that inference; the previous
+implementation fails the settled layout assertion.
 
 Generator integration is separate. Native detachesYES excludes hidden members
 from visible chains but preserves their intrinsic dimensions and emits two soft

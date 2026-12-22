@@ -8,8 +8,8 @@ native SDK observation; callers can request layout or explicitly adjust.
 
 The SDK regression proves insertion is deferred, initial dirty state, root then
 child layout ordering, later insertion, and zero-sized roots recovering after
-growth in both orientations. Native and target pass; the prior target fails
-the untouched-pane insertion assertion.
+growth in both orientations. Native and Darling pass; an implementation that
+adjusts on insertion fails the untouched-pane insertion assertion.
 
 This feature depends on the independently tested finite zero-pane allocation.
 It preserves the existing resizeSubviewsWithOldSize delegate path. Decoder-time
@@ -17,4 +17,4 @@ adjustment and native divider-style thickness differences are not changed here.
 
 Build with:
 
-    tools/darwin-swiftc -parse-as-library tests/appkit/DeferredSplitLayout.swift -o /tmp/DeferredSplitLayout-sdk-test
+    tools/darwin-swiftc -parse-as-library tests/appkit/DeferredSplitLayout.swift -o OUTPUT_DIRECTORY/DeferredSplitLayout-sdk-test
