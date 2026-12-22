@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Install Pomlet in a clean container of a distribution the way its users do, with install.sh from
 # the release assets in ASSETS (dist/release.sh), as a user with sudo, then run `sw_vers` in the
-# new prefix. Containers are privileged, so Darling can create its user namespace inside them.
+# new prefix. Containers are privileged, so Darling can create its user namespace inside them, and
+# their image is removed afterwards.
 # For nix the flake is this checkout's HEAD and the Darling archive comes from ASSETS.
 # Usage: tools/test-dist debian|ubuntu|fedora|opensuse|arch|silverblue|nix ASSETS
 set -euo pipefail
@@ -64,10 +65,10 @@ if [ "$distro" = nix ]; then
     flake=$(mktemp -d)
     trap 'rm -rf "$flake"' EXIT
     git -C "$root" archive HEAD | tar -x -C "$flake"
-    podman run --rm --privileged --cpuset-cpus="$cpus" -v "$assets:/assets:ro" -v "$flake:/flake:ro" "$image" \
+    podman run --rm --rmi --privileged --cpuset-cpus="$cpus" -v "$assets:/assets:ro" -v "$flake:/flake:ro" "$image" \
         sh -ec "$prepare
         $check"
 else
-    podman run --rm --privileged --cpuset-cpus="$cpus" -v "$assets:/assets:ro" "$image" bash -ec "$prepare
+    podman run --rm --rmi --privileged --cpuset-cpus="$cpus" -v "$assets:/assets:ro" "$image" bash -ec "$prepare
         sudo -iu tester bash -ec '$check'"
 fi

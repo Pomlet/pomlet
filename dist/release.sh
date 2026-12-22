@@ -17,7 +17,7 @@ sh dist/darling/pack.sh "$build" "$output" >/dev/null
 version=$(basename "${native##* }" .tar.gz | sed 's/^pomlet-native-//')
 
 container() {
-    podman run --rm --cpuset-cpus="$cpus" -v "$root/dist:/dist:ro" -v "$output:/out" \
+    podman run --rm --rmi --cpuset-cpus="$cpus" -v "$root/dist:/dist:ro" -v "$output:/out" \
         -e VERSION="$version" "$1" bash -ec "$2" > "$output/$3.log" 2>&1 ||
         { tail -30 "$output/$3.log"; exit 1; }
 }
