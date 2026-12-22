@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Build a distribution package from the native source tarball in a clean container, install it in
+# another and check the installed launcher and helpers.
+# With RUNTIME_ARCHIVE naming a saved runtime image, it also sets up the container runtime with
+# the installed launcher.
+# Containers run on cores 0 and 1.
+# Usage: tools/test-dist arch|debian|ubuntu|fedora|gentoo TARBALL OUTPUT
+set -euo pipefail
+
+distro=$1
+tarball=$(realpath "$2")
+out=$(realpath -m "$3")/$distro
+dist=$(realpath "$(dirname "$0")/../dist")
+sum=$(sha256sum "$tarball" | cut -d' ' -f1)
+rm -rf "$out"
+mkdir -p "$out"
+
+case $distro in
+arch)
+    image=docker.io/library/archlinux:latest
+    build="pacman -Syu --noconfirm --needed base-devel sudo
+        useradd -m builder
+        echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+        install -d -o builder /work
+        cp /dist/arch/PKGBUILD /work
+        sed -i \"s/^sha256sums=.*/sha256sums=('$sum')/\" /work/PKGBUILD
+        install -o builder /src/$(basename "$tarball") /work
+        cd /work
+        sudo -u builder makepkg -s --noconfirm
+        cp /work/*.pkg.tar.zst /out"
+    install="pacman -Syu --noconfirm && pacman -U --noconfirm /out/pomlet-[0-9]*.pkg.tar.zst"
+    ;;
+debian | ubuntu)
+    image=docker.io/library/debian:trixie
+    [ "$distro" = ubuntu ] && image=docker.io/library/ubuntu:26.04
+    build="apt-get update && apt-get install -y --no-install-recommends build-essential devscripts equivs
+        mkdir /work && tar -xzf /src/$(basename "$tarball") -C /work
+        cd /work/pomlet-native-*
+        cp -r /dist/debian debian
+        mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' debian/control
+        dpkg-buildpackage -b -us -uc
+        cp ../pomlet_*.deb /out"
+    install="apt-get update && apt-get install -y /out/pomlet_*.deb"
+    ;;
+fedora)
+    image=registry.fedoraproject.org/fedora:latest
+    build="dnf install -y rpm-build 'dnf-command(builddep)'
+        dnf builddep -y /dist/rpm/pomlet.spec
+        rpmbuild -bb --define '_sourcedir /src' --define '_rpmdir /work' /dist/rpm/pomlet.spec
+        cp /work/x86_64/pomlet-[0-9]*.rpm /out"
+    install="dnf install -y /out/pomlet-*.rpm"
+    ;;
+gentoo)
+    image=docker.io/gentoo/stage3:latest
+    gentoo_setup="emerge-webrsync -q
+        eselect profile set default/linux/amd64/23.0/desktop
+        mkdir -p /etc/portage/repos.conf /var/cache/distfiles
+        printf '[pomlet]\nlocation = /var/db/repos/pomlet\n' > /etc/portage/repos.conf/pomlet.conf
+        cp -r /dist/gentoo /var/db/repos/pomlet
+        cp /src/$(basename "$tarball") /var/cache/distfiles
+        ebuild /var/db/repos/pomlet/app-emulation/pomlet/pomlet-0.1.0.ebuild manifest
+        mkdir -p /etc/portage/package.accept_keywords
+        echo 'app-emulation/pomlet ~amd64' > /etc/portage/package.accept_keywords/pomlet
+        export FEATURES='getbinpkg -ipc-sandbox -network-sandbox -pid-sandbox' MAKEOPTS=-j2"
+    build="$gentoo_setup
+        emerge --buildpkg --usepkg --autounmask=y --autounmask-continue --quiet-build app-emulation/pomlet
+        cp /var/cache/binpkgs/app-emulation/pomlet/*.gpkg.tar /out"
+    install=true
+    ;;
+*)
+    echo "unknown distribution $distro" >&2
+    exit 2
+    ;;
+esac
+
+check='set -e
+pomlet --version
+pomlet --help >/dev/null
+for file in $(command -v pomlet pomlet-keystore pomlet-auth-session) $(find /usr/lib /usr/libexec -path "*pomlet*" -type f 2>/dev/null); do
+    if file "$file" | grep -q ELF && ldd "$file" | grep "not found"; then
+        echo "missing libraries: $file" >&2
+        exit 1
+    fi
+done
+for entry in /usr/share/applications/pomlet-installer.desktop /usr/share/applications/org.pomlet.Authentication.desktop; do
+    desktop-file-validate "$entry"
+done
+test -f /usr/share/dbus-1/services/org.pomlet.Authentication.service
+webview=$(find /usr/lib /usr/libexec -name darling-native-webview -type f | head -1)
+test -n "$webview"
+"$webview" --check-runtime
+echo "pomlet package works"'
+
+runtime=()
+if [ -n "${RUNTIME_ARCHIVE:-}" ]; then
+    runtime=(--privileged --device /dev/fuse -v "$(realpath "$RUNTIME_ARCHIVE"):/runtime.tar:ro")
+    check+='
+mkdir -p /etc/containers
+printf "[storage]\ndriver = \"vfs\"\n" > /etc/containers/storage.conf
+podman load -q -i /runtime.tar
+export XDG_RUNTIME_DIR=/run/user/0 DISPLAY=:0
+mkdir -p "$XDG_RUNTIME_DIR"
+pomlet setup
+pomlet doctor || true
+podman exec pomlet sh -c "test -d /prefix/Applications"
+echo "pomlet setup works"'
+fi
+
+podman run --rm --cpuset-cpus=0,1 -v "$dist:/dist:ro" -v "$(dirname "$tarball"):/src:ro" -v "$out:/out" "$image" bash -ec "$build" > "$out/build.log" 2>&1 \
+    || { tail -40 "$out/build.log"; exit 1; }
+
+if [ "$distro" = gentoo ]; then
+    # Install the built binary package into a second stage3 with dependencies from the binhost.
+    install="$gentoo_setup
+        emerge --usepkg --onlydeps --with-bdeps=n --autounmask=y --autounmask-continue --quiet-build app-emulation/pomlet sys-apps/file
+        mkdir -p /var/cache/binpkgs/app-emulation/pomlet
+        cp /out/*.gpkg.tar /var/cache/binpkgs/app-emulation/pomlet
+        emaint binhost --fix
+        emerge --usepkgonly app-emulation/pomlet"
+fi
+podman run --rm --cpuset-cpus=0,1 "${runtime[@]}" -v "$dist:/dist:ro" -v "$(dirname "$tarball"):/src:ro" -v "$out:/out:ro" "$image" bash -ec "$install
+    command -v file >/dev/null || { (dnf install -y file || apt-get install -y file || pacman -S --noconfirm file) >/dev/null; }
+    $check" > "$out/install.log" 2>&1 || { tail -40 "$out/install.log"; exit 1; }
+tail -3 "$out/install.log"
