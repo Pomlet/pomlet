@@ -22,14 +22,20 @@ pomlet_swift_build_init() {
         POMLET_SWIFT_CLANG=${POMLET_SWIFT_CLANG:-$(xcrun --sdk macosx --find clang)}
         POMLET_DARWIN_SDK=${POMLET_DARWIN_SDK:-$(xcrun --sdk macosx --show-sdk-path)}
     else
-        : "${POMLET_SWIFTC:?Set POMLET_SWIFTC to the provisioned Linux Swift compiler.}"
+        # C and Objective-C clients need only clang (`just fixture-toolchain`); Swift recipes also need swiftc.
+        if [[ -n ${POMLET_SWIFTC:-} || -z ${POMLET_SWIFT_CLANG:-} ]]; then
+            : "${POMLET_SWIFTC:?Set POMLET_SWIFTC to the provisioned Linux Swift compiler, or POMLET_SWIFT_CLANG to clang.}"
+            : "${POMLET_SWIFT_RESOURCE_DIR:?Set POMLET_SWIFT_RESOURCE_DIR to the Darwin Swift resource directory.}"
+            POMLET_SWIFT_CLANG=${POMLET_SWIFT_CLANG:-$(dirname "$POMLET_SWIFTC")/clang}
+        fi
         : "${POMLET_DARWIN_SDK:?Set POMLET_DARWIN_SDK to the extracted macOS SDK.}"
-        : "${POMLET_SWIFT_RESOURCE_DIR:?Set POMLET_SWIFT_RESOURCE_DIR to the Darwin Swift resource directory.}"
         : "${POMLET_DARWIN_LINKER:?Set POMLET_DARWIN_LINKER to the provisioned ld64.lld.}"
-        POMLET_SWIFT_CLANG=${POMLET_SWIFT_CLANG:-$(dirname "$POMLET_SWIFTC")/clang}
     fi
 
-    if [[ ! -x $POMLET_SWIFTC ]]; then echo "Swift compiler is not executable: $POMLET_SWIFTC" >&2; return 1; fi
+    if [[ -n ${POMLET_SWIFTC:-} && ! -x $POMLET_SWIFTC ]]; then
+        echo "Swift compiler is not executable: $POMLET_SWIFTC" >&2
+        return 1
+    fi
     if [[ ! -d $POMLET_DARWIN_SDK ]]; then echo "macOS SDK directory is missing: $POMLET_DARWIN_SDK" >&2; return 1; fi
     if [[ -n ${POMLET_SWIFT_RESOURCE_DIR:-} && ! -d $POMLET_SWIFT_RESOURCE_DIR ]]; then
         echo "Darwin Swift resource directory is missing: $POMLET_SWIFT_RESOURCE_DIR" >&2

@@ -22,7 +22,15 @@ if [[ -n ${POMLET_DARWIN_LINKER:-} ]]; then
                 -Wl,-platform_version,macos,"$POMLET_MACOS_DEPLOYMENT_TARGET","$POMLET_DARWIN_SDK_VERSION")
 fi
 
+# Link every SDK framework the fixture imports, as Xcode's module autolinking would.
+frameworks=(-framework AppKit)
+for name in $(sed -nE 's|^#(import\|include) <([A-Za-z0-9]+)/.*|\2|p' "$source_file" | sort -u); do
+    if [[ $name != AppKit && -d $POMLET_DARWIN_SDK/System/Library/Frameworks/$name.framework ]]; then
+        frameworks+=(-framework "$name")
+    fi
+done
+
 probe="$2/$1-sdk-test"
 pomlet_darwin_clang "${link_flags[@]}" -UNDEBUG -fblocks -fno-objc-arc \
-    "${@:3}" "$source_file" -framework AppKit -o "$probe"
+    "${@:3}" "$source_file" "${frameworks[@]}" -o "$probe"
 pomlet_verify_native "$probe"
