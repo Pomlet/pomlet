@@ -3,6 +3,8 @@
 Pomlet runs macOS applications on Linux.
 It started as a fork of [Darling](https://github.com/darlinghq/darling).
 
+https://github.com/user-attachments/assets/0b242fc6-ccf9-4141-897b-736e81c6555c
+
 ## Status
 
 Tested applications (x86_64):
