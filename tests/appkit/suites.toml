@@ -54,7 +54,7 @@ controls = [
 panels = [
     "AsyncSavePanel", "DocumentSheets", "FilePanelConfirmationCancel", "FilePanelDirectorySnapshot",
     "FilePanelModeReuse", "FilePanelNavigationPolicy", "FilePanelTypes", "ModelessFilePanel", "NewFileSavePanel",
-    "SavePanelCurrentType", "SavePanelFormatControl", "SavePanelLifecycle",
+    "PrintPanelOperation", "SavePanelCurrentType", "SavePanelFormatControl", "SavePanelLifecycle",
 ]
 events = [
     "DefaultEventTimestamps", "EventQueue", "EventWake", "IdleDispatchCadence", "KeyboardAccessPreference",
