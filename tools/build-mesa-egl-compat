@@ -5,6 +5,8 @@ repo_root=$(cd "$(dirname "$0")/.." && pwd)
 mesa_version=26.0.8
 package_version=26.0.8-1ubuntu0.3
 gallium_hash=64c5508bb7167947f932c950d5e2d2c314f631fc3919de82f757c3769758b79f
+# The archive drops superseded sources; the snapshot ci/Runtime.Containerfile installs from keeps them.
+ubuntu_snapshot=20261202T120000Z
 
 if [[ $# != 1 ]]; then
     echo "Usage: $0 fresh-output-directory" >&2
@@ -46,7 +48,7 @@ fetch_archive() {
 
     if [[ ! -f "$archive" ]]; then
         curl --fail --location --retry 2 --connect-timeout 15 --max-time 600 \
-            "https://archive.ubuntu.com/ubuntu/pool/main/m/mesa/$name" -o "$archive"
+            "https://snapshot.ubuntu.com/ubuntu/$ubuntu_snapshot/pool/main/m/mesa/$name" -o "$archive"
     fi
     local actual_hash
     actual_hash=$(sha256sum "$archive")
