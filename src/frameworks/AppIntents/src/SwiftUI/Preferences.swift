@@ -50,3 +50,57 @@ public extension View {
         modifier(_PreferenceActionModifier<Key>(action: action))
     }
 }
+
+@frozen public struct _AnchorWritingModifier<AnchorValue, Key: PreferenceKey>: ViewModifier {
+    public var anchor: Anchor<AnchorValue>.Source
+    public var transform: (Anchor<AnchorValue>) -> Key.Value
+
+    @inlinable public init(anchor: Anchor<AnchorValue>.Source, transform: @escaping (Anchor<AnchorValue>) -> Key.Value) {
+        self.anchor = anchor
+        self.transform = transform
+    }
+
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+// Readers of a preference see its default value, so the overlay is built from Key.defaultValue.
+@frozen public struct _OverlayPreferenceModifier<Key: PreferenceKey, Overlay: View>: ViewModifier {
+    public var transform: (Key.Value) -> Overlay
+    public var alignment: Alignment
+
+    @inlinable public init(alignment: Alignment, transform: @escaping (Key.Value) -> Overlay) {
+        self.transform = transform
+        self.alignment = alignment
+    }
+
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
+extension _OverlayPreferenceModifier: HostedViewModifier {
+    internal func hostingContent<Content: View>(_ content: Content) -> any View {
+        NativeLayersContent(primary: content, secondary: transform(Key.defaultValue), isOverlay: true, alignment: alignment)
+    }
+}
+
+public struct PreferredColorSchemeKey: PreferenceKey {
+    public typealias Value = ColorScheme?
+    public static var defaultValue: ColorScheme? { nil }
+
+    public static func reduce(value: inout ColorScheme?, nextValue: () -> ColorScheme?) {
+        if value == nil { value = nextValue() }
+    }
+}
+
+public extension View {
+    func anchorPreference<A, K: PreferenceKey>(key _: K.Type = K.self, value: Anchor<A>.Source, transform: @escaping (Anchor<A>) -> K.Value) -> some View {
+        modifier(_AnchorWritingModifier<A, K>(anchor: value, transform: transform))
+    }
+
+    @inlinable func preferredColorScheme(_ colorScheme: ColorScheme?) -> some View {
+        preference(key: PreferredColorSchemeKey.self, value: colorScheme)
+    }
+
+    func overlayPreferenceValue<K: PreferenceKey, V: View>(_ key: K.Type, alignment: Alignment = .center, _ transform: @escaping (K.Value) -> V) -> some View {
+        modifier(_OverlayPreferenceModifier<K, V>(alignment: alignment, transform: transform))
+    }
+}
