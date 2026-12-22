@@ -1,6 +1,6 @@
 # Pomlet runtime image built with Nix.
 # The image holds only packaging/nix/darling.nix and what it needs at run time. Build with `just runtime-image-nix`.
-{ lib, dockerTools, writeTextDir, makeFontsConf, bashInteractive, coreutils, xdg-user-dirs, dejavu_fonts, mesa
+{ lib, dockerTools, writeTextDir, makeFontsConf, fontconfig, bashInteractive, coreutils, xdg-user-dirs, dejavu_fonts, mesa
 , darling }:
 
 let
@@ -14,7 +14,9 @@ let
       ];
     });
 
-  fonts = makeFontsConf { fontDirectories = [ dejavu_fonts ]; };
+  # fontconfig's default rules, such as the sans-serif fallback for a family no installed font has; the image has no
+  # /etc/fonts/conf.d, the default include.
+  fonts = makeFontsConf { fontDirectories = [ dejavu_fonts ]; includes = [ "${fontconfig.out}/etc/fonts/conf.d" ]; };
   passwd = writeTextDir "etc/passwd" "root:x:0:0:root:/root:/bin/sh\nnobody:x:65534:65534:nobody:/nonexistent:/bin/false\n";
   group = writeTextDir "etc/group" "root:x:0:\nnogroup:x:65534:\n";
 in
