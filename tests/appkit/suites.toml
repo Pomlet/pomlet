@@ -80,8 +80,8 @@ network = [
     "URLSessionInvalidation", "URLSessionTaskMetadata", "URLSessionTimeout", "URLSessionTLSVersions",
 ]
 webkit = [
-    "LegacyWebViewCoding", "LegacyWebViewDelegates", "NativeWebviewHost", "WebDataRemoval", "WebDataStore",
-    "WebViewCoding", "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation",
+    "LegacyWebFrameView", "LegacyWebViewCoding", "LegacyWebViewDelegates", "NativeWebviewHost", "WebDataRemoval",
+    "WebDataStore", "WebViewCoding", "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation",
     "WebViewNavigation", "WebViewNavigationActionFrame", "WebViewUIDelegate",
 ]
 security = [

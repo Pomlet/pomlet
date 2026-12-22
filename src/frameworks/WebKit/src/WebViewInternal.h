@@ -18,12 +18,19 @@
 */
 
 #import <WebKit/WebFrame.h>
+#import <WebKit/WebFrameView.h>
 #import <WebKit/WebView.h>
 
 @class WKWebView;
 
 @interface WebView (Internal)
 - (WKWebView *)_engine;
+- (WebFrameView *)_frameView;
+@end
+
+@interface WebFrameView (Internal)
+- (instancetype)_initWithFrame:(NSRect)frame webFrame:(WebFrame *)webFrame documentView:(NSView *)documentView;
+- (void)_detachFromWebFrame;
 @end
 
 @interface WebFrame (Internal)

@@ -155,12 +155,14 @@ static WebNavigationType WebNavigationTypeFromWK(WKNavigationType type) {
 
 @end
 
-// The legacy web view shows its pages in a WKWebView that fills it. Archives keep the view's
-// settings but not that subview, which every initializer creates.
+// The legacy web view shows its main frame in a WebFrameView that fills it, whose document view
+// is the WKWebView showing the pages. Archives keep the view's settings but not those subviews,
+// which every initializer creates.
 @implementation WebView {
     WKWebView *_engine;
     WebViewNavigationBridge *_navigationBridge;
     WebFrame *_mainFrame;
+    WebFrameView *_frameView;
     NSString *_frameName;
     NSString *_groupName;
     WebPreferences *_preferences;
@@ -211,16 +213,22 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
     _frameName = [frameName copy];
     _groupName = [groupName copy];
     _engine = [[WKWebView alloc] initWithFrame:self.bounds];
-    _engine.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     _navigationBridge = [[WebViewNavigationBridge alloc] initWithWebView:self];
     _engine.navigationDelegate = _navigationBridge;
     _mainFrame = [[WebFrame alloc] _initWithName:_frameName webView:self];
-    [self addSubview:_engine];
+    _frameView = [[WebFrameView alloc] _initWithFrame:self.bounds webFrame:_mainFrame documentView:_engine];
+    _frameView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [self addSubview:_frameView];
 }
 
 - (void)dealloc {
     _engine.navigationDelegate = nil;
     [_mainFrame _detachFromWebView];
+    [_frameView _detachFromWebFrame];
+}
+
+- (WebFrameView *)_frameView {
+    return _frameView;
 }
 
 - (WKWebView *)_engine {
@@ -232,9 +240,9 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
 }
 
 - (void)encodeWithCoder:(NSCoder *)coder {
-    [_engine removeFromSuperview];
+    [_frameView removeFromSuperview];
     [super encodeWithCoder:coder];
-    [self addSubview:_engine];
+    [self addSubview:_frameView];
 
     [coder encodeObject:_frameName forKey:@"FrameName"];
     [coder encodeObject:_groupName forKey:@"GroupName"];

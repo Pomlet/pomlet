@@ -19,5 +19,10 @@
 
 #import <AppKit/NSView.h>
 
+@class WebFrame;
+
 @interface WebFrameView : NSView
+@property (nonatomic, readonly, strong) WebFrame *webFrame;
+@property (nonatomic, readonly, strong) NSView *documentView;
+@property (nonatomic) BOOL allowsScrolling;
 @end

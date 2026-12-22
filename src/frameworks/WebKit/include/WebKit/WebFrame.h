@@ -19,11 +19,13 @@
 
 #import <Foundation/Foundation.h>
 
+@class WebFrameView;
 @class WebView;
 
 @interface WebFrame : NSObject
 @property (nonatomic, readonly, copy) NSString *name;
 @property (nonatomic, readonly, strong) WebView *webView;
+@property (nonatomic, readonly, strong) WebFrameView *frameView;
 @property (nonatomic, readonly, strong) WebFrame *parentFrame;
 @property (nonatomic, readonly, copy) NSArray *childFrames;
 - (void)loadRequest:(NSURLRequest *)request;

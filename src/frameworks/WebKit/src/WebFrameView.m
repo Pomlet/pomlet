@@ -17,11 +17,48 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <WebKit/WebFrameView.h>
+#import "WebViewInternal.h"
 #import "WKStubForwarding.h"
 
-@implementation WebFrameView
+// Shows a frame's document view, which fills it.
+@implementation WebFrameView {
+    __unsafe_unretained WebFrame *_webFrame;
+    NSView *_documentView;
+    BOOL _allowsScrolling;
+}
 
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
+
+- (instancetype)_initWithFrame:(NSRect)frame webFrame:(WebFrame *)webFrame documentView:(NSView *)documentView {
+    if ((self = [super initWithFrame:frame])) {
+        _webFrame = webFrame;
+        _documentView = documentView;
+        _allowsScrolling = YES;
+        documentView.frame = self.bounds;
+        documentView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        [self addSubview:documentView];
+    }
+    return self;
+}
+
+- (void)_detachFromWebFrame {
+    _webFrame = nil;
+}
+
+- (WebFrame *)webFrame {
+    return _webFrame;
+}
+
+- (NSView *)documentView {
+    return _documentView;
+}
+
+- (BOOL)allowsScrolling {
+    return _allowsScrolling;
+}
+
+- (void)setAllowsScrolling:(BOOL)allowsScrolling {
+    _allowsScrolling = allowsScrolling;
+}
 
 @end

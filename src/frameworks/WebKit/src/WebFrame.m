@@ -50,6 +50,10 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
     return _webView;
 }
 
+- (WebFrameView *)frameView {
+    return [_webView _frameView];
+}
+
 - (WebFrame *)parentFrame {
     return nil;
 }
