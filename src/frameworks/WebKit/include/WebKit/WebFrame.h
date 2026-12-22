@@ -17,7 +17,20 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/NSObject.h>
+#import <Foundation/Foundation.h>
+
+@class WebView;
 
 @interface WebFrame : NSObject
+@property (nonatomic, readonly, copy) NSString *name;
+@property (nonatomic, readonly, strong) WebView *webView;
+@property (nonatomic, readonly, strong) WebFrame *parentFrame;
+@property (nonatomic, readonly, copy) NSArray *childFrames;
+- (void)loadRequest:(NSURLRequest *)request;
+- (void)loadData:(NSData *)data MIMEType:(NSString *)MIMEType textEncodingName:(NSString *)encodingName baseURL:(NSURL *)URL;
+- (void)loadHTMLString:(NSString *)string baseURL:(NSURL *)URL;
+- (void)stopLoading;
+- (void)reload;
+- (void)reloadFromOrigin;
+- (WebFrame *)findFrameNamed:(NSString *)name;
 @end

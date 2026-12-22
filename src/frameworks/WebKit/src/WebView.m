@@ -1,5 +1,9 @@
-#import <WebKit/WebView.h>
+#import <WebKit/WebFrameLoadDelegate.h>
+#import <WebKit/WebPolicyDelegate.h>
+#import <WebKit/WKNavigationAction.h>
+#import <WebKit/WKNavigationDelegate.h>
 #import <WebKit/WKWebView.h>
+#import "WebViewInternal.h"
 #import "WKStubForwarding.h"
 
 NSString *WebElementImageKey = @"WebElementImage";
@@ -23,15 +27,153 @@ NSString *WebElementIsSelectedKey = @"WebElementIsSelected";
 @implementation WebHTMLView
 @end
 
+// Answers one navigation policy question once, the first time the policy delegate decides.
+@interface WebNavigationPolicyListener : NSObject <WebPolicyDecisionListener>
+- (instancetype)initWithDecisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler;
+@end
+
+@implementation WebNavigationPolicyListener {
+    void (^_decisionHandler)(WKNavigationActionPolicy);
+}
+
+- (instancetype)initWithDecisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    if ((self = [super init]))
+        _decisionHandler = [decisionHandler copy];
+    return self;
+}
+
+- (void)_decide:(WKNavigationActionPolicy)policy {
+    void (^decisionHandler)(WKNavigationActionPolicy) = _decisionHandler;
+    _decisionHandler = nil;
+    if (decisionHandler)
+        decisionHandler(policy);
+}
+
+- (void)use {
+    [self _decide:WKNavigationActionPolicyAllow];
+}
+
+- (void)download {
+    [self _decide:WKNavigationActionPolicyDownload];
+}
+
+- (void)ignore {
+    [self _decide:WKNavigationActionPolicyCancel];
+}
+
+@end
+
+// Reports the WKWebView's navigations to the web view's frame load and policy delegates as
+// loads of its main frame.
+@interface WebViewNavigationBridge : NSObject <WKNavigationDelegate>
+- (instancetype)initWithWebView:(WebView *)webView;
+@end
+
+@implementation WebViewNavigationBridge {
+    __unsafe_unretained WebView *_webView;
+}
+
+- (instancetype)initWithWebView:(WebView *)webView {
+    if ((self = [super init]))
+        _webView = webView;
+    return self;
+}
+
+static WebNavigationType WebNavigationTypeFromWK(WKNavigationType type) {
+    switch (type) {
+    case WKNavigationTypeLinkActivated:
+        return WebNavigationTypeLinkClicked;
+    case WKNavigationTypeFormSubmitted:
+        return WebNavigationTypeFormSubmitted;
+    case WKNavigationTypeBackForward:
+        return WebNavigationTypeBackForward;
+    case WKNavigationTypeReload:
+        return WebNavigationTypeReload;
+    case WKNavigationTypeFormResubmitted:
+        return WebNavigationTypeFormResubmitted;
+    default:
+        return WebNavigationTypeOther;
+    }
+}
+
+- (void)webView:(WKWebView *)engine decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    id delegate = _webView.policyDelegate;
+    if (![delegate respondsToSelector:@selector(webView:decidePolicyForNavigationAction:request:frame:decisionListener:)]) {
+        decisionHandler(WKNavigationActionPolicyAllow);
+        return;
+    }
+
+    NSMutableDictionary *information = [NSMutableDictionary dictionary];
+    WebNavigationType type = WebNavigationTypeFromWK(action.navigationType);
+    information[WebActionNavigationTypeKey] = @(type);
+    information[WebActionModifierFlagsKey] = @(action.modifierFlags);
+    if (type == WebNavigationTypeLinkClicked)
+        information[WebActionButtonKey] = @(action.buttonNumber);
+    if (action.request.URL)
+        information[WebActionOriginalURLKey] = action.request.URL;
+
+    WebNavigationPolicyListener *listener = [[WebNavigationPolicyListener alloc] initWithDecisionHandler:decisionHandler];
+    [delegate webView:_webView decidePolicyForNavigationAction:information request:action.request
+                frame:_webView.mainFrame decisionListener:listener];
+}
+
+- (void)webView:(WKWebView *)engine didStartProvisionalNavigation:(WKNavigation *)navigation {
+    id delegate = _webView.frameLoadDelegate;
+    if ([delegate respondsToSelector:@selector(webView:didStartProvisionalLoadForFrame:)])
+        [delegate webView:_webView didStartProvisionalLoadForFrame:_webView.mainFrame];
+}
+
+- (void)webView:(WKWebView *)engine didReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation {
+    id delegate = _webView.frameLoadDelegate;
+    if ([delegate respondsToSelector:@selector(webView:didReceiveServerRedirectForProvisionalLoadForFrame:)])
+        [delegate webView:_webView didReceiveServerRedirectForProvisionalLoadForFrame:_webView.mainFrame];
+}
+
+- (void)webView:(WKWebView *)engine didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    id delegate = _webView.frameLoadDelegate;
+    if ([delegate respondsToSelector:@selector(webView:didFailProvisionalLoadWithError:forFrame:)])
+        [delegate webView:_webView didFailProvisionalLoadWithError:error forFrame:_webView.mainFrame];
+}
+
+- (void)webView:(WKWebView *)engine didCommitNavigation:(WKNavigation *)navigation {
+    id delegate = _webView.frameLoadDelegate;
+    if ([delegate respondsToSelector:@selector(webView:didCommitLoadForFrame:)])
+        [delegate webView:_webView didCommitLoadForFrame:_webView.mainFrame];
+}
+
+- (void)webView:(WKWebView *)engine didFinishNavigation:(WKNavigation *)navigation {
+    id delegate = _webView.frameLoadDelegate;
+    if ([delegate respondsToSelector:@selector(webView:didFinishLoadForFrame:)])
+        [delegate webView:_webView didFinishLoadForFrame:_webView.mainFrame];
+}
+
+- (void)webView:(WKWebView *)engine didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    id delegate = _webView.frameLoadDelegate;
+    if ([delegate respondsToSelector:@selector(webView:didFailLoadWithError:forFrame:)])
+        [delegate webView:_webView didFailLoadWithError:error forFrame:_webView.mainFrame];
+}
+
+@end
+
 // The legacy web view shows its pages in a WKWebView that fills it. Archives keep the view's
 // settings but not that subview, which every initializer creates.
 @implementation WebView {
     WKWebView *_engine;
+    WebViewNavigationBridge *_navigationBridge;
+    WebFrame *_mainFrame;
     NSString *_frameName;
     NSString *_groupName;
     WebPreferences *_preferences;
     BOOL _maintainsBackForwardList;
 }
+
+// The delegates are not retained, as the WebView reference documents.
+@synthesize UIDelegate = _UIDelegate;
+@synthesize resourceLoadDelegate = _resourceLoadDelegate;
+@synthesize downloadDelegate = _downloadDelegate;
+@synthesize frameLoadDelegate = _frameLoadDelegate;
+@synthesize policyDelegate = _policyDelegate;
+@synthesize editingDelegate = _editingDelegate;
 
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
@@ -70,7 +212,23 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
     _groupName = [groupName copy];
     _engine = [[WKWebView alloc] initWithFrame:self.bounds];
     _engine.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    _navigationBridge = [[WebViewNavigationBridge alloc] initWithWebView:self];
+    _engine.navigationDelegate = _navigationBridge;
+    _mainFrame = [[WebFrame alloc] _initWithName:_frameName webView:self];
     [self addSubview:_engine];
+}
+
+- (void)dealloc {
+    _engine.navigationDelegate = nil;
+    [_mainFrame _detachFromWebView];
+}
+
+- (WKWebView *)_engine {
+    return _engine;
+}
+
+- (WebFrame *)mainFrame {
+    return _mainFrame;
 }
 
 - (void)encodeWithCoder:(NSCoder *)coder {

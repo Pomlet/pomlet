@@ -19,8 +19,32 @@
 
 #import <Foundation/Foundation.h>
 
+@class WebFrame;
+@class WebView;
+
+typedef NS_ENUM(NSInteger, WebNavigationType) {
+    WebNavigationTypeLinkClicked,
+    WebNavigationTypeFormSubmitted,
+    WebNavigationTypeBackForward,
+    WebNavigationTypeReload,
+    WebNavigationTypeFormResubmitted,
+    WebNavigationTypeOther
+};
+
 extern NSString *WebActionNavigationTypeKey;
 extern NSString *WebActionElementKey;
 extern NSString *WebActionButtonKey;
 extern NSString *WebActionModifierFlagsKey;
 extern NSString *WebActionOriginalURLKey;
+
+@protocol WebPolicyDecisionListener <NSObject>
+- (void)use;
+- (void)download;
+- (void)ignore;
+@end
+
+@protocol WebPolicyDelegate <NSObject>
+@optional
+- (void)webView:(WebView *)webView decidePolicyForNavigationAction:(NSDictionary *)actionInformation
+        request:(NSURLRequest *)request frame:(WebFrame *)frame decisionListener:(id <WebPolicyDecisionListener>)listener;
+@end

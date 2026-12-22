@@ -228,6 +228,7 @@ set_source_files_properties(
     src/WKWebView.m
     src/WKWebViewConfiguration.m
     src/WKWebsiteDataStore.m
+    src/WebFrame.m
     src/WebPreferences.m
     src/WebView.m
     PROPERTIES COMPILE_FLAGS "-fobjc-arc"

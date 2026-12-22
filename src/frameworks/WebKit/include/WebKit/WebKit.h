@@ -194,6 +194,9 @@
 #import <WebKit/WKWebView.h>
 #import <WebKit/WKWebViewConfiguration.h>
 #import <WebKit/WKWindowFeatures.h>
+#import <WebKit/WebFrame.h>
+#import <WebKit/WebFrameLoadDelegate.h>
+#import <WebKit/WebPolicyDelegate.h>
 #import <WebKit/WebScriptObject.h>
 #import <WebKit/WebView.h>
 
@@ -227,9 +230,6 @@ extern NSString *WebKitErrorDomain;
 @end
 
 @protocol WebPlugInViewFactory
-@end
-
-@protocol WebPolicyDecisionListener
 @end
 
 void* DatabaseServiceInitializer(void);
