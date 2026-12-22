@@ -4,6 +4,7 @@
   "nav_label": "Abschnitte",
   "nav_install": "Installation",
   "nav_faq": "Fragen",
+  "language_name": "Deutsch",
   "language_label": "Sprache",
   "headline": "Mac-Programme unter Linux.",
   "lead": "Pomlet installiert ein macOS-Programm aus seinem <code>.pkg</code> oder <code>.dmg</code> und führt es unter Linux aus, ohne virtuelle Maschine und ohne macOS.",

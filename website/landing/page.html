@@ -6,8 +6,7 @@
 <title>$title</title>
 <meta name="description" content="$description">
 <meta name="color-scheme" content="dark">
-<link rel="alternate" hreflang="en" href="${root}">
-<link rel="alternate" hreflang="de" href="${root}de/">
+$alternates
 <link rel="stylesheet" href="${root}style.css">
 $redirect</head>
 <body>
@@ -21,7 +20,14 @@ $redirect</head>
       <a href="#faq">$nav_faq</a>
       <a href="https://github.com/pomlet/pomlet">GitHub</a>
     </nav>
-    <nav class="languages" aria-label="$language_label">$languages</nav>
+    <nav class="languages" aria-label="$language_label">
+      <details>
+        <summary>$language_name</summary>
+        <ul>
+        $language_items
+        </ul>
+      </details>
+    </nav>
   </div>
 </header>
 
@@ -123,10 +129,21 @@ pomlet install ~/Downloads/App.pkg</code></pre>
   <p>$footer_trademarks</p>
 </footer>
 <script>
-  document.querySelectorAll(".languages a[hreflang]").forEach(function (a) {
+  document.querySelectorAll(".languages a").forEach(function (a) {
     a.addEventListener("click", function () {
-      try { localStorage.setItem("lang", a.hreflang); } catch (e) {}
+      try { localStorage.setItem("lang", a.lang); } catch (e) {}
     });
+  });
+
+  var languages = document.querySelector(".languages details");
+  document.addEventListener("click", function (event) {
+    if (!languages.contains(event.target)) languages.open = false;
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && languages.open) {
+      languages.open = false;
+      languages.querySelector("summary").focus();
+    }
   });
 </script>
 </body>
