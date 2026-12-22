@@ -4,7 +4,9 @@
 # Run on the host with a Darling prefix installed (it uses `darling shell`).
 # chsh(1) in the prefix changes the account's shell in the prefix's passwd and
 # master.passwd, and a new `darling shell` runs that shell as a login shell
-# (argv[0] with a leading dash). The original shell is put back at the end.
+# (argv[0] with a leading dash). A shell missing from /etc/shells is refused
+# unless the caller is the super-user (in the rootless mode the guest user is
+# uid 0). The original shell is put back at the end.
 #
 # The shell is identified by feeding commands to `darling shell` on standard
 # input; chsh asks for the account's password, and the accounts of a Darling
@@ -49,9 +51,16 @@ esac
 change_shell "$other"
 check "after chsh $other" "$(identify)" "-${other##*/} $other"
 
-# a shell that is not listed in /etc/shells is refused and nothing changes
+# Per chsh(1) only the super-user may change to a shell that is not listed in
+# /etc/shells. Anyone else is refused and nothing changes; the super-user's
+# change is made, and a new session falls back to /bin/zsh because the shell
+# does not exist.
 change_shell /bin/not-a-shell
-check "refused shell leaves $other" "$(identify)" "-${other##*/} $other"
+if [ "$(timeout 90 darling shell id -u | tr -d '\r')" = 0 ]; then
+	check "super-user may set an unlisted shell" "$(identify)" "-zsh /bin/not-a-shell"
+else
+	check "refused shell leaves $other" "$(identify)" "-${other##*/} $other"
+fi
 
 # put it back
 change_shell "$original"
