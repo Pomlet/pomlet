@@ -691,6 +691,8 @@ static bool write_file_atomic(const char* path, const char* content, size_t len)
 	return true;
 }
 
+#define SYSTEM_VERSION_DIR "/private/var/db/SystemVersion"
+
 static bool write_plist_file(const char* path, CFDictionaryRef dict)
 {
 	CFDataRef xmlData = CFPropertyListCreateData(kCFAllocatorDefault, (CFPropertyListRef) dict, kCFPropertyListXMLFormat_v1_0, 0, NULL);
@@ -717,9 +719,8 @@ static bool sync_system_version_plists(const dserver_platform_identity_t* identi
 	char ios_support[64];
 	bool has_ios_support = prefsd_compute_ios_support_version(product_version, override_ios_version, ios_support, sizeof(ios_support));
 
-	mkdir("/System", 0755);
-	mkdir("/System/Library", 0755);
-	mkdir("/System/Library/CoreServices", 0755);
+	// /System is read-only; its SystemVersion files link to these.
+	mkdir(SYSTEM_VERSION_DIR, 0755);
 
 	CFStringRef cfBuild = CFStringCreateWithCString(kCFAllocatorDefault, build_version, kCFStringEncodingUTF8);
 	CFStringRef cfProduct = CFStringCreateWithCString(kCFAllocatorDefault, product_version, kCFStringEncodingUTF8);
@@ -749,7 +750,7 @@ static bool sync_system_version_plists(const dserver_platform_identity_t* identi
 		CFRelease(cfIOS);
 	}
 
-	bool ok = write_plist_file("/System/Library/CoreServices/SystemVersion.plist", sysVerDict);
+	bool ok = write_plist_file(SYSTEM_VERSION_DIR "/SystemVersion.plist", sysVerDict);
 	CFRelease(sysVerDict);
 	CFRelease(cfName);
 
@@ -787,7 +788,7 @@ static bool sync_system_version_plists(const dserver_platform_identity_t* identi
 			CFRelease(cfIOS);
 		}
 
-		ok = write_plist_file("/System/Library/CoreServices/SystemVersionCompat.plist", compatDict);
+		ok = write_plist_file(SYSTEM_VERSION_DIR "/SystemVersionCompat.plist", compatDict);
 		CFRelease(compatDict);
 		if (!ok)
 		{
@@ -799,7 +800,7 @@ static bool sync_system_version_plists(const dserver_platform_identity_t* identi
 	else
 	{
 		// SystemVersionCompat.plist didn't exist before macOS 11.
-		unlink("/System/Library/CoreServices/SystemVersionCompat.plist");
+		unlink(SYSTEM_VERSION_DIR "/SystemVersionCompat.plist");
 	}
 
 	CFRelease(cfBuild);

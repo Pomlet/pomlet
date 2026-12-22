@@ -103,5 +103,10 @@ endif ()
 configure_file(SystemVersion.plist.in SystemVersion.plist @ONLY)
 configure_file(SystemVersionCompat.plist.in SystemVersionCompat.plist @ONLY)
 
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/SystemVersion.plist DESTINATION "libexec/darling/System/Library/CoreServices")
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/SystemVersionCompat.plist DESTINATION "libexec/darling/System/Library/CoreServices")
+# The system side is read-only, but a prefix can report another release (the
+# org.darlinghq.platform domain, applied by darling-prefsd). So the files live
+# on the data side, seeded with the defaults, and the system side links to them.
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/SystemVersion.plist ${CMAKE_CURRENT_BINARY_DIR}/SystemVersionCompat.plist
+	DESTINATION "libexec/darling/private/var/db/SystemVersion")
+InstallSymlink("/private/var/db/SystemVersion/SystemVersion.plist" "libexec/darling/System/Library/CoreServices/SystemVersion.plist")
+InstallSymlink("/private/var/db/SystemVersion/SystemVersionCompat.plist" "libexec/darling/System/Library/CoreServices/SystemVersionCompat.plist")
