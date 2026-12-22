@@ -15,7 +15,8 @@ $redirect</head>
   <div class="wrap">
     <a class="mark" href="$here">Pom<span>let</span></a>
     <nav aria-label="$nav_label">
-      <a href="#features">$nav_features</a>
+      <a href="#integration">$nav_integration</a>
+      <a href="#tested">$nav_tested</a>
       <a href="#install">$nav_install</a>
       <a href="#faq">$nav_faq</a>
       <a href="https://github.com/pomlet/pomlet">GitHub</a>
@@ -26,7 +27,6 @@ $redirect</head>
 
 <main>
 <section class="hero wrap">
-  <p class="status">$status</p>
   <h1>$headline</h1>
   <p class="lead">$lead</p>
   <p class="actions">
@@ -40,10 +40,17 @@ $redirect</head>
   </figure>
 </section>
 
-<section class="facts wrap" aria-label="$facts_label">
-  <div><h2>$fact_vm_title</h2><p>$fact_vm</p></div>
-  <div><h2>$fact_desktop_title</h2><p>$fact_desktop</p></div>
-  <div><h2>$fact_signin_title</h2><p>$fact_signin</p></div>
+<section id="integration" class="integration wrap">
+  <h2>$integration_title</h2>
+  <p class="note">$integration_note</p>
+  <dl>
+    <div><dt>$int_menu_title</dt><dd>$int_menu</dd></div>
+    <div><dt>$int_windows_title</dt><dd>$int_windows</dd></div>
+    <div><dt>$int_install_title</dt><dd>$int_install</dd></div>
+    <div><dt>$int_open_title</dt><dd>$int_open</dd></div>
+    <div><dt>$int_files_title</dt><dd>$int_files</dd></div>
+    <div><dt>$int_signin_title</dt><dd>$int_signin</dd></div>
+  </dl>
 </section>
 
 <section id="features" class="features wrap">
@@ -52,13 +59,22 @@ $redirect</head>
     <div><h2>$feature_code_title</h2><p>$feature_code</p></div>
   </article>
   <article>
-    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/ribbon.jpg" aria-label="$clip_ribbon_label"><source src="${root}media/ribbon.mp4" type="video/mp4"></video>
-    <div><h2>$feature_install_title</h2><p>$feature_install</p></div>
-  </article>
-  <article>
     <video muted autoplay loop playsinline preload="metadata" poster="${root}media/slides.jpg" aria-label="$clip_slides_label"><source src="${root}media/slides.mp4" type="video/mp4"></video>
     <div><h2>$feature_layer_title</h2><p>$feature_layer</p></div>
   </article>
+</section>
+
+<section id="tested" class="tested wrap">
+  <h2>$tested_title</h2>
+  <p>$tested_intro</p>
+  <table>
+    <thead><tr><th>$col_app</th><th>$col_version</th><th>$col_works</th></tr></thead>
+    <tbody>
+      <tr><td>Microsoft Word</td><td>16.115</td><td>$tested_word</td></tr>
+      <tr><td>Microsoft PowerPoint</td><td>16.115</td><td>$tested_powerpoint</td></tr>
+      <tr><td>FL Studio</td><td>2026 (26.2.1)</td><td>$tested_fl</td></tr>
+    </tbody>
+  </table>
 </section>
 
 <section id="install" class="install wrap">
