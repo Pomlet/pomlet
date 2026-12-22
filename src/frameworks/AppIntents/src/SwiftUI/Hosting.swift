@@ -693,3 +693,31 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
         super.invalidateIntrinsicContentSize()
     }
 }
+
+extension NSWindow {
+    // A SwiftUI view presented as a sheet of a window; it changes the sheet's root view and ends the sheet.
+    @MainActor public final class HostingSheetRepresentation<Content: View> {
+        fileprivate let controller: NSHostingController<Content>
+        fileprivate let sheet: NSWindow
+
+        fileprivate init(controller: NSHostingController<Content>, sheet: NSWindow) {
+            self.controller = controller
+            self.sheet = sheet
+        }
+
+        public var rootView: Content {
+            get { controller.rootView }
+            set { controller.rootView = newValue }
+        }
+    }
+
+    @discardableResult @MainActor
+    public func beginSheet<V: View>(content: () -> V, completionHandler: (() -> Void)? = nil) -> HostingSheetRepresentation<V> {
+        let controller = NSHostingController(rootView: content())
+        let sheet = NSWindow(contentViewController: controller)
+        beginSheet(sheet) { _ in completionHandler?() }
+        return HostingSheetRepresentation(controller: controller, sheet: sheet)
+    }
+
+    @MainActor public func endSheet<V: View>(_ sheet: HostingSheetRepresentation<V>) { endSheet(sheet.sheet) }
+}

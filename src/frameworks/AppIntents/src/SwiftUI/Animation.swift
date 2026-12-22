@@ -383,6 +383,10 @@ public struct TransitionTraitKey: _ViewTraitKey {
 }
 
 public extension View {
+    nonisolated func _trait<K: _ViewTraitKey>(_ key: K.Type, _ value: K.Value) -> some View {
+        modifier(_TraitWritingModifier<K>(value: value))
+    }
+
     func animation<Value: Equatable>(_ animation: Animation?, value: Value) -> some View { modifier(_AnimationModifier(animation: animation, value: value)) }
     func transition(_ transition: AnyTransition) -> some View { modifier(_TraitWritingModifier<TransitionTraitKey>(value: transition)) }
 }
