@@ -209,6 +209,14 @@ static inline NSGlyphFragment *fragmentAtGlyphIndex(NSLayoutManager *self,
     _usesDefaultHyphenation = flag;
 }
 
+- (float) hyphenationFactor {
+    return _hyphenationFactor;
+}
+
+- (void) setHyphenationFactor: (float) factor {
+    _hyphenationFactor = factor;
+}
+
 - (NSTextView *) firstTextView {
     for (NSTextContainer *container in _textContainers) {
         NSTextView *textView = [container textView];
@@ -1889,6 +1897,12 @@ static inline void _appendRectToCache(NSLayoutManager *self, NSRect rect) {
 #endif
 
     return _rectCache;
+}
+
+// The first glyph of the character; past the end of the text, the glyph count plus the
+// characters beyond the end (observed on macOS 27.2.1).
+- (NSUInteger) glyphIndexForCharacterAtIndex: (NSUInteger) charIndex {
+    return [self glyphRangeForCharacterRange: NSMakeRange(charIndex, 0) actualCharacterRange: NULL].location;
 }
 
 - (NSUInteger) characterIndexForGlyphAtIndex: (NSUInteger) glyphIndex {
