@@ -1,0 +1,67 @@
+# Pomlet with its own Darling, to run applications on the host instead of in a container. Darling
+# mounts filesystems in a user namespace, which strict confinement forbids, so the snap is classic
+# and uses the host's libraries: glibc 2.38 or newer, and for the web view GTK 4.18 and WebKitGTK
+# 6.0 2.48 or newer.
+# Build with dist/snap/build.sh, which unpacks the sources it names below.
+name: pomlet
+base: core26
+version: '0.1.0'
+summary: Install and run macOS applications on Linux with Darling
+description: |
+  Pomlet installs macOS .pkg and .dmg packages into a Darling prefix, adds their
+  applications to the desktop and opens files and URLs in them. This snap holds
+  the launcher, its native helpers and the Darling it runs them with.
+license: MIT AND GPL-3.0-or-later AND LGPL-2.1-or-later AND IJG AND BSD-3-Clause
+grade: devel
+confinement: classic
+platforms:
+  amd64:
+
+apps:
+  pomlet:
+    command: usr/bin/pomlet
+    # Desktop entries and the host profile name paths that survive refreshes, not this revision's.
+    environment:
+      POMLET_COMMAND: /snap/bin/pomlet
+      PATH: /snap/pomlet/current/usr/bin:$PATH
+  darling:
+    command: usr/bin/darling
+    # The snap's darling is not setuid; like the launcher, run it in a user namespace.
+    environment:
+      DARLING_ROOTLESS: "1"
+
+parts:
+  darling:
+    plugin: dump
+    source: pomlet-darling
+    stage:
+      - usr
+
+  launcher:
+    plugin: nil
+    source: pomlet-native
+    build-packages:
+      - cmake
+      - curl
+      - build-essential
+      - pkgconf
+      - libglib2.0-dev
+      - libgtk-4-dev
+      - libjson-glib-dev
+      - libsecret-1-dev
+      - libwebkitgtk-6.0-dev
+      - libx11-dev
+      - libxkbcommon-dev
+    override-build: |
+      export RUSTUP_HOME="$CRAFT_PART_BUILD/rustup" CARGO_HOME="$CRAFT_PART_BUILD/cargo"
+      curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain 1.92.0 --no-modify-path
+      export PATH="$CARGO_HOME/bin:$PATH" CARGO_TARGET_DIR=target
+      cargo build --frozen --release --manifest-path launcher/Cargo.toml
+      cargo build --frozen --release --manifest-path keystore/Cargo.toml
+      install -Dm755 target/release/pomlet target/release/pomlet-keystore -t "$CRAFT_PART_INSTALL/usr/bin"
+      for component in webview auth-session; do
+        cmake -S "$component" -B "build-$component" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+          -DCMAKE_INSTALL_LIBEXECDIR=libexec -DBUILD_TESTING=OFF
+        cmake --build "build-$component"
+        DESTDIR="$CRAFT_PART_INSTALL" cmake --install "build-$component"
+      done
