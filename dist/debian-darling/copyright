@@ -1,0 +1,22 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: pomlet-darling
+
+Files: *
+Copyright: the Darling developers and Pomlet contributors
+License: GPL-3.0-or-later
+ On Debian systems the full text is in /usr/share/common-licenses/GPL-3.
+
+Files: usr/libexec/darling/usr/libexec/darling/lib/libav* usr/libexec/darling/usr/libexec/darling/lib/libsw*
+Copyright: the FFmpeg developers
+License: LGPL-2.1-or-later
+ On Debian systems the full text is in /usr/share/common-licenses/LGPL-2.1.
+
+Files: usr/libexec/darling/usr/libexec/darling/lib/libjpeg*
+Copyright: the libjpeg-turbo Project and the Independent JPEG Group
+License: IJG and BSD-3-clause
+ See https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md.
+
+Files: usr/libexec/darling/usr/libexec/darling/lib/libxml2*
+Copyright: Daniel Veillard and the libxml2 contributors
+License: MIT
+ See https://gitlab.gnome.org/GNOME/libxml2/-/blob/master/Copyright.
