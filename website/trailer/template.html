@@ -89,9 +89,11 @@
       // Place a recording so that (cx, cy) of its pixels sits at the centre, scaled over a frame-filling fit,
       // without showing past its edges.
       function camera(cut, scale, cx, cy) {
-        const s = Math.max(1920 / cut.width, 1080 / cut.height) * scale;
-        const clamp = (v, lo) => Math.min(0, Math.max(lo, v));
-        return { scale: s, x: clamp(960 - cx * s, 1920 - cut.width * s), y: clamp(540 - cy * s, 1080 - cut.height * s) };
+        // The desktop's top bar (its clock and recording indicator) stays above the frame.
+        const bar = 32;
+        const s = Math.max(1920 / cut.width, 1080 / (cut.height - bar)) * scale;
+        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+        return { scale: s, x: clamp(960 - cx * s, 1920 - cut.width * s, 0), y: clamp(540 - cy * s, 1080 - cut.height * s, -bar * s) };
       }
 
       for (const cut of cuts) {

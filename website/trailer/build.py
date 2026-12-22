@@ -10,24 +10,25 @@ HERE = Path(__file__).parent
 # camera keys [seconds into the cut, scale, centre x, centre y] (centre in the asset's pixels; scale 1 fills the frame)
 # or ("follow", scale): a camera that eases after the pointer track recorded with the asset and zooms in on clicks.
 CUTS = [
-    ("download", 1.2, 1.3, 1.2, [[0, 1.2, 960, 540], [1.3, 1.5, 960, 520]]),
-    ("download", 6.4, 1.8, 1.4, [[0, 2.6, 900, 150], [1.8, 2.9, 1150, 170]]),
-    ("download", 8.8, 1.6, 1.0, [[0, 2.2, 1120, 215], [1.6, 2.5, 1120, 215]]),
+    ("download", 2.3, 1.5, 1.0, ("follow", 1.4)),
+    ("download", 8.6, 1.3, 1.0, ("follow", 1.5)),
+    ("download", 14.2, 2.2, 1.0, [[0, 1.5, 1130, 200], [2.2, 1.7, 1130, 200]]),
     ("word", 12.5, 1.6, 1.0, [[0, 1.1, 960, 560], [1.6, 1.45, 960, 520]]),
-    ("word", 24.0, 2.0, 1.0, [[0, 2.3, 900, 470], [2.0, 2.3, 900, 640]]),
-    ("word", 34.0, 1.6, 1.0, [[0, 2.6, 900, 700], [1.6, 2.4, 950, 830]]),
-    ("word", 52.4, 1.7, 1.0, ("follow", 2.4)),
-    ("word", 54.6, 1.5, 1.0, ("follow", 2.4)),
-    ("word", 58.7, 1.8, 1.0, ("follow", 2.2)),
+    ("word", 24.0, 2.0, 1.0, [[0, 1.5, 900, 470], [2.0, 1.7, 900, 560]]),
+    ("word", 34.0, 1.8, 1.0, [[0, 1.7, 900, 640], [1.8, 1.7, 950, 800]]),
+    ("word", 43.0, 1.6, 1.0, [[0, 1.3, 940, 600], [1.6, 1.7, 940, 700]]),
+    ("word", 58.7, 1.8, 1.0, ("follow", 1.5)),
     ("word", 62.0, 1.6, 1.0, [[0, 1.6, 960, 560], [1.6, 1.2, 960, 560]]),
     ("fl", 30.0, 1.6, 1.0, [[0, 1.3, 960, 540], [1.6, 1.6, 900, 520]]),
-    ("fl", 57.0, 2.2, 1.2, ("follow", 2.0)),
-    ("fl", 61.8, 1.6, 1.0, ("follow", 2.6)),
-    ("fl", 64.0, 2.0, 1.0, [[0, 2.4, 600, 760], [2.0, 2.4, 760, 820]]),
-    ("fl", 66.5, 2.0, 1.0, [[0, 2.0, 1300, 400], [2.0, 1.4, 1200, 520]]),
+    ("fl", 57.0, 2.2, 1.2, ("follow", 1.6)),
+    ("fl", 61.8, 1.6, 1.0, ("follow", 1.7)),
+    ("fl", 64.0, 2.0, 1.0, [[0, 1.7, 600, 760], [2.0, 1.7, 760, 820]]),
+    ("fl", 66.5, 2.0, 1.0, [[0, 1.7, 1300, 400], [2.0, 1.4, 1200, 520]]),
 ]
 END = 3.5
 PUNCH = 0.35
+# Zoom past this upscales the 1080p captures into visible blur.
+MAX_ZOOM = 1.7
 
 
 FPS = 15
@@ -69,6 +70,7 @@ for i, (name, offset, duration, rate, keys) in enumerate(CUTS):
     smooth = isinstance(keys, tuple)
     if smooth:
         keys = follow(name, offset, duration, rate, keys[1])
+    keys = [[t, min(scale, MAX_ZOOM), x, y] for t, scale, x, y in keys]
     cuts.append(dict(id=f"cut{i}", name=name, start=round(at, 2), duration=duration, offset=offset, rate=rate,
                      width=width, height=height, keys=keys, smooth=smooth))
     at += duration
