@@ -118,6 +118,9 @@ def main():
         be = rbt.SwayBackend(work)
     else:
         display = argv[2] if len(argv) > 2 else ":91"
+        # Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+        for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SWAYSOCK"):
+            os.environ.pop(name, None)
         if os.path.exists("/tmp/.X11-unix/X" + display[1:]):
             print("display %s is in use" % display)
             return 2

@@ -8,6 +8,8 @@
 #
 # The display must have a window manager (xfwm4) and xdotool must be installed; the script starts neither.
 set -u
+# Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
 test=$1
 display=${2:-:93}
 out=$(mktemp)

@@ -43,6 +43,8 @@ begin
   abort("Compilation failed:\n#{err}\n#{out}") unless status.success?
 
   display = ENV['DISPLAY'] || ':1'
+  # Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+  %w[WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK].each { |name| ENV.delete(name) }
   run_cmd = if has_darling
               ['darling', 'shell', 'bash', '-c', "DISPLAY=#{display} #{guest_bin}"]
             else

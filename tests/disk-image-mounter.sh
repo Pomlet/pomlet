@@ -26,6 +26,8 @@ if [ -n "${WAYLAND_DISPLAY:-}" ] && [ "${DARLING_APPKIT_BACKEND:-}" = wayland ];
 	kb=$!
 elif [ -n "${DISPLAY:-}" ]; then
 	display=x11
+	# Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+	unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
 else
 	echo "set DISPLAY, or WAYLAND_DISPLAY and DARLING_APPKIT_BACKEND=wayland, to a display of your own" >&2
 	exit 2

@@ -14,6 +14,8 @@
 
 APP=${1:-/System/Library/CoreServices/Installer.app/Contents/MacOS/Installer}
 [ -n "$DISPLAY" ] || { echo "set DISPLAY to an X display of your own" >&2; exit 2; }
+# Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
 T=$(mktemp -d /tmp/installerui.XXXXXX) || exit 2
 trap 'kill $APP_PID 2>/dev/null; rm -rf "$T"' EXIT
 fails=0
