@@ -188,7 +188,7 @@ if (COMPONENT_dev_gui_common AND NOT COMPONENT_webkit)
 endif()
 
 # we build these stubs if we're building `cli_dev` and *not* building Cocotron OR if we explicitly want them (`cli_dev_gui_stubs`).
-# AI: never alongside Cocotron. The stubs install to the paths of Cocotron's
+# Never alongside Cocotron. The stubs install to the paths of Cocotron's
 # frameworks, and NO_INSTALL still lets a component install overwrite them.
 if ((COMPONENT_cli_dev OR COMPONENT_cli_dev_gui_stubs) AND NOT COMPONENT_gui)
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "cli_dev")
