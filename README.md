@@ -1,59 +1,130 @@
 # Pomlet
 
-Pomlet runs macOS applications on Linux. It is a fork of
-[Darling](https://github.com/darlinghq/darling) packaged with Nix (or as a Podman container),
-plus a launcher (`pomlet`) and native sign-in helpers. It is self-distributed and
-not affiliated with the Darling project.
+Pomlet runs macOS applications on Linux.
+It started as a fork of [Darling](https://github.com/darlinghq/darling).
 
 ## Status
 
-Early development; not usable end to end yet. Tested on x86_64 with one
-application; [docs/app-specific-hacks.md](docs/app-specific-hacks.md) lists
-what is still special-cased for it.
+Tested applications (x86_64):
 
-## Requirements
-
-- x86_64 Linux with unprivileged user namespaces
-- A Wayland compositor or an X11 display. Applications use Wayland when they
-  can; set `DARLING_APPKIT_BACKEND=x11` to use Xwayland
-- Nix, Just and Podman (Podman compiles Darling in a container)
-- About 30 GB of disk and a few hours for the first build
-- The macOS installer (`.pkg` or `.dmg`) of the application you want to run
+| Application | Version | Works |
+|---|---|---|
+| Microsoft Word | 16.115 | Starts, opens and edits documents, formatting and every ribbon tab |
+| Microsoft PowerPoint | 16.115 | Starts, opens and edits presentations, context menus, transitions and animations |
+| FL Studio | 2026 (26.2.1) | Starts and shows the channel rack, mixer and playlist with OpenGL; drag and drop from the browser adds channels |
 
 ## Setup
 
-No prebuilt release exists, so you build Pomlet yourself. The result is one Nix
-package, the `pomlet` launcher with Darling, installed into your profile. The
-examples use `~/Downloads/App.pkg`.
-
-Build Darling:
+Clone the source; every setup builds from it:
 
 ```nu
 git clone --recurse-submodules https://github.com/pomlet/pomlet.git
 cd pomlet
+```
+
+The distribution packages and the Nix flake install the `pomlet` launcher;
+Darling then runs in a Podman container. `just native-source` packs the
+launcher's source into `build/dist` for the packages and needs Cargo and
+[Just](https://just.systems).
+
+<details>
+<summary>Arch Linux</summary>
+
+```nu
+just native-source
+cp dist/arch/PKGBUILD build/dist/
+cd build/dist
+makepkg --syncdeps --install --skipchecksums
+```
+
+</details>
+
+<details>
+<summary>Debian 13 and Ubuntu 26.04</summary>
+
+```nu
+just native-source
+cd build/dist
+tar -xzf pomlet-native-0.1.0.tar.gz
+cp -r ../../dist/debian pomlet-native-0.1.0/
+cd pomlet-native-0.1.0
+sudo apt install devscripts equivs
+sudo mk-build-deps --install --remove debian/control
+dpkg-buildpackage -b -us -uc
+sudo apt install ../pomlet_0.1.0-1_amd64.deb
+```
+
+</details>
+
+<details>
+<summary>Fedora</summary>
+
+```nu
+just native-source
+sudo dnf install rpm-build "dnf-command(builddep)"
+sudo dnf builddep dist/rpm/pomlet.spec
+rpmbuild -bb --define $"_sourcedir ($env.PWD)/build/dist" dist/rpm/pomlet.spec
+sudo dnf install ~/rpmbuild/RPMS/x86_64/pomlet-0.1.0-1.*.rpm
+```
+
+</details>
+
+<details>
+<summary>Gentoo</summary>
+
+`dist/gentoo` is an overlay with `app-emulation/pomlet`:
+
+```nu
+just native-source
+sudo cp build/dist/pomlet-native-0.1.0.tar.gz (portageq distdir)
+$"[pomlet]\nlocation = ($env.PWD)/dist/gentoo\n" | sudo tee /etc/portage/repos.conf/pomlet.conf
+sudo ebuild dist/gentoo/app-emulation/pomlet/pomlet-0.1.0.ebuild manifest
+sudo emerge --ask --autounmask=y --autounmask-continue app-emulation/pomlet
+```
+
+</details>
+
+<details>
+<summary>Nix</summary>
+
+```nu
+nix profile install .
+```
+
+</details>
+
+After a package or the flake, build the runtime image (a few hours the first
+time) and create the container, which is limited to 4 CPUs and 6 GiB
+(`--cpus N --memory SIZE` change that):
+
+```nu
+just build-image
+just build
+just runtime-image
+pomlet setup
+```
+
+<details>
+<summary>Build it yourself</summary>
+
+This runs Darling directly on the host instead of in a container, with no
+resource limits, and needs Nix, Just and Podman:
+
+```nu
 just build-image
 just build
 just darling-nix
-```
-
-- `just build-image` builds the Podman image (Ubuntu 26.04 with clang 21) that
-  compiles Darling.
-- `just build` compiles Darling inside that image into `./build`. The first build takes hours; later ones are incremental.
-- `just darling-nix` installs the built tree with Nix as a `darling` that runs
-  on the host, at `build/runtime-nix/darling`.
-
-Join the launcher and Darling into one package, install it, and create the
-prefix:
-
-```nu
 just pomlet-bundle result
 nix profile install ./result
 pomlet setup --host
 ```
 
 The prefix is `~/.local/share/pomlet/prefix` unless `--prefix DIR` names
-another. Applications see your files directly; there are no resource limits.
-`pomlet doctor` checks each part.
+another.
+
+</details>
+
+Use `pomlet doctor` to verify your install.
 
 ## Install applications
 
@@ -63,89 +134,28 @@ Double-click a `.pkg` or `.dmg` in your browser or file manager, or run:
 pomlet install ~/Downloads/App.pkg
 ```
 
-The package's installer runs in the prefix. The application then appears in
-the application menu, and a notification says when it is done.
-
-## Use
-
-Start an application from the application menu, or open a document in the
-application that owns its type; `--app` picks one by name or bundle identifier:
-
-```nu
-pomlet open ~/report.txt
-pomlet open --app App
-```
-
-Links for the URL schemes an application declares open in it as well. The
-first launch can take over a minute. Sign-in pages open in a separate web-view
-window. You enter your credentials there; Pomlet does not read or log them, and
-the keychain keeps the sign-in ([docs/sign-in.md](docs/sign-in.md)).
-`pomlet stop` quits the running applications.
-
-## Update
-
-Pull, rebuild and replace the installed package; the prefix and its
-applications stay:
-
-```nu
-git pull --recurse-submodules
-just build
-just darling-nix
-just pomlet-bundle result
-pomlet stop
-nix profile remove pomlet
-nix profile install ./result
-```
-
-## Container runtime
-
-Instead of a host Darling, Pomlet can run Darling in a Podman container
-(4 CPUs, 6 GiB by default) with the volume `pomlet-prefix`. Build the runtime
-image and the launcher, then install the application into the container:
-
-```nu
-just build
-just runtime-image
-nix profile install .
-pomlet setup --pkg ~/Downloads/App.pkg
-```
-
-`setup` shares your home directory (`--share DIR` adds more; `--cpus` and
-`--memory` change the limits), creates a keychain, installs the `.pkg` and adds
-the desktop entries. Without `--pkg`, run `pomlet install PKG` later.
+The application then appears normally.
 
 ## Configuration
 
-The launcher reads `~/.config/pomlet/profile.json`, which `setup` writes.
+The configuration is at `~/.config/pomlet/profile.json`.
 `runtime.environment` adds environment variables to every application.
-
-Logs and browser storage are in `~/.local/state/pomlet`.
-
-## Uninstall
-
-```nu
-pomlet uninstall
-```
-
-This removes the container, the desktop entry and the profile after asking.
-It keeps the prefix (the `pomlet-prefix` volume for the container runtime),
-which holds the applications' data and documents saved inside it, and
-`~/.local/state/pomlet`, which holds the keychain unlock state, so a later
-`pomlet setup` reuses them. `--purge` removes
-both as well (with `--host`, the prefix directory instead of the volume);
-`--yes` skips the question. The package stays; remove it with
-`nix profile remove pomlet`, and a runtime image with
-`podman rmi localhost/pomlet-runtime:latest`.
 
 ## Development
 
-- `just --list` groups recipes into launcher, build, app-dev and test.
-- `just pomlet-package` builds the launcher alone as `./result`;
-  `just pomlet <command>` runs it from the source without the sign-in helpers.
-- `just release VERSION` builds the runtime image and prints the push command;
-  pin the pushed digest as `RELEASE_IMAGE` in
-  `src/native/launcher/src/setup.rs`. `pomlet setup
-  --remote-image REF` pulls another image.
+- `just --list` groups the recipes.
+- `just build-image` builds the Podman image (Ubuntu 26.04 with clang 21) and
+  `just build` compiles Darling in it into `./build`. `just runtime-image`
+  packs that tree as the container runtime, `just darling-nix` as a host
+  Darling.
+- `just package` builds the launcher and helpers with Nix as `./result`;
+  `just native-source` packs them with vendored crates as the source of the
+  packages in `dist/`; `just pomlet <command>` runs the launcher from the
+  source without the sign-in helpers.
+- `just release VERSION REPOSITORY` builds the runtime image and prints the
+  push command; pin the pushed digest as `RELEASE_IMAGE` in
+  `src/native/launcher/src/setup.rs`. `pomlet setup --remote-image REF` pulls
+  another image.
 - The `app-dev` recipes inspect, launch, capture and trace one application on
   a private headless sway display (`just private-display`); the profile is
   `~/.config/pomlet-dev/app.json`; its `applications.app` names the target and
@@ -157,10 +167,6 @@ both as well (with `--host`, the prefix directory instead of the volume);
 
 ## License
 
-Pomlet's own components are MIT-licensed ([LICENSE-MIT](LICENSE-MIT)): the
-launcher and native helpers in `src/native/launcher`, `src/native/webview`,
-`src/native/auth-session` and `src/native/keystore`, the Auto Layout solver in
-`src/external/cocotron/AppKit/LayoutEngine`, and the Nix packaging in
-`packaging/nix/`. Darling and Pomlet's changes to it are GNU GPL 3.0
-([LICENSE](LICENSE)); submodules carry their own licenses. See
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Pomlet's own components are MIT-licensed ([LICENSE-MIT](LICENSE-MIT)).
+Darling and Pomlet's changes to it are GNU GPL 3.0 ([LICENSE](LICENSE)).
+Submodules carry their own licenses. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
