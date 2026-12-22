@@ -455,6 +455,17 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
     public init(rawValue: Int) { self.rawValue = rawValue }
 }
 
+// QUIRK: a hosting view resists compression of its intrinsic (ideal) size only at low priority (250) on
+// both axes, below the priority at which a window keeps its size (500). Content whose ideal size is larger
+// than its window, such as unwrapped text in a scroll view, then does not grow the window. Not documented.
+// Evidence: black-box observation on macOS 27.2.1 (26B131, arm64), tier 2: NSHostingView and
+// NSHostingController's view report contentCompressionResistancePriority 250/250 and hugging 250/250.
+// Test: tests/swiftui/HostingCompressionResistance.swift
+@MainActor private func resistHostedCompressionWeakly(_ view: NSView) {
+    view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+}
+
 @MainActor private final class NativeHostingContainer: NSView {
     var sizingOptions: NSHostingSizingOptions = .standardBounds
     var idealSize: (() -> CGSize)?
@@ -463,6 +474,13 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
     private var reportedSize: NSSize?
     var sizeBounds: (() -> (min: CGSize, max: CGSize)?)?
     private var sizeConstraints: [NSLayoutConstraint] = []
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        resistHostedCompressionWeakly(self)
+    }
+
+    required init?(coder: NSCoder) { return nil }
 
     override var isFlipped: Bool { true }
 
@@ -676,6 +694,7 @@ public struct NSHostingSceneBridgingOptions: OptionSet {
     required public init?(coder: NSCoder) { return nil }
 
     private func mountContent() {
+        resistHostedCompressionWeakly(self)
         let content = controller.view
         content.frame = bounds
         content.autoresizingMask = [.width, .height]
