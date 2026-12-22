@@ -140,6 +140,9 @@ fn setup_host(args: &SetupArgs) -> Result<PathBuf> {
         Some(darling) => absolute(darling)?,
         None => session::find_command("darling").context("Darling is not installed on this host; install it or set up the container runtime")?,
     };
+    if let Some(problem) = host_problem(&darling) {
+        bail!("{problem}");
+    }
     if let Some(parent) = prefix.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -148,6 +151,32 @@ fn setup_host(args: &SetupArgs) -> Result<PathBuf> {
     let runtime = Runtime::Host(Host { darling, prefix: prefix.clone() });
     container::run(runtime.darling(["/usr/bin/true"]).stdin(Stdio::null()))?;
     Ok(prefix)
+}
+
+/// Why this kernel cannot run the host's Darling, which runs each prefix in a user namespace of its
+/// own and mounts an overlay inside it.
+fn host_problem(darling: &Path) -> Option<String> {
+    let setting = |path: &str| fs::read_to_string(path).ok().map(|value| value.trim().to_owned());
+    let release = setting("/proc/sys/kernel/osrelease").unwrap_or_default();
+    let mut version = release.split(|c: char| !c.is_ascii_digit()).filter_map(|part| part.parse::<u32>().ok());
+    if (version.next().unwrap_or(0), version.next().unwrap_or(0)) < (5, 11) {
+        return Some(format!("Linux 5.11 or newer is needed for overlay mounts in user namespaces; this is {release}"));
+    }
+    if setting("/proc/sys/user/max_user_namespaces").as_deref() == Some("0") {
+        return Some("user namespaces are disabled; enable them with `sudo sysctl -w user.max_user_namespaces=28633`".into());
+    }
+    if setting("/proc/sys/kernel/unprivileged_userns_clone").as_deref() == Some("0") {
+        return Some("unprivileged user namespaces are disabled; enable them with `sudo sysctl -w kernel.unprivileged_userns_clone=1`".into());
+    }
+    // Ubuntu's AppArmor allows them only to programs with a profile, which the Debian package and the snap have.
+    let profiled = Path::new("/etc/apparmor.d/pomlet-darling").exists() || darling.starts_with("/snap");
+    if setting("/proc/sys/kernel/apparmor_restrict_unprivileged_userns").as_deref() == Some("1") && !profiled {
+        return Some(format!(
+            "AppArmor restricts user namespaces to programs with a profile, and {} has none; install Pomlet's Debian package, or allow them with `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`",
+            darling.display()
+        ));
+    }
+    None
 }
 
 /// Later commands run elsewhere, so relative paths are made absolute; symbolic links stay, such as
@@ -314,7 +343,9 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     match session.as_ref().map(|session| &session.runtime) {
         Ok(Runtime::Host(host)) => {
             let darling = host.darling.is_absolute().then(|| host.darling.clone()).or_else(|| session::find_command("darling"));
-            check("darling", darling.is_some_and(|darling| darling.is_file()), "install Darling, or set up the container runtime");
+            check("darling", darling.as_ref().is_some_and(|darling| darling.is_file()), "install Darling, or set up the container runtime");
+            let problem = darling.as_deref().and_then(host_problem);
+            check("user namespaces", problem.is_none(), problem.as_deref().unwrap_or_default());
         }
         _ => check("podman", session::command_exists("podman"), "install podman"),
     }
