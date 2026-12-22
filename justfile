@@ -128,6 +128,16 @@ release version repository build="build": (runtime-image build)
     @echo 'podman push localhost/pomlet-runtime:latest docker://{{repository}}:{{version}} --digestfile {{build}}/runtime.digest'
     @echo 'Then pin RELEASE_IMAGE in src/native/launcher/src/setup.rs to {{repository}}@<digest from {{build}}/runtime.digest>.'
 
+# Build the release assets from a Darling build: packages for Debian, RPM distributions and Arch, install.sh and SHA256SUMS.
+[group('dist')]
+dist-release build="build" output="build/release":
+    sh dist/release.sh {{quote(build)}} {{quote(output)}}
+
+# Install the release assets with install.sh in a clean container: debian, ubuntu, fedora, opensuse, arch, silverblue or nix.
+[group('dist')]
+dist-test distro assets="build/release":
+    tools/test-dist {{quote(distro)}} {{quote(assets)}}
+
 # After an upstream sync of a submodule, list the Pomlet hunks of the old tips that no longer exist (TSV).
 [group('build')]
 sync-lost-hunks repo upstream +refs:

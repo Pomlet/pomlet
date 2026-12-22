@@ -4,6 +4,7 @@
 # from the build's /usr/local. The libraries of dist/darling/libs.sh go into Darling's system root,
 # which prefixes overlay, so its Linux programs find them relative to themselves in a prefix too.
 # Prints the archive's checksum and path.
+# BUILD is a built CMake tree, or the tree its `cmake --install` wrote (with usr/local).
 # Usage: dist/darling/pack.sh [BUILD] [OUTPUT]
 set -eu
 build=${1:-build}
@@ -13,7 +14,12 @@ version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/src/native/launcher/Cargo.t
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-python3 "$root/tools/runtime-image" "$build" --output "$work/install" --install-only >/dev/null
+if [ -d "$build/usr/local/libexec/darling" ]; then
+    mkdir -p "$work/install/root/usr"
+    cp -a "$build/usr/local" "$work/install/root/usr"
+else
+    python3 "$root/tools/runtime-image" "$build" --output "$work/install" --install-only >/dev/null
+fi
 tree="$work/pomlet-darling-$version"
 mkdir -p "$tree" "$output"
 mv "$work/install/root/usr/local" "$tree/usr"
