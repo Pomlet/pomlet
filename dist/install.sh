@@ -20,17 +20,13 @@ say() {
     printf 'Pomlet: %s\n' "$*"
 }
 
-# Prints 1 when version $1 is at least $2 (both MAJOR.MINOR).
-at_least() {
-    echo "$1 $2" | awk '{ split($1, a, "."); split($2, b, "."); print (a[1] > b[1] || (a[1] == b[1] && a[2] >= b[2])) ? 1 : 0 }'
-}
-
 # Darling runs each prefix in a user namespace and mounts an overlay inside it.
 check_kernel() {
     [ "$(uname -m)" = x86_64 ] || fail "Pomlet runs on x86_64 only; this machine is $(uname -m)."
 
-    kernel=$(uname -r | cut -d. -f1,2)
-    [ "$(at_least "$kernel" 5.11)" = 1 ] ||
+    major=$(uname -r | cut -d. -f1)
+    minor=$(uname -r | cut -d. -f2 | tr -dc 0-9)
+    [ "$major" -gt 5 ] || { [ "$major" -eq 5 ] && [ "${minor:-0}" -ge 11 ]; } ||
         fail "Linux 5.11 or newer is needed for overlay mounts in user namespaces; this is $(uname -r)."
 
     [ "$(cat /proc/sys/user/max_user_namespaces 2>/dev/null || echo 1)" != 0 ] ||
