@@ -1,6 +1,6 @@
 // NSHostingView hosts a root like NSHostingController: it reports the root's ideal size, follows
 // rootView and sizingOptions updates and lays the content out in its bounds.
-// Evidence: Word builds NSHostingView(rootView:) and sets rootView through the class's dispatch thunks.
+// Evidence: applications build NSHostingView(rootView:) and sets rootView through the class's dispatch thunks.
 import AppKit
 import SwiftUI
 import Darwin

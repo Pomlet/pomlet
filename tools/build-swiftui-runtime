@@ -100,7 +100,7 @@ for sdk_test in "$repo_root"/tests/swiftui-sdk/*.swift "$repo_root"/tests/swiftu
     if [[ $(basename "$sdk_test") == RuntimeIssuesLog.swift ]]; then
         sdk_flags+=(-O)
     fi
-    # Word's legacy foreground property and frozen focus storage require access for ABI checks.
+    # The legacy foreground property and frozen focus storage require access for ABI checks.
     if [[ $(basename "$sdk_test") == ForegroundColor.swift || $(basename "$sdk_test") == AccessibilityFocusState.swift || $(basename "$sdk_test") == AccessibilityFocused.swift ]]; then
         sdk_flags+=(-Xfrontend -disable-access-control)
     fi

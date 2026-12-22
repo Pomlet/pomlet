@@ -33,7 +33,7 @@ int main(void) {
             }
             dispatch_semaphore_signal(done);
         });
-        // Deliberately keep the main thread out of its run loop, as Word does
+        // Deliberately keep the main thread out of its run loop, as an application does
         // while synchronously waiting for background image work to finish.
         if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) != 0) {
             fputs("BACKGROUND IMAGE FOCUS FAIL main-thread dependency\n", stderr);

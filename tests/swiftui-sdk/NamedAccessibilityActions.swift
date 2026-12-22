@@ -88,7 +88,7 @@ private struct Child: NSViewRepresentable {
         }
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         precondition(originalOwner == nil && updatedOwner == nil && builders == 2)
-        fputs("Named actions SDK overload metadata, Word ForEach, builder timing, child measurement/identity and ARC: PASS\n", stderr)
+        fputs("Named actions SDK overload metadata, ForEach, builder timing, child measurement/identity and ARC: PASS\n", stderr)
         fflush(stderr)
     }
 }

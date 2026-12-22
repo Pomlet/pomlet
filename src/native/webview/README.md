@@ -56,8 +56,8 @@ The launcher creates a socket directory owned by the caller with mode 0700 and
 accepts only that user's connections. Start it inside the application runtime cgroup so
 its children share the aggregate budget. Create its socket after Darling startup
 or outside `/var/run` and `/var/tmp`: Darling clears those directories on boot.
-The bridge is opt-in through `DARLING_WEBVIEW_SOCKET`; it is selected by the current profile. The Microsoft account form renders;
-licensed activation and editing still require user verification.
+The bridge is opt-in through `DARLING_WEBVIEW_SOCKET`; it is selected by the current profile. Hosted account sign-in forms render;
+successful sign-in still requires user verification.
 
 The WebKit sandbox and certificate checks remain enabled. The broker checks TLS
 availability before advertising readiness. On systems with separate GLib module
@@ -97,7 +97,7 @@ Pomlet forwards the result to the same document.
 The `native-webview-passkeys` test runs the actual extension and renderer on a
 private display/bus with a manufactured portal. It checks binary request/result
 conversion, create/get, origin/RP boundaries, cancellation and missing providers.
-This proves bridge behavior, not real authenticator or Microsoft sign-in success.
+This proves bridge behavior, not real authenticator or provider sign-in success.
 
 `DARLING_NATIVE_WEBVIEW_DIAGNOSTIC_FILE` optionally records at most 64 ordinary and 24 rendering numeric
 status records per client into a private file. It never records strings from
@@ -189,7 +189,7 @@ marker. The runner marks its owned display; input injection refuses an unmarked
 or host :0 display. Passing input results are saved as input-result.json.
 Headless Weston retains scene/rendering coverage: this installed Xwayland reports
 EI setup failure and does not move its synthetic pointer, so that test does not
-claim keyboard/pointer coverage. Actual Word input remains a separate workflow.
+claim keyboard/pointer coverage. Input into a real application remains a separate workflow.
 Disposable TLS keys stay in temporary files. Public HTTPS can be
 checked explicitly with `POMLET_WEBVIEW_PUBLIC_TLS=1`; the default tests use only
 local servers. The Cocoa fixture additionally checks asynchronous response allow/cancel,

@@ -1,5 +1,5 @@
 // A transparent label keeps the pixels of one drawing while the area next to it redraws,
-// as on Word's first-run screen, where "? Sign in" turned bold: an animation below it repainted the text
+// as on an application's first-run screen, where "? Sign in" turned bold: an animation below it repainted the text
 // again without erasing it first. Two animations redraw together, a spinner above the label and one that
 // overlaps its last 0.4 points, so the area being displayed covers the label while only a sliver of it is
 // redrawn. As in SwiftUI, an unflipped container holds a flipped one with the label.

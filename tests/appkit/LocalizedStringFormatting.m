@@ -3,8 +3,8 @@
 
 int main(void) {
     @autoreleasepool {
-        NSString *panel = [NSString localizedStringWithFormat:@"Use %@ with %@ (%ld).", @"Word", @"an owned fixture", (long)7];
-        BOOL panelText = [panel isEqualToString:@"Use Word with an owned fixture (7)."];
+        NSString *panel = [NSString localizedStringWithFormat:@"Use %@ with %@ (%ld).", @"Pomlet", @"an owned fixture", (long)7];
+        BOOL panelText = [panel isEqualToString:@"Use Pomlet with an owned fixture (7)."];
         NSString *expected = [[[NSString alloc] initWithFormat:@"%.2f / %ld" locale:[NSLocale currentLocale], 1234.5, (long)7] autorelease];
         BOOL currentLocale = [[NSString localizedStringWithFormat:@"%.2f / %ld", 1234.5, (long)7] isEqualToString:expected];
         NSLocale *german = [[[NSLocale alloc] initWithLocaleIdentifier:@"de_DE"] autorelease];

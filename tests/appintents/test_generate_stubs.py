@@ -17,7 +17,7 @@ class StubGeneration(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.binary = self.root / "Word"
+        self.binary = self.root / "App"
         self.binary.write_bytes(b"\xcf\xfa\xed\xfe")
         self.rules = self.root / "libraries.txt"
         self.rules.write_text("SwiftUI\nOther\n")
@@ -113,7 +113,7 @@ class StubGeneration(unittest.TestCase):
         inputs = self.root / "bundle"
         inputs.mkdir()
         (inputs / "Contents").mkdir()
-        (inputs / "Contents" / "Word").write_bytes(self.binary.read_bytes())
+        (inputs / "Contents" / "App").write_bytes(self.binary.read_bytes())
         (inputs / "not-mach-o.txt").write_text("resource")
         providers = self.root / "empty-provider-stage"
         providers.mkdir()

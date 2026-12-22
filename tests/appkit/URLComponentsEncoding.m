@@ -12,14 +12,14 @@ int main(void)
             puts("URL COMPONENTS api=0");
             return 1;
         }
-        NSString *query = @"redirect_uri=msauth.com.microsoft.Word%3A%2F%2Fauth&state=a%2Bb%2526&empty=&flag&dup=1&dup=2";
+        NSString *query = @"redirect_uri=msauth.com.example.App%3A%2F%2Fauth&state=a%2Bb%2526&empty=&flag&dup=1&dup=2";
         c.percentEncodedQuery = query;
         c.host = @"new.invalid";
         BOOL encoded = [c.percentEncodedQuery isEqual:query] && [c.string isEqual:
             [NSString stringWithFormat:@"https://new.invalid:8443/path%%20part?%@#fragment?literal=1", query]];
         NSArray *items = c.queryItems;
         BOOL parsed = items.count == 6 && [[items[0] name] isEqual:@"redirect_uri"] &&
-            [[items[0] value] isEqual:@"msauth.com.microsoft.Word://auth"] &&
+            [[items[0] value] isEqual:@"msauth.com.example.App://auth"] &&
             [[items[1] value] isEqual:@"a+b%26"] && [[items[2] value] isEqual:@""] &&
             [items[3] value] == nil && [[items[4] name] isEqual:[items[5] name]];
 

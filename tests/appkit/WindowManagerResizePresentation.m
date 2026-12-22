@@ -1,8 +1,8 @@
 // A window that grows after its first frame has to show the new rows. Mesa's software X11
 // EGL clamped every upload to the height its surface had when it was created, so through the non-SHM
-// fallback Darling always takes the area a window grew by stayed black (Word's sign-in window).
+// fallback Darling always takes the area a window grew by stayed black (an application's sign-in window).
 // Reads the X server's pixels of the window, not GL's, below the original height.
-// usage: run under an X11 window manager (the Word profile's private Weston desktop), e.g.
+// usage: run under an X11 window manager (the profile's private desktop), e.g.
 //        DISPLAY=:1 WindowManagerResizePresentation
 #import <AppKit/AppKit.h>
 #include <dlfcn.h>

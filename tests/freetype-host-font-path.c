@@ -1,5 +1,5 @@
 // Onyx2D hands the host FreeType the FC_FILE paths the host fontconfig reports. Opening one of
-// them has to work from a Darling process; when it does not, every NSFont comes back nil and Word dies on
+// them has to work from a Darling process; when it does not, every NSFont comes back nil and applications die on
 // a nil attribute value.
 // usage: run-darling-test --clang-flag=-Wl,/darwin-root/usr/lib/native/libFreeType.dylib
 //        --clang-flag=-Wl,/darwin-root/usr/lib/native/libfontconfig.dylib tests/freetype-host-font-path.c

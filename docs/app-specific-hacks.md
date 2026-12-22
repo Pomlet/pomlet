@@ -30,7 +30,7 @@ when the generic fix lands.
 | Hack | Where | Generic fix |
 | --- | --- | --- |
 | Fixtures that load an installed Office and drive its private classes (sign-in, caches, ribbon, menus, licensing, browser host). | the `office` suite and need in `tests/appkit/suites.toml`; the `office-specific` group in the justfile | Turn each finding into a fixture against public API, as the generic AppKit fixtures do; keep these only as smoke tests. |
-| Native tests of Word's OAuth callbacks and pinned signature, and a darlingserver exec fixture named after the Word failure it reproduced. | `tests/native/word-oauth.py`, `word-pinned-signature.py`, `word-false-exec.c`; `just word-oauth-test` | Test the web-view and keychain helpers against an owned fixture application. |
+| Native tests of Word's OAuth callbacks, pinned signature and Office's TLS configuration, and a darlingserver exec fixture named after the Word failure it reproduced. | `tests/native/word-oauth.py`, `word-pinned-signature.py`, `urlsession-tls.py`, `word-false-exec.c`; `just word-oauth-test` | Test the web-view and keychain helpers against an owned fixture application. |
 | Office-specific trace probes (Mso restore APIs, `LicenseService`) were removed from `app-session trace`; pass them with `--symbol` when needed. | `tools/app-session` | None needed. |
 
 ## Compatibility with Word-only launchers

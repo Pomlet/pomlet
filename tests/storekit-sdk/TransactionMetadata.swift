@@ -1,6 +1,6 @@
 import StoreKit
 
-// Word asks for Optional<Transaction> metadata before receiving any transaction.
+// Applications ask for Optional<Transaction> metadata before receiving any transaction.
 // A C alias that returns nil cannot supply the resilient Swift type metadata.
 @inline(never)
 private func verifyOptionalMetadata<Value>(_ type: Value.Type) {

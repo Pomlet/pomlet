@@ -71,6 +71,6 @@ private struct Child: NSViewRepresentable {
             assert(owner.calls.last == "standalone")
         }
         assert(released == nil)
-        fputs("Named accessibility owned PASS shared prepend duplicates Word ForEach callbacks update measurement standalone ARC\n", stderr)
+        fputs("Named accessibility owned PASS shared prepend duplicates ForEach callbacks update measurement standalone ARC\n", stderr)
     }
 }

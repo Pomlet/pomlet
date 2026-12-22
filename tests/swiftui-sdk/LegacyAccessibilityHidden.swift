@@ -21,7 +21,7 @@ final class HiddenOwner { var calls = 0 }
             precondition(released != nil,"attachment retains callback owner after factory returns")
             let visible: ModifiedContent<Image,AccessibilityAttachmentModifier> = hidden.accessibility(hidden: false)
             let copies = [hidden,visible]
-            // Match the SDK-inlined payload used by Word independently of padding conveniences.
+            // Match the SDK-inlined payload applications use, independently of padding conveniences.
             let padded = ModifiedContent(content: copies[1],modifier: _PaddingLayout(edges: .all,insets: EdgeInsets(top: 4,leading: 4,bottom: 4,trailing: 4)))
             let host = NSHostingController(rootView: padded)
             let native = host.view

@@ -1,5 +1,5 @@
 // A borderless, layer-backed button that paints its background in -updateLayer
-// still draws its title over it, as on macOS. Microsoft AutoUpdate's notice button is built this way.
+// still draws its title over it, as on macOS. Update notifiers build notice buttons this way.
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 #include <assert.h>

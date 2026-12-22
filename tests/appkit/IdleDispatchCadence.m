@@ -15,7 +15,7 @@ int main(void)
 {
     @autoreleasepool {
         dispatch_semaphore_t done = dispatch_semaphore_create(0);
-        // The same background queue and two-second deadline as Office's helper.
+        // The same background queue and two-second deadline as an observed application helper.
         dispatch_queue_t queue = dispatch_get_global_queue(QOS_CLASS_BACKGROUND, 0);
         assert(queue != NULL);
         __block double elapsed = 0;
