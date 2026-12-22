@@ -64,8 +64,8 @@ events = [
     "RunLoopInputDeadline",
 ]
 foundation = [
-    "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "ISO8601Telemetry",
-    "JSONFailure", "LocalizedStringFormatting", "MemoryInputStream", "NotificationQueueDestination",
+    "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "ISO8601Telemetry", "JSONFailure",
+    "KeyedArchiveClassFallbacks", "LocalizedStringFormatting", "MemoryInputStream", "NotificationQueueDestination",
     "NotificationQueueLifetime", "NotificationQueueModes", "NotificationQueueReentrancy", "NumberObjectComparison",
     "OpenDocumentsFileURLs", "OperationInitializationLifetime", "UndoActionState", "URLComponentsEncoding",
 ]
