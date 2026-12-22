@@ -311,8 +311,8 @@ impl Shared<'_> {
         }
 
         // The brokers of all prefixes queue for one name on the desktop bus and pass each other the
-        // callbacks of their sessions.
-        if let Some(auth) = auth {
+        // callbacks of their sessions, so without a desktop bus there is no sign-in helper.
+        if let (Some(auth), Some(_)) = (auth, self.desktop_bus) {
             let _ = fs::remove_file(short_path(self.directory, "auth.sock"));
             let listener = bind(self.directory, "auth.sock")?;
             record.files.push("auth.sock".into());
