@@ -84,8 +84,11 @@ fn ensure_image(image: &str, remote: &str) -> Result<()> {
     if session::quiet(podman().args(["image", "exists", image])).status()?.success() {
         return Ok(());
     }
+    if remote == RELEASE_IMAGE && RELEASE_IMAGE.ends_with(&"0".repeat(64)) {
+        bail!("image {image} is missing and no runtime image is published; run Darling on the host with `pomlet setup --host` after installing pomlet-darling, or build the image in a Pomlet checkout with `just runtime-image`");
+    }
     if !podman().args(["pull", remote]).stdout(Stdio::null()).status()?.success() {
-        bail!("image {image} is missing and {remote} could not be pulled; build it in an Pomlet checkout with `just runtime-image`");
+        bail!("image {image} is missing and {remote} could not be pulled; build it in a Pomlet checkout with `just runtime-image`");
     }
     container::run(podman().args(["tag", remote, image]))
 }

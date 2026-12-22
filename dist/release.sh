@@ -12,9 +12,9 @@ cpus=${CPUS:-0-7}
 mkdir -p "$output"
 cd "$root"
 
-native=$(sh dist/source.sh HEAD "$output" | cut -d' ' -f3)
-darling=$(sh dist/darling/pack.sh "$build" "$output" | cut -d' ' -f3)
-version=$(basename "$native" .tar.gz | sed 's/^pomlet-native-//')
+native=$(sh dist/source.sh HEAD "$output")
+sh dist/darling/pack.sh "$build" "$output" >/dev/null
+version=$(basename "${native##* }" .tar.gz | sed 's/^pomlet-native-//')
 
 container() {
     podman run --rm --cpuset-cpus="$cpus" -v "$root/dist:/dist:ro" -v "$output:/out" \
