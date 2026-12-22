@@ -355,6 +355,15 @@ static inline NSGlyphFragment *fragmentAtGlyphIndex(NSLayoutManager *self,
     _usesFontLeading = flag;
 }
 
+// The behavior is the typesetter's, so a typesetter set later brings its own.
+- (NSTypesetterBehavior) typesetterBehavior {
+    return [_typesetter typesetterBehavior];
+}
+
+- (void) setTypesetterBehavior: (NSTypesetterBehavior) behavior {
+    [_typesetter setTypesetterBehavior: behavior];
+}
+
 - (BOOL) backgroundLayoutEnabled {
     return _backgroundLayoutEnabled;
 }

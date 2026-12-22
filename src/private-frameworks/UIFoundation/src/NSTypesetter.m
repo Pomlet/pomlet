@@ -40,6 +40,15 @@
                          [self defaultTypesetterBehavior]];
 }
 
+- init {
+    self = [super init];
+
+    if (self != nil)
+        UIF_EXTRA_NSTypesetter(self)->_behavior = [[self class] defaultTypesetterBehavior];
+
+    return self;
+}
+
 - (void) dealloc {
     [UIF_EXTRA_NSTypesetter(self)->_layoutManager release];
     UIF_EXTRA_NSTypesetter(self)->_textContainers = nil;
