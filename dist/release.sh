@@ -48,6 +48,7 @@ container docker.io/library/archlinux:latest '
 pacman -Syu --noconfirm --needed -q base-devel >/dev/null
 useradd -m builder
 echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+install -d -o builder /work/packages
 for package in pomlet:/dist/arch/PKGBUILD:pomlet-native-$VERSION.tar.gz pomlet-darling:/dist/arch/darling/PKGBUILD:pomlet-darling-$VERSION-x86_64.tar.zst; do
     IFS=: read -r name pkgbuild source <<EOF
 $package
@@ -55,9 +56,9 @@ EOF
     install -d -o builder /work/$name
     sed "s/^sha256sums=.*/sha256sums=($(sha256sum /out/$source | cut -d" " -f1))/" $pkgbuild > /work/$name/PKGBUILD
     install -o builder /out/$source /work/$name
-    (cd /work/$name && sudo -u builder PKGDEST=/work makepkg -s --noconfirm)
+    (cd /work/$name && sudo -u builder PKGDEST=/work/packages makepkg -s --noconfirm)
 done
-cp /work/pomlet-$VERSION-1-x86_64.pkg.tar.zst /work/pomlet-darling-$VERSION-1-x86_64.pkg.tar.zst /out' arch
+cp /work/packages/pomlet-$VERSION-1-x86_64.pkg.tar.zst /work/packages/pomlet-darling-$VERSION-1-x86_64.pkg.tar.zst /out' arch
 
 cp dist/install.sh "$output"
 cd "$output"
