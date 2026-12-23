@@ -29,7 +29,10 @@ toplevel's xdg-foreign v2 handle as the passkey portal's parent.
 
 Limits: no input methods, scale 1 (blurry on HiDPI), popups are clipped to the
 view, the page clipboard stays inside the helper, and Command does not act as
-Control. GTK renders the stage with cairo.
+Control. GTK renders the stage with cairo, and WebKit hands it shared memory
+frames (`WEBKIT_DMABUF_RENDERER_FORCE_SHM`): cairo would map DMA-BUF frames on
+the CPU, which shows black pages on drivers without coherent mappings, such as
+virtio-gpu with virgl.
 
 Closing a view destroys and finalizes its GTK window under an X11 error trap,
 then synchronizes the display before releasing it. Cocoa can remove the foreign
