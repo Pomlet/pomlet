@@ -3,7 +3,7 @@
 Pomlet runs macOS applications on Linux.
 It started as a fork of [Darling](https://github.com/darlinghq/darling).
 
-[![Pomlet trailer](docs/trailer.jpg)](docs/trailer.mp4)
+![Pomlet trailer](docs/trailer.jpg)
 
 ## Status
 
