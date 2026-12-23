@@ -23,9 +23,15 @@ body {
 }
 
 /* Starlight moves the language picker and GitHub link into the sidebar menu on small screens, but the home page
-   has no sidebar. Keep them in the header everywhere. */
+   has no sidebar. Keep them in the header there; pages with the menu leave them to it, so the title fits. */
 header .right-group {
 	display: flex;
+}
+
+@media (max-width: 50rem) {
+	:root[data-has-sidebar] header .right-group {
+		display: none;
+	}
 }
 
 /* The search box sits at the right, next to the links, rather than in the middle of the header. */
