@@ -139,6 +139,24 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
     }
 }
 
+/// Sets up the host's Darling with the default prefix where no profile exists yet, so that a host
+/// with Darling installed from a package needs no `pomlet setup`.
+pub fn ensure_default_host(profile_path: &Path) -> Result<()> {
+    if profile_path.exists() || !session::command_exists("darling") {
+        return Ok(());
+    }
+
+    let args = SetupArgs { host: true, ..SetupArgs::defaults() };
+    let prefix = setup_host(&args, HostMode::Auto)?;
+    Profile::new("", Some(prefix.clone()), None).save(profile_path)?;
+
+    let session = Session::load(profile_path)?;
+    setup_keychain(&session);
+    desktop::sync(&prefix)?;
+    eprintln!("pomlet: created the Darling prefix {}", prefix.display());
+    Ok(())
+}
+
 /// Creates or checks the host Darling prefix, and returns it.
 fn setup_host(args: &SetupArgs, mode: HostMode) -> Result<PathBuf> {
     let prefix = absolute(&args.prefix.clone().unwrap_or_else(|| paths::data().join("pomlet/prefix")))?;
