@@ -47,19 +47,23 @@ PACKAGES = [
 ]
 
 
-def package_tabs(values):
+def icon(name):
+    svg = (source / "vendor/octicons" / f"{name}-16.svg").read_text().strip()
+    return svg.replace("<svg ", f'<svg class="icon {name}" aria-hidden="true" focusable="false" ', 1)
+
+
+def install_bar(values):
     listed = [package for package in PACKAGES if package[3]]
-    tabs, panels = [], []
-    for index, (name, label, commands, _) in enumerate(listed):
-        selected = index == 0
-        tabs.append(f'<button type="button" role="tab" id="tab-{name}" aria-controls="pkg-{name}" '
-                    f'aria-selected="{str(selected).lower()}" tabindex="{0 if selected else -1}">{html.escape(label)}</button>')
-        code = html.escape("\n".join(commands))
-        panels.append(f'<div role="tabpanel" id="pkg-{name}" aria-labelledby="tab-{name}" class="command"{"" if selected else " hidden"}>'
-                      f'<pre><code>{code}</code></pre>'
-                      f'<button type="button" data-copied="{values["copied"]}">{values["copy"]}</button></div>')
-    return (f'<div role="tablist" aria-label="{values["install_with"]}">\n      ' + "\n      ".join(tabs) + "\n    </div>\n    "
-            + "\n    ".join(panels))
+    options = "\n        ".join(f'<option value="{name}" data-command="{html.escape(chr(10).join(commands))}">{html.escape(label)}</option>'
+                                for name, label, commands, _ in listed)
+    first = html.escape("\n".join(listed[0][2]))
+    return f"""<div class="install-bar">
+      <select aria-label="{values["install_with"]}">
+        {options}
+      </select>
+      <pre><code>{first}</code></pre>
+      <button type="button" class="copy" aria-label="{values["copy"]}" title="{values["copy"]}" data-copied="{values["copied"]}">{icon("copy")}{icon("check")}</button>
+    </div>"""
 
 
 def path(lang):
@@ -80,7 +84,7 @@ for lang, values in strings.items():
     directory = output / path(lang)
     directory.mkdir(parents=True, exist_ok=True)
     page_html = page.substitute(values, lang=lang, root=root, here="./", alternates=alternates,
-                                language_items="\n        ".join(items), install_tabs=package_tabs(values), redirect=REDIRECT if lang == DEFAULT else "")
+                                language_items="\n        ".join(items), install_bar=install_bar(values), github_icon=icon("mark-github"), redirect=REDIRECT if lang == DEFAULT else "")
     (directory / "index.html").write_text(page_html)
 
 shutil.copy(source / "style.css", output / "style.css")

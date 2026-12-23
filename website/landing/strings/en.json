@@ -58,9 +58,9 @@
   "col_app": "Application",
   "col_version": "Version",
   "col_works": "What works",
-  "tested_word": "Opening and editing documents, formatting, every ribbon tab",
-  "tested_powerpoint": "Opening and editing presentations, transitions, animations",
-  "tested_fl": "Channel rack, mixer and playlist; dragging samples from the browser",
+  "tested_word": "Opening documents and switching ribbon tabs; without a Microsoft 365 subscription, documents open read-only",
+  "tested_powerpoint": "Opening presentations in read-only mode; clicking a slide thumbnail doesn't switch slides yet",
+  "tested_fl": "Starts and shows its trial welcome window",
   "copy": "Copy",
   "copied": "Copied"
 }

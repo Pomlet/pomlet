@@ -122,3 +122,11 @@ keeps its upstream header.
   unmodified.
 - Licence: MIT License (`website/landing/vendor/matter-js/LICENSE`).
 - Use: the landing page loads it as `matter.min.js` for the snowball and snowman physics.
+
+## Octicons, `website/landing/vendor/octicons`
+
+- Copyright (c) 2026 GitHub Inc.
+- Source: <https://github.com/primer/octicons> at 29e4a4b83fd280f6bb05ac903e5ea36aa80001b7 (19.44.0);
+  `icons/mark-github-16.svg`, `icons/copy-16.svg` and `icons/check-16.svg`, unmodified.
+- Licence: MIT License (`website/landing/vendor/octicons/LICENSE`).
+- Use: the landing page inlines them as the GitHub link and the copy button's icons.

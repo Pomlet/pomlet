@@ -19,7 +19,6 @@ $redirect</head>
       <a href="#install">$nav_install</a>
       <a href="#integration">$nav_integration</a>
       <a href="#faq">$nav_faq</a>
-      <a href="https://github.com/pomlet/pomlet">GitHub</a>
     </nav>
     <nav class="languages" aria-label="$language_label">
       <details>
@@ -29,6 +28,7 @@ $redirect</head>
         </ul>
       </details>
     </nav>
+    <a class="github" href="https://github.com/pomlet/pomlet" aria-label="GitHub" title="GitHub">$github_icon</a>
   </div>
 </header>
 
@@ -48,7 +48,7 @@ $redirect</head>
     <button type="button" class="sound" aria-label="$trailer_sound" title="$trailer_sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg></button>
   </figure>
   <div id="get" class="get">
-    $install_tabs
+    $install_bar
     <p>$install_then</p>
   </div>
 </section>
@@ -59,9 +59,9 @@ $redirect</head>
   <table>
     <thead><tr><th>$col_app</th><th>$col_version</th><th>$col_works</th></tr></thead>
     <tbody>
-      <tr><td>Microsoft Word</td><td>16.115</td><td>$tested_word</td></tr>
-      <tr><td>Microsoft PowerPoint</td><td>16.115</td><td>$tested_powerpoint</td></tr>
-      <tr><td>FL Studio</td><td>2026 (26.2.1)</td><td>$tested_fl</td></tr>
+      <tr><td>Microsoft Word</td><td>16.118</td><td>$tested_word</td></tr>
+      <tr><td>Microsoft PowerPoint</td><td>16.118</td><td>$tested_powerpoint</td></tr>
+      <tr><td>FL Studio</td><td>2026 (26.2.3)</td><td>$tested_fl</td></tr>
     </tbody>
   </table>
 </section>
@@ -135,38 +135,32 @@ $redirect</head>
   trailer.querySelector("video").addEventListener("click", withSound);
   trailer.querySelector(".sound").addEventListener("click", withSound);
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll("[role=tab]"));
-  function select(tab, focus) {
-    tabs.forEach(function (other) {
-      var chosen = other === tab;
-      other.setAttribute("aria-selected", chosen);
-      other.tabIndex = chosen ? 0 : -1;
-      document.getElementById(other.getAttribute("aria-controls")).hidden = !chosen;
-    });
-    if (focus) tab.focus();
+  var bar = document.querySelector(".install-bar");
+  var picker = bar.querySelector("select");
+  function show() {
+    bar.querySelector("code").textContent = picker.selectedOptions[0].dataset.command;
   }
-  tabs.forEach(function (tab, index) {
-    tab.addEventListener("click", function () { select(tab, false); });
-    tab.addEventListener("keydown", function (event) {
-      var next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      select(tabs[(next + tabs.length) % tabs.length], true);
-    });
-  });
+  picker.addEventListener("change", show);
 
   // Only some distributions' browsers name the distribution in their user agent.
   var detected = /Fedora/.test(navigator.userAgent) ? "fedora" : /Ubuntu/.test(navigator.userAgent) ? "ubuntu" : null;
-  var guess = detected && document.getElementById("tab-" + detected);
-  if (guess) select(guess, false);
+  if (detected && picker.querySelector("option[value=" + detected + "]")) {
+    picker.value = detected;
+    show();
+  }
 
-  document.querySelectorAll(".command button").forEach(function (button) {
-    var label = button.textContent;
-    button.addEventListener("click", function () {
-      navigator.clipboard.writeText(button.parentNode.querySelector("code").textContent).then(function () {
-        button.textContent = button.dataset.copied;
-        setTimeout(function () { button.textContent = label; }, 1500);
-      });
+  var copy = bar.querySelector(".copy");
+  var copyLabel = copy.getAttribute("aria-label");
+  copy.addEventListener("click", function () {
+    navigator.clipboard.writeText(bar.querySelector("code").textContent).then(function () {
+      copy.classList.add("copied");
+      copy.setAttribute("aria-label", copy.dataset.copied);
+      copy.title = copy.dataset.copied;
+      setTimeout(function () {
+        copy.classList.remove("copied");
+        copy.setAttribute("aria-label", copyLabel);
+        copy.title = copyLabel;
+      }, 1500);
     });
   });
 

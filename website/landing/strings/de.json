@@ -58,9 +58,9 @@
   "col_app": "Programm",
   "col_version": "Version",
   "col_works": "Was funktioniert",
-  "tested_word": "Dokumente öffnen und bearbeiten, Formatierung, alle Menüband-Reiter",
-  "tested_powerpoint": "Präsentationen öffnen und bearbeiten, Übergänge, Animationen",
-  "tested_fl": "Channel Rack, Mixer und Playlist; Samples aus dem Browser ziehen",
+  "tested_word": "Dokumente öffnen und Menüband-Reiter wechseln; ohne Microsoft-365-Abo öffnen sich Dokumente schreibgeschützt",
+  "tested_powerpoint": "Präsentationen schreibgeschützt öffnen; ein Klick auf eine Folienminiatur wechselt die Folie noch nicht",
+  "tested_fl": "Startet und zeigt sein Testversion-Willkommensfenster",
   "copy": "Kopieren",
   "copied": "Kopiert"
 }
