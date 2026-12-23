@@ -59,5 +59,6 @@ for lang, values in strings.items():
 
 shutil.copy(source / "style.css", output / "style.css")
 shutil.copy(source / "snow.js", output / "snow.js")
+shutil.copy(source / "vendor/matter-js/matter.min.js", output / "matter.min.js")
 if (source / "media").is_dir():
     shutil.copytree(source / "media", output / "media", dirs_exist_ok=True)

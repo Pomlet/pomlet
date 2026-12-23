@@ -114,3 +114,11 @@ keeps its upstream header.
   build-time copy for thiserror-impl.
 - Licence texts are in each crate's directory. Only zerocopy, ferrosys-lzfse and thiserror are
   linked into CoreUI.
+
+## matter.js, `website/landing/vendor/matter-js`
+
+- Copyright (c) Liam Brummitt and contributors.
+- Source: matter-js 0.20.0 from npm, <https://github.com/liabru/matter-js>; `build/matter.min.js`,
+  unmodified.
+- Licence: MIT License (`website/landing/vendor/matter-js/LICENSE`).
+- Use: the landing page loads it as `matter.min.js` for the snowball and snowman physics.
