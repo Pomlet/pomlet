@@ -90,6 +90,8 @@ for lang, values in strings.items():
 shutil.copy(source / "style.css", output / "style.css")
 shutil.rmtree(output / "media", ignore_errors=True)
 shutil.copy(source / "snow.js", output / "snow.js")
+for name in ("favicon.svg", "favicon-32.png"):
+    shutil.copy(source / name, output / name)
 shutil.copy(source / "vendor/matter-js/matter.min.js", output / "matter.min.js")
 if (source / "media").is_dir():
     shutil.copytree(source / "media", output / "media")

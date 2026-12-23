@@ -130,3 +130,11 @@ keeps its upstream header.
   `icons/mark-github-16.svg`, `icons/copy-16.svg` and `icons/check-16.svg`, unmodified.
 - Licence: MIT License (`website/landing/vendor/octicons/LICENSE`).
 - Use: the landing page inlines them as the GitHub link and the copy button's icons.
+
+## "Inspired" by Kevin MacLeod, the landing page's trailer score
+
+- Copyright (c) Kevin MacLeod (incompetech.com).
+- Source: <https://incompetech.com/music/royalty-free/mp3-royaltyfree/Inspired.mp3>; an excerpt of 27.6 s
+  with fades, mixed into `media/trailer-full.webm` and `media/trailer-full.mp4` of the built site.
+- Licence: Creative Commons Attribution 4.0, <https://creativecommons.org/licenses/by/4.0/>.
+- Use: the trailer's sound when a visitor turns it on; the site footer carries the credit.

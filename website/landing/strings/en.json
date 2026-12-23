@@ -7,7 +7,6 @@
   "language_name": "English",
   "language_label": "Language",
   "headline": "Mac applications on Linux.",
-  "lead": "Pomlet installs a macOS application from its <code>.pkg</code> or <code>.dmg</code> and runs it on Linux, without a virtual machine or a copy of macOS.",
   "trailer_sound": "Play with sound",
   "install_with": "Install with",
   "clip_type_label": "Switching ribbon tabs in Word",
@@ -47,5 +46,6 @@
   "tested_powerpoint": "Opening presentations in read-only mode; clicking a slide thumbnail doesn't switch slides yet",
   "tested_fl": "Starts and shows its trial welcome window",
   "copy": "Copy",
-  "copied": "Copied"
+  "copied": "Copied",
+  "footer_music": "Music: “Inspired” by Kevin MacLeod (incompetech.com), licensed under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
 }

@@ -7,7 +7,6 @@
   "language_name": "Deutsch",
   "language_label": "Sprache",
   "headline": "Mac-Programme unter Linux.",
-  "lead": "Pomlet installiert ein macOS-Programm aus seinem <code>.pkg</code> oder <code>.dmg</code> und führt es unter Linux aus, ohne virtuelle Maschine und ohne macOS.",
   "trailer_sound": "Mit Ton abspielen",
   "install_with": "Installieren mit",
   "clip_type_label": "Menüband-Reiter in Word wechseln",
@@ -47,5 +46,6 @@
   "tested_powerpoint": "Präsentationen schreibgeschützt öffnen; ein Klick auf eine Folienminiatur wechselt die Folie noch nicht",
   "tested_fl": "Startet und zeigt sein Testversion-Willkommensfenster",
   "copy": "Kopieren",
-  "copied": "Kopiert"
+  "copied": "Kopiert",
+  "footer_music": "Musik: „Inspired“ von Kevin MacLeod (incompetech.com), lizenziert unter <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
 }
