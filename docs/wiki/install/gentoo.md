@@ -24,10 +24,9 @@ sudo emerge app-emulation/pomlet-bin
 
 ## First start
 
-The first application you install pulls the Darling container image and creates the Podman container that runs
-it. Your prefix lives
-in the Podman volume `pomlet-prefix`: the image's macOS system stays read-only, and your applications, their
-settings and everything else you change live in the volume.
+Your first `pomlet install` creates your prefix in
+`~/.local/share/pomlet/prefix`. Pomlet runs the Darling that `pomlet-bin` ships, whose macOS system stays
+read-only; your applications, their settings and everything else you change live in the prefix.
 
 Install a macOS application from its `.pkg` or `.dmg` by double-clicking it in your file manager, or run:
 
@@ -48,14 +47,13 @@ sudo emerge --deselect app-emulation/pomlet-bin
 sudo emerge --depclean app-emulation/pomlet-bin
 ```
 
-Pomlet's container and the prefix volume `pomlet-prefix` stay, with your applications and their data. Run
+Your prefix in `~/.local/share/pomlet/prefix` stays, with your applications and their data. Run
 `pomlet remove App` before removing the package to delete an application and its menu entries. To delete the
-container, the volume and Pomlet's settings afterwards:
+prefix and Pomlet's state afterwards (Darling leaves some directories in the prefix read-only):
 
 ```
-podman rm -f pomlet
-podman volume rm pomlet-prefix
-rm -rf ~/.config/pomlet ~/.local/state/pomlet
+chmod -R u+w ~/.local/share/pomlet
+rm -rf ~/.local/share/pomlet ~/.local/state/pomlet
 ```
 
 ## Troubleshooting

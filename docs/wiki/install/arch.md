@@ -22,7 +22,7 @@ yay -S pomlet-bin
 ## First start
 
 Your first `pomlet install` creates your prefix in
-`~/.local/share/pomlet/prefix`. Pomlet runs the Darling of the `pomlet-darling` package, whose macOS system stays
+`~/.local/share/pomlet/prefix`. Pomlet runs the Darling that `pomlet-bin` ships, whose macOS system stays
 read-only; your applications, their settings and everything else you change live in the prefix.
 
 Install a macOS application from its `.pkg` or `.dmg` by double-clicking it in your file manager, or run:
@@ -35,7 +35,7 @@ Installed applications appear in your desktop's application menu.
 
 ## Update
 
-Update them with your other AUR packages, e.g. `yay -Syu`.
+Update it with your other AUR packages, e.g. `yay -Syu`.
 
 ## Uninstall
 
