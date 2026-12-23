@@ -28,6 +28,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/stat.h>
 #include <signal.h>
 #include <stdbool.h>
+#include <limits.h>
 #include <sched.h>
 #include <sys/poll.h>
 #include <sys/syscall.h>
@@ -309,6 +310,25 @@ int main(int argc, char ** argv)
 	unsetenv("DPREFIX");
 	unsetenv("DARLING_PROFILE");
 	getcwd(g_workingDirectory, sizeof(g_workingDirectory));
+
+	// The pid file names the server by its pid, which another PID namespace does not see. Its socket still
+	// answers there; starting a second server would take over the socket path from the first one's processes.
+	if (getInitProcess() == 0)
+	{
+		char socketPath[PATH_MAX];
+		bool foreignServer;
+
+		snprintf(socketPath, sizeof(socketPath), "%s/.darlingserver.sock", prefix);
+		useInvokingIds();
+		foreignServer = launcherServerSocketAnswers(socketPath);
+		restoreRootIds();
+		if (foreignServer)
+		{
+			fprintf(stderr, "A Darling server for %s runs outside this process namespace, such as in another "
+				"sandbox. Run this command there, or stop that server with 'darling shutdown' there.\n", prefix);
+			return 1;
+		}
+	}
 
 	if (!checkPrefixDir())
 		setupPrefix();

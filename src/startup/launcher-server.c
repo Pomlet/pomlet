@@ -27,6 +27,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 #include "launcher-server.h"
 
@@ -694,6 +696,24 @@ static bool parseStat(const char* stat, char* state, pid_t* parent)
 		return false;
 	*parent = (pid_t) ppid;
 	return true;
+}
+
+bool launcherServerSocketAnswers(const char* socketPath)
+{
+	struct sockaddr_un address = { .sun_family = AF_UNIX };
+	int fd;
+	bool answers;
+
+	if (strlen(socketPath) >= sizeof(address.sun_path))
+		return false;
+	strcpy(address.sun_path, socketPath);
+
+	fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+	if (fd < 0)
+		return false;
+	answers = connect(fd, (struct sockaddr*) &address, sizeof(address)) == 0;
+	close(fd);
+	return answers;
 }
 
 bool launcherStatHasExited(const char* stat)
