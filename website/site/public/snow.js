@@ -32,6 +32,8 @@
   var BALL_PUSH = 0.3;
   var BALL_SPEED = 1.2;
   var SIDE_MARGIN = 40;
+  // Share of the view height the simulated air reaches beyond the top and bottom edges.
+  var BAND = 0.3;
   var SPAWN_TRIES = 6;
   var MAX_CORNER = 12;
   var BALL = 1;
@@ -44,8 +46,9 @@
   var scale = Math.min(window.devicePixelRatio || 1, 1.5);
 
   // Snow lying on the page lives in a layer in document coordinates, so it scrolls, smooth-scrolls and
-  // overscrolls with the page itself. Falling flakes belong to the air and use a fixed canvas. Both sit above
-  // the page content and below the sticky header and its menus.
+  // overscrolls with the page itself. Falling flakes are drawn on a fixed canvas but live in document
+  // coordinates too, simulated in a band reaching past the view, so the air the page scrolls into is already
+  // snowing. Both sit above the page content and below the sticky header and its menus.
   var layer = null;
   var sky = null;
   var skyContext = null;
@@ -54,6 +57,7 @@
 
   var viewWidth = 0;
   var viewHeight = 0;
+  var band = 0;
   var pageWidth = 0;
   var pageHeight = 0;
   var scrollX = 0;
@@ -130,7 +134,8 @@
     return canvas;
   }
 
-  function newFlake(flake, anywhere) {
+  // A flake enters at the top of the simulated air, or anywhere between the document heights top and bottom.
+  function newFlake(flake, top, bottom) {
     flake = flake || {};
     flake.r = 1 + Math.random() * Math.random() * 3;
     flake.vx = 0;
@@ -141,20 +146,20 @@
     flake.alpha = 0.55 + Math.random() * 0.4;
 
     // Flakes enter a little beyond the sides too, so the snow is as dense at the edges as in the middle.
-    // Nothing starts inside an element or in the sheltered column under one that is in view.
+    // Nothing starts inside an element or in the sheltered column under one in the simulated air.
     for (var i = 0; i < SPAWN_TRIES; i++) {
-      flake.x = Math.random() * (viewWidth + 2 * SIDE_MARGIN) - SIDE_MARGIN;
-      flake.y = anywhere ? Math.random() * viewHeight : -8 - Math.random() * 40;
-      if (!sheltered(flake.x + scrollX, flake.y + scrollY)) return flake;
+      flake.x = scrollX + Math.random() * (viewWidth + 2 * SIDE_MARGIN) - SIDE_MARGIN;
+      flake.y = top === undefined ? scrollY - band - 8 - Math.random() * 40 : top + Math.random() * (bottom - top);
+      if (!sheltered(flake.x, flake.y)) return flake;
     }
-    flake.y = viewHeight + 100;
+    flake.y = scrollY + viewHeight + band + 100;
     return flake;
   }
 
   function sheltered(x, y) {
     for (var k = 0; k < ledges.length; k++) {
       var ledge = ledges[k];
-      if (x >= ledge.x && x < ledge.x + ledge.w && y >= ledge.y - DEPTH && ledge.bottom > scrollY - SIDE_MARGIN) return true;
+      if (x >= ledge.x && x < ledge.x + ledge.w && y >= ledge.y - DEPTH && ledge.bottom > scrollY - band) return true;
     }
     return false;
   }
@@ -166,9 +171,11 @@
     // Soft flakes look the same at one canvas pixel per CSS pixel, and a quarter of the pixels keeps phones smooth.
     sky.width = viewWidth;
     sky.height = viewHeight;
+    band = Math.round(viewHeight * BAND);
 
     var wanted = Math.max(60, Math.min(260, Math.round(viewWidth * viewHeight / 5000)));
-    while (flakes.length < wanted) flakes.push(newFlake(null, true));
+    wanted = Math.round(wanted * (1 + 2 * BAND));
+    while (flakes.length < wanted) flakes.push(newFlake(null, scrollY - band, scrollY + viewHeight + band));
     flakes.length = wanted;
   }
 
@@ -307,7 +314,7 @@
 
     // The layout changed under the air: flakes now inside or under an element start over elsewhere.
     flakes.forEach(function (flake) {
-      if (sheltered(flake.x + scrollX, flake.y + scrollY)) newFlake(flake, true);
+      if (sheltered(flake.x, flake.y)) newFlake(flake, scrollY - band, scrollY + viewHeight + band);
     });
 
   }
@@ -369,9 +376,9 @@
     ledge.spill = 0;
     var flake = flakes[Math.floor(Math.random() * flakes.length)];
     if (!flake) return;
-    newFlake(flake, false);
-    flake.x = x - scrollX;
-    flake.y = ledge.y - scrollY - 2;
+    newFlake(flake);
+    flake.x = x;
+    flake.y = ledge.y - 2;
     flake.vy *= 0.6;
   }
 
@@ -461,14 +468,19 @@
   }
 
 
-  function moveFlakes(seconds, scrolledX, scrolledY) {
+  // Scrolling moves the simulated air along the page. Flakes it leaves behind fill the part it newly covers, as
+  // flakes of the snow falling everywhere would.
+  function moveFlakes(seconds, scrolledY) {
     var reach = hand.touch ? FLAKE_REACH * 1.4 : FLAKE_REACH;
     var calm = Math.pow(0.15, seconds);
-    var jumped = Math.abs(scrolledX) + Math.abs(scrolledY) > 8;
+    var top = scrollY - band;
+    var bottom = scrollY + viewHeight + band;
+    var newTop = scrolledY < 0 ? top : Math.max(top, bottom - scrolledY);
+    var newBottom = scrolledY < 0 ? Math.min(bottom, top - scrolledY) : bottom;
 
     flakes.forEach(function (flake) {
-      var fromX = flake.x + scrollX - scrolledX;
-      var fromY = flake.y + scrollY - scrolledY;
+      var fromX = flake.x;
+      var fromY = flake.y;
 
       if (hand.solid && push > 0) breathe(flake, reach, seconds);
 
@@ -478,20 +490,26 @@
       flake.vx *= calm;
       flake.drop *= calm;
 
-      if (flake.y > viewHeight + 8 || flake.x < -SIDE_MARGIN - 20 || flake.x > viewWidth + SIDE_MARGIN + 20) {
-        newFlake(flake, false);
+      var left = flake.y < top - 60 || (flake.y > bottom + 8 && scrolledY < 0);
+      if (left && scrolledY !== 0) {
+        newFlake(flake, newTop, newBottom);
+        return;
+      }
+      if (left || flake.y > bottom + 8 || flake.x < scrollX - SIDE_MARGIN - 20 ||
+          flake.x > scrollX + viewWidth + SIDE_MARGIN + 20) {
+        newFlake(flake);
         return;
       }
 
-      if (collide(flake, fromX, fromY, jumped)) newFlake(flake, false);
+      if (collide(flake, fromX, fromY)) newFlake(flake);
     });
   }
 
   // The pointer stirs the air a little: nearby flakes drift away from it, more so the closer they are, up to
   // a small speed that the air then takes away again.
   function breathe(flake, reach, seconds) {
-    var dx = flake.x - hand.clientX;
-    var dy = flake.y - hand.clientY;
+    var dx = flake.x - hand.x;
+    var dy = flake.y - hand.y;
     var distance = Math.sqrt(dx * dx + dy * dy);
     if (distance >= reach || distance < 0.1) return;
 
@@ -504,11 +522,11 @@
 
 
   // Every snow-holding element is solid for flakes. A flake reaching its top settles there, or melts once
-  // the drift is full; one meeting a side slides down along it; one the element moved over, because the page
-  // scrolled, melts.
-  function collide(flake, fromX, fromY, jumped) {
-    var x = flake.x + scrollX;
-    var y = flake.y + scrollY;
+  // the drift is full; one meeting a side slides down along it; one the element moved over, because the layout
+  // changed, melts.
+  function collide(flake, fromX, fromY) {
+    var x = flake.x;
+    var y = flake.y;
 
     for (var k = 0; k < ledges.length; k++) {
       var ledge = ledges[k];
@@ -519,13 +537,13 @@
       if (y < surface) continue;
 
       var outside = fromX < ledge.x || fromX >= ledge.x + ledge.w;
-      if (!jumped && outside && fromY >= ledge.y - DEPTH) {
-        flake.x = (fromX < ledge.x ? ledge.x - 0.5 : ledge.x + ledge.w + 0.5) - scrollX;
+      if (outside && fromY >= ledge.y - DEPTH) {
+        flake.x = fromX < ledge.x ? ledge.x - 0.5 : ledge.x + ledge.w + 0.5;
         flake.vx = 0;
         continue;
       }
 
-      if (!jumped && fromY < surface + 2 && ledge.h[i] < DEPTH) settle(ledge, i, flake.r);
+      if (fromY < surface + 2 && ledge.h[i] < DEPTH) settle(ledge, i, flake.r);
       return true;
     }
 
@@ -1019,7 +1037,10 @@
     flakes.forEach(function (flake) {
       var size = flake.r * 3;
       skyContext.globalAlpha = flake.alpha;
-      skyContext.drawImage(sprite, flake.x - size / 2, flake.y - size / 2, size, size);
+      var x = flake.x - scrollX;
+      var y = flake.y - scrollY;
+      if (y < -size || y > viewHeight + size) return;
+      skyContext.drawImage(sprite, x - size / 2, y - size / 2, size, size);
     });
     skyContext.globalAlpha = 1;
   }
@@ -1056,7 +1077,6 @@
 
     var milliseconds = Math.min(50, now - lastTime);
     lastTime = now;
-    var scrolledX = window.scrollX - scrollX;
     var scrolledY = window.scrollY - scrollY;
     scrollX = window.scrollX;
     scrollY = window.scrollY;
@@ -1071,7 +1091,7 @@
     hand.x = x;
     hand.y = y;
 
-    moveFlakes(milliseconds / 1000, scrolledX, scrolledY);
+    moveFlakes(milliseconds / 1000, scrolledY);
     if (hand.solid) plough();
     if (engine) physics(milliseconds);
 
