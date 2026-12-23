@@ -115,23 +115,30 @@ keeps its upstream header.
 - Licence texts are in each crate's directory. Only zerocopy, ferrosys-lzfse and thiserror are
   linked into CoreUI.
 
-## matter.js, `website/landing/vendor/matter-js`
+## Astro, Starlight and Pagefind, the website's build (`website/site`)
+
+- Astro 7.5.3, Starlight 0.43.4, Pagefind 1.6.0 and Expressive Code 0.44.4, with the npm packages
+  `website/site/package-lock.json` pins; none is vendored.
+- Licence: MIT License. The built site carries Starlight's styles and scripts, Expressive Code's and
+  Pagefind's search interface and index; every other dependency runs only during the build.
+
+## matter.js, `website/site/vendor/matter-js`
 
 - Copyright (c) Liam Brummitt and contributors.
 - Source: matter-js 0.20.0 from npm, <https://github.com/liabru/matter-js>; `build/matter.min.js`,
   unmodified.
-- Licence: MIT License (`website/landing/vendor/matter-js/LICENSE`).
-- Use: the landing page loads it as `matter.min.js` for the snowball and snowman physics.
+- Licence: MIT License (`website/site/vendor/matter-js/LICENSE`).
+- Use: the home page loads it as `matter.min.js` for the snowball and snowman physics.
 
-## Octicons, `website/landing/vendor/octicons`
+## Octicons, `website/site/vendor/octicons`
 
 - Copyright (c) 2026 GitHub Inc.
 - Source: <https://github.com/primer/octicons> at 29e4a4b83fd280f6bb05ac903e5ea36aa80001b7 (19.44.0);
-  `icons/mark-github-16.svg`, `icons/copy-16.svg` and `icons/check-16.svg`, unmodified.
-- Licence: MIT License (`website/landing/vendor/octicons/LICENSE`).
-- Use: the landing page inlines them as the GitHub link and the copy button's icons.
+  `icons/copy-16.svg`, `icons/check-16.svg` and `icons/book-16.svg`, unmodified.
+- Licence: MIT License (`website/site/vendor/octicons/LICENSE`).
+- Use: the home page inlines them as the install bar's copy and install-guide icons.
 
-## "Inspired" by Kevin MacLeod, the landing page's trailer score
+## "Inspired" by Kevin MacLeod, the website's trailer score
 
 - Copyright (c) Kevin MacLeod (incompetech.com).
 - Source: <https://incompetech.com/music/royalty-free/mp3-royaltyfree/Inspired.mp3>; an excerpt of 27.6 s

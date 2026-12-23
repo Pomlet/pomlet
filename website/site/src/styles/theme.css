@@ -1,0 +1,28 @@
+/* Always dark: a navy glow at the top fading into a neutral ground, with the warm accent of the trailer. */
+:root,
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--sl-color-accent-low: #6b3b00;
+	--sl-color-accent: #ffb874;
+	--sl-color-accent-high: #ffd9b3;
+	--sl-color-white: #ffffff;
+	--sl-color-gray-1: #e8e8ea;
+	--sl-color-gray-2: #c4c4ca;
+	--sl-color-gray-3: #a1a1aa;
+	--sl-color-gray-4: #6e6e77;
+	--sl-color-gray-5: #3a3a40;
+	--sl-color-gray-6: #1a1a1d;
+	--sl-color-black: #0e0e10;
+	--sl-color-bg-nav: #0e0e10;
+	--sl-color-bg-sidebar: #0e0e10;
+	--sl-font: 'Inter', 'Inter Variable', system-ui, sans-serif;
+}
+
+body {
+	background: linear-gradient(#0f1a36, #0e0e10 75vh) no-repeat #0e0e10;
+}
+
+.site-title span {
+	font-weight: 900;
+	letter-spacing: -0.05em;
+}

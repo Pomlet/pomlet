@@ -1,0 +1,39 @@
+---
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import { strings } from '../strings';
+
+const locale = Astro.locals.starlightRoute.locale;
+const text = strings(locale);
+const home = locale ? `/${locale}/` : '/';
+---
+
+<Default />
+<nav class="sections" aria-label={text.nav_label}>
+	<a href={`${home}#tested`}>{text.nav_tested}</a>
+	<a href={`${home}#install`}>{text.nav_install}</a>
+	<a href={`${home}#integration`}>{text.nav_integration}</a>
+	<a href={`${home}#faq`}>{text.nav_faq}</a>
+	<a href={`${home}wiki/`}>{text.nav_wiki}</a>
+</nav>
+
+<style>
+	.sections {
+		display: flex;
+		gap: 1.25rem;
+		margin-inline-start: 2rem;
+		font-size: var(--sl-text-sm);
+		white-space: nowrap;
+	}
+	.sections a {
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+	.sections a:hover {
+		color: var(--sl-color-white);
+	}
+	@media (max-width: 72rem) {
+		.sections {
+			display: none;
+		}
+	}
+</style>

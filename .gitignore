@@ -70,7 +70,7 @@ cmake-build-*
 
 /result
 
-/website/landing/media
+/website/site/public/media
 
 /website/trailer/assets
 /website/trailer/index.html

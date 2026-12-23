@@ -257,18 +257,15 @@ landing-trailer music offset:
     nix shell nixpkgs#ffmpeg-headless nixpkgs#nodejs_22 nixpkgs#chromium --command bash -c 'PUPPETEER_EXECUTABLE_PATH=$(command -v chromium) HYPERFRAMES_TELEMETRY_DISABLED=1 HYPERFRAMES_SKIP_SKILLS=1 npx --yes hyperframes@0.10.10 render --fps 60 --resolution landscape-4k --video-frame-format png -o trailer-4k.mp4 && ffmpeg -v error -y -i trailer-4k.mp4 -ss {{offset}} -i "{{music}}" -map 0:v -map 1:a -af "afade=t=in:d=0.4,afade=t=out:st=26.2:d=1.4,loudnorm=I=-16:TP=-1.5" -ar 48000 -ac 2 -vf scale=1920:1080:flags=lanczos -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -shortest trailer.mp4'
     rm trailer-4k.mp4
 
-# Encode the rendered trailer and the feature clip from a trailer project directory into the landing page's
-# media, with the trailer's frame at POSTER seconds as its poster.
+# Encode the rendered trailer and the feature clip from a trailer project directory into the website's media,
+# with the trailer's frame at POSTER seconds as its poster.
 [group('website')]
-landing-media poster trailer="website/trailer":
-    POSTER='{{poster}}' nix shell nixpkgs#ffmpeg-headless --command website/landing/media.sh '{{trailer}}' website/landing/media
+site-media poster trailer="website/trailer":
+    POSTER='{{poster}}' nix shell nixpkgs#ffmpeg-headless --command website/site/media.sh '{{trailer}}' website/site/public/media
 
-# Render the landing page in every language into OUTPUT.
+# Build the website (home page and wiki, every language) into website/site/dist and serve it on
+# http://pomlet-landing.localhost:PORT.
 [group('website')]
-landing output="build/landing":
-    python3 -I website/landing/build.py '{{output}}'
-
-# Render the landing page and serve it on http://pomlet-landing.localhost:PORT.
-[group('website')]
-landing-serve port="3071": landing
-    python3 -m http.server --bind 127.0.0.1 --directory build/landing '{{port}}'
+[working-directory('website/site')]
+site port="3071":
+    nix develop ../..#site --command bash -c 'npm ci --no-fund --no-audit && ASTRO_TELEMETRY_DISABLED=1 npm run build && npm run preview -- --host 127.0.0.1 --port {{port}}'

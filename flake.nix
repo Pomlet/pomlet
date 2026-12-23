@@ -18,6 +18,8 @@
         default = packages.pomlet-host;
       };
       nixosModules.default = import ./packaging/nix/module.nix self;
+      # Node.js for the website (website/site), used by `just site`.
+      devShells.${system}.site = pkgs.mkShell { packages = [ pkgs.nodejs_22 ]; };
       apps.${system}.default = {
         type = "app";
         program = "${packages.pomlet-host}/bin/pomlet";

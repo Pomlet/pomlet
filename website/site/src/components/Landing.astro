@@ -1,0 +1,118 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import InstallBar from './InstallBar.astro';
+import { strings } from '../strings';
+import '../styles/landing.css';
+
+interface Props {
+	locale?: string;
+}
+
+const { locale } = Astro.props;
+const text = strings(locale);
+---
+
+<StarlightPage
+	frontmatter={{
+		title: text.title,
+		description: text.description,
+		template: 'splash',
+		hero: { title: text.headline },
+		pagefind: false,
+	}}
+>
+	{!locale && (
+		<script is:inline slot="head">
+			// A first visit to the root follows the browser's language until a language is picked in the menu.
+			try {
+				var wanted = (navigator.languages || [navigator.language]).map(function (tag) { return tag.toLowerCase().split('-')[0]; });
+				if (!localStorage.getItem('lang') && wanted[0] === 'de') location.replace('de/');
+			} catch (e) {}
+		</script>
+	)}
+	<div class="landing">
+		<figure class="trailer">
+			<video muted autoplay loop playsinline preload="metadata" poster="/media/trailer.jpg" data-sound="/media/trailer-full.webm">
+				<source src="/media/trailer.webm" type="video/webm" />
+				<source src="/media/trailer.mp4" type="video/mp4" />
+			</video>
+			<button type="button" class="sound" aria-label={text.trailer_sound} title={text.trailer_sound}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"></path></svg>
+			</button>
+		</figure>
+
+		<div id="install" class="get">
+			<InstallBar text={text} home={locale ? `/${locale}/` : '/'} />
+		</div>
+
+		<section id="tested" class="tested">
+			<h2>{text.tested_title}</h2>
+			<p>{text.tested_intro}</p>
+			<table>
+				<thead><tr><th>{text.col_app}</th><th>{text.col_version}</th><th>{text.col_works}</th></tr></thead>
+				<tbody>
+					<tr><td>Microsoft Word</td><td>16.118</td><td>{text.tested_word}</td></tr>
+					<tr><td>Microsoft PowerPoint</td><td>16.118</td><td>{text.tested_powerpoint}</td></tr>
+					<tr><td>FL Studio</td><td>2026 (26.2.3)</td><td>{text.tested_fl}</td></tr>
+				</tbody>
+			</table>
+		</section>
+
+		<section id="integration" class="integration">
+			<h2>{text.integration_title}</h2>
+			<dl>
+				{[
+					[text.int_menu_title, text.int_menu],
+					[text.int_windows_title, text.int_windows],
+					[text.int_install_title, text.int_install],
+					[text.int_open_title, text.int_open],
+					[text.int_files_title, text.int_files],
+					[text.int_signin_title, text.int_signin],
+				].map(([title, body]) => <div><dt>{title}</dt><dd set:html={body} /></div>)}
+			</dl>
+		</section>
+
+		<section id="features" class="features">
+			<article>
+				<video muted autoplay loop playsinline preload="metadata" poster="/media/feature.jpg" aria-label={text.clip_type_label}>
+					<source src="/media/feature.webm" type="video/webm" />
+					<source src="/media/feature.mp4" type="video/mp4" />
+				</video>
+				<div><h2>{text.feature_code_title}</h2><p>{text.feature_code}</p></div>
+			</article>
+		</section>
+
+		<section id="faq" class="faq">
+			<h2>{text.faq_title}</h2>
+			{[
+				[text.faq_mac_q, text.faq_mac_a],
+				[text.faq_apps_q, text.faq_apps_a],
+				[text.faq_arm_q, text.faq_arm_a],
+				[text.faq_darling_q, text.faq_darling_a],
+			].map(([question, answer]) => <details><summary>{question}</summary><p set:html={answer} /></details>)}
+		</section>
+
+		<footer class="credits">
+			<p set:html={text.footer_trademarks} />
+			<p set:html={text.footer_music} />
+		</footer>
+	</div>
+	<script is:inline src="/snow.js" defer></script>
+</StarlightPage>
+
+<script>
+	const trailer = document.querySelector('.trailer')!;
+	const video = trailer.querySelector('video')!;
+	function withSound() {
+		if (trailer.classList.contains('playing')) return;
+		video.querySelectorAll('source').forEach((source) => source.remove());
+		video.src = video.dataset.sound!;
+		video.loop = false;
+		video.muted = false;
+		video.controls = true;
+		trailer.classList.add('playing');
+		video.play();
+	}
+	video.addEventListener('click', withSound);
+	trailer.querySelector('.sound')!.addEventListener('click', withSound);
+</script>

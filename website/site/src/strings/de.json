@@ -4,8 +4,6 @@
   "nav_label": "Abschnitte",
   "nav_install": "Installation",
   "nav_faq": "Fragen",
-  "language_name": "Deutsch",
-  "language_label": "Sprache",
   "headline": "Mac-Programme unter Linux.",
   "trailer_sound": "Mit Ton abspielen",
   "install_with": "Installieren mit",
@@ -47,5 +45,7 @@
   "tested_fl": "Startet und zeigt sein Testversion-Willkommensfenster",
   "copy": "Kopieren",
   "copied": "Kopiert",
-  "footer_music": "Musik: „Inspired“ von Kevin MacLeod (incompetech.com), lizenziert unter <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+  "footer_music": "Musik: „Inspired“ von Kevin MacLeod (incompetech.com), lizenziert unter <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>.",
+  "install_guide": "Installationsanleitung",
+  "nav_wiki": "Wiki"
 }

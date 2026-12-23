@@ -1,0 +1,73 @@
+---
+import copyIcon from '../../vendor/octicons/copy-16.svg?raw';
+import checkIcon from '../../vendor/octicons/check-16.svg?raw';
+import bookIcon from '../../vendor/octicons/book-16.svg?raw';
+import type { strings } from '../strings';
+
+interface Props {
+	text: ReturnType<typeof strings>;
+	home: string;
+}
+
+const { text, home } = Astro.props;
+
+// Each distribution's commands; its install guide is the wiki page of the same id. <owner> stands for a
+// repository account that doesn't exist yet.
+const packages = [
+	{ id: 'arch', label: 'Arch (AUR)', commands: ['yay -S pomlet-bin'] },
+	{ id: 'fedora', label: 'Fedora (COPR)', commands: ['sudo dnf copr enable <owner>/pomlet', 'sudo dnf install pomlet'] },
+	{ id: 'ubuntu', label: 'Ubuntu (PPA)', commands: ['sudo add-apt-repository ppa:<owner>/pomlet', 'sudo apt install pomlet'] },
+	{ id: 'nix', label: 'Nix', commands: ['nix profile install github:pomlet/pomlet'] },
+];
+
+const icon = (svg: string, name: string) =>
+	svg.replace('<svg ', `<svg class="icon icon-${name}" aria-hidden="true" focusable="false" `);
+const guides = `${home}wiki/install/`;
+---
+
+<div class="install-bar">
+	<select aria-label={text.install_with}>
+		{packages.map(({ id, label, commands }) => <option value={id} data-command={commands.join('\n')}>{label}</option>)}
+	</select>
+	<pre><code>{packages[0].commands.join('\n')}</code></pre>
+	<button type="button" class="copy" data-copied={text.copied}>
+		<Fragment set:html={icon(copyIcon, 'copy') + icon(checkIcon, 'check')} /><span>{text.copy}</span>
+	</button>
+	<a class="guide" href={`${guides}${packages[0].id}/`} data-base={guides} aria-label={text.install_guide} title={text.install_guide}>
+		<Fragment set:html={icon(bookIcon, 'book')} />
+	</a>
+</div>
+
+<script>
+	const bar = document.querySelector('.install-bar')!;
+	const picker = bar.querySelector('select')!;
+	const code = bar.querySelector('code')!;
+	const guide = bar.querySelector<HTMLAnchorElement>('.guide')!;
+
+	function show() {
+		code.textContent = picker.selectedOptions[0].dataset.command!;
+		guide.href = guide.dataset.base + picker.value + '/';
+	}
+	picker.addEventListener('change', show);
+
+	// Only some distributions' browsers name the distribution in their user agent.
+	const detected = /Fedora/.test(navigator.userAgent) ? 'fedora' : /Ubuntu/.test(navigator.userAgent) ? 'ubuntu' : null;
+	if (detected) {
+		picker.value = detected;
+		show();
+	}
+
+	const copy = bar.querySelector<HTMLButtonElement>('.copy')!;
+	const label = copy.querySelector('span')!;
+	const copyLabel = label.textContent;
+	copy.addEventListener('click', () => {
+		navigator.clipboard.writeText(code.textContent!).then(() => {
+			copy.classList.add('copied');
+			label.textContent = copy.dataset.copied!;
+			setTimeout(() => {
+				copy.classList.remove('copied');
+				label.textContent = copyLabel;
+			}, 1500);
+		});
+	});
+</script>
