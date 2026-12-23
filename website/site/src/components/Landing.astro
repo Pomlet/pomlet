@@ -66,16 +66,17 @@ const text = strings(locale);
 
 		<section id="integration" class="integration">
 			<h2>{text.integration_title}</h2>
-			<dl>
-				{[
-					[text.int_menu_title, text.int_menu],
-					[text.int_windows_title, text.int_windows],
-					[text.int_install_title, text.int_install],
-					[text.int_open_title, text.int_open],
-					[text.int_files_title, text.int_files],
-					[text.int_signin_title, text.int_signin],
-				].map(([title, body]) => <div><dt>{title}</dt><dd set:html={body} /></div>)}
-			</dl>
+			<div class="shots">
+				<figure>
+					<img src="/media/launcher.webp" width="600" height="260" loading="lazy" alt={text.int_launcher_alt} />
+					<figcaption>{text.int_launcher}</figcaption>
+				</figure>
+				<figure>
+					<img src="/media/open-with.webp" width="700" height="490" loading="lazy" alt={text.int_open_alt} />
+					<figcaption>{text.int_open}</figcaption>
+				</figure>
+			</div>
+			<p set:html={text.int_more} />
 		</section>
 
 		<section id="features" class="features">

@@ -25,3 +25,7 @@ crop=crop=1120:630:400:180
 ff -ss 57 -t 5.5 -i "$trailer/assets/word.mp4" -an -vf "$crop" -c:v libx264 -preset slow -crf 24 -movflags +faststart "$out/feature.mp4"
 vp9 -ss 57 -t 5.5 -i "$trailer/assets/word.mp4" -an -vf "$crop" -crf 34 "$out/feature.webm"
 ff -ss 59.5 -i "$trailer/assets/word.mp4" -frames:v 1 -vf "$crop" -q:v 3 "$out/feature.jpg"
+
+# The launcher and file manager stills of the desktop integration section, cropped to the part they show.
+ff -i "$trailer/assets/ui/ov-word.png" -vf crop=600:260:660:35 -c:v libwebp -quality 90 "$out/launcher.webp"
+ff -i "$trailer/assets/ui/open-with.png" -vf crop=700:490:300:84 -c:v libwebp -quality 90 "$out/open-with.webp"
