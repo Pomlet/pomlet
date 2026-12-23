@@ -1,31 +1,18 @@
-/* Material "fruit-salad" scheme, source #a3a600. */
+/* Always dark: a navy glow at the top fading into a neutral ground. */
 :root {
-  color-scheme: light dark;
-  --ground: #fdfae3;
-  --raised: #f1efd8;
-  --rule: #c9c8a5;
-  --ink: #1c1c0f;
-  --muted: #48482d;
-  --accent: #8c4f00;
-  --on-accent: #ffffff;
-  --accent-soft: #ffdcc0;
-  --tertiary: #606219;
+  color-scheme: dark;
+  --glow: #0f1a36;
+  --ground: #0e0e10;
+  --raised: #1a1a1d;
+  --rule: #3a3a40;
+  --ink: #e8e8ea;
+  --muted: #a1a1aa;
+  --tertiary: var(--muted);
+  --accent: #ffb874;
+  --on-accent: #4b2800;
+  --accent-soft: #6b3b00;
   --font: "Inter", "Inter Variable", system-ui, sans-serif;
   --mono: ui-monospace, "JetBrains Mono", monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #141407;
-    --raised: #202012;
-    --rule: #48482d;
-    --ink: #e6e3cd;
-    --muted: #c9c8a5;
-    --accent: #ffb874;
-    --on-accent: #4b2800;
-    --accent-soft: #6b3b00;
-    --tertiary: #cacb77;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -36,10 +23,7 @@ body {
   margin: 0;
   font: 1.0625rem/1.6 var(--font);
   color: var(--ink);
-  background:
-    linear-gradient(color-mix(in srgb, var(--rule) 35%, transparent) 1px, transparent 1px) 0 0 / 60px 60px,
-    linear-gradient(90deg, color-mix(in srgb, var(--rule) 35%, transparent) 1px, transparent 1px) 0 0 / 60px 60px,
-    var(--ground);
+  background: linear-gradient(var(--glow), var(--ground) 75vh) no-repeat var(--ground);
 }
 
 a { color: var(--accent); text-underline-offset: 0.15em; }
