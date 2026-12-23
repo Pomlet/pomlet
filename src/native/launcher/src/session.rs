@@ -455,10 +455,11 @@ pub fn list(profile: &Path) -> Result<ExitCode> {
 
 pub fn status(profile: &Path) -> Result<ExitCode> {
     let session = Session::load(profile)?;
-    let prefix = session.prefix()?;
-    let running = session.runtime.running()?;
+    // Status reports a stopped Darling as such; it does not start it to look inside.
+    let prefix = session.runtime.running_prefix()?;
+    let running = prefix.is_some();
     let mut applications = Vec::new();
-    if running {
+    if let Some(prefix) = prefix {
         for bundle in apps::installed(&prefix) {
             if let Some(target) = session.current(&bundle)? {
                 applications.push(json!({

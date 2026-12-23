@@ -167,6 +167,17 @@ impl Host {
         self.init_pid().is_some_and(|pid| Path::new(&format!("/proc/{pid}")).exists())
     }
 
+    /// The prefix as its running server sees it, through the server's root; None while Darling is
+    /// stopped.
+    fn running_root(&self) -> Result<Option<PathBuf>> {
+        match self.init_pid() {
+            Some(pid) if self.running() => {
+                Ok(Some(Path::new(&format!("/proc/{pid}/root")).join(self.prefix.canonicalize()?.strip_prefix("/")?)))
+            }
+            _ => Ok(None),
+        }
+    }
+
     pub fn shutdown(&self) -> Result<()> {
         run(self.command().arg("shutdown").stdin(Stdio::null()).stdout(Stdio::null()))
     }
@@ -299,9 +310,22 @@ impl Runtime {
                 if !host.running() {
                     run(self.darling(["/usr/bin/true"]).stdin(Stdio::null()).stdout(Stdio::null()))?;
                 }
-                let pid = host.init_pid().context("Darling did not start")?;
-                Ok(Path::new(&format!("/proc/{pid}/root")).join(host.prefix.canonicalize()?.strip_prefix("/")?))
+                host.running_root()?.context("Darling did not start")
             }
+        }
+    }
+
+    /// The prefix as `prefix` gives it while Darling runs, without starting Darling; None while it
+    /// is stopped.
+    pub fn running_prefix(&self) -> Result<Option<PathBuf>> {
+        match self {
+            Runtime::Container(container) => {
+                if !container.info()?.state.running {
+                    return Ok(None);
+                }
+                container.prefix().map(Some)
+            }
+            Runtime::Host(host) => host.running_root(),
         }
     }
 
@@ -311,10 +335,6 @@ impl Runtime {
             Runtime::Container(container) => container.start(),
             Runtime::Host(_) => Ok(()),
         }
-    }
-
-    pub fn running(&self) -> Result<bool> {
-        Ok(self.group()?.is_some())
     }
 
     pub fn group(&self) -> Result<Option<Group>> {
@@ -469,5 +489,34 @@ impl Container {
             }
         }
         bail!("{} is outside the directories shared with the container; rerun `pomlet setup`", host.display())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn running_prefix_does_not_start_a_stopped_darling() {
+        let root = env::temp_dir().join(format!("pomlet-container-test-{}", std::process::id()));
+        let prefix = root.join("prefix");
+        let started = root.join("started");
+        fs::create_dir_all(&prefix).unwrap();
+        let darling = root.join("darling");
+        fs::write(&darling, format!("#!/bin/sh\ntouch '{}'\n", started.display())).unwrap();
+        fs::set_permissions(&darling, fs::Permissions::from_mode(0o755)).unwrap();
+        let runtime = Runtime::Host(Host { darling, prefix: prefix.clone(), mode: HostMode::NonRoot });
+
+        assert_eq!(runtime.running_prefix().unwrap(), None);
+        assert!(!started.exists());
+
+        let pid = std::process::id();
+        fs::write(prefix.join(".init.pid"), pid.to_string()).unwrap();
+        let expected = Path::new(&format!("/proc/{pid}/root")).join(prefix.canonicalize().unwrap().strip_prefix("/").unwrap());
+        assert_eq!(runtime.running_prefix().unwrap(), Some(expected));
+        assert!(!started.exists());
+
+        fs::remove_dir_all(&root).unwrap();
     }
 }
