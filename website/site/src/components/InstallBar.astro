@@ -11,10 +11,13 @@ interface Props {
 
 const { text, home } = Astro.props;
 
-// Each package's command; its install guide is the wiki page of the same id. The Fedora and Ubuntu repositories
-// join once their accounts exist.
+// Each option's command; its install guide is the wiki page of the same id. The distributions share the release's
+// install script, which picks their packages.
+const script = 'curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh';
 const packages = [
-	{ id: 'arch', label: 'Arch (AUR)', command: 'yay -S pomlet-bin' },
+	{ id: 'arch', label: 'Arch Linux', command: script },
+	{ id: 'fedora', label: 'Fedora', command: script },
+	{ id: 'ubuntu', label: 'Ubuntu', command: script },
 	{ id: 'nix', label: 'Nix', command: 'nix profile install github:pomlet/pomlet' },
 ];
 

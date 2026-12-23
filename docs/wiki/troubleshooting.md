@@ -22,7 +22,8 @@ Check whether they're allowed:
 unshare --user --map-root-user true && echo allowed
 ```
 
-On Ubuntu 24.04 and later, AppArmor restricts them. On other distributions, `sysctl kernel.unprivileged_userns_clone`
+On Ubuntu 24.04 and later, AppArmor allows them only to programs with a profile; the `pomlet-darling` package
+installs one for Darling, so the check above may fail there while Pomlet works. On other distributions, `sysctl kernel.unprivileged_userns_clone`
 or `sysctl user.max_user_namespaces` may be set to `0`.
 
 ## Menus inside the window instead of the top bar
@@ -42,9 +43,9 @@ pomlet open App
 
 ## Start over
 
-To remove all applications and their data, delete your prefix. Pomlet creates a new one the next time you open or
-install an application.
+To remove all applications and their data and set Pomlet up afresh, run:
 
 ```
-rm -rf ~/.local/share/pomlet
+pomlet uninstall --purge
+pomlet setup --host
 ```

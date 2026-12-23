@@ -4,7 +4,7 @@ sidebar:
   label: Fedora
 ---
 
-These instructions are for the first release with distribution packages, which isn't published yet.
+These instructions are for the first release, which isn't published yet.
 
 ## Requirements
 
@@ -16,45 +16,51 @@ These instructions are for the first release with distribution packages, which i
 ## Install
 
 ```
-sudo dnf copr enable <owner>/pomlet
-sudo dnf install pomlet
+curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh
 ```
 
-The package installs the `pomlet` command and a read-only macOS system in `/usr/lib/pomlet/prefix`.
+The script downloads the `pomlet` and `pomlet-darling` packages of the latest release, checks them against the
+release's `SHA256SUMS`, installs them and runs `pomlet setup --host`. It asks for your password to install the
+packages.
+
+To install without the script, download both `.rpm` packages from the
+[latest release](https://github.com/pomlet/pomlet/releases/latest), then run:
+
+```
+sudo dnf install ./pomlet-*.rpm ./pomlet-darling-*.rpm
+pomlet setup --host
+```
 
 ## First start
 
-There is no setup step. Install a macOS application from its `.pkg` or `.dmg` by double-clicking it in your file
-manager, or run:
+`pomlet setup --host` creates your prefix in `~/.local/share/pomlet/prefix`. Pomlet runs the Darling of the
+`pomlet-darling` package, whose macOS system stays read-only; your applications, their settings and everything else
+you change live in the prefix.
+
+Install a macOS application from its `.pkg` or `.dmg` by double-clicking it in your file manager, or run:
 
 ```
 pomlet install ~/Downloads/App.pkg
 ```
 
-The first `pomlet install` or `pomlet open` creates your own prefix in `~/.local/share/pomlet/prefix`. Your
-applications and their settings live there. Installed applications appear in your desktop's application menu.
+Installed applications appear in your desktop's application menu.
 
 ## Update
 
-```
-sudo dnf upgrade pomlet
-```
+Run the install script again. It installs the packages of the latest release.
 
 ## Uninstall
 
 ```
-sudo dnf remove pomlet
-sudo dnf copr remove <owner>/pomlet
+pomlet uninstall
+sudo dnf remove pomlet pomlet-darling
 ```
 
-Removing the package keeps your applications and their data. To delete them too, remove your prefix:
-
-```
-rm -rf ~/.local/share/pomlet
-```
+`pomlet uninstall` removes Pomlet's desktop entries and settings and keeps your prefix. To delete your applications
+and their data too, run `pomlet uninstall --purge` instead.
 
 ## Troubleshooting
 
-If `dnf copr` is missing, install the COPR plugin with `sudo dnf install dnf-plugins-core`.
+On Fedora Atomic desktops such as Silverblue, the script layers the packages with `rpm-ostree`. If it asks you to restart, restart, then run `pomlet setup --host`.
 
 For anything else, run `pomlet doctor` and see [Troubleshooting](/wiki/troubleshooting/).
