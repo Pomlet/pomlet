@@ -5,14 +5,16 @@
     <meta name="viewport" content="width=1920, height=1080" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("assets/Inter.ttf") format("truetype");
+        font-weight: 100 900;
+      }
       :root {
-        --ground: #141407;
-        --raised: #202012;
-        --rule: #48482d;
-        --ink: #e6e3cd;
-        --muted: #c9c8a5;
-        --accent: #ffb874;
-        --on-accent: #4b2800;
+        --ground: #0a0e16;
+        --ink: #f6f3ec;
+        --muted: #8d96a6;
+        --accent: #f0a63a;
         --font: "Inter", sans-serif;
       }
       * {
@@ -36,82 +38,240 @@
         color: var(--ink);
         background: var(--ground);
       }
-      .shot {
+      #grid {
         position: absolute;
-        left: 0;
-        top: 0;
-        transform-origin: 0 0;
+        inset: -120px;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 60px 60px;
       }
-      #flash {
+      #glow {
         position: absolute;
-        inset: 0;
-        background: #fff;
-        opacity: 0;
-        pointer-events: none;
+        width: 1400px;
+        height: 1400px;
+        left: 260px;
+        top: -300px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(240, 166, 58, 0.22) 0%, rgba(240, 166, 58, 0) 60%);
       }
-      #end {
+      .scene {
         position: absolute;
         inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 30px;
+        gap: 22px;
+        text-align: center;
+      }
+      .line {
+        font-size: 96px;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        line-height: 1.05;
+      }
+      #scrim {
+        position: absolute;
+        inset: 0;
         background: var(--ground);
+        opacity: 0;
       }
       .mark {
         font-size: 200px;
-        font-weight: 800;
-        letter-spacing: -0.05em;
+        font-weight: 900;
+        letter-spacing: -0.06em;
         line-height: 1;
       }
-      .link {
-        font-size: 44px;
-        font-weight: 600;
+      .mark span {
         color: var(--accent);
+      }
+      .url {
+        font-size: 46px;
+        font-weight: 600;
+        color: var(--muted);
+        letter-spacing: -0.01em;
+      }
+      #rig {
+        position: absolute;
+        inset: 0;
+        perspective: 1800px;
+      }
+      #wall {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      #frame {
+        position: absolute;
+        overflow: hidden;
+        border-radius: 16px;
+        background: #000;
+        box-shadow: 0 50px 140px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      }
+      #view {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+      }
+      #view {
+        overflow: hidden;
+      }
+      .layer {
+        position: absolute;
+        transform-origin: 50% 50%;
+      }
+      #bar {
+        z-index: 2;
+      }
+      #ws {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1048px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+      }
+      #ws .layer:not(#work) {
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+      }
+      .win {
+        overflow: hidden;
+      }
+      .win img {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .shot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        visibility: hidden;
+        opacity: 0;
+        z-index: 3;
+      }
+      #pointer {
+        z-index: 4;
+      }
+      #pointer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 22px;
+        height: 31px;
+        overflow: visible;
+        transform-origin: 0 0;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+      }
+      #vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
       }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-width="1920" data-height="1080" data-motion-blur="on">
-{{VIDEOS}}
-      <div id="flash"></div>
-      <div id="end" class="clip" data-start="{{END_START}}" data-duration="{{END}}" data-track-index="2">
-        <div class="mark">Pomlet</div>
-        <div class="link">github.com/pomlet/pomlet</div>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-fps="{{FPS}}" data-width="1920" data-height="1080">
+      <div id="grid"></div>
+      <div id="glow"></div>
+
+      <div id="opener" class="scene clip" data-start="0" data-duration="{{BEATS_AT}}" data-track-index="5"><div class="line">What if you could…</div></div>
+
+      <div id="rig">
+{{WALL}}
+        <div id="frame">
+          <div id="view">
+            {{VIEW}}
+            <div id="ws">
+            {{WS}}
+            </div>
+            {{SHOTS}}
+            <svg id="pointer" viewBox="0 0 20 28"><path d="M1.5 1.5 V22.5 L6.6 17.6 L10.1 25.6 L13.6 24.1 L10.2 16.3 H17.3 Z" fill="#000" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" /></svg>
+          </div>
+        </div>
       </div>
+
+
+      <div id="payoff" class="scene clip" data-start="{{PAYOFF_IN}}" data-duration="{{PAYOFF_SHOWN}}" data-track-index="5">
+        <div id="scrim"></div>
+        <div class="line">Run macOS apps on Linux.</div>
+      </div>
+      <div id="outro" class="scene clip" data-start="{{OUTRO_START}}" data-duration="{{OUTRO}}" data-track-index="2">
+        <div class="mark">Pom<span>let</span></div>
+        <div class="url">pomlet.github.io/pomlet</div>
+      </div>
+      <div id="vignette"></div>
     </div>
     <script>
       const tl = gsap.timeline({ paused: true });
-      const cuts = {{CUTS}};
-      const punch = {{PUNCH}};
+      const total = {{TOTAL}};
+      const fps = {{FPS}};
+      const desktop = {{DESKTOP}};
+      const last = {{LAST}};
+      const wall = {{WALL_CONFIG}};
+      const [fx, fy, fw, fh] = {{FRAME}};
+      const [cw, ch] = {{SCREEN}};
+      const outro = {{OUTRO_START}};
 
-      // Place a recording so that (cx, cy) of its pixels sits at the centre, scaled over a frame-filling fit,
-      // without showing past its edges.
-      function camera(cut, scale, cx, cy) {
-        // The desktop's top bar (its clock and recording indicator) stays above the frame.
-        const bar = 32;
-        const s = Math.max(1920 / cut.width, 1080 / (cut.height - bar)) * scale;
-        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-        return { scale: s, x: clamp(960 - cx * s, 1920 - cut.width * s, 0), y: clamp(540 - cy * s, 1080 - cut.height * s, -bar * s) };
+      // The background drifts by exactly one grid cell and the glow returns to where it started, so the last frame
+      // loops into the first.
+      tl.fromTo("#grid", { x: 0, y: 0 }, { x: 60, y: 60, duration: total, ease: "none" }, 0);
+      tl.fromTo("#glow", { x: -200, scale: 0.9 }, { x: 200, scale: 1.1, duration: total / 2, ease: "sine.inOut" }, 0);
+      tl.to("#glow", { x: -200, scale: 0.9, duration: total / 2, ease: "sine.inOut" }, total / 2);
+
+      // The opener line fades in and out on the empty background.
+      tl.fromTo("#opener .line", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, {{OPENER}});
+      tl.to("#opener .line", { opacity: 0, duration: 0.35, ease: "power1.in" }, desktop.start - 0.4);
+
+      // The frame fades in and then holds still; only the camera inside it moves.
+      gsap.set("#frame", { left: fx, top: fy, width: fw, height: fh });
+      const first = desktop.start;
+      tl.fromTo("#frame", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power1.out" }, first);
+
+      // The desktop: layer changes, then the per-frame camera and pointer computed by build.py.
+      gsap.set("#ws", { x: 0, y: 32 });
+      for (const [at, target, from, to, duration, ease] of desktop.ops) {
+        if (!duration) tl.set(target, to, first + at);
+        else if (from) tl.fromTo(target, from, { ...to, duration, ease, immediateRender: false }, first + at);
+        else tl.to(target, { ...to, duration, ease }, first + at);
       }
+      const fit = fw / cw;
+      const step = 1 / fps;
+      const view = ([z, cx, cy]) => ({ scale: fit * z, x: fw / 2 - cx * fit * z, y: fh / 2 - cy * fit * z });
+      const point = ([x, y, press]) => ({ x, y, scale: 1 - 0.18 * press });
+      tl.set("#view", { autoAlpha: 1, ...view(desktop.camera[0]) }, first);
+      tl.set("#pointer", point(desktop.pointer[0]), first);
+      tl.to("#view", { keyframes: desktop.camera.slice(1).map((c) => ({ ...view(c), duration: step, ease: "none" })) }, first);
+      tl.to("#pointer", { keyframes: desktop.pointer.slice(1).map((p) => ({ ...point(p), duration: step, ease: "none" })) }, first);
 
-      for (const cut of cuts) {
-        const el = `#${cut.id}`;
-        const [first, ...rest] = cut.keys;
-        tl.set(el, camera(cut, first[1] * 1.12, first[2], first[3]), cut.start);
-        tl.to(el, { ...camera(cut, ...first.slice(1)), duration: punch, ease: "expo.out" }, cut.start);
-        let at = 0;
-        for (const key of rest) {
-          const from = Math.max(at, punch);
-          tl.to(el, { ...camera(cut, ...key.slice(1)), duration: key[0] - from, ease: cut.smooth ? "none" : "power1.inOut" }, cut.start + from);
-          at = key[0];
-        }
-        if (cut.start > 0) tl.fromTo("#flash", { opacity: 0.18 }, { opacity: 0, duration: 0.14, ease: "power2.out", immediateRender: false }, cut.start);
-      }
+      // The pull-out: the frame and the wall behind it shrink together about the frame's centre until the frame is the
+      // wall's centre screen, in one eased move.
+      const [sx, sy, sw] = wall.screen;
+      const k = fw / sw;
+      gsap.set("#wall", { x: fx - sx * k, y: fy - sy * k, scale: k, opacity: 0 });
+      gsap.set("#rig", { transformOrigin: `${fx + fw / 2}px ${fy + fh / 2}px` });
+      tl.fromTo("#rig", { scale: 1, y: 0 }, { scale: wall.scale / k, y: 540 - (fy + fh / 2), duration: last.duration, ease: "sine.inOut" }, last.start);
+      tl.fromTo("#wall", { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "sine.inOut" }, last.start);
 
-      tl.fromTo("#end .mark", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" }, {{END_START}});
-      tl.fromTo("#end .link", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, {{END_START}} + 0.3);
+      // The payoff line over the wall, then the end card, faded back out to the empty background the trailer starts on.
+      const payoff = {{PAYOFF}};
+      tl.to("#scrim", { opacity: 0.6, duration: 0.8, ease: "sine.inOut" }, payoff - 0.6);
+      tl.fromTo("#payoff .line", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, payoff - 0.3);
+      tl.to("#rig", { opacity: 0, duration: 0.5, ease: "sine.inOut" }, outro - 0.5);
+      tl.to("#payoff", { opacity: 0, duration: 0.5, ease: "sine.inOut" }, outro - 0.5);
+      tl.fromTo("#outro .mark", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, outro);
+      tl.fromTo("#outro .url", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.out" }, outro + 0.3);
+      tl.to("#outro", { opacity: 0, duration: 0.7, ease: "sine.inOut" }, total - 0.8);
 
       window.__timelines["main"] = tl;
       tl.seek(0);
