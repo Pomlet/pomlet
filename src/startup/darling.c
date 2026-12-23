@@ -313,15 +313,20 @@ int main(int argc, char ** argv)
 
 	// The pid file names the server by its pid, which another PID namespace does not see. Its socket still
 	// answers there; starting a second server would take over the socket path from the first one's processes.
+	// A server of this namespace that has not written the pid file yet is reported once the prefix is
+	// inspected below.
 	if (getInitProcess() == 0)
 	{
 		char socketPath[PATH_MAX];
+		pid_t liveServer = 0;
 		bool foreignServer;
 
 		snprintf(socketPath, sizeof(socketPath), "%s/.darlingserver.sock", prefix);
 		useInvokingIds();
 		foreignServer = launcherServerSocketAnswers(socketPath);
 		restoreRootIds();
+		foreignServer = foreignServer
+			&& launcherFindPrefixServer("/proc", prefix, g_originalUid, g_serverPath, &liveServer) == 0;
 		if (foreignServer)
 		{
 			fprintf(stderr, "A Darling server for %s runs outside this process namespace, such as in another "
