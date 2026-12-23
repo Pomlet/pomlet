@@ -140,7 +140,7 @@ keeps its upstream header.
 
 ## "The Chase" by 1000 Handz, the website's trailer score
 
-- Copyright (c) 1000 Handz.
+- Copyright (c) 1000 Handz (1000Handz.com), who asks to be credited as "1000Handz.com".
 - Source: <https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-synthwave-instrumentals/the-chase-4/>
   (Free Music Archive); an edit of 27.7 s, cut at one bar line from its drop to its final bars, with fades, mixed
   into `media/trailer-full.webm` and `media/trailer-full.mp4` of the built site.
