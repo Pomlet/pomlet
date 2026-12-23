@@ -11,8 +11,8 @@ Tested applications (x86_64):
 
 | Application | Version | Works |
 |---|---|---|
-| Microsoft Word | 16.115 | Starts, opens and edits documents, formatting and every ribbon tab |
-| Microsoft PowerPoint | 16.115 | Starts, opens and edits presentations, context menus, transitions and animations |
+| Microsoft Word | 16.118 | Starts, opens documents and switches ribbon tabs; without a Microsoft 365 subscription, documents open read-only |
+| Microsoft PowerPoint | 16.118 | Starts and opens presentations read-only; clicking a slide thumbnail doesn't switch slides yet |
 | FL Studio | 2026 (26.2.1) | Starts and shows the channel rack, mixer and playlist with OpenGL; drag and drop from the browser adds channels |
 
 ## Install
