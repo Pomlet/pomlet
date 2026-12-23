@@ -1589,6 +1589,14 @@ pid_t spawnInitProcess(void)
 	ssize_t got = read(pipefd[0], buffer, 1);
 	close(pipefd[0]);
 
+	// End of file: the child exited before it was ready (it said why), and no shellspawn will come.
+	if (got != 1)
+	{
+		waitpid(pid, NULL, 0);
+		fprintf(stderr, "darlingserver exited before the container was set up\n");
+		exit(1);
+	}
+
 	/*
 	snprintf(idmap, sizeof(idmap), "/proc/%d/uid_map", pid);
 
