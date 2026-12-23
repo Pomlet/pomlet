@@ -276,3 +276,64 @@ public extension View {
     nonisolated func contentMargins(_ edges: Edge.Set = .all, _ length: CGFloat?, for placement: ContentMarginPlacement = .automatic) -> some View { self }
     nonisolated func presentationBackground<S: ShapeStyle>(_ style: S) -> some View { self }
 }
+
+// A scroll position records the latest request; Pomlet's scroll views neither follow nor report it yet.
+public struct ScrollPosition: Sendable, Equatable {
+    private enum Target: Sendable {
+        case none
+        case view(any Hashable & Sendable, UnitPoint?)
+        case edge(Edge)
+        case point(x: CGFloat?, y: CGFloat?)
+    }
+
+    private var target: Target = .none
+    public var isPositionedByUser = false
+
+    public init(id: some Hashable & Sendable, anchor: UnitPoint? = nil) { target = .view(id, anchor) }
+    public init(idType: (some Hashable & Sendable).Type = Never.self) {}
+    public init(idType: (some Hashable & Sendable).Type = Never.self, edge: Edge) { target = .edge(edge) }
+    public init(idType: (some Hashable & Sendable).Type = Never.self, point: CGPoint) { target = .point(x: point.x, y: point.y) }
+    public init(idType: (some Hashable & Sendable).Type = Never.self, x: CGFloat, y: CGFloat) { target = .point(x: x, y: y) }
+    public init(idType: (some Hashable & Sendable).Type = Never.self, x: CGFloat) { target = .point(x: x, y: nil) }
+    public init(idType: (some Hashable & Sendable).Type = Never.self, y: CGFloat) { target = .point(x: nil, y: y) }
+
+    public mutating func scrollTo(id: some Hashable & Sendable, anchor: UnitPoint? = nil) { request(.view(id, anchor)) }
+    public mutating func scrollTo(edge: Edge) { request(.edge(edge)) }
+    public mutating func scrollTo(point: CGPoint) { request(.point(x: point.x, y: point.y)) }
+    public mutating func scrollTo(x: CGFloat, y: CGFloat) { request(.point(x: x, y: y)) }
+    public mutating func scrollTo(x: CGFloat) { request(.point(x: x, y: nil)) }
+    public mutating func scrollTo(y: CGFloat) { request(.point(x: nil, y: y)) }
+
+    private mutating func request(_ target: Target) {
+        self.target = target
+        isPositionedByUser = false
+    }
+
+    public var edge: Edge? { if case .edge(let edge) = target { return edge }; return nil }
+
+    public var point: CGPoint? {
+        if case .point(let x?, let y?) = target { return CGPoint(x: x, y: y) }
+        return nil
+    }
+
+    public var x: CGFloat? { if case .point(let x, _) = target { return x }; return nil }
+    public var y: CGFloat? { if case .point(_, let y) = target { return y }; return nil }
+
+    public var viewID: (any Hashable & Sendable)? { if case .view(let id, _) = target { return id }; return nil }
+    public func viewID<T: Hashable & Sendable>(type: T.Type) -> T? { viewID as? T }
+
+    public static func == (lhs: ScrollPosition, rhs: ScrollPosition) -> Bool {
+        guard lhs.isPositionedByUser == rhs.isPositionedByUser else { return false }
+        switch (lhs.target, rhs.target) {
+        case (.none, .none): return true
+        case let (.view(a, anchorA), .view(b, anchorB)): return AnyHashable(a) == AnyHashable(b) && anchorA == anchorB
+        case let (.edge(a), .edge(b)): return a == b
+        case let (.point(xA, yA), .point(xB, yB)): return xA == xB && yA == yB
+        default: return false
+        }
+    }
+}
+
+public extension View {
+    nonisolated func scrollPosition(_ position: Binding<ScrollPosition>, anchor: UnitPoint? = nil) -> some View { self }
+}

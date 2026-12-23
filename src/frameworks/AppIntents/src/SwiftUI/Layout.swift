@@ -605,6 +605,11 @@ public struct GeometryProxy {
     private weak var view: NSView?
     public var size: CGSize { bounds.size }
     public var safeAreaInsets: EdgeInsets { EdgeInsets(_all: 0) }
+
+    // Anchors only reach views through preference values, which do not flow yet (see Preferences.swift), so no anchor
+    // can be passed here.
+    public subscript<T>(anchor: Anchor<T>) -> T { fatalError("Anchor preferences are not resolved") }
+
     init(bounds: CGRect, view: NSView? = nil) {
         self.bounds = bounds
         self.view = view

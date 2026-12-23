@@ -243,4 +243,8 @@ public extension View {
 
     // Pomlet does not yet route key events to these handlers; the view shows unchanged.
     nonisolated func onKeyPress(_ key: KeyEquivalent, action: @escaping () -> KeyPress.Result) -> some View { self }
+
+    nonisolated func onKeyPress(phases: KeyPress.Phases = [.down, .repeat], action: @escaping (KeyPress) -> KeyPress.Result) -> some View {
+        self
+    }
 }

@@ -40,6 +40,15 @@
                          [self defaultTypesetterBehavior]];
 }
 
+- init {
+    self = [super init];
+
+    if (self != nil)
+        UIF_EXTRA_NSTypesetter(self)->_behavior = [[self class] defaultTypesetterBehavior];
+
+    return self;
+}
+
 - (void) dealloc {
     [UIF_EXTRA_NSTypesetter(self)->_layoutManager release];
     UIF_EXTRA_NSTypesetter(self)->_textContainers = nil;
@@ -357,11 +366,21 @@
     NSInvalidAbstractInvocation();
 }
 
+// The distance from the bottom of the glyph's line fragment up to its baseline; 0 for a glyph
+// outside any text container, and NSRangeException past the last glyph (observed on macOS 27.2.1).
 - (CGFloat) baselineOffsetInLayoutManager: (NSLayoutManager *) layoutManager
                                glyphIndex: (NSUInteger) glyphIndex
 {
-    NSInvalidAbstractInvocation();
-    return 0;
+    if (glyphIndex >= [layoutManager numberOfGlyphs])
+        [NSException raise: NSRangeException
+                    format: @"glyph index %lu beyond the last glyph", (unsigned long) glyphIndex];
+
+    if ([layoutManager textContainerForGlyphAtIndex: glyphIndex effectiveRange: NULL] == nil)
+        return 0;
+
+    NSRect fragment = [layoutManager lineFragmentRectForGlyphAtIndex: glyphIndex effectiveRange: NULL];
+
+    return NSHeight(fragment) - [layoutManager locationForGlyphAtIndex: glyphIndex].y;
 }
 
 - (NSTextTab *) textTabForGlyphLocation: (CGFloat) location

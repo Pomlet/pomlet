@@ -235,6 +235,26 @@ public extension ShapeStyle where Self == BackgroundStyle {
     static var background: BackgroundStyle { BackgroundStyle() }
 }
 
+public struct SeparatorShapeStyle: ShapeStyle {
+    public init() {}
+    public typealias Resolved = Never
+    public func resolve(in environment: EnvironmentValues) -> Never { fatalError("Separator style resolves while rendering") }
+}
+
+public extension ShapeStyle where Self == SeparatorShapeStyle {
+    static var separator: SeparatorShapeStyle { SeparatorShapeStyle() }
+}
+
+public struct WindowBackgroundShapeStyle: ShapeStyle {
+    public init() {}
+    public typealias Resolved = Never
+    public func resolve(in environment: EnvironmentValues) -> Never { fatalError("Window background style resolves while rendering") }
+}
+
+public extension ShapeStyle where Self == WindowBackgroundShapeStyle {
+    static var windowBackground: WindowBackgroundShapeStyle { WindowBackgroundShapeStyle() }
+}
+
 @frozen public struct _BackgroundShapeModifier<Style: ShapeStyle, Bounds: Shape>: ViewModifier {
     public var style: Style
     public var shape: Bounds
@@ -297,7 +317,8 @@ internal func nativePaint<S: ShapeStyle>(_ style: S, in environment: Environment
         let color = hierarchy.nativeColor(in: environment)
         return environment.foregroundColor == nil ? .systemSolid(color) : .solid(color)
     }
-    if style is BackgroundStyle { return .systemSolid(.windowBackgroundColor) }
+    if style is BackgroundStyle || style is WindowBackgroundShapeStyle { return .systemSolid(.windowBackgroundColor) }
+    if style is SeparatorShapeStyle { return .systemSolid(.separatorColor) }
     if let material = style as? Material { return .systemSolid(.windowBackgroundColor.withAlphaComponent(material.opacity)) }
     if style is ForegroundStyle, environment.foregroundColor == nil { return .systemSolid(.labelColor) }
     if let color = style as? Color { return .solid(color.storage.renderColor) }

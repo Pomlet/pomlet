@@ -15,15 +15,6 @@ int main(int argc, const char** argv)
 		return 1;
 	}
 
-	char buf[4096];
-	sprintf(buf, "%s%s", argv[1], argv[2]);
-
-	if (access(buf, F_OK) != 0)
-	{
-		fprintf(stderr, "Target executable not found: %s\n", buf);
-		return 5;
-	}
-
 	int dfd = open(argv[1], O_RDONLY | O_DIRECTORY);
 	if (dfd == -1)
 	{
@@ -44,6 +35,13 @@ int main(int argc, const char** argv)
 	}
 
 	close(dfd);
+
+	// The executable may live in the prefix or in the system root, so look for it as the guest sees it.
+	if (access(argv[2], F_OK) != 0)
+	{
+		fprintf(stderr, "Target executable not found: %s\n", argv[2]);
+		return 5;
+	}
 
 	// This is only needed for this binary and shouldn't be passed down
 	unsetenv("DYLD_ROOT_PATH");

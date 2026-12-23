@@ -1,0 +1,22 @@
+Source: pomlet-darling
+Section: otherosfs
+Priority: optional
+Maintainer: DaniD3v <sch220233@spengergasse.at>
+Build-Depends: debhelper-compat (= 13), dh-apparmor
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: pomlet-darling
+Architecture: amd64
+Depends: ${misc:Depends}, libc6 (>= 2.38), libgcc-s1, libstdc++6, libssl3t64 | libssl3
+Recommends: fuse-overlayfs, libcairo2, libdbus-1-3, libegl1, libfontconfig1, libfreetype6, libgif7, libgl1,
+ libpng16-16t64 | libpng16-16, libpulse0, libtiff6, libwayland-client0, libwayland-cursor0, libx11-6,
+ libxcursor1, libxext6, libxi6, libxkbcommon0, libxkbfile1, libxrandr2
+Suggests: libfuse2t64 | libfuse2, libllvm21, libvulkan1
+Conflicts: darling
+Description: Darling, the macOS translation layer, as built for Pomlet
+ Darling runs macOS programs on Linux. This build lets Pomlet run
+ applications on the host with `pomlet setup --host` instead of in a
+ container. Its bridges load the recommended libraries by name when an
+ application needs them; it carries its own ffmpeg 8, libjpeg 8 and
+ libxml2 2.15.

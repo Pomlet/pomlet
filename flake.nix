@@ -1,6 +1,5 @@
-# Pomlet's Linux-side launcher and helpers.
-# `nix run .# -- setup --pkg PKG` from a checkout;
-# the Darling runtime ships separately as a container image.
+# Pomlet's launcher and helpers, with the released Darling (pomlet-host, the default) or without (pomlet).
+# `nix profile install github:pomlet/pomlet`, then `pomlet setup --host`.
 {
   description = "Run macOS applications on Linux through the Pomlet Darling runtime";
 
@@ -15,13 +14,13 @@
     in
     {
       packages.${system} = {
-        inherit (packages) pomlet webview auth-session keystore;
-        default = packages.pomlet;
+        inherit (packages) pomlet pomlet-host darling-release webview auth-session keystore;
+        default = packages.pomlet-host;
       };
       nixosModules.default = import ./packaging/nix/module.nix self;
       apps.${system}.default = {
         type = "app";
-        program = "${packages.pomlet}/bin/pomlet";
+        program = "${packages.pomlet-host}/bin/pomlet";
         meta.description = "Pomlet launcher";
       };
     };

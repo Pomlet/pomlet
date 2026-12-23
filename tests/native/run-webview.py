@@ -20,12 +20,14 @@ parser.add_argument('openssl')
 parser.add_argument('--weston', type=Path)
 parser.add_argument('--xtst-library', type=Path)
 parser.add_argument('--test-input', action='store_true')
-parser.add_argument('--fixture', choices=['webview.py', 'webview-stores.py', 'webview-passkeys.py'], default='webview.py')
+parser.add_argument('--fixture', choices=['webview.py', 'webview-stores.py', 'webview-passkeys.py', 'webview-stage.py'], default='webview.py')
 parser.add_argument('--scene-pixels', type=Path)
 options = parser.parse_args()
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 if options.weston and not options.scene_pixels:
     parser.error('Weston scene verification requires --scene-pixels')
+if options.fixture == 'webview-stage.py' and not options.weston:
+    parser.error('The stage fixture requires --weston')
 if options.test_input and (options.fixture != 'webview.py' or not options.xtst_library):
     parser.error('Input verification requires webview.py and --xtst-library')
 fixture = Path(__file__).with_name(options.fixture)

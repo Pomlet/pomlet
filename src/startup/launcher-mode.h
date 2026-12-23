@@ -32,7 +32,7 @@ enum launcher_mode
 	// No setuid: the launcher's child makes a user namespace (with the user mapped
 	// to a single id), a mount namespace and a UTS namespace of its own.
 	LAUNCHER_MODE_ROOTLESS,
-	// No setuid and no namespaces at all; the prefix is a plain copy. For hosts that
+	// No setuid and no namespaces at all, so nothing is mounted. For hosts that
 	// do not allow user namespaces.
 	LAUNCHER_MODE_NONROOT,
 	// Not setuid, and no unprivileged mode was asked for.
@@ -91,14 +91,5 @@ bool launcherInstallPrefix(enum launcher_mode mode, const char* compiledPrefix, 
 // container name another account. Returns NULL when none is usable.
 const char* launcherPickLoginName(const char* login, const char* userEnv, bool userEnvIsUid,
 	const char* lognameEnv, bool lognameEnvIsUid, const char* fallback);
-
-// The filesystem mode to try, without asking, after the prefix could not be assembled in
-// failed: the mode recorded in the prefix ("overlayfs", "fuse-overlayfs" or "copy"), or NULL
-// or anything else for none recorded, which is the kernel's overlayfs. The kernel's overlayfs
-// fails where the prefix's filesystem cannot be an upper layer (another overlay, as a
-// container's root file system is, or a network file system); fuse-overlayfs is next when it
-// can run here (fuseOverlayfsUsable: the tool is found and /dev/fuse can be opened), then the
-// copy, which works anywhere. Returns NULL after the copy: there is nothing left to try.
-const char* launcherNextFsMode(const char* failed, bool fuseOverlayfsUsable);
 
 #endif

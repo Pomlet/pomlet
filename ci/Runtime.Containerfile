@@ -4,8 +4,14 @@
 # fonts, xdg-user-dirs and the Wayland backend's libraries are loaded at run time,
 # so they are listed here.
 FROM docker.io/library/ubuntu:26.04 AS base
+# Every apt call installs from this Ubuntu snapshot, so the Gallium library stays
+# the one tools/build-mesa-egl-compat pins. Bump both together.
+ARG UBUNTU_SNAPSHOT=20261202T120000Z
 COPY pomlet-packages.txt /tmp/
 RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates \
+ && printf 'APT::Snapshot "%s";\n' "$UBUNTU_SNAPSHOT" > /etc/apt/apt.conf.d/50pomlet-snapshot \
+ && apt-get update \
  && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/pomlet-packages.txt apt-get install -y --no-install-recommends \
     libgl1-mesa-dri libegl-mesa0 libglx-mesa0 mesa-vulkan-drivers fonts-dejavu-core xdg-user-dirs \
     libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 \

@@ -31,7 +31,6 @@ void missingSetuidRoot(void);
 // Returns ~/.darling with ~ expanded
 char* defaultPrefixPath(void);
 
-void setupWorkdir(void);
 
 void setupPrefix(void);
 
@@ -62,7 +61,6 @@ pid_t spawnInitProcess(void);
 
 // Asks the user how to set up the prefix after the current mode failed and records the answer
 // in the prefix. Returns nonzero if a mode was chosen; exits if none was.
-int chooseFsMode(void);
 
 void putInitPid(pid_t pidInit);
 void mapUids(pid_t pid);
@@ -75,6 +73,7 @@ void ensureSystemAccounts(void);
 void ensureZoneinfoLink(void);
 void ensureGlobalPreferences(void);
 void ensureSharedTmpModes(void);
+void noteHostBoot(void);
 
 int isModuleLoaded(void);
 

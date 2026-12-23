@@ -118,6 +118,21 @@ public struct CircularProgressViewStyle: ProgressViewStyle {
     }
 }
 
+public struct LinearProgressViewStyle: ProgressViewStyle {
+    private let tint: Color?
+
+    nonisolated public init() { tint = nil }
+    nonisolated public init(tint: Color) { self.tint = tint }
+
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
+        NativeProgressContent(configuration: configuration, layout: .bar, tint: tint?.storage.renderColor ?? .controlAccentColor)
+    }
+}
+
+extension ProgressViewStyle where Self == LinearProgressViewStyle {
+    @_alwaysEmitIntoClient public static var linear: LinearProgressViewStyle { .init() }
+}
+
 @MainActor private struct NativeProgressStyle {
     let makeBody: (ProgressViewStyleConfiguration) -> AnyView
 

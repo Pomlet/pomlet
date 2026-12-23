@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "loader.h"
+#include <darlingserver/firmlinks.h>
 
 // Keyed on GEN_64BIT, not __aarch64__. mldr.c includes this file twice, once per word
 // size, and __aarch64__ is true in both passes, so a definition guarded only by the
@@ -571,8 +572,20 @@ no_slide:
 
 				if (lr->root_path != NULL)
 				{
-					const size_t root_len = strlen(lr->root_path);
-					const size_t linker_len = dy->cmdsize - dy->name.offset;
+					const char* linker = ((char*) dy) + dy->name.offset;
+					const size_t linker_len = strnlen(linker, dy->cmdsize - dy->name.offset);
+					char linker_copy[4096];
+
+					if (linker_len >= sizeof(linker_copy)) {
+						fprintf(stderr, "Dynamic loader path too long");
+						exit(1);
+					}
+					memcpy(linker_copy, linker, linker_len);
+					linker_copy[linker_len] = '\0';
+
+					const bool system = darling_firmlink_root_of(linker_copy, false) == DARLING_FIRMLINK_SYSTEM;
+					const char* root = system ? lr->system_root_path : lr->root_path;
+					const size_t root_len = system ? lr->system_root_path_length : lr->root_path_length;
 
 					length = linker_len + root_len;
 					if (length > sizeof(path_buffer) - 1) {
@@ -582,8 +595,8 @@ no_slide:
 					path = path_buffer;
 
 					// Concat root path and linker path
-					memcpy(path, lr->root_path, root_len);
-					memcpy(path + root_len, ((char*) dy) + dy->name.offset, linker_len);
+					memcpy(path, root, root_len);
+					memcpy(path + root_len, linker, linker_len);
 					path[length] = '\0';
 				}
 

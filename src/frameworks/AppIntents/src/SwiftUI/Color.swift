@@ -60,6 +60,11 @@ import AppKit
         storage = Storage(.sRGB, red: red, green: green, blue: blue, opacity: alpha, nativeColor: nsColor)
     }
     public init(_ color: NSColor) { self.init(nsColor: color) }
+
+    // A color missing from the bundle's asset catalog is clear.
+    public init(_ name: String, bundle: Bundle? = nil) {
+        self.init(nsColor: NSColor(named: name, bundle: bundle ?? .main) ?? .clear)
+    }
     public init(_ color: CGColor) {
         let components = color.components ?? []
         switch color.colorSpace?.model {

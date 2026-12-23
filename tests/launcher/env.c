@@ -44,7 +44,6 @@ static char* g_userEnv[] = {
 	"HOME=/home/user",
 	"PATH=/home/user/bin:/usr/bin",
 	"XDG_CONFIG_HOME=/home/user/.config",
-	"DARLING_NOOVERLAYFS=1",
 	"DSERVER_INIT=/sbin/launchd",
 	"DSERVER_LOG_LEVEL=debug",
 	"DSERVER_LOG_STDERR=1",
@@ -104,25 +103,24 @@ static void test_restricted(void)
 	CHECK(indexOf(env, LAUNCHER_SERVER_PATH) == 0);
 	CHECK(indexOf(env, "HOME=/home/user") == 1);
 	CHECK(indexOf(env, "XDG_CONFIG_HOME=/home/user/.config") == 2);
-	CHECK(indexOf(env, "DARLING_NOOVERLAYFS=1") == 3);
-	CHECK(indexOf(env, "DSERVER_INIT=/sbin/launchd") == 4);
-	CHECK(indexOf(env, "DSERVER_LOG_LEVEL=debug") == 5);
-	CHECK(indexOf(env, "DSERVER_LOG_STDERR=1") == 6);
-	CHECK(indexOf(env, "DTAPE_LOG_SAFE_STUBS=1") == 7);
-	CHECK(indexOf(env, "WSLENV=") == 8);
-	CHECK(indexOf(env, "WSL_INTEROP=/run/WSL/1_interop") == 9);
-	CHECK(indexOf(env, "DISPLAY=:99") == 10);
-	CHECK(indexOf(env, "WAYLAND_DISPLAY=wayland-0") == 11);
-	CHECK(indexOf(env, "XAUTHORITY=/home/user/.Xauthority") == 12);
-	CHECK(indexOf(env, "XDG_RUNTIME_DIR=/run/user/1000") == 13);
-	CHECK(indexOf(env, "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus") == 14);
+	CHECK(indexOf(env, "DSERVER_INIT=/sbin/launchd") == 3);
+	CHECK(indexOf(env, "DSERVER_LOG_LEVEL=debug") == 4);
+	CHECK(indexOf(env, "DSERVER_LOG_STDERR=1") == 5);
+	CHECK(indexOf(env, "DTAPE_LOG_SAFE_STUBS=1") == 6);
+	CHECK(indexOf(env, "WSLENV=") == 7);
+	CHECK(indexOf(env, "WSL_INTEROP=/run/WSL/1_interop") == 8);
+	CHECK(indexOf(env, "DISPLAY=:99") == 9);
+	CHECK(indexOf(env, "WAYLAND_DISPLAY=wayland-0") == 10);
+	CHECK(indexOf(env, "XAUTHORITY=/home/user/.Xauthority") == 11);
+	CHECK(indexOf(env, "XDG_RUNTIME_DIR=/run/user/1000") == 12);
+	CHECK(indexOf(env, "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus") == 13);
 	CHECK(!hasName(env, "DBUS_SESSION_BUS_PID"));
-	CHECK(indexOf(env, "PULSE_SERVER=unix:/run/user/1000/pulse/native") == 15);
-	CHECK(indexOf(env, "PULSE_RUNTIME_PATH=/tmp/pulse-abc") == 16);
-	CHECK(indexOf(env, "PULSE_COOKIE=/home/user/.config/pulse/cookie") == 17);
-	CHECK(indexOf(env, "KRB5_CONFIG=/home/user/krb5.conf") == 18);
+	CHECK(indexOf(env, "PULSE_SERVER=unix:/run/user/1000/pulse/native") == 14);
+	CHECK(indexOf(env, "PULSE_RUNTIME_PATH=/tmp/pulse-abc") == 15);
+	CHECK(indexOf(env, "PULSE_COOKIE=/home/user/.config/pulse/cookie") == 16);
+	CHECK(indexOf(env, "KRB5_CONFIG=/home/user/krb5.conf") == 17);
 	CHECK(!hasName(env, "PULSE_SINK"));
-	CHECK(countOf(env) == 19);
+	CHECK(countOf(env) == 18);
 	CHECK(!hasName(env, "DISPLAYS"));
 
 	// In particular, none of these.

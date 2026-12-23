@@ -1,5 +1,5 @@
 # Pomlet's Linux-side packages.
-# Build with `nix-build nix -A pomlet`, or `nix build` with the root flake; the Darling runtime ships as a container image.
+# Build with `nix-build packaging/nix -A pomlet`, or `nix build` with the root flake; pomlet-host adds the released Darling.
 # `--arg runtimeRoot DIR/root` adds a Darling install tree for the host (darling) and its image (runtime-image);
 # `--arg macPackages [ PKG ... ]` adds app-layer, what installing those .pkg files writes (`just app-layer`
 # adds it to the store as a plain path); `--arg appLayers [ PATH ... ]` adds such paths to pomlet-bundle,
@@ -15,6 +15,9 @@ let
     auth-session = pkgs.callPackage ../../src/native/auth-session/package.nix { };
     keystore = pkgs.callPackage ../../src/native/keystore/package.nix { };
     pomlet = pkgs.callPackage ./pomlet.nix { inherit craneLib webview auth-session keystore; };
+    # The launcher with the released Darling, for `pomlet setup --host`.
+    darling-release = pkgs.callPackage ./darling-release.nix { };
+    pomlet-host = pomlet.override { darling = darling-release; };
   };
 in
 base // pkgs.lib.optionalAttrs (runtimeRoot != null) rec {

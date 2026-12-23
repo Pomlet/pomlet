@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+# Darling as packed by dist/darling/pack.sh: prebuilt, with its own private libraries and macOS
+# binaries that the ELF helpers of debhelper must leave alone.
+%:
+	dh $@
+
+override_dh_auto_install:
+	mkdir -p debian/pomlet-darling
+	cp -a usr debian/pomlet-darling
+	install -Dm644 debian/pomlet-darling.apparmor debian/pomlet-darling/etc/apparmor.d/pomlet-darling
+	dh_apparmor --profile-name=pomlet-darling -ppomlet-darling
+
+override_dh_strip override_dh_dwz override_dh_strip_nondeterminism override_dh_makeshlibs override_dh_shlibdeps:
+
+override_dh_builddeb:
+	dh_builddeb -- -Zzstd

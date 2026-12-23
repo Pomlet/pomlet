@@ -189,6 +189,7 @@ internal protocol NativeLayoutRoot {
 
 extension _LayoutRoot: NativeLayoutRoot {
     internal func nativeContent<Content: View>(_ content: Content) -> any View {
+        if let erased = layout as? AnyLayout { return erased.storage.nativeContent(content) }
         if let stack = layout as? any NativeStackLayout { return stack.nativeStackContent(content) }
         return NativeCustomLayoutContent(layout: layout, content: content)
     }
@@ -301,4 +302,85 @@ private struct NativeCustomLayoutContent<L: Layout, Content: View>: NSViewContro
         for id in Array(entries.keys) { remove(id) }
         order = []
     }
+}
+
+// A layout whose type can change between updates while its subviews keep their identity.
+public struct AnyLayout: Layout {
+    fileprivate let storage: AnyLayoutStorage
+
+    public init<L: Layout>(_ layout: L) {
+        storage = (layout as? AnyLayout)?.storage ?? TypedLayoutStorage(layout)
+    }
+
+    public struct Cache {
+        fileprivate var value: Any
+    }
+
+    public typealias AnimatableData = EmptyAnimatableData
+
+    public var animatableData: EmptyAnimatableData {
+        get { EmptyAnimatableData() }
+        set {}
+    }
+
+    public func makeCache(subviews: Subviews) -> Cache { Cache(value: storage.makeCache(subviews: subviews)) }
+
+    public func updateCache(_ cache: inout Cache, subviews: Subviews) { storage.updateCache(&cache.value, subviews: subviews) }
+
+    public func spacing(subviews: Subviews, cache: inout Cache) -> ViewSpacing { storage.spacing(subviews: subviews, cache: &cache.value) }
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        storage.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache.value)
+    }
+
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        storage.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache.value)
+    }
+}
+
+// Sendable because the wrapped layout is Sendable and the storage is immutable.
+internal class AnyLayoutStorage: @unchecked Sendable {
+    func makeCache(subviews: LayoutSubviews) -> Any { fatalError() }
+    func updateCache(_ cache: inout Any, subviews: LayoutSubviews) { fatalError() }
+    func spacing(subviews: LayoutSubviews, cache: inout Any) -> ViewSpacing { fatalError() }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout Any) -> CGSize { fatalError() }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout Any) { fatalError() }
+    func nativeContent<Content: View>(_ content: Content) -> any View { fatalError() }
+}
+
+private final class TypedLayoutStorage<L: Layout>: AnyLayoutStorage, @unchecked Sendable {
+    let layout: L
+
+    init(_ layout: L) { self.layout = layout }
+
+    // A cache made by a layout of another type is replaced.
+    private func typed(_ cache: inout Any, subviews: LayoutSubviews, _ body: (inout L.Cache) -> Void) {
+        var typed = cache as? L.Cache ?? layout.makeCache(subviews: subviews)
+        body(&typed)
+        cache = typed
+    }
+
+    override func makeCache(subviews: LayoutSubviews) -> Any { layout.makeCache(subviews: subviews) }
+
+    override func updateCache(_ cache: inout Any, subviews: LayoutSubviews) {
+        typed(&cache, subviews: subviews) { layout.updateCache(&$0, subviews: subviews) }
+    }
+
+    override func spacing(subviews: LayoutSubviews, cache: inout Any) -> ViewSpacing {
+        var result = ViewSpacing.zero
+        typed(&cache, subviews: subviews) { result = layout.spacing(subviews: subviews, cache: &$0) }
+        return result
+    }
+
+    override func sizeThatFits(proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout Any) -> CGSize {
+        var result = CGSize.zero
+        typed(&cache, subviews: subviews) { result = layout.sizeThatFits(proposal: proposal, subviews: subviews, cache: &$0) }
+        return result
+    }
+
+    override func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout Any) {
+        typed(&cache, subviews: subviews) { layout.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &$0) }
+    }
+
+    override func nativeContent<Content: View>(_ content: Content) -> any View { _LayoutRoot(layout).nativeContent(content) }
 }

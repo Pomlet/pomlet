@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Install Pomlet in a clean container of a distribution the way its users do, with install.sh from
+# the release assets in ASSETS (dist/release.sh), as a user with sudo, then run `sw_vers` in the
+# new prefix. Containers are privileged, so Darling can create its user namespace inside them, and
+# their image is removed afterwards. Home is a tmpfs, as Darling's overlay cannot sit on the
+# container's own overlay.
+# For nix the flake is this checkout's HEAD and the Darling archive comes from ASSETS.
+# Usage: tools/test-dist debian|ubuntu|fedora|opensuse|arch|silverblue|nix ASSETS
+set -euo pipefail
+
+distro=$1
+assets=$(realpath "$2")
+root=$(realpath "$(dirname "$0")/..")
+cpus=${CPUS:-0-7}
+
+user='useradd -m -G "$admin" tester
+echo "tester ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/tester'
+case $distro in
+debian | ubuntu)
+    image=docker.io/library/debian:trixie
+    [ "$distro" = ubuntu ] && image=docker.io/library/ubuntu:26.04
+    prepare="apt-get update -qq && apt-get install -y -qq curl sudo >/dev/null; admin=sudo; $user"
+    ;;
+fedora)
+    image=registry.fedoraproject.org/fedora:44
+    prepare="dnf install -y -q sudo; admin=wheel; $user"
+    ;;
+opensuse)
+    image=registry.opensuse.org/opensuse/tumbleweed:latest
+    prepare="zypper -n -q install sudo curl system-group-wheel >/dev/null; admin=wheel; $user"
+    ;;
+arch)
+    image=docker.io/library/archlinux:latest
+    prepare="pacman -Syu --noconfirm -q sudo >/dev/null; admin=wheel; $user"
+    ;;
+silverblue)
+    # A container has no booted deployment, so rpm-ostree layers the packages the way a
+    # derived image does instead of running install.sh.
+    image=quay.io/fedora-ostree-desktops/silverblue:44
+    prepare="cd /assets && rpm-ostree install pomlet-[0-9]*.rpm pomlet-darling-*.rpm >/tmp/install.log 2>&1 ||
+        { tail -20 /tmp/install.log; exit 1; }; admin=wheel; $user"
+    ;;
+nix)
+    image=docker.io/nixos/nix:latest
+    prepare="nix-store --add-fixed sha256 /assets/pomlet-darling-*-x86_64.tar.zst >/dev/null
+        export HOME=/home/root
+        mkdir -p \$HOME"
+    ;;
+*)
+    echo "unknown distribution $distro" >&2
+    exit 2
+    ;;
+esac
+
+if [ "$distro" = silverblue ]; then
+    install='pomlet setup --host'
+else
+    install='curl -fsSL file:///assets/install.sh | POMLET_DOWNLOAD=file:///assets POMLET_FLAKE=path:/flake sh'
+fi
+darling=darling
+[ "$distro" = nix ] && darling='$(nix eval --raw path:/flake#darling-release)/bin/darling'
+check="$install
+pomlet status
+DARLING_ROOTLESS=1 DPREFIX=\$HOME/.local/share/pomlet/prefix $darling shell sw_vers"
+
+if [ "$distro" = nix ]; then
+    # The flake is HEAD; the image is single-user, so root installs and runs the check.
+    flake=$(mktemp -d)
+    trap 'rm -rf "$flake"' EXIT
+    git -C "$root" archive HEAD | tar -x -C "$flake"
+    podman run --rm --rmi --privileged --tmpfs /home:exec --cpuset-cpus="$cpus" -v "$assets:/assets:ro" -v "$flake:/flake:ro" "$image" \
+        sh -ec "$prepare
+        $check"
+else
+    podman run --rm --rmi --privileged --tmpfs /home:exec --cpuset-cpus="$cpus" -v "$assets:/assets:ro" "$image" bash -ec "$prepare
+        sudo -u tester -H bash -lec '$check'"
+fi

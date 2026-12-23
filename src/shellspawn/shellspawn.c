@@ -395,17 +395,16 @@ void spawnShell(int fd)
 		}
 	}
 
-	// Without a program of the client's choosing, run the login shell from the
-	// account entry of the user we run as.
+	// The login shell comes from the account entry of the user we run as. Like login(1), set
+	// SHELL to it whatever program runs; a SHELL the client sent names a path on the host.
 	char login_argv0[PATH_MAX];
-	const char* login_shell = SHELLSPAWN_DEFAULT_SHELL;
-	if (alloc_exec == NULL)
-	{
-		struct passwd* pw = getpwuid(getuid());
-		login_shell = shellspawn_choose_shell(pw != NULL ? pw->pw_shell : NULL);
-		if (argc > 0 && shellspawn_login_argv0(login_shell, login_argv0, sizeof(login_argv0)) == 0)
-			argv[0] = login_argv0;
-	}
+	struct passwd* pw = getpwuid(getuid());
+	const char* login_shell = shellspawn_choose_shell(pw != NULL ? pw->pw_shell : NULL);
+	setenv("SHELL", login_shell, 1);
+
+	// Without a program of the client's choosing, run the login shell.
+	if (alloc_exec == NULL && argc > 0 && shellspawn_login_argv0(login_shell, login_argv0, sizeof(login_argv0)) == 0)
+		argv[0] = login_argv0;
 
 	// Add terminating NULL
 	argv = (char**) realloc(argv, sizeof(char*) * (argc + 1));

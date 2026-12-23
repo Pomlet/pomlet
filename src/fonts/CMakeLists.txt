@@ -1,10 +1,10 @@
 # Copyright (C) 2026 Lubos Dolezel
 #
-# Fonts of the prefix that stand in for macOS fonts Darling cannot ship, made
-# from URW++ Nimbus Sans (AGPLv3 with a font exception; see nimbus-sans/ and
-# HelveticaNeue-NOTICE.txt) by renaming them with make-renamed-font.py at build
-# time, which needs the fontTools Python package; without it the fonts are not
-# built.
+# Fonts of the prefix that stand in for macOS fonts Darling cannot ship. The
+# first two are made from URW++ Nimbus Sans (AGPLv3 with a font exception; see
+# nimbus-sans/ and HelveticaNeue-NOTICE.txt) by renaming them with
+# make-renamed-font.py at build time, which needs the fontTools Python package;
+# without it they are not built.
 #
 # - /System/Library/Fonts/HelveticaNeue.ttc, the "Helvetica Neue" family.
 #   Applications look the family up through CoreText and then open the
@@ -15,6 +15,20 @@
 #   later keep where the font was before. Applications that bundle a font
 #   renderer open the file by that path. Nimbus Sans has Arial's metrics but
 #   not its Unicode coverage.
+#
+# - /System/Library/Fonts/DejaVuSansMono*.ttf, DejaVu Sans Mono 2.37 unmodified
+#   (Bitstream Vera terms, DejaVu changes public domain; see
+#   dejavu-sans-mono/LICENSE). Menlo is derived from it, and CoreText answers
+#   Menlo and Monaco with it, so the monospace stand-in comes with the prefix.
+
+install(FILES
+	dejavu-sans-mono/DejaVuSansMono.ttf
+	dejavu-sans-mono/DejaVuSansMono-Bold.ttf
+	dejavu-sans-mono/DejaVuSansMono-Oblique.ttf
+	dejavu-sans-mono/DejaVuSansMono-BoldOblique.ttf
+	DESTINATION libexec/darling/System/Library/Fonts)
+install(FILES dejavu-sans-mono/LICENSE
+	DESTINATION libexec/darling/usr/share/licenses/darling-dejavu-sans-mono)
 
 find_package(Python3 QUIET COMPONENTS Interpreter)
 set(RENAMED_FONTS_CAN_BUILD FALSE)

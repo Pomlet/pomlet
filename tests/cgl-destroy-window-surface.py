@@ -61,6 +61,9 @@ def main():
             sys.exit(f"Compilation failed:\n{res.stderr}\n{res.stdout}")
 
         display = os.environ.get("DISPLAY", ":1")
+        # Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+        for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SWAYSOCK"):
+            os.environ.pop(name, None)
         if has_darling:
             run_cmd = ["darling", "shell", "bash", "-c", f"DISPLAY={display} {guest_bin}"]
         else:

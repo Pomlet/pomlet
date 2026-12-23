@@ -18,6 +18,19 @@ install(FILES
 	DESTINATION libexec/darling/usr/libexec/darling-hostcerts
 )
 
+# The anchors trustd reads live on the data side, where the tool writes them: the
+# bundle's files on the read-only system side link to them, and the prefix is
+# seeded with the shipped ones.
+install(FILES
+	"${CMAKE_BINARY_DIR}/certs/Certificates.bundle/Contents/Resources/certsIndex.data"
+	"${CMAKE_BINARY_DIR}/certs/Certificates.bundle/Contents/Resources/certsTable.data"
+	DESTINATION libexec/darling/private/var/db/TrustAnchors
+)
+foreach (name certsIndex.data certsTable.data)
+	InstallSymlink("/private/var/db/TrustAnchors/${name}"
+		"libexec/darling/System/Library/Security/Certificates.bundle/Contents/Resources/${name}")
+endforeach ()
+
 # The same for /etc/ssl/cert.pem: libressl-3.3.6 installs it into the guest's
 # /private/etc/ssl, where the file written by the tool masks it, so the tool needs its own copy.
 install(FILES

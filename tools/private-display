@@ -1,20 +1,22 @@
 #!/bin/sh
 # Start a headless sway with its own runtime directory and a rootful Xwayland display inside it, so nothing appears
 # on the user's desktop. Parts already running are left alone. Prints the Wayland socket for WAYLAND_DISPLAY.
-# Xwayland runs rootful; without -geometry its root is 640x480 and clamps the pointer.
+# Xwayland runs rootful; without -geometry its root is 640x480 and clamps the pointer. Its root follows the size of
+# its sway window, so every display floats at its own size instead of sharing the output as a tile.
 # Usage: private-display SWAY DISPLAY [WIDTHxHEIGHT [SCALE]]
 set -eu
 sway=$1 display=$2 size=${3:-1600x1000} scale=${4:-1}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/pomlet-dev/private-display
-# Socket paths must fit sun_path, so the runtime directory is short.
-runtime=/tmp/pomlet-display-$(id -u)
+# Socket paths must fit sun_path, so the runtime directory is short. Tests set POMLET_DISPLAY_RUNTIME to run their own.
+runtime=${POMLET_DISPLAY_RUNTIME:-/tmp/pomlet-display-$(id -u)}
 socket=$runtime/wayland-1
 mkdir -p "$state"
 mkdir -p -m 700 "$runtime"
 
 if ! { [ -S "$socket" ] && kill -0 "$(cat "$state/sway.pid" 2>/dev/null)" 2>/dev/null; }; then
     rm -f "$socket" "$socket.lock"
-    printf 'output HEADLESS-1 resolution %s scale %s\ndefault_border none\nxwayland disable\n' "$size" "$scale" \
+    printf 'output HEADLESS-1 resolution %s scale %s\ndefault_border none\nxwayland disable\n%s\n%s\n' "$size" "$scale" \
+        'floating_maximum_size -1 x -1' 'for_window [app_id="org.freedesktop.Xwayland"] floating enable' \
         > "$state/sway.config"
     env -u WAYLAND_DISPLAY -u DISPLAY -u SWAYSOCK XDG_RUNTIME_DIR="$runtime" WLR_BACKENDS=headless \
         WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \

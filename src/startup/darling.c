@@ -40,7 +40,6 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <grp.h>
 #include <pwd.h>
 #include <sys/wait.h>
-#include <sysexits.h>
 #include <sys/auxv.h>
 #include "../shellspawn/shellspawn.h"
 #include "darling.h"
@@ -66,7 +65,6 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 char *prefix;
 uid_t g_originalUid, g_originalGid;
-bool g_fixPermissions = false;
 char g_workingDirectory[4096];
 static struct launcher_ids g_invokingIds;
 static enum launcher_mode g_mode = LAUNCHER_MODE_ROOT;
@@ -313,16 +311,14 @@ int main(int argc, char ** argv)
 	getcwd(g_workingDirectory, sizeof(g_workingDirectory));
 
 	if (!checkPrefixDir())
-	{
 		setupPrefix();
-		g_fixPermissions = true;
-	}
 	checkPrefixOwner();
 	ensurePrefixTemporaryDirectory();
 	ensureSystemAccounts();
 	ensureZoneinfoLink();
 	ensureGlobalPreferences();
 	ensureSharedTmpModes();
+	noteHostBoot();
 
 	// The host's Kerberos configuration is only visible in the guest when the launcher points the guest's
 	// /private/etc/krb5.conf at it. Do this before the server starts, so daemons and applications see the
@@ -561,7 +557,6 @@ int main(int argc, char ** argv)
 		unlink(socketPath);
 		restoreRootIds();
 		
-		setupWorkdir();
 		pidInit = spawnInitProcess();
 		putInitPid(pidInit);
 		
@@ -593,7 +588,7 @@ int main(int argc, char ** argv)
 
 #if USE_LINUX_4_11_HACK
 	// The root mode joins the container's mount namespace as root. The rootless mode joins the user
-	// namespace it made and the mount namespace in it, as the user who owns them: the overlay is mounted
+	// namespace it made and the mount namespace in it, as the user who owns them: procfs is mounted
 	// in there, and a socket in the host's view of the prefix cannot be connected to. The non-root mode has
 	// no namespaces; the shellspawn socket is reached through the prefix directory.
 	if (privilegedMode())
@@ -1573,9 +1568,9 @@ pid_t spawnInitProcess(void)
 		// us setuid, the kernel marked our own exec secure (AT_SECURE) and the C
 		// library ignored the dangerous loader variables, but darlingserver's
 		// exec is not marked secure. So it gets only the variables it needs, and
-		// a fixed PATH, so that the helpers it runs as root, such as
-		// fuse-overlayfs, never come from the user's directories.
-		char* const serverArgv[] = { "darlingserver", prefix, uid_str, gid_str, pipefd_str, g_fixPermissions ? "1" : "0", NULL };
+		// a fixed PATH, so that the helpers it runs as root never come from
+		// the user's directories.
+		char* const serverArgv[] = { "darlingserver", prefix, uid_str, gid_str, pipefd_str, NULL };
 		char** serverEnv = launcherServerEnvironment(environ, getauxval(AT_SECURE) != 0);
 		if (!serverEnv)
 		{
@@ -1593,14 +1588,6 @@ pid_t spawnInitProcess(void)
 	close(pipefd[1]);
 	ssize_t got = read(pipefd[0], buffer, 1);
 	close(pipefd[0]);
-
-	if (got != 1)
-	{
-		// The server exits with EX_UNAVAILABLE if it cannot assemble the prefix in the selected filesystem mode
-		int status;
-		if (waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) == EX_UNAVAILABLE && chooseFsMode())
-			return spawnInitProcess();
-	}
 
 	/*
 	snprintf(idmap, sizeof(idmap), "/proc/%d/uid_map", pid);
@@ -1634,141 +1621,6 @@ pid_t spawnInitProcess(void)
 	// if we enable user namespaces
 
 	return pid;
-}
-
-#define FSMODE_FILE "/.darling-fsmode"
-
-static bool commandInPath(const char* name)
-{
-	const char* path = getenv("PATH");
-	char* copy;
-	char* dir;
-	char* saveptr;
-	bool found = false;
-
-	if (!path)
-		return false;
-
-	copy = strdup(path);
-	if (!copy)
-		return false;
-
-	// The directories come from the user's PATH; look into them as the user.
-	useInvokingIds();
-	for (dir = strtok_r(copy, ":", &saveptr); dir != NULL && !found; dir = strtok_r(NULL, ":", &saveptr))
-	{
-		char candidate[4096];
-		snprintf(candidate, sizeof(candidate), "%s/%s", dir, name);
-		found = faccessat(AT_FDCWD, candidate, X_OK, AT_EACCESS) == 0;
-	}
-	restoreRootIds();
-	free(copy);
-
-	return found;
-}
-
-// Records the filesystem mode in the prefix, where darlingserver looks for it
-static bool recordFsMode(const char* mode)
-{
-	char* path = (char*) alloca(strlen(prefix) + sizeof(FSMODE_FILE));
-	FILE* fp;
-
-	strcpy(path, prefix);
-	strcat(path, FSMODE_FILE);
-
-	useInvokingIds();
-	fp = fopen(path, "w");
-	restoreRootIds();
-
-	if (fp == NULL)
-	{
-		fprintf(stderr, "Cannot record the filesystem mode in %s: %s\n", path, strerror(errno));
-		return false;
-	}
-	fprintf(fp, "%s\n", mode);
-	fclose(fp);
-	return true;
-}
-
-// The filesystem mode recorded in the prefix, read as the user (the file is theirs); false if none
-static bool readFsMode(char* out, size_t size)
-{
-	char* path = (char*) alloca(strlen(prefix) + sizeof(FSMODE_FILE));
-	struct stat st;
-	FILE* fp = NULL;
-	int fd;
-
-	strcpy(path, prefix);
-	strcat(path, FSMODE_FILE);
-
-	useInvokingIds();
-	fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
-	restoreRootIds();
-
-	if (fd >= 0 && fstat(fd, &st) == 0 && S_ISREG(st.st_mode))
-		fp = fdopen(fd, "r");
-	if (fp == NULL)
-	{
-		if (fd >= 0)
-			close(fd);
-		return false;
-	}
-	bool ok = fgets(out, size, fp) != NULL;
-	fclose(fp);
-	if (ok)
-		out[strcspn(out, "\r\n")] = '\0';
-	return ok;
-}
-
-int chooseFsMode(void)
-{
-	static const char* const modes[] = { "overlayfs", "fuse-overlayfs", "copy" };
-	char answer[16];
-	int choice;
-
-	fprintf(stderr, "\nDarling could not set up the prefix %s with the current filesystem mode.\n", prefix);
-	fprintf(stderr, "The kernel's overlayfs cannot be used if the prefix is on a network or similar filesystem, such as NFS.\n");
-
-	if (!isatty(STDIN_FILENO))
-	{
-		// Nobody to ask: go on to the next mode that can work here, unless the mode was chosen in the
-		// environment, which the recorded one does not override (darlingserver reads it first).
-		if (getenv("DARLING_NOOVERLAYFS") == NULL)
-		{
-			char recorded[32];
-			bool fuseUsable = commandInPath("fuse-overlayfs") && access("/dev/fuse", R_OK | W_OK) == 0;
-			const char* next = launcherNextFsMode(readFsMode(recorded, sizeof(recorded)) ? recorded : NULL, fuseUsable);
-
-			if (next != NULL && recordFsMode(next))
-			{
-				fprintf(stderr, "Trying the '%s' mode instead (recorded in %s%s).\n\n", next, prefix, FSMODE_FILE);
-				return 1;
-			}
-		}
-		fprintf(stderr, "To select a different mode, write one of 'overlayfs', 'fuse-overlayfs' or 'copy' into %s%s\n", prefix, FSMODE_FILE);
-		exit(1);
-	}
-
-	fprintf(stderr, "\nChoose how the prefix should be set up (the choice is recorded in %s%s):\n", prefix, FSMODE_FILE);
-	fprintf(stderr, "  1) overlayfs       kernel overlay filesystem; the prefix has to be on a local filesystem\n");
-	fprintf(stderr, "  2) fuse-overlayfs  userspace overlay filesystem; works on more filesystems, but needs the fuse-overlayfs tool%s\n",
-		commandInPath("fuse-overlayfs") ? "" : " (NOT FOUND in PATH)");
-	fprintf(stderr, "  3) copy            copy the system into the prefix; works anywhere, but uses more disk space\n");
-	fprintf(stderr, "Choice [1-3]: ");
-
-	if (fgets(answer, sizeof(answer), stdin) == NULL)
-		exit(1);
-
-	choice = atoi(answer);
-	if (choice < 1 || choice > 3)
-	{
-		fprintf(stderr, "No valid choice made.\n");
-		exit(1);
-	}
-
-	if (!recordFsMode(modes[choice - 1]))
-		exit(1);
-	return 1;
 }
 
 void putInitPid(pid_t pidInit)
@@ -1841,32 +1693,6 @@ void createDir(const char* path)
 			exit(1);
 		}
 	}
-}
-
-void setupWorkdir()
-{
-	char* workdir;
-	const char suffix[] = ".workdir";
-	size_t len;
-
-	len = strlen(prefix);
-	workdir = (char*) alloca(len + sizeof(suffix));
-	strcpy(workdir, prefix);
-
-	// Remove trailing /
-	while (workdir[len-1] == '/')
-		len--;
-	workdir[len] = '\0';
-
-	strcat(workdir, suffix);
-
-	// The work directory goes next to the prefix, into a directory the user
-	// names. Created as root, a prefix path changed under us could make root
-	// create a directory anywhere. darlingserver uses it as root, which works
-	// whoever owns it.
-	useInvokingIds();
-	createDir(workdir);
-	restoreRootIds();
 }
 
 int checkPrefixDir()
@@ -2295,6 +2121,31 @@ void ensureSharedTmpModes()
 
 	useInvokingIds();
 	launcherEnsureSharedTmpModes(prefix, geteuid());
+	restoreRootIds();
+}
+
+// Tells launchctl whether the container starts under the same host boot as the last time the prefix
+// was booted (see launcherNoteHostBoot). Only the host knows its boot id; without one, every start
+// counts as a boot.
+void noteHostBoot()
+{
+	char bootId[128] = "";
+	FILE* file;
+
+	if (getInitProcess() != 0)
+		return;
+
+	file = fopen("/proc/sys/kernel/random/boot_id", "re");
+	if (file != NULL)
+	{
+		if (fgets(bootId, sizeof(bootId), file) == NULL)
+			bootId[0] = '\0';
+		fclose(file);
+	}
+	bootId[strcspn(bootId, "\n")] = '\0';
+
+	useInvokingIds();
+	launcherNoteHostBoot(prefix, bootId, geteuid());
 	restoreRootIds();
 }
 

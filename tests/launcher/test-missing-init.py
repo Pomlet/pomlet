@@ -18,7 +18,6 @@ for required in (
     "if (pidInit == 0)",
     "launcherFindPrefixServer(",
     "unlink(socketPath)",
-    "setupWorkdir()",
     "spawnInitProcess()",
     "putInitPid(pidInit)",
 ):
@@ -40,7 +39,7 @@ static const char *g_mldrPath = INSTALL_PREFIX "/libexec/darling/usr/libexec/dar
 static uid_t g_originalUid = 1000;
 static int scan_result;
 static pid_t detected_server;
-static int unlinks, setups, spawns, pid_writes;
+static int unlinks, spawns, pid_writes;
 int launcherFindPrefixServer(const char *proc, const char *p, uid_t uid,
     const char *exe, pid_t *server) {
     (void)proc; (void)p; (void)uid; (void)exe;
@@ -57,7 +56,6 @@ int launcherFindOrphanedInit(const char *proc, const char *p, uid_t uid,
 static void useInvokingIds(void) {}
 static void restoreRootIds(void) {}
 int unlink(const char *path) { (void)path; ++unlinks; return 0; }
-static void setupWorkdir(void) { ++setups; }
 static pid_t spawnInitProcess(void) { ++spawns; return 8002; }
 static void putInitPid(pid_t pid) { (void)pid; ++pid_writes; }
 int faccessat(int fd, const char *path, int mode, int flags) {
@@ -72,25 +70,25 @@ tail = r"""
 static int check(const char *label, int scan, pid_t live, int expected_rc, int expected_mutations) {
     orphan_result = 0;
     scan_result = scan; detected_server = live;
-    unlinks = setups = spawns = pid_writes = 0;
+    unlinks = spawns = pid_writes = 0;
     int rc = startup(0);
-    int mutations = unlinks + setups + spawns + pid_writes;
+    int mutations = unlinks + spawns + pid_writes;
     int passed = rc == expected_rc && mutations == expected_mutations;
-    printf("%s %s rc=%d unlink=%d setup=%d spawn=%d pidwrite=%d\n",
-        passed ? "PASS" : "FAIL", label, rc, unlinks, setups, spawns, pid_writes);
+    printf("%s %s rc=%d unlink=%d spawn=%d pidwrite=%d\n",
+        passed ? "PASS" : "FAIL", label, rc, unlinks, spawns, pid_writes);
     return !passed;
 }
 int main(void) {
     int failed = 0;
     failed += check("missing-or-invalid-pidfile/live-server", 1, 8001, 1, 0);
     failed += check("inspection-error", -1, 0, 1, 0);
-    failed += check("verified-no-server", 0, 0, 0, 4);
+    failed += check("verified-no-server", 0, 0, 0, 3);
     // a container whose darlingserver exited must not be started over
     int expected_rc = 1;
     scan_result = 0; detected_server = 0; orphan_result = 1;
-    unlinks = setups = spawns = pid_writes = 0;
+    unlinks = spawns = pid_writes = 0;
     int rc = startup(0);
-    int mutations = unlinks + setups + spawns + pid_writes;
+    int mutations = unlinks + spawns + pid_writes;
     printf("%s orphaned-container rc=%d mutations=%d\n",
         rc == expected_rc && mutations == 0 ? "PASS" : "FAIL", rc, mutations);
     failed += !(rc == expected_rc && mutations == 0);

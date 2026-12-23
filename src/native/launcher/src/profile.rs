@@ -32,6 +32,9 @@ pub struct Runtime {
     /// The host's `darling` program; by default the one on PATH.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub darling: Option<PathBuf>,
+    /// The path a host prefix had before it moved; its keychain state stays keyed to that path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keychain_path: Option<PathBuf>,
     #[serde(default)]
     pub environment: BTreeMap<String, String>,
     #[serde(flatten)]
@@ -56,10 +59,15 @@ pub struct Native {
 }
 
 impl Profile {
+    /// The path that keys the keychain state of the host prefix PREFIX.
+    pub fn keychain_path<'a>(&'a self, prefix: &'a Path) -> &'a Path {
+        self.runtime.keychain_path.as_deref().unwrap_or(prefix)
+    }
+
     /// A profile for the container CONTAINER, or for the host's Darling with the prefix PREFIX.
     pub fn new(container: &str, prefix: Option<PathBuf>, darling: Option<PathBuf>) -> Profile {
         Profile {
-            runtime: Runtime { container: container.into(), prefix, darling, environment: BTreeMap::new(), other: Default::default() },
+            runtime: Runtime { container: container.into(), prefix, darling, keychain_path: None, environment: BTreeMap::new(), other: Default::default() },
             applications: Applications { user_bootstrap: true, other: Default::default() },
             native: Native::default(),
             other: Default::default(),

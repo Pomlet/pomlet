@@ -57,6 +57,9 @@ def main():
             code = EVDEV[x11_name]
             subprocess.run([injector, "100", "%d:1" % code, "%d:0" % code], timeout=30)
     elif mode == "x11":
+        # Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+        for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SWAYSOCK"):
+            os.environ.pop(name, None)
         env = ["DISPLAY=" + os.environ["DISPLAY"]]
 
         def key(x11_name):

@@ -13,6 +13,8 @@
 # headers of virtual-keyboard-keys.c and kwin-keys.c in the CoreGraphics tests for how they are built).
 set -u
 mode=${KEYS_MODE:-x11}
+# Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+[ "$mode" = x11 ] && unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
 work=$(mktemp -d)
 out=$work/out
 "$@" > "$out" 2>&1 < /dev/null &

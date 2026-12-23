@@ -65,9 +65,20 @@ pub fn main() -> ExitCode {
     glib::set_prgname(Some("pomlet-webview"));
     // Pages on Wayland render into the shm-only stage, where GSK's GPU
     // renderers only probe and fall back.
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() && std::env::var_os("GSK_RENDERER").is_none() {
-        // SAFETY: no other thread runs before GTK starts.
-        unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        if std::env::var_os("GSK_RENDERER").is_none() {
+            // SAFETY: no other thread runs before GTK starts.
+            unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
+        }
+
+        // The cairo renderer reads WebKit's DMA-BUF frames by mapping them on
+        // the CPU, which not every driver keeps coherent with GPU rendering:
+        // under virtio-gpu with virgl every page arrives black. The web process
+        // reads shared memory frames back through its own GL context instead.
+        if std::env::var_os("WEBKIT_DMABUF_RENDERER_FORCE_SHM").is_none() {
+            // SAFETY: as above.
+            unsafe { std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1") };
+        }
     }
     if gtk4::init().is_err() {
         eprintln!("darling-native-webview: no display");

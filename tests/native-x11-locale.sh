@@ -9,6 +9,8 @@
 #   cases: dead_acute e -> é,  dead_diaeresis o -> ö,  Multi_key o c -> ©,  dead_acute c -> ć,  dead_acute n -> ń
 #   (the last two are outside Latin-1: composing them needs a UTF-8 locale in Xlib)
 set -u
+# Darling hands a compositor it finds in the environment to the guest, which would prefer it.
+unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
 program=$1
 runner=$2
 temp=$3

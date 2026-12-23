@@ -76,3 +76,6 @@ cmake-build-*
 /website/trailer/index.html
 /website/trailer/trailer.mp4
 /website/trailer/.hyperframes
+
+# Written by dist/build.sh for the locally packed source
+dist/gentoo/app-emulation/pomlet/Manifest

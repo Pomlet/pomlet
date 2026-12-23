@@ -511,6 +511,92 @@ public extension TextField where Label == Text {
                                                  onCommit: @escaping () -> Void = {}) {
         self.init(text: text, label: Text(title), onEditingChanged: onEditingChanged, onCommit: onCommit)
     }
+
+    // The field edits the formatted value; text that the format cannot parse leaves the value unchanged.
+    @_disfavoredOverload init<S: StringProtocol, F: ParseableFormatStyle>(_ title: S, value: Binding<F.FormatInput>, format: F,
+                                                                          prompt: Text? = nil) where F.FormatOutput == String {
+        let text = Binding(get: { format.format(value.wrappedValue) },
+                           set: { if let parsed = try? format.parseStrategy.parse($0) { value.wrappedValue = parsed } })
+        self.init(text: text, label: prompt ?? Text(title), onEditingChanged: { _ in }, onCommit: {})
+    }
+
+    // The field keeps its own selection and does not write it to the binding; it stays one line for either axis.
+    init(_ titleKey: LocalizedStringKey, text: Binding<String>, selection: Binding<TextSelection?>, prompt: Text? = nil,
+         axis: Axis? = nil) {
+        self.init(text: text, label: prompt ?? Text(titleKey), onEditingChanged: { _ in }, onCommit: {})
+    }
+
+    @_disfavoredOverload init<S: StringProtocol>(_ title: S, text: Binding<String>, selection: Binding<TextSelection?>,
+                                                 prompt: Text? = nil, axis: Axis? = nil) {
+        self.init(text: text, label: prompt ?? Text(title), onEditingChanged: { _ in }, onCommit: {})
+    }
+}
+
+public enum TextSelectionAffinity: Hashable {
+    case automatic
+    case upstream
+    case downstream
+}
+
+public struct TextSelection: Hashable {
+    public enum Indices: Hashable {
+        case selection(Range<String.Index>)
+        case multiSelection(RangeSet<String.Index>)
+    }
+
+    public var indices: Indices
+    public var affinity: TextSelectionAffinity { .automatic }
+
+    public init(range: Range<String.Index>) { indices = .selection(range) }
+    public init(ranges: RangeSet<String.Index>) { indices = .multiSelection(ranges) }
+    public init(insertionPoint: String.Index) { indices = .selection(insertionPoint..<insertionPoint) }
+
+    public var isInsertion: Bool {
+        switch indices {
+        case .selection(let range): return range.isEmpty
+        case .multiSelection(let ranges): return ranges.ranges.allSatisfy(\.isEmpty)
+        }
+    }
+}
+
+// Typed text stays as typed until the field commits or ends editing; then the formatter parses it into the value,
+// and text it cannot parse leaves the value unchanged.
+private final class NativeFormatterEdit {
+    var pending: String?
+}
+
+public extension TextField where Label == Text {
+    init<V>(_ titleKey: LocalizedStringKey, value: Binding<V>, formatter: Formatter,
+            onEditingChanged: @escaping (Bool) -> Void = { _ in }, onCommit: @escaping () -> Void = {}) {
+        self.init(label: Text(titleKey), value: value, formatter: formatter, onEditingChanged: onEditingChanged, onCommit: onCommit)
+    }
+
+    @_disfavoredOverload init<S: StringProtocol, V>(_ title: S, value: Binding<V>, formatter: Formatter,
+                                                    onEditingChanged: @escaping (Bool) -> Void = { _ in },
+                                                    onCommit: @escaping () -> Void = {}) {
+        self.init(label: Text(title), value: value, formatter: formatter, onEditingChanged: onEditingChanged, onCommit: onCommit)
+    }
+
+    private init<V>(label: Text, value: Binding<V>, formatter: Formatter, onEditingChanged: @escaping (Bool) -> Void,
+                    onCommit: @escaping () -> Void) {
+        let edit = NativeFormatterEdit()
+        let text = Binding(get: { edit.pending ?? formatter.string(for: value.wrappedValue) ?? "" }, set: { edit.pending = $0 })
+        let commit = {
+            guard let pending = edit.pending else { return }
+            edit.pending = nil
+            var object: AnyObject?
+            if formatter.getObjectValue(&object, for: pending, errorDescription: nil), let parsed = object as? V {
+                value.wrappedValue = parsed
+            }
+        }
+        self.init(text: text, label: label, onEditingChanged: { editing in
+            if !editing { commit() }
+            onEditingChanged(editing)
+        }, onCommit: {
+            commit()
+            onCommit()
+        })
+    }
 }
 
 private struct NativeTextFieldControl<Label: View>: NSViewRepresentable {
@@ -761,6 +847,30 @@ public struct TapGesture: Gesture {
     public var body: Never { fatalError() }
 }
 
+public struct SpatialTapGesture: Gesture {
+    public struct Value: Equatable, @unchecked Sendable {
+        public var location: CGPoint
+    }
+
+    public var count: Int
+    public var coordinateSpace: CoordinateSpace
+
+    @_disfavoredOverload public init(count: Int = 1, coordinateSpace: CoordinateSpace = .local) {
+        self.count = count
+        self.coordinateSpace = coordinateSpace
+    }
+
+    public init(count: Int = 1, coordinateSpace: some CoordinateSpaceProtocol = .local) {
+        self.count = count
+        self.coordinateSpace = coordinateSpace.coordinateSpace
+    }
+
+    nonisolated public static func _makeGesture(gesture: _GraphValue<Self>, inputs: _GestureInputs) -> _GestureOutputs<Value> {
+        fatalError("Direct SwiftUI gesture graph construction is not implemented")
+    }
+    public var body: Never { fatalError() }
+}
+
 public struct _ModifiersGesture<Content: Gesture>: Gesture {
     public typealias Value = Content.Value
     public var content: Content
@@ -820,6 +930,16 @@ public struct SymbolVariants: Hashable, Sendable {
     public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
 }
 
+@frozen public struct _SaturationEffect: ViewModifier, Equatable {
+    public var amount: Double
+    @inlinable public init(amount: Double) { self.amount = amount }
+    public var animatableData: Double {
+        get { amount }
+        set { amount = newValue }
+    }
+    public func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+}
+
 public struct OnMoveTraitKey: _ViewTraitKey {
     public static var defaultValue: ((IndexSet, Int) -> Void)? { nil }
 }
@@ -854,6 +974,7 @@ public struct PresentationAdaptation: Sendable {
 
 public extension View {
     @inlinable func brightness(_ amount: Double) -> some View { modifier(_BrightnessEffect(amount: amount)) }
+    @inlinable func saturation(_ amount: Double) -> some View { modifier(_SaturationEffect(amount: amount)) }
 
     func symbolVariant(_ variant: SymbolVariants) -> some View { modifier(NativeUndrawnModifier()) }
 

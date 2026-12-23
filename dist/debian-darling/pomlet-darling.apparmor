@@ -1,0 +1,10 @@
+# Ubuntu lets unconfined programs create user namespaces only with a profile that allows it
+# (kernel.apparmor_restrict_unprivileged_userns); Darling runs each prefix in one.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile pomlet-darling /usr/bin/darling flags=(unconfined) {
+  userns,
+
+  include if exists <local/pomlet-darling>
+}

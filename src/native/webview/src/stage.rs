@@ -194,9 +194,16 @@ impl Stage {
         let display = gtk4::gdk::Display::open(Some(path.to_str()?));
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&directory);
+        let display = display?;
+
+        // Where a page draws no background, its frames stay transparent for the client's view,
+        // instead of showing the theme's window colour.
+        let style = gtk4::CssProvider::new();
+        style.load_from_string("window { background: none; }");
+        gtk4::style_context_add_provider_for_display(&display, &style, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION);
 
         let stage = Rc::new(Stage {
-            display: display?,
+            display,
             input,
             sinks: RefCell::default(),
             last_key: std::cell::Cell::new(0),

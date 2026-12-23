@@ -28,9 +28,6 @@ static const char* const serverEnvAllowlist[] = {
 	// user-dirs.dirs is found; both are used with the user's ids.
 	"HOME",
 	"XDG_CONFIG_HOME",
-	// Selects the copy mode, which the user can also select by writing the
-	// prefix's .darling-fsmode file.
-	"DARLING_NOOVERLAYFS",
 	// The guest init program; it is started after the server has dropped to
 	// the user's ids, inside the container.
 	"DSERVER_INIT",

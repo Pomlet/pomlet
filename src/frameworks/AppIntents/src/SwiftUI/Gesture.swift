@@ -414,6 +414,88 @@ private struct NativeHoverContent<Content: View>: NativeTransparentContent {
     }
 }
 
+@frozen public enum HoverPhase: Equatable {
+    case active(CGPoint)
+    case ended
+}
+
+private struct NativeContinuousHoverModifier: ViewModifier, HostedViewModifier {
+    let isGlobal: Bool
+    let action: (HoverPhase) -> Void
+
+    func body(content: _ViewModifier_Content<Self>) -> Never { fatalError() }
+    func hostingContent<Content: View>(_ content: Content) -> any View {
+        NativeContinuousHoverContent(content: content, isGlobal: isGlobal, action: action)
+    }
+}
+
+private struct NativeContinuousHoverContent<Content: View>: NativeTransparentContent {
+    let content: Content
+    let isGlobal: Bool
+    let action: (HoverPhase) -> Void
+
+    func makeNSViewController(context: Context) -> NativeContinuousHoverController { NativeContinuousHoverController() }
+
+    func updateNSViewController(_ controller: NativeContinuousHoverController, context: Context) {
+        controller.updateHover(content, isGlobal: isGlobal, action: action)
+    }
+
+    static func dismantleNSViewController(_ controller: NativeContinuousHoverController, coordinator: Void) { controller.removeHover() }
+}
+
+@MainActor private final class NativeContinuousHoverController: NativeSingleContentController {
+    private var action: ((HoverPhase) -> Void)?
+    private var isGlobal = false
+    private var area: NSTrackingArea?
+    private var hovering = false
+
+    func updateHover<Content: View>(_ content: Content, isGlobal: Bool, action: @escaping (HoverPhase) -> Void) {
+        update(content)
+        self.isGlobal = isGlobal
+        self.action = action
+        guard area == nil else { return }
+
+        let options: NSTrackingArea.Options = [.mouseEnteredAndExited, .mouseMoved, .activeInActiveApp, .inVisibleRect]
+        let area = NSTrackingArea(rect: .zero, options: options, owner: self, userInfo: nil)
+        view.addTrackingArea(area)
+        self.area = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { report(event) }
+    override func mouseMoved(with event: NSEvent) { report(event) }
+
+    override func mouseExited(with event: NSEvent) {
+        guard hovering else { return }
+        hovering = false
+        action?(.ended)
+    }
+
+    // Points have a top-left origin, in the view or, for the global space, in the window's content.
+    private func report(_ event: NSEvent) {
+        let target = isGlobal ? view.window?.contentView ?? view : view
+        var point = target.convert(event.locationInWindow, from: nil)
+        if !target.isFlipped { point.y = target.bounds.height - point.y }
+        hovering = true
+        action?(.active(point))
+    }
+
+    func removeHover() {
+        if let area { view.removeTrackingArea(area) }
+        area = nil
+        action = nil
+        hovering = false
+        dismantle()
+    }
+}
+
+public extension View {
+    // Named coordinate spaces are not tracked, so they report local points.
+    nonisolated func onContinuousHover(coordinateSpace: some CoordinateSpaceProtocol = .local,
+                                       perform action: @escaping (HoverPhase) -> Void) -> some View {
+        modifier(NativeContinuousHoverModifier(isGlobal: coordinateSpace.coordinateSpace.isGlobal, action: action))
+    }
+}
+
 public extension View {
     nonisolated func onTapGesture(count: Int = 1, perform action: @escaping () -> Void) -> some View {
         modifier(NativeTapModifier(count: count, action: action))

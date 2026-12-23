@@ -73,7 +73,13 @@ if(BUILD_TESTING)
             ${HELPER} ${X11_LIBRARY} ${XVFB}
             ${CMAKE_CURRENT_BINARY_DIR}/test-weston-output ${OPENSSL}
             --weston ${WESTON} --scene-pixels $<TARGET_FILE:native-webview-pixels>)
-        set_tests_properties(native-webview-weston PROPERTIES TIMEOUT 100)
+        add_test(NAME native-webview-stage COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/native/run-webview.py
+            ${HELPER} ${X11_LIBRARY} ${XVFB}
+            ${CMAKE_CURRENT_BINARY_DIR}/test-stage-output ${OPENSSL}
+            --weston ${WESTON} --scene-pixels $<TARGET_FILE:native-webview-pixels>
+            --fixture webview-stage.py)
+        set_tests_properties(native-webview-weston native-webview-stage PROPERTIES TIMEOUT 100)
     endif()
 endif()
 

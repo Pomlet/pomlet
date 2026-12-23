@@ -17,11 +17,13 @@ BuildRequires:  pkgconfig(json-glib-1.0)
 BuildRequires:  pkgconfig(libsecret-1)
 BuildRequires:  pkgconfig(webkitgtk-6.0)
 BuildRequires:  pkgconfig(x11)
-Requires:       dbus-daemon
-Requires:       desktop-file-utils
+BuildRequires:  pkgconfig(xkbcommon)
+# Files and sonames rather than package names, which differ between Fedora and openSUSE.
+Requires:       /usr/bin/dbus-daemon
+Requires:       /usr/bin/desktop-file-validate
+Requires:       /usr/bin/xdg-open
 Requires:       glib-networking
-Requires:       podman
-Requires:       xdg-utils
+Requires:       (pomlet-darling or podman)
 
 %description
 Pomlet installs macOS .pkg and .dmg packages into a Darling runtime container,

@@ -12,7 +12,7 @@ use clap::{Args, Parser};
 
 use crate::container::{self, podman, Container, Host, Runtime};
 use crate::desktop;
-use crate::helpers::keybag_arguments;
+use crate::helpers::{host_keybag, keybag_arguments};
 use crate::keychain;
 use crate::paths;
 use crate::profile::Profile;
@@ -84,8 +84,11 @@ fn ensure_image(image: &str, remote: &str) -> Result<()> {
     if session::quiet(podman().args(["image", "exists", image])).status()?.success() {
         return Ok(());
     }
+    if remote == RELEASE_IMAGE && RELEASE_IMAGE.ends_with(&"0".repeat(64)) {
+        bail!("image {image} is missing and no runtime image is published; run Darling on the host with `pomlet setup --host` after installing pomlet-darling, or build the image in a Pomlet checkout with `just runtime-image`");
+    }
     if !podman().args(["pull", remote]).stdout(Stdio::null()).status()?.success() {
-        bail!("image {image} is missing and {remote} could not be pulled; build it in an Pomlet checkout with `just runtime-image`");
+        bail!("image {image} is missing and {remote} could not be pulled; build it in a Pomlet checkout with `just runtime-image`");
     }
     container::run(podman().args(["tag", remote, image]))
 }
@@ -108,7 +111,9 @@ fn setup_keychain(session: &Session) {
 
 pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
     let package = args.pkg.as_deref().map(Path::canonicalize).transpose()?;
-    let prefix = if args.host { Some(setup_host(args)?) } else { setup_container(args).map(|()| None)? };
+    // The pomlet-darling packages install Darling without Podman, so setup uses the host's Darling then.
+    let host = args.host || (!session::command_exists("podman") && session::command_exists("darling"));
+    let prefix = if host { Some(setup_host(args)?) } else { setup_container(args).map(|()| None)? };
     let ready = match &prefix {
         Some(prefix) => format!("the Darling prefix {}", prefix.display()),
         None => format!("container {}", args.container),
@@ -116,9 +121,12 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
 
     // An existing profile keeps its other settings and only changes its runtime.
     let mut profile = Profile::load(profile_path).unwrap_or_else(|_| Profile::new("", None, None));
-    profile.runtime.container = if args.host { String::new() } else { args.container.clone() };
+    profile.runtime.container = if host { String::new() } else { args.container.clone() };
+    if profile.runtime.prefix != prefix {
+        profile.runtime.keychain_path = None;
+    }
     profile.runtime.prefix = prefix;
-    profile.runtime.darling = if args.host { args.darling.as_deref().map(absolute).transpose()? } else { None };
+    profile.runtime.darling = if host { args.darling.as_deref().map(absolute).transpose()? } else { None };
     profile.save(profile_path)?;
 
     let session = Session::load(profile_path)?;
@@ -140,6 +148,9 @@ fn setup_host(args: &SetupArgs) -> Result<PathBuf> {
         Some(darling) => absolute(darling)?,
         None => session::find_command("darling").context("Darling is not installed on this host; install it or set up the container runtime")?,
     };
+    if let Some(problem) = host_problem(&darling) {
+        bail!("{problem}");
+    }
     if let Some(parent) = prefix.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -148,6 +159,77 @@ fn setup_host(args: &SetupArgs) -> Result<PathBuf> {
     let runtime = Runtime::Host(Host { darling, prefix: prefix.clone() });
     container::run(runtime.darling(["/usr/bin/true"]).stdin(Stdio::null()))?;
     Ok(prefix)
+}
+
+/// Why this kernel cannot run the host's Darling, which runs each prefix in a user namespace of its
+/// own and mounts an overlay inside it.
+fn host_problem(darling: &Path) -> Option<String> {
+    let setting = |path: &str| fs::read_to_string(path).ok().map(|value| value.trim().to_owned());
+    let release = setting("/proc/sys/kernel/osrelease").unwrap_or_default();
+    let mut version = release.split(|c: char| !c.is_ascii_digit()).filter_map(|part| part.parse::<u32>().ok());
+    if (version.next().unwrap_or(0), version.next().unwrap_or(0)) < (5, 11) {
+        return Some(format!("Linux 5.11 or newer is needed for overlay mounts in user namespaces; this is {release}"));
+    }
+    if setting("/proc/sys/user/max_user_namespaces").as_deref() == Some("0") {
+        return Some("user namespaces are disabled; enable them with `sudo sysctl -w user.max_user_namespaces=28633`".into());
+    }
+    if setting("/proc/sys/kernel/unprivileged_userns_clone").as_deref() == Some("0") {
+        return Some("unprivileged user namespaces are disabled; enable them with `sudo sysctl -w kernel.unprivileged_userns_clone=1`".into());
+    }
+    // Ubuntu's AppArmor allows them only to programs with a profile, which the Debian package and the snap have.
+    let profiled = Path::new("/etc/apparmor.d/pomlet-darling").exists() || darling.starts_with("/snap");
+    if setting("/proc/sys/kernel/apparmor_restrict_unprivileged_userns").as_deref() == Some("1") && !profiled {
+        return Some(format!(
+            "AppArmor restricts user namespaces to programs with a profile, and {} has none; install Pomlet's Debian package, or allow them with `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`",
+            darling.display()
+        ));
+    }
+    None
+}
+
+/// Moves the host prefix that the profile keeps in the former name's data directory to Pomlet's,
+/// once and while it is stopped. The profile keeps the old path for the keychain state keyed to it,
+/// so the keychain stays readable.
+pub fn migrate_legacy_prefix(profile_path: &Path) {
+    let legacy = paths::data().join(paths::FORMER_NAME).join("prefix");
+    let target = paths::data().join("pomlet/prefix");
+    match move_prefix(profile_path, &legacy, &target) {
+        Ok(true) => eprintln!("pomlet: moved the prefix {} to {}", legacy.display(), target.display()),
+        Ok(false) => {}
+        Err(error) => eprintln!("pomlet: could not move the prefix {} to {} ({error:#})", legacy.display(), target.display()),
+    }
+}
+
+fn move_prefix(profile_path: &Path, legacy: &Path, target: &Path) -> Result<bool> {
+    let Ok(mut profile) = Profile::load(profile_path) else { return Ok(false) };
+    if profile.runtime.prefix.as_deref() != Some(legacy) || !legacy.is_dir() || fs::symlink_metadata(target).is_ok() {
+        return Ok(false);
+    }
+
+    let host = Host { darling: session::host_darling(&profile), prefix: legacy.to_owned() };
+    if host.running() {
+        return Ok(false);
+    }
+
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    profile.runtime.keychain_path = Some(profile.keychain_path(legacy).to_owned());
+    profile.runtime.prefix = Some(target.to_owned());
+    fs::rename(legacy, target)?;
+    if let Err(error) = profile.save(profile_path) {
+        let _ = fs::rename(target, legacy);
+        return Err(error);
+    }
+
+    let stale = workdir(legacy);
+    if stale.symlink_metadata().is_ok() {
+        let _ = make_writable(&stale).and_then(|()| Ok(fs::remove_dir_all(&stale)?));
+    }
+    if let Some(parent) = legacy.parent() {
+        let _ = fs::remove_dir(parent);
+    }
+    Ok(true)
 }
 
 /// Later commands run elsewhere, so relative paths are made absolute; symbolic links stay, such as
@@ -175,7 +257,7 @@ fn setup_container(args: &SetupArgs) -> Result<()> {
     create
         .args(["create", "--name", &args.container, "--privileged", "--security-opt", "unmask=all"])
         .args(["--cpus", &args.cpus.to_string(), "--memory", &args.memory, "--memory-swap", &args.memory])
-        .args(["-e", "DPREFIX=/prefix", "-e", "DARLING_NOOVERLAYFS=1"])
+        .args(["-e", "DPREFIX=/prefix"])
         .args(["-v", &format!("{}:/prefix", args.volume), "-v", "/tmp/.X11-unix:/tmp/.X11-unix"])
         .args(["-v", &format!("{}:{}", paths::wayland_share().display(), paths::WAYLAND_MOUNT)])
         .args(shares.iter().map(|share| format!("-v={0}:{0}", share.display())))
@@ -258,7 +340,7 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
             let _ = session::quiet(host.command().arg("shutdown")).status();
         }
         remove_prefix(prefix)?;
-        Some(prefix.display().to_string())
+        profile.as_ref().map(|profile| host_keybag(profile, prefix))
     } else {
         None
     };
@@ -279,17 +361,21 @@ pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode
     Ok(ExitCode::SUCCESS)
 }
 
-/// Removes a host Darling prefix, whose system directories are read-only, and Darling's overlay work
-/// directory beside it.
+/// Removes a host Darling prefix, whose directories may be read-only, and its overlay work directory.
 fn remove_prefix(prefix: &Path) -> Result<()> {
-    let mut workdir = prefix.as_os_str().to_owned();
-    workdir.push(".workdir");
-    for tree in [prefix, Path::new(&workdir)] {
+    for tree in [prefix, &workdir(prefix)] {
         if tree.symlink_metadata().is_ok() {
             make_writable(tree).and_then(|()| Ok(fs::remove_dir_all(tree)?)).with_context(|| format!("cannot remove {}", tree.display()))?;
         }
     }
     Ok(())
+}
+
+/// The overlay work directory that Darling keeps beside PREFIX and recreates on start.
+fn workdir(prefix: &Path) -> PathBuf {
+    let mut workdir = prefix.as_os_str().to_owned();
+    workdir.push(".workdir");
+    PathBuf::from(workdir)
 }
 
 fn make_writable(directory: &Path) -> Result<()> {
@@ -314,7 +400,9 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     match session.as_ref().map(|session| &session.runtime) {
         Ok(Runtime::Host(host)) => {
             let darling = host.darling.is_absolute().then(|| host.darling.clone()).or_else(|| session::find_command("darling"));
-            check("darling", darling.is_some_and(|darling| darling.is_file()), "install Darling, or set up the container runtime");
+            check("darling", darling.as_ref().is_some_and(|darling| darling.is_file()), "install Darling, or set up the container runtime");
+            let problem = darling.as_deref().and_then(host_problem);
+            check("user namespaces", problem.is_none(), problem.as_deref().unwrap_or_default());
         }
         _ => check("podman", session::command_exists("podman"), "install podman"),
     }
@@ -391,4 +479,102 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     }
     check("desktop entries", desktop::entries_exist(), "run `pomlet desktop`");
     Ok(if healthy { ExitCode::SUCCESS } else { ExitCode::FAILURE })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paths::tests::Environment;
+
+    #[test]
+    fn a_profile_prefix_wins_over_the_data_directory() {
+        let root = env::temp_dir().join(format!("pomlet-setup-test-{}", std::process::id()));
+        let profile_path = root.join("config/pomlet/profile.json");
+        Profile::new("", Some("/elsewhere/prefix".into()), None).save(&profile_path).unwrap();
+        let _environment = Environment::new(
+            &root.join("home"),
+            &[("XDG_CONFIG_HOME", root.join("config").to_str().unwrap()), ("XDG_DATA_HOME", root.join("data").to_str().unwrap())],
+        );
+
+        assert_eq!(paths::profile(), profile_path);
+        let session = Session::load(&paths::profile()).unwrap();
+        assert!(matches!(session.runtime, Runtime::Host(host) if host.prefix == Path::new("/elsewhere/prefix")));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A profile in a scratch XDG tree that names DATA/oriel/prefix, which holds one file.
+    fn legacy_setup(name: &str) -> (PathBuf, PathBuf, PathBuf, Environment) {
+        let root = env::temp_dir().join(format!("pomlet-setup-{name}-{}", std::process::id()));
+        let legacy = root.join("data").join(paths::FORMER_NAME).join("prefix");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(legacy.join("file"), "kept").unwrap();
+        let profile_path = root.join("config/pomlet/profile.json");
+        Profile::new("", Some(legacy.clone()), Some("/nonexistent/darling".into())).save(&profile_path).unwrap();
+        let environment = Environment::new(
+            &root.join("home"),
+            &[("XDG_CONFIG_HOME", root.join("config").to_str().unwrap()), ("XDG_DATA_HOME", root.join("data").to_str().unwrap())],
+        );
+        (root, legacy, profile_path, environment)
+    }
+
+    #[test]
+    fn a_legacy_prefix_moves_and_keeps_its_keybag() {
+        let (root, legacy, profile_path, _environment) = legacy_setup("move");
+        let stale = workdir(&legacy).join("work");
+        fs::create_dir_all(&stale).unwrap();
+        fs::set_permissions(&stale, fs::Permissions::from_mode(0o000)).unwrap();
+        let before = Session::load(&profile_path).unwrap();
+        let (keybag, keychain) = (host_keybag(&before.profile, &legacy), before.keychain_name());
+
+        migrate_legacy_prefix(&profile_path);
+
+        let target = root.join("data/pomlet/prefix");
+        assert_eq!(fs::read_to_string(target.join("file")).unwrap(), "kept");
+        assert!(!root.join("data").join(paths::FORMER_NAME).exists());
+        let profile = Profile::load(&profile_path).unwrap();
+        assert_eq!(profile.runtime.prefix.as_deref(), Some(target.as_path()));
+        assert_eq!(host_keybag(&profile, &target), keybag);
+        assert_eq!(Session::load(&profile_path).unwrap().keychain_name(), keychain);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_legacy_prefix_stays_when_the_pomlet_prefix_exists() {
+        let (root, legacy, profile_path, _environment) = legacy_setup("exists");
+        fs::create_dir_all(root.join("data/pomlet/prefix")).unwrap();
+
+        migrate_legacy_prefix(&profile_path);
+
+        assert!(legacy.join("file").is_file());
+        let profile = Profile::load(&profile_path).unwrap();
+        assert_eq!(profile.runtime.prefix.as_deref(), Some(legacy.as_path()));
+        assert_eq!(profile.runtime.keychain_path, None);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_running_legacy_prefix_stays() {
+        let (root, legacy, profile_path, _environment) = legacy_setup("running");
+        fs::write(legacy.join(".init.pid"), std::process::id().to_string()).unwrap();
+
+        migrate_legacy_prefix(&profile_path);
+
+        assert!(legacy.join("file").is_file());
+        assert!(!root.join("data/pomlet/prefix").exists());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_prefix_elsewhere_stays() {
+        let (root, legacy, profile_path, _environment) = legacy_setup("elsewhere");
+        let elsewhere = root.join("elsewhere");
+        Profile::new("", Some(elsewhere.clone()), None).save(&profile_path).unwrap();
+
+        migrate_legacy_prefix(&profile_path);
+
+        assert!(legacy.join("file").is_file());
+        let profile = Profile::load(&profile_path).unwrap();
+        assert_eq!(profile.runtime.prefix.as_deref(), Some(elsewhere.as_path()));
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

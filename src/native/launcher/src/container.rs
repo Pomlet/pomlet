@@ -158,14 +158,6 @@ impl Group {
 }
 
 impl Runtime {
-    /// The container name, or the prefix directory: what tells this runtime's keychain apart.
-    pub fn name(&self) -> String {
-        match self {
-            Runtime::Container(container) => container.name.clone(),
-            Runtime::Host(host) => host.prefix.display().to_string(),
-        }
-    }
-
     /// A host path of Darling's root. A host prefix is only the upper layer of Darling's overlay,
     /// which is mounted in its server's namespace alone, over the read-only system root that holds
     /// the runtime and the applications built into it; Darling starts to provide it.
@@ -320,7 +312,7 @@ impl Container {
             command.arg("-i");
         }
         command
-            .args(["-e", "DPREFIX=/prefix", "-e", "DARLING_NOOVERLAYFS=1", &self.name, "darling", "shell"])
+            .args(["-e", "DPREFIX=/prefix", &self.name, "darling", "shell"])
             .args(arguments);
         command
     }

@@ -60,4 +60,21 @@ bool launcherLinkPrefixTmp(const char* prefix, const char* dir);
 // Returns the number of directories changed or created. Meant for a prefix with no running container.
 int launcherEnsureSharedTmpModes(const char* prefix, uid_t uid);
 
+// macOS empties /private/tmp at boot, and launchctl does so when the container starts. The launcher
+// stops the container when its last application quits, which is not a boot, so files in /private/tmp
+// would vanish between two runs of an application. The launcher owns the host's facts, so it decides
+// whether this start is a new boot: the host's boot id is kept in the prefix, and a start under the
+// same host boot leaves LAUNCHER_SAME_HOST_BOOT_FLAG in the prefix, which launchctl consumes and then
+// keeps /private/tmp. Paths are relative to the prefix; the flag's guest path is the same with a
+// leading slash.
+#define LAUNCHER_HOST_BOOT_RECORD "private/var/db/darling.host-boot-id"
+#define LAUNCHER_SAME_HOST_BOOT_FLAG "private/var/run/darling.same-host-boot"
+
+// Compares bootId (the host's, without a trailing newline) with the one recorded in the prefix. If they
+// match, creates the flag and returns true. Otherwise removes the flag, records bootId and returns
+// false, also when the prefix lacks private/var/db or private/var/run, so that launchctl empties
+// /private/tmp as at a boot. Links in the prefix are not followed. Meant for a prefix with no running
+// container, with the ids of the prefix owner uid.
+bool launcherNoteHostBoot(const char* prefix, const char* bootId, uid_t uid);
+
 #endif

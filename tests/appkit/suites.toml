@@ -9,77 +9,83 @@ layout = [
     "MissingConstraintItem", "NegativeAutoresizingMargin", "NSImageViewSizing", "NSTextFieldSizing",
     "RuntimeConstraintRecovery", "SplitViewArrangedSubviews", "SplitViewAutosave",
     "StackConstraintLayout", "StackGeneratedConstraints", "StackHiddenState", "StackMembership",
-    "StackVerticalEqualSpacing", "StackVisibilityPriority", "ViewFittingBoundsOrigin", "ViewFittingMaskScope",
-    "WindowContentLayoutGuide", "WindowContentLimits", "WindowContentViewConstraints",
+    "StackVerticalEqualSpacing", "StackVisibilityPriority", "ViewControllerLayoutCallbacks", "ViewFittingBoundsOrigin",
+    "ViewFittingMaskScope", "WindowContentLayoutGuide", "WindowContentLimits", "WindowContentViewConstraints",
 ]
 drawing = [
     "AnimationGroup", "BackgroundImageFocus", "BackingComposition", "BackingDamage", "ClippingArchiveRoundTrip",
-    "DisplayDuringDraw",
-    "ClipViewViewport", "ClipViewWindowPixels", "DrawingAppearance", "DrawingHandler", "EffectiveVisibility",
-    "FrameDamage", "HitTestOwnArea", "ImplicitAnimation", "LayerAnimationAdoption", "LayerButtonPixels",
-    "LayerCompositionRedraw", "LayerContentsPixelSnap", "LayerContextOwnership", "LayerDisplayPixels",
-    "LayerDrawsNothing", "LayerFocusPixels", "LayerFramePresentation", "LayerMoveComposes", "LayerReuseComposes",
-    "LayerReuseScrollComposes", "LayerVisibilityOracle", "ManualFrameCallback", "MaskDisplayPass",
-    "RepeatedRedrawErases", "ResizePresentationOracle", "ResizeTransformCache", "RoundedButtonPixels",
-    "SubviewRemoval", "UpdateLayerDisplay", "ViewBitmapSnapshot", "ViewFrameDispatch", "ViewLayerFlip",
-    "ViewOffscreenPixels", "WindowExposePixels", "WindowManagerResizePresentation", "WindowQueuedDamage",
-    "WindowResizePresentation",
+    "ClipViewViewport", "ClipViewWindowPixels", "DisplayDuringDraw", "DrawingAppearance", "DrawingHandler",
+    "EffectiveVisibility", "FrameDamage", "HitTestOwnArea", "ImplicitAnimation", "LayerAnimationAdoption",
+    "LayerButtonPixels", "LayerCompositionRedraw", "LayerContentsPixelSnap", "LayerContextOwnership",
+    "LayerDisplayPixels", "LayerDrawsNothing", "LayerFocusPixels", "LayerFramePresentation", "LayerMoveComposes",
+    "LayerReuseComposes", "LayerReuseScrollComposes", "LayerTreeDamage", "LayerVisibilityOracle", "ManualFrameCallback",
+    "MaskDisplayPass", "RepeatedRedrawErases", "ResizePresentationOracle", "ResizeTransformCache",
+    "RoundedButtonPixels", "SubviewRemoval", "UpdateLayerDisplay", "ViewBitmapSnapshot", "ViewFrameDispatch",
+    "ViewLayerFlip", "ViewOffscreenPixels", "WindowExposePixels", "WindowManagerResizePresentation",
+    "WindowQueuedDamage", "WindowResizePresentation",
 ]
 graphics = [
     "AppearanceMatching", "BitmapAlphaOrder", "BitmapContextBounds", "BitmapImageLifetime", "BitmapMaterialization",
     "CachedImageRepCopy", "CellImageInvalidation", "ControlAccentColor", "DynamicProviderColor", "ImageCGSnapshot",
     "ImageCrop", "ImageDrawingCache", "ImageFlippedDrawing", "ImageHandlerLifetime", "ImageRepresentationSelection",
-    "ImageValidity", "ImageViewContentTint", "NamedColorCatalog", "NSImageResizing", "PatternColorLifetime",
-    "PlatformPatternFill", "SystemColorEffect", "SystemPaletteColors", "TIFFConsumerRoundTrip",
-    "TIFFDimensionBoundary", "TIFFRowExport", "TIFFSourceLifetime",
+    "ImageValidity", "ImageViewContentTint", "LayerContentsCenter", "NamedColorCatalog", "NSImageResizing",
+    "OpenGLContextStrings", "PatternColorLifetime", "PlatformPatternFill", "SystemColorEffect", "SystemPaletteColors",
+    "TIFFConsumerRoundTrip", "TIFFDimensionBoundary", "TIFFRowExport", "TIFFSourceLifetime",
 ]
 text = [
-    "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes", "AttributedStringAlignment",
-    "CellAttributedStoredValue", "FontCacheLifetime", "FontCollection", "FontLifecycle", "FontPaintLifetime",
-    "GlyphABI", "GlyphLocations", "MixedFontRuns", "StringBoundsContext", "StringDrawingBaseline",
+    "AttributedFontAttributes", "AttributedForeignDispatch", "AttributedLabel", "AttributedNilAttributes",
+    "AttributedStringAlignment", "CellAttributedStoredValue", "CoreTextMenlo", "FontCacheLifetime", "FontCollection",
+    "FontLifecycle", "FontPaintLifetime", "GlyphABI", "GlyphLocations", "LayoutManagerGlyphIndex",
+    "LayoutManagerHyphenationFactor", "MixedFontRuns", "StringBoundsContext", "StringDrawingBaseline",
     "TextBaselineResize", "TextContainerSize", "TextInputClient", "TextInputCoordinates", "TextStorageInitializers",
-    "TextViewLinkAttributes",
+    "TextViewLinkAttributes", "TypesetterBaselineOffset",
 ]
 controls = [
     "AccessibilityScalarProperties", "AppKitBundleResources", "ApplicationMenuValidation", "BrowserColumnAutosave",
     "BrowserEmptyLoad", "BrowserItemRows", "ButtonImageActivation", "ClickRegression", "CompiledNibPayload",
     "CustomAccessibilityActions", "EmbeddedChildFocus", "EscapeKeyEquivalent", "KeyViewLoopDealloc",
-    "MediaLibraryBrowser", "MenuArchiveOwnership", "MenuCancelTracking", "MenuStickyClick", "NibInlineDictionary",
-    "PopupKeyboardSelection", "RadioButtonFactory", "ResponderTouchBar", "ScrollerParts",
-    "SearchFieldInitialization", "TableArchivedNibs", "TableCellViews", "TableRowUpdates", "TableUpdateGroups",
-    "TableViewSelectionClicks", "TextFieldLabelClicks", "TextFieldMainQueue", "ToolbarCenteredIdentifiers",
-    "TooltipDisplay", "TooltipResize", "TooltipResizeReference", "TouchBarProperties", "ViewControllerAppearance",
+    "MediaLibraryBrowser", "MenuArchiveOwnership", "MenuCancelTracking", "MenuFont", "MenuItemSetMenu",
+    "MenuStickyClick", "NibInlineDictionary", "PopupKeyboardSelection", "PreviewPanelExists", "RadioButtonFactory",
+    "ResponderTouchBar", "ScrollerParts", "ScrollViewFindBar", "SearchFieldInitialization", "TableArchivedNibs",
+    "TableCellViews", "TableRowUpdates", "TableUpdateGroups", "TableViewSelectionClicks", "TextFieldLabelClicks",
+    "TextFieldMainQueue", "TextFieldTightening", "ToolbarCenteredIdentifiers", "TooltipDisplay", "TooltipResize",
+    "TooltipResizeReference", "TouchBarCoding", "TouchBarProperties", "ViewControllerAppearance",
     "ViewControllerLoaded", "WindowCallbackSnapshot", "WindowContentController", "WindowSharingSession",
 ]
 panels = [
-    "AsyncSavePanel", "DocumentSheets", "FilePanelConfirmationCancel", "FilePanelDirectorySnapshot",
-    "FilePanelModeReuse", "FilePanelNavigationPolicy", "FilePanelTypes", "ModelessFilePanel", "NewFileSavePanel",
-    "SavePanelCurrentType", "SavePanelFormatControl", "SavePanelLifecycle",
+    "AsyncSavePanel", "DocumentFilePresenter", "DocumentSheets", "FilePanelConfirmationCancel",
+    "FilePanelDirectorySnapshot", "FilePanelModeReuse", "FilePanelNavigationPolicy", "FilePanelTypes",
+    "ModelessFilePanel", "NewFileSavePanel", "PrintPanelOperation", "SavePanelCurrentType", "SavePanelFormatControl",
+    "SavePanelLifecycle",
 ]
 events = [
-    "DefaultEventTimestamps", "EventQueue", "EventWake", "IdleDispatchCadence", "KeyboardAccessPreference",
-    "KeyboardEventMetadata", "MainThreadTermination", "MainThreadWakeup", "ModalIdleSDK", "ModalStopRace",
-    "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines", "RunLoopDispatchTimers", "RunLoopInputDeadline",
+    "DefaultEventTimestamps", "EventCopying", "EventQueue", "EventWake", "IdleDispatchCadence",
+    "KeyboardAccessPreference", "KeyboardEventMetadata", "MainThreadTermination", "MainThreadWakeup", "ModalIdleSDK",
+    "ModalStopRace", "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines", "RunLoopDispatchTimers",
+    "RunLoopInputDeadline",
 ]
 foundation = [
-    "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "ISO8601Telemetry",
-    "JSONFailure", "LocalizedStringFormatting", "MemoryInputStream", "NotificationQueueDestination",
-    "NotificationQueueLifetime", "NotificationQueueModes", "NotificationQueueReentrancy", "NumberObjectComparison",
-    "OperationInitializationLifetime", "URLComponentsEncoding",
+    "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "IndexSetManyRanges",
+    "ISO8601Telemetry", "JSON5Reading", "JSONFailure", "KeyedArchiveClassFallbacks", "LocalizedStringFormatting",
+    "MemoryInputStream", "NotificationQueueDestination", "NotificationQueueLifetime", "NotificationQueueModes",
+    "NotificationQueueReentrancy", "NumberObjectComparison", "OldStylePlistSemicolons", "OpenDocumentsFileURLs",
+    "OperationInitializationLifetime", "UndoActionState", "URLComponentsEncoding",
 ]
 system = [
-    "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion", "CodeSigningAuditToken",
-    "ConnectionCancelLifetime", "ConnectionSendRights", "ExecutableImageLifetime", "ExtendedAttributes",
-    "FalseExecNotification", "KqueueTimerUpdate", "PlatformMemoryCopy", "ReallocationCopy", "WorkqueueStack",
+    "ApplicationRestoreNextLaunch", "AuditSessionDevice", "AuditTokenLifecycle", "AvailabilityVersion",
+    "CodeSigningAuditToken", "ConnectionCancelLifetime", "ConnectionSendRights", "DocumentedStringConstants",
+    "ExecutableImageLifetime", "ExtendedAttributes", "FalseExecNotification", "FrameworkBundleIdentifiers",
+    "KqueueTimerUpdate", "PlatformMemoryCopy", "QuartzCoreStringConstants", "ReallocationCopy", "StringNilURL",
+    "WorkqueueStack",
 ]
 network = [
     "LicensingEndpointAvailability", "MicrosoftTokenPost", "Reachability", "ResponseEncoding",
     "URLSessionInvalidation", "URLSessionTaskMetadata", "URLSessionTimeout", "URLSessionTLSVersions",
 ]
 webkit = [
-    "NativeWebviewHost", "WebDataRemoval", "WebDataStore", "WebViewCoding",
-    "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation", "WebViewNavigation",
-    "WebViewNavigationActionFrame", "WebViewUIDelegate",
+    "LegacyWebFrameView", "LegacyWebViewCoding", "LegacyWebViewDelegates", "NativeWebviewHost", "WebDataRemoval",
+    "WebDataStore", "WebViewCoding", "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation",
+    "WebViewNavigation", "WebViewNavigationActionFrame", "WebViewOffscreenPixels", "WebViewUIDelegate",
 ]
 security = [
     "AuthorizationService", "DefaultKeychainStatus", "ECFieldReduction", "ECKeyAgreement", "ECKeyGeneration",
@@ -108,7 +114,7 @@ x11 = [
     "X11ConfigureChanges", "X11ControlShortcuts", "X11MouseButtons", "X11NativeEventWakeup", "X11ResizeBackground",
     "X11SizeHints", "X11WindowPolicy",
 ]
-wayland = ["PopoverWaylandPopup"]
+wayland = ["PopoverWaylandPopup", "WebViewOffscreenPixels"]
 intree = ["UTTypeReadSnapshot", "UTTypeRegisteredConformance", "UTTypeRegistryMetadata"]
 driver = [
     "AuditTokenLifecycle", "CodeSigningAuditToken", "ExecutableImageLifetime", "FalseExecNotification",

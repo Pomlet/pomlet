@@ -3,7 +3,7 @@
 
 EAPI=8
 
-RUST_MIN_VER="1.89.0"
+RUST_MIN_VER="1.92.0"
 
 inherit cargo cmake xdg
 
@@ -23,6 +23,7 @@ DEPEND="
 	dev-libs/json-glib
 	net-libs/webkit-gtk:6
 	x11-libs/libX11
+	x11-libs/libxkbcommon
 "
 RDEPEND="${DEPEND}
 	app-containers/podman

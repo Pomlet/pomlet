@@ -24,8 +24,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
  * Called when argv[0] names an interpreter: converts it from a host path to a
- * path inside the prefix ("unexpands" it). A path under the prefix root loses
- * the root, any other path gets SYSTEM_ROOT in front. The result lives in a
+ * path inside the prefix ("unexpands" it). A path the guest sees in the data or
+ * system root loses that root, any other path gets SYSTEM_ROOT in front. The result lives in a
  * static buffer of 4096 bytes; a path that does not fit ends the process with
  * an error. Does nothing when there is no prefix root.
  */

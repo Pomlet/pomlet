@@ -3,12 +3,7 @@
 # DIR/root). Its Linux programs find every library they link or Darling's Mach-O bridges load in Nix.
 # The tree is split into components (packaging/nix/runtime-layers.json), each its own store path, which `join`
 # combines; a framework fix then adds only a new frameworks component.
-{ lib, stdenv, fetchurl, autoPatchelfHook
-, libglvnd, libGLU, wayland, libxkbcommon, libx11, libxcursor, libxext, libxi, libxrandr, libxkbfile
-, ffmpeg_6-headless, cairo, dbus, fontconfig, freetype, giflib, libjpeg8, libpng, libpulseaudio, libtiff
-, vulkan-loader, llvmPackages_21
-, libxml2, openssl, zlib, python3, runCommand
-, root }:
+{ lib, stdenv, callPackage, autoPatchelfHook, libxml2, openssl, zlib, python3, runCommand, root }:
 
 let
   prefix = root + "/usr/local";
@@ -31,25 +26,7 @@ let
   system = component "pomlet-darling-system" (path: type:
     !under (layers.stable ++ layers.frameworks ++ programs) path);
 
-  # Darling's DMG mounter links libfuse 2, which nixpkgs no longer ships; only the library is built.
-  libfuse2 = stdenv.mkDerivation rec {
-    pname = "libfuse";
-    version = "2.9.9";
-    src = fetchurl {
-      url = "https://github.com/libfuse/libfuse/releases/download/fuse-${version}/fuse-${version}.tar.gz";
-      hash = "sha256-0OadXWCMwi/0hDeRrQl/VU3TJUDdyb7XY4zG/qfBtLU=";
-    };
-    configureFlags = [ "--disable-util" "--disable-example" ];
-    meta.license = lib.licenses.lgpl2Only;
-  };
-
-  # Libraries Darling's Mach-O bridges load by soname at run time (the elfdep list of tools/runtime-image).
-  # Metal opens libvulkan.so.1 and the builder's libLLVM-<major>.so, so the LLVM major follows the builder image.
-  bridged = [
-    ffmpeg_6-headless.lib cairo dbus.lib libglvnd fontconfig.lib freetype libfuse2 giflib libGLU libjpeg8.out libpng
-    libpulseaudio libtiff.out wayland libx11 libxcursor libxext libxi libxkbcommon libxkbfile libxrandr
-    vulkan-loader llvmPackages_21.libllvm.lib
-  ];
+  bridged = callPackage ./bridged-libraries.nix { };
 
   host = stdenv.mkDerivation {
     pname = "pomlet-darling-host";

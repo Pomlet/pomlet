@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
 // Host-side test of mldr's vchroot_unexpand_interpreter: an interpreter path
-// under the prefix root loses the root, any other path gets SYSTEM_ROOT in
-// front, and a result that does not fit the 4095-character buffer ends the
+// the guest sees under the prefix or the system root loses that root, any
+// other path gets SYSTEM_ROOT in front, and a result that does not fit the 4095-character buffer ends the
 // process with exit status 1 instead of overflowing it.
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,6 +13,7 @@
 #include "interpreter_path.h"
 
 #define ROOT "/home/user/.darling"
+#define SYSROOT "/usr/libexec/darling"
 #define LIMIT 4095
 
 static int failures;
@@ -45,6 +46,8 @@ static int unexpand(const char* root, const char* path, char* out, size_t out_si
 		struct load_results lr = {
 			.root_path = (char*) root,
 			.root_path_length = root ? strlen(root) : 0,
+			.system_root_path = SYSROOT,
+			.system_root_path_length = strlen(SYSROOT),
 			.argv = argv,
 		};
 
@@ -70,13 +73,14 @@ static int unexpand(const char* root, const char* path, char* out, size_t out_si
 	return WEXITSTATUS(status);
 }
 
-// ROOT followed by `count` characters 'a'
+// ROOT followed by a slash and `count` - 1 characters 'a'
 static char* under_root(size_t count)
 {
 	size_t root_len = strlen(ROOT);
 	char* path = malloc(root_len + count + 1);
 	memcpy(path, ROOT, root_len);
-	memset(path + root_len, 'a', count);
+	path[root_len] = '/';
+	memset(path + root_len + 1, 'a', count - 1);
 	path[root_len + count] = '\0';
 	return path;
 }
@@ -86,9 +90,17 @@ int main(void)
 	static char out[1 << 18];
 	char* path;
 
-	check(unexpand(ROOT, ROOT "/usr/bin/perl", out, sizeof(out)) == 0
+	check(unexpand(ROOT, ROOT "/Users/u/bin/perl", out, sizeof(out)) == 0
+		&& strcmp(out, "/Users/u/bin/perl") == 0,
+		"a path under the data root loses the root");
+
+	check(unexpand(ROOT, SYSROOT "/usr/bin/perl", out, sizeof(out)) == 0
 		&& strcmp(out, "/usr/bin/perl") == 0,
-		"a path under the root loses the root");
+		"a path under the system root loses the root");
+
+	check(unexpand(ROOT, ROOT "/usr/bin/perl", out, sizeof(out)) == 0
+		&& strcmp(out, SYSTEM_ROOT ROOT "/usr/bin/perl") == 0,
+		"the data root's own /usr is not the guest's");
 
 	check(unexpand(ROOT, "/usr/bin/python3", out, sizeof(out)) == 0
 		&& strcmp(out, SYSTEM_ROOT "/usr/bin/python3") == 0,

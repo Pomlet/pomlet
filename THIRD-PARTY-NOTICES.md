@@ -19,6 +19,18 @@ components, the MIT License (README) is listed here.
   in the prefix, with the licence texts and `src/fonts/HelveticaNeue-NOTICE.txt` under
   `usr/share/licenses/darling-helvetica-neue`.
 
+## DejaVu Sans Mono, `src/fonts/dejavu-sans-mono`
+
+- Copyright 2003 Bitstream, Inc. (Bitstream Vera); glyphs imported from Arev copyright 2006
+  Tavmjong Bah; DejaVu changes are in the public domain.
+- Source: DejaVu fonts 2.37, <https://github.com/dejavu-fonts/dejavu-fonts> (tag `version_2_37`);
+  the four faces Book, Bold, Oblique and Bold Oblique of DejaVu Sans Mono, unmodified.
+- Licence: Bitstream Vera and Arev font licences (`src/fonts/dejavu-sans-mono/LICENSE`), which allow
+  redistribution with the licence text and require modified versions to be renamed. The fonts are
+  separate data files, not linked into any Darling program.
+- Use: installed unmodified as `/System/Library/Fonts/DejaVuSansMono*.ttf` in the prefix, with the
+  licence text under `usr/share/licenses/darling-dejavu-sans-mono`.
+
 ## Adwaita icon theme, `src/Finder/Finder.iconset` and `src/DiskImageMounter/DiskImageMounter.iconset`
 
 - Copyright the GNOME Project, <https://www.gnome.org>.
@@ -80,6 +92,18 @@ darling-swift.
 - Use: linked into the built `CryptoKit.framework`. Whether the licence texts and `NOTICE.txt` are installed with
   the framework, as the Helvetica Neue entry above does, is an open question for the maintainers.
 
+## swift-foundation, `src/external/swift-foundation`
+
+`libswiftFoundation.dylib` compiles files of apple/swift-foundation (the submodule) in place, as darling-swift's
+`overlays/swift-foundation-sources.cmake` lists, among them `FoundationEssentials/SortComparator.swift`. The files
+it has to change are copies in darling-swift's `overlays/Foundation`, listed in its `DARLING-CHANGES.md`. Each file
+keeps its upstream header.
+
+- swift-foundation, tag `swift-6.3.3-RELEASE`, commit `d72ae913dc24638420d319df8d6805b8b7f55592`,
+  <https://github.com/apple/swift-foundation>. Licence: Apache-2.0 with Runtime Library Exception (`LICENSE.md` in
+  the submodule). Copyright: Apple Inc. and the Swift project authors.
+- Use: linked into the built `libswiftFoundation.dylib`.
+
 ## Rust crates, `src/private-frameworks/CoreUI/AssetCatalog/vendor`
 
 - zerocopy and zerocopy-derive 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT), with the build-time
@@ -90,3 +114,11 @@ darling-swift.
   build-time copy for thiserror-impl.
 - Licence texts are in each crate's directory. Only zerocopy, ferrosys-lzfse and thiserror are
   linked into CoreUI.
+
+## matter.js, `website/landing/vendor/matter-js`
+
+- Copyright (c) Liam Brummitt and contributors.
+- Source: matter-js 0.20.0 from npm, <https://github.com/liabru/matter-js>; `build/matter.min.js`,
+  unmodified.
+- Licence: MIT License (`website/landing/vendor/matter-js/LICENSE`).
+- Use: the landing page loads it as `matter.min.js` for the snowball and snowman physics.

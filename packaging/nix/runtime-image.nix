@@ -6,11 +6,11 @@
 let
   # Present from Darling's separate IPC namespace on X11 (docs/mesa-egl-shm.md).
   mesaPatched =
-    assert lib.assertMsg (mesa.version == "26.3.1") "port tools/patches/mesa-*.patch to Mesa ${mesa.version}";
+    assert lib.assertMsg (mesa.version == "26.3.2") "port tools/patches/mesa-*.patch to Mesa ${mesa.version}";
     mesa.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [
-        ../../tools/patches/mesa-26.3.1-x11-shm-fallback.patch
-        ../../tools/patches/mesa-26.3.1-x11-surface-size.patch
+        ../../tools/patches/mesa-26.3.2-x11-shm-fallback.patch
+        ../../tools/patches/mesa-26.3.2-x11-surface-size.patch
       ];
     });
 

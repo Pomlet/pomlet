@@ -31,8 +31,14 @@ class RunError(RuntimeError):
     pass
 
 
+def xdg_home(variable, fallback):
+    """An XDG base directory; empty and relative values are ignored, as the specification says."""
+    path = Path(os.environ.get(variable, ""))
+    return path if path.is_absolute() else Path.home() / fallback
+
+
 def default_profile():
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    config_home = xdg_home("XDG_CONFIG_HOME", ".config")
     return Path(os.environ.get("POMLET_TEST_PROFILE", config_home / "pomlet/appkit-test.json"))
 
 
@@ -124,7 +130,7 @@ class Cohort:
             self.darling = self.runtime.get("darling") or shutil.which("darling")
             # Fixture windows must reach only the display the profile names, never the caller's desktop.
             self.host_environment = {key: value for key, value in os.environ.items()
-                                     if key not in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET")}
+                                     if key not in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SWAYSOCK")}
             self.host_environment["DPREFIX"] = str(self.prefix)
             for key in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR"):
                 if key in self.runtime["environment"]:

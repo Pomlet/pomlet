@@ -596,6 +596,10 @@ static void process_special_env(struct load_results* lr) {
 		root_path[sizeof(root_path) - 1] = '\0';
 		lr->root_path = root_path;
 		lr->root_path_length = strlen(lr->root_path);
+
+		// Before the prefix is entered, the install tree serves as both roots.
+		lr->system_root_path = root_path;
+		lr->system_root_path_length = lr->root_path_length;
 	}
 };
 
@@ -960,6 +964,17 @@ static void setup_space(struct load_results* lr, bool is_64_bit) {
 		} else if (vchroot_path_length > 0) {
 			lr->root_path = vchroot_buffer;
 			lr->root_path_length = vchroot_path_length;
+
+			static char system_buffer[4096];
+			uint64_t system_path_length = 0;
+
+			code = dserver_rpc_vchroot_system_path(system_buffer, sizeof(system_buffer), &system_path_length);
+			if (code < 0 || system_path_length >= sizeof(system_buffer)) {
+				fprintf(stderr, "Failed to retrieve the system root path from darlingserver: %d\n", code);
+				exit(1);
+			}
+			lr->system_root_path = system_buffer;
+			lr->system_root_path_length = system_path_length;
 		}
 	}
 };

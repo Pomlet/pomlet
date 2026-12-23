@@ -54,7 +54,7 @@
   "int_signin_title": "Kontoanmeldung",
   "int_signin": "Anmeldeseiten öffnen sich in einem eigenen Web-View-Fenster, der Schlüsselbund behält die Sitzung. Pomlet liest und protokolliert Ihre Zugangsdaten nie.",
   "tested_title": "Getestete Software",
-  "tested_intro": "Getestet unter x86_64-Linux mit diesen Versionen.",
+  "tested_intro": "Getestet unter x86_64-Linux mit den Versionen unten. Andere Programme sind ungetestet.",
   "col_app": "Programm",
   "col_version": "Version",
   "col_works": "Was funktioniert",

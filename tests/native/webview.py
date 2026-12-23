@@ -184,7 +184,7 @@ class Engine:
         return opcode, identifier, self.exact(size)
 
     def create(self, embedding_parent=parent):
-        self.send(1, struct.pack('!IIIIIQ', 11, embedding_parent, 600, 400, 0, 1), fragmented=True)
+        self.send(1, struct.pack('!IIIIIQ', 12, embedding_parent, 600, 400, 0, 1), fragmented=True)
         opcode, _, payload = self.receive()
         assert opcode == 101
         return struct.unpack('!I', payload)[0]
@@ -459,7 +459,7 @@ try:
     # Parent 0 renders offscreen, which needs Wayland; an X11 helper refuses it.
     # Embedded views ignore the offscreen view's handle and input; the retired visibility opcodes fail.
     with Engine(diagnostics=False) as engine:
-        engine.send(1, struct.pack('!IIIIIQ', 11, 0, 600, 400, 0, 1))
+        engine.send(1, struct.pack('!IIIIIQ', 12, 0, 600, 400, 0, 1))
         assert engine.process.wait(timeout=10) == 1
     with Engine(diagnostics=False) as engine:
         engine.create()

@@ -1,6 +1,6 @@
 ---
 name: Startup Bug
-about: An issue with Darling's startup
+about: An issue with Pomlet's startup
 labels: 'bug, container'
 ---
 
@@ -12,6 +12,11 @@ What did happen?
 
 **Steps To Reproduce**
 1. If possible, what steps can you take to reproduce the issue?
+
+**`pomlet doctor` Output**
+```
+Put the command output here!
+```
 
 **```strace``` Output**
 Run ```sudo strace -f -u $USER darling shell```, what is the output?
@@ -32,4 +37,4 @@ What system are you running?
 | --- | --- |
 | Linux Kernel | X.Y.Z |
 | Distro | Distro X.Y |
-| Darling | Git Commit Hash |
+| Pomlet | Git Commit Hash |
