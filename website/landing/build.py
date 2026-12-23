@@ -35,6 +35,32 @@ REDIRECT = """<script>
 </script>
 """ % (json.dumps([lang.lower() for lang in strings]), json.dumps(DEFAULT))
 
+# The install selector's tabs: id, label, commands, and whether the tab is listed yet.
+# <owner> stands for a repository account that doesn't exist yet.
+PACKAGES = [
+    ("arch", "Arch (AUR)", ["paru -S pomlet pomlet-darling-bin"], True),
+    ("fedora", "Fedora (COPR)", ["sudo dnf copr enable <owner>/pomlet", "sudo dnf install pomlet pomlet-darling"], True),
+    ("ubuntu", "Ubuntu (PPA)", ["sudo add-apt-repository ppa:<owner>/pomlet", "sudo apt install pomlet pomlet-darling"], True),
+    ("nix", "Nix", ["nix profile install github:pomlet/pomlet"], True),
+    ("flatpak", "Flatpak", ["flatpak install flathub <app-id>"], False),
+    ("snap", "Snap", ["sudo snap install pomlet"], False),
+]
+
+
+def package_tabs(values):
+    listed = [package for package in PACKAGES if package[3]]
+    tabs, panels = [], []
+    for index, (name, label, commands, _) in enumerate(listed):
+        selected = index == 0
+        tabs.append(f'<button type="button" role="tab" id="tab-{name}" aria-controls="pkg-{name}" '
+                    f'aria-selected="{str(selected).lower()}" tabindex="{0 if selected else -1}">{html.escape(label)}</button>')
+        code = html.escape("\n".join(commands))
+        panels.append(f'<div role="tabpanel" id="pkg-{name}" aria-labelledby="tab-{name}" class="command"{"" if selected else " hidden"}>'
+                      f'<pre><code>{code}</code></pre>'
+                      f'<button type="button" data-copied="{values["copied"]}">{values["copy"]}</button></div>')
+    return (f'<div role="tablist" aria-label="{values["install_with"]}">\n      ' + "\n      ".join(tabs) + "\n    </div>\n    "
+            + "\n    ".join(panels))
+
 
 def path(lang):
     return "" if lang == DEFAULT else f"{lang}/"
@@ -54,7 +80,7 @@ for lang, values in strings.items():
     directory = output / path(lang)
     directory.mkdir(parents=True, exist_ok=True)
     page_html = page.substitute(values, lang=lang, root=root, here="./", alternates=alternates,
-                                language_items="\n        ".join(items), redirect=REDIRECT if lang == DEFAULT else "")
+                                language_items="\n        ".join(items), install_tabs=package_tabs(values), redirect=REDIRECT if lang == DEFAULT else "")
     (directory / "index.html").write_text(page_html)
 
 shutil.copy(source / "style.css", output / "style.css")

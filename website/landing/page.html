@@ -47,11 +47,8 @@ $redirect</head>
     <button type="button" class="sound" aria-label="$trailer_sound" title="$trailer_sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg></button>
   </figure>
   <div id="get" class="get">
-    <p>$install_intro</p>
-    <div class="command">
-<pre><code>curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh</code></pre>
-      <button type="button" data-copied="$copied">$copy</button>
-    </div>
+    $install_tabs
+    <p>$install_then</p>
   </div>
 </section>
 
@@ -70,22 +67,15 @@ $redirect</head>
 
 <section id="install" class="install wrap">
   <h2>$install_title</h2>
-  <div class="columns">
-    <div>
-      <p>$install_nix</p>
-      <!-- Distribution repositories (AUR, Gentoo) go here once they exist. -->
-      <p>$install_outro</p>
-    </div>
-    <div>
-      <h3>$requirements_title</h3>
-      <ul>
-        <li>$req_linux</li>
-        <li>$req_display</li>
-        <li>$req_disk</li>
-        <li>$req_installer</li>
-      </ul>
-    </div>
-  </div>
+  <h3>$requirements_title</h3>
+  <ul>
+    <li>$req_linux</li>
+    <li>$req_display</li>
+    <li>$req_disk</li>
+    <li>$req_installer</li>
+  </ul>
+  <!-- Distribution repositories (Gentoo) go here once they exist. -->
+  <p>$install_outro</p>
 </section>
 
 <section id="integration" class="integration wrap">
@@ -143,6 +133,31 @@ $redirect</head>
   }
   trailer.querySelector("video").addEventListener("click", withSound);
   trailer.querySelector(".sound").addEventListener("click", withSound);
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("[role=tab]"));
+  function select(tab, focus) {
+    tabs.forEach(function (other) {
+      var chosen = other === tab;
+      other.setAttribute("aria-selected", chosen);
+      other.tabIndex = chosen ? 0 : -1;
+      document.getElementById(other.getAttribute("aria-controls")).hidden = !chosen;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener("click", function () { select(tab, false); });
+    tab.addEventListener("keydown", function (event) {
+      var next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      select(tabs[(next + tabs.length) % tabs.length], true);
+    });
+  });
+
+  // Only some distributions' browsers name the distribution in their user agent.
+  var detected = /Fedora/.test(navigator.userAgent) ? "fedora" : /Ubuntu/.test(navigator.userAgent) ? "ubuntu" : null;
+  var guess = detected && document.getElementById("tab-" + detected);
+  if (guess) select(guess, false);
 
   document.querySelectorAll(".command button").forEach(function (button) {
     var label = button.textContent;
