@@ -1,9 +1,9 @@
 // Seasonal snow for the landing page. Flakes fall over the page, past its sides, and settle on the top edges of
-// its buttons, videos and blocks, which are solid to them, sliding off their ends. A moving pointer or finger
-// gently pushes the snow aside and ploughs it into a ball; nudging a ball rolls it on, and it picks up the
-// snow it rolls over. A smaller ball that comes
-// to rest on a bigger one sticks to it, and three make a snowman. Balls are matter.js bodies, loaded after
-// the page. Nothing here takes pointer input from the page.
+// its buttons, videos and blocks, which are solid to them, sliding off their ends. Where a mouse or pen drives a
+// wide view, the moving pointer pushes the snow aside and ploughs it into a ball; nudging a ball rolls it on, and
+// it picks up the snow it rolls over. A smaller ball that comes to rest on a bigger one sticks to it, and three
+// make a snowman. Balls are matter.js bodies, loaded after the page. Nothing here takes pointer input from the
+// page.
 (function () {
   "use strict";
 
@@ -43,6 +43,8 @@
 
   var script = document.currentScript;
   var reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // Only a mouse or pen on a wide view pushes snow; phones and tablets just watch it fall, without the physics.
+  var interactive = matchMedia("(pointer: fine) and (min-width: 50rem)");
   var scale = Math.min(window.devicePixelRatio || 1, 1.5);
 
   // Snow lying on the page lives in a layer in document coordinates, so it scrolls, smooth-scrolls and
@@ -925,6 +927,7 @@
   }
 
   function loadPhysics() {
+    if (!interactive.matches) return;
     if (window.Matter) return startPhysics();
 
     var loader = document.createElement("script");
@@ -1114,6 +1117,7 @@
   }
 
   function pointAt(clientX, clientY, touch) {
+    if (!interactive.matches) return;
     if (clientX === hand.clientX && clientY === hand.clientY && hand.inside) return;
     hand.clientX = clientX;
     hand.clientY = clientY;
@@ -1204,6 +1208,10 @@
 
   listen();
 
+  interactive.addEventListener("change", function () {
+    if (!interactive.matches) hand.inside = false;
+    else if (running) loadPhysics();
+  });
   reduceMotion.addEventListener("change", function () {
     if (reduceMotion.matches) stop();
     else start();
