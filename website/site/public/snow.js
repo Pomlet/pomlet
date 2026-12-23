@@ -1,15 +1,16 @@
-// Seasonal snow for the landing page. Flakes fall over the page and settle on the top edges of its buttons,
-// videos and blocks, sliding off their ends. A moving pointer or finger pushes the snow aside and ploughs it
-// into a ball; pushing a ball rolls it on, and it picks up the snow it rolls over. A smaller ball that comes
+// Seasonal snow for the landing page. Flakes fall over the page, past its sides, and settle on the top edges of
+// its buttons, videos and blocks, which are solid to them, sliding off their ends. A moving pointer or finger
+// gently pushes the snow aside and ploughs it into a ball; nudging a ball rolls it on, and it picks up the
+// snow it rolls over. A smaller ball that comes
 // to rest on a bigger one sticks to it, and three make a snowman. Balls are matter.js bodies, loaded after
 // the page. Nothing here takes pointer input from the page.
 (function () {
   "use strict";
 
-  var LEDGES = ".actions .button, .trailer video, .features video, table, pre";
+  var LEDGES = ".actions .button, .trailer video, .features video, .install-bar, pre";
   var CELL = 4;
   var DEPTH = 10;
-  var REPOSE = 1.5;
+  var REPOSE = 2.5;
   var DEPOSIT = 6;
   var HEADROOM = 30;
   var SEED_RADIUS = 6;
@@ -22,10 +23,19 @@
   var STEP = 1000 / 60;
   var MOUSE_RADIUS = 12;
   var TOUCH_RADIUS = 20;
+  // The pointer only nudges snow. --snow-push on :root scales all of it; 0 turns pushing off.
+  var PUSH = 1;
+  var FLAKE_REACH = 40;
+  var FLAKE_PUSH = 500;
+  var FLAKE_SPEED = 45;
+  var BALL_REACH = 14;
+  var BALL_PUSH = 0.3;
+  var BALL_SPEED = 1.2;
+  var SIDE_MARGIN = 40;
+  var SPAWN_TRIES = 6;
+  var MAX_CORNER = 12;
   var BALL = 1;
-  var LEDGE = 2;
-  var HAND = 4;
-  var FIRST_LEDGE_BIT = 3;
+  var FIRST_LEDGE_BIT = 1;
   var LEDGE_BITS = 24;
   var SLAB = 40;
 
@@ -48,11 +58,11 @@
   var pageHeight = 0;
   var scrollX = 0;
   var scrollY = 0;
+  var push = PUSH;
 
   var flakes = [];
   var ledges = [];
   var roots = [];
-  var walls = [];
   var merges = [];
   var touching = [];
   var fading = [];
@@ -65,8 +75,7 @@
     x: 0, y: 0, lastX: 0, lastY: 0,
     vx: 0, vy: 0,
     inside: false, touch: false, solid: false,
-    quietUntil: 0,
-    body: null
+    quietUntil: 0
   };
 
   var running = false;
@@ -97,6 +106,8 @@
     Object.keys(PALETTE).forEach(function (name) {
       colors[name] = style.getPropertyValue(PALETTE[name][0]).trim() || PALETTE[name][1];
     });
+    var strength = parseFloat(style.getPropertyValue("--snow-push"));
+    push = isNaN(strength) ? PUSH : Math.max(0, strength);
     colors.ball = "radial-gradient(circle at 38% 30%," + colors.top + " 0," + colors.ballLight + " 45%," + colors.ballDark + " 100%)";
     sprite = makeSprite();
   }
@@ -122,15 +133,32 @@
   function newFlake(flake, anywhere) {
     flake = flake || {};
     flake.r = 1 + Math.random() * Math.random() * 3;
-    flake.x = Math.random() * viewWidth;
-    flake.y = anywhere ? Math.random() * viewHeight : -8 - Math.random() * 40;
     flake.vx = 0;
     flake.vy = 22 + flake.r * 12 + Math.random() * 10;
+    flake.drop = 0;
     flake.sway = 0.4 + Math.random() * 0.8;
     flake.phase = Math.random() * 6.3;
     flake.alpha = 0.55 + Math.random() * 0.4;
+
+    // Flakes enter a little beyond the sides too, so the snow is as dense at the edges as in the middle.
+    // Nothing starts inside an element or in the sheltered column under one that is in view.
+    for (var i = 0; i < SPAWN_TRIES; i++) {
+      flake.x = Math.random() * (viewWidth + 2 * SIDE_MARGIN) - SIDE_MARGIN;
+      flake.y = anywhere ? Math.random() * viewHeight : -8 - Math.random() * 40;
+      if (!sheltered(flake.x + scrollX, flake.y + scrollY)) return flake;
+    }
+    flake.y = viewHeight + 100;
     return flake;
   }
+
+  function sheltered(x, y) {
+    for (var k = 0; k < ledges.length; k++) {
+      var ledge = ledges[k];
+      if (x >= ledge.x && x < ledge.x + ledge.w && y >= ledge.y - DEPTH && ledge.bottom > scrollY - SIDE_MARGIN) return true;
+    }
+    return false;
+  }
+
 
   function resize() {
     viewWidth = document.documentElement.clientWidth;
@@ -178,9 +206,9 @@
     ledge.h = fresh;
     ledge.w = width;
     ledge.canvas.width = Math.round(width * scale);
-    ledge.canvas.height = Math.round(HEADROOM * scale);
+    ledge.canvas.height = Math.round((HEADROOM + MAX_CORNER) * scale);
     ledge.canvas.style.width = width + "px";
-    ledge.canvas.style.height = HEADROOM + "px";
+    ledge.canvas.style.height = HEADROOM + MAX_CORNER + "px";
     ledge.dirty = true;
   }
 
@@ -189,7 +217,7 @@
     var dy = y - ledge.y;
     ledge.x = x;
     ledge.y = y;
-    ledge.canvas.style.transform = "translate(" + x + "px," + (y - HEADROOM + 1) + "px)";
+    ledge.canvas.style.transform = "translate(" + x + "px," + (y - HEADROOM) + "px)";
     if (!engine) return;
 
     // Balls resting on a ledge travel with it when the layout above it changes.
@@ -225,7 +253,7 @@
       if (root.lift) return;
 
       var lowest = partsOf(root)[0];
-      var mask = BALL | LEDGE | HAND;
+      var mask = BALL;
       ledges.forEach(function (ledge) {
         if (ledge.body && lowest.position.y < ledge.y) mask |= ledge.bit;
       });
@@ -252,6 +280,8 @@
     document.querySelectorAll(LEDGES).forEach(function (element) {
       var box = element.getBoundingClientRect();
       if (box.width < 24 || box.height < 4 || pinned(element)) return;
+      // A block inside a bigger snow-holding element, such as the command in the install bar, is covered by it.
+      if (element.parentElement.closest(LEDGES)) return;
 
       var ledge = null;
       for (var i = 0; i < ledges.length; i++) if (ledges[i].element === element) ledge = ledges[i];
@@ -261,6 +291,10 @@
         ledge.y = box.top + scrollY;
       }
 
+      var style = getComputedStyle(element);
+      ledge.bottom = box.bottom + scrollY;
+      ledge.cornerLeft = Math.min(MAX_CORNER, parseFloat(style.borderTopLeftRadius) || 0);
+      ledge.cornerRight = Math.min(MAX_CORNER, parseFloat(style.borderTopRightRadius) || 0);
       if (Math.abs(ledge.w - box.width) > 0.5) resizeLedge(ledge, box.width);
       placeLedge(ledge, box.left + scrollX, box.top + scrollY);
       kept.push(ledge);
@@ -271,7 +305,11 @@
     });
     ledges = kept;
 
-    if (engine) placeWalls();
+    // The layout changed under the air: flakes now inside or under an element start over elsewhere.
+    flakes.forEach(function (flake) {
+      if (sheltered(flake.x + scrollX, flake.y + scrollY)) newFlake(flake, true);
+    });
+
   }
 
   function queueMeasure() {
@@ -339,104 +377,167 @@
 
   function drawLedge(ledge) {
     var context = ledge.context;
-    var h = ledge.h;
-    var count = h.length;
+    var count = ledge.h.length;
     context.setTransform(scale, 0, 0, scale, 0, 0);
-    context.clearRect(0, 0, ledge.w, HEADROOM);
+    context.clearRect(0, 0, ledge.w, HEADROOM + MAX_CORNER);
 
-    var smooth = new Float32Array(count);
+    // Two smoothing passes give the drift an even, soft top.
+    var smooth = soften(soften(ledge.h));
     var total = 0;
-    for (var i = 0; i < count; i++) {
-      var left = i > 0 ? h[i - 1] : 0;
-      var right = i + 1 < count ? h[i + 1] : 0;
-      smooth[i] = Math.min(HEADROOM - 2, (left + 2 * h[i] + right) / 4);
-      total += smooth[i];
-    }
+    for (var i = 0; i < count; i++) total += smooth[i];
     if (total < 0.5) return;
 
-    var base = HEADROOM;
-    var fill = context.createLinearGradient(0, base - DEPTH * 1.5, 0, base);
+    // The drift lies flush on the element's top edge. Over a rounded corner it follows the curve down, and
+    // towards each end it rounds off like a cushion instead of ending in a straight slope.
+    var left = ledge.cornerLeft;
+    var right = ledge.cornerRight;
+    var reachLeft = Math.min(ledge.w / 3, left + 10);
+    var reachRight = Math.min(ledge.w / 3, right + 10);
+    var heightLeft = smooth[Math.min(count - 1, Math.floor(reachLeft / CELL))];
+    var heightRight = smooth[Math.max(0, count - 1 - Math.floor(reachRight / CELL))];
+    var base = new Float32Array(count + 1);
+    var top = new Float32Array(count + 1);
+
+    for (var j = 0; j <= count; j++) {
+      var x = Math.min(ledge.w, j * CELL);
+      var height = j < count ? (j > 0 ? (smooth[j - 1] + smooth[j]) / 2 : smooth[0]) : smooth[count - 1];
+      if (x < reachLeft) height = heightLeft * cushion(x / reachLeft);
+      if (ledge.w - x < reachRight) height = Math.min(height, heightRight * cushion((ledge.w - x) / reachRight));
+      base[j] = HEADROOM + cornerDrop(x, left) + cornerDrop(ledge.w - x, right);
+      top[j] = base[j] - Math.min(HEADROOM - 2, height);
+    }
+
+    var fill = context.createLinearGradient(0, HEADROOM - DEPTH * 1.5, 0, HEADROOM);
     fill.addColorStop(0, colors.top);
     fill.addColorStop(1, colors.bottom);
 
     context.beginPath();
-    context.moveTo(0, base);
-    traceDrift(context, smooth, ledge.w, base);
-    context.lineTo(ledge.w, base);
+    traceTop(context, top, ledge.w);
+    for (var k = count; k >= 0; k--) context.lineTo(Math.min(ledge.w, k * CELL), base[k] + 1);
     context.closePath();
     context.fillStyle = fill;
     context.fill();
 
     context.beginPath();
-    traceDrift(context, smooth, ledge.w, base);
+    traceTop(context, top, ledge.w);
     context.strokeStyle = colors.edge;
     context.lineWidth = 1;
     context.stroke();
   }
 
-  // A quadratic curve through the midpoints of the columns gives the drift a rounded outline.
-  function traceDrift(context, smooth, width, base) {
-    var count = smooth.length;
-    context.lineTo(0, base - smooth[0] * 0.5);
-    for (var j = 0; j < count; j++) {
-      var x = (j + 0.5) * CELL;
-      var nextX = j + 1 < count ? x + CELL / 2 : width;
-      var nextY = j + 1 < count ? (smooth[j] + smooth[j + 1]) / 2 : smooth[j] * 0.5;
-      context.quadraticCurveTo(x, base - smooth[j], nextX, base - nextY);
+  function soften(h) {
+    var count = h.length;
+    var out = new Float32Array(count);
+    for (var i = 0; i < count; i++) {
+      var left = i > 0 ? h[i - 1] : h[i];
+      var right = i + 1 < count ? h[i + 1] : h[i];
+      out[i] = (left + 2 * h[i] + right) / 4;
     }
+    return out;
   }
 
-  function moveFlakes(seconds) {
-    var reach = hand.touch ? 60 : 44;
+  // Rises from 0 to 1 with a vertical start and a flat finish: a quarter ellipse.
+  function cushion(t) {
+    var u = 1 - Math.max(0, Math.min(1, t));
+    return Math.sqrt(1 - u * u);
+  }
+
+  function cornerDrop(x, radius) {
+    if (x >= radius) return 0;
+    var u = radius - Math.max(0, x);
+    return radius - Math.sqrt(radius * radius - u * u);
+  }
+
+
+  // A quadratic curve through the midpoints of the columns gives the drift a rounded outline.
+  function traceTop(context, top, width) {
+    context.moveTo(0, top[0]);
+    for (var j = 1; j < top.length; j++) {
+      var x = Math.min(width, j * CELL);
+      var previous = Math.min(width, (j - 1) * CELL);
+      context.quadraticCurveTo(previous, top[j - 1], (previous + x) / 2, (top[j - 1] + top[j]) / 2);
+    }
+    context.lineTo(width, top[top.length - 1]);
+  }
+
+
+  function moveFlakes(seconds, scrolledX, scrolledY) {
+    var reach = hand.touch ? FLAKE_REACH * 1.4 : FLAKE_REACH;
+    var calm = Math.pow(0.15, seconds);
+    var jumped = Math.abs(scrolledX) + Math.abs(scrolledY) > 8;
 
     flakes.forEach(function (flake) {
+      var fromX = flake.x + scrollX - scrolledX;
+      var fromY = flake.y + scrollY - scrolledY;
+
+      if (hand.solid && push > 0) breathe(flake, reach, seconds);
+
       flake.phase += seconds * flake.sway;
       flake.x += (Math.sin(flake.phase) * 10 + flake.vx) * seconds;
-      flake.y += flake.vy * seconds;
-      flake.vx *= Math.pow(0.2, seconds);
+      flake.y += (flake.vy + flake.drop) * seconds;
+      flake.vx *= calm;
+      flake.drop *= calm;
 
-      if (hand.solid) {
-        // The pointer stirs the air: nearby flakes drift away from it and along with it.
-        var dx = flake.x - hand.clientX;
-        var dy = flake.y - hand.clientY;
-        var distance = Math.sqrt(dx * dx + dy * dy);
-        if (distance < reach && distance > 0.1) {
-          var strength = 1 - distance / reach;
-          flake.vx += (dx / distance * 160 + hand.vx * 18) * strength * seconds * 8;
-          flake.y += dy / distance * strength * 30 * seconds;
-        }
-      }
-
-      if (flake.y > viewHeight + 8 || flake.x < -20 || flake.x > viewWidth + 20) {
+      if (flake.y > viewHeight + 8 || flake.x < -SIDE_MARGIN - 20 || flake.x > viewWidth + SIDE_MARGIN + 20) {
         newFlake(flake, false);
         return;
       }
 
-      if (land(flake)) newFlake(flake, false);
+      if (collide(flake, fromX, fromY, jumped)) newFlake(flake, false);
     });
   }
 
-  function land(flake) {
+  // The pointer stirs the air a little: nearby flakes drift away from it, more so the closer they are, up to
+  // a small speed that the air then takes away again.
+  function breathe(flake, reach, seconds) {
+    var dx = flake.x - hand.clientX;
+    var dy = flake.y - hand.clientY;
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance >= reach || distance < 0.1) return;
+
+    var closeness = 1 - distance / reach;
+    var gain = FLAKE_PUSH * push * closeness * closeness * seconds;
+    var limit = FLAKE_SPEED * push;
+    flake.vx = Math.max(-limit, Math.min(limit, flake.vx + dx / distance * gain));
+    flake.drop = Math.max(-limit, Math.min(limit, flake.drop + dy / distance * gain));
+  }
+
+
+  // Every snow-holding element is solid for flakes. A flake reaching its top settles there, or melts once
+  // the drift is full; one meeting a side slides down along it; one the element moved over, because the page
+  // scrolled, melts.
+  function collide(flake, fromX, fromY, jumped) {
     var x = flake.x + scrollX;
     var y = flake.y + scrollY;
 
     for (var k = 0; k < ledges.length; k++) {
       var ledge = ledges[k];
-      if (x < ledge.x || x >= ledge.x + ledge.w) continue;
+      if (x < ledge.x || x >= ledge.x + ledge.w || y >= ledge.bottom) continue;
 
       var i = cellAt(ledge, x);
       var surface = ledge.y - ledge.h[i];
-      if (y < surface || y > surface + 6) continue;
-      if (ledge.h[i] >= DEPTH) return false;
+      if (y < surface) continue;
 
-      deposit(ledge, i, DEPOSIT * 0.5 / CELL * flake.r);
-      deposit(ledge, i - 1, DEPOSIT * 0.25 / CELL * flake.r);
-      deposit(ledge, i + 1, DEPOSIT * 0.25 / CELL * flake.r);
+      var outside = fromX < ledge.x || fromX >= ledge.x + ledge.w;
+      if (!jumped && outside && fromY >= ledge.y - DEPTH) {
+        flake.x = (fromX < ledge.x ? ledge.x - 0.5 : ledge.x + ledge.w + 0.5) - scrollX;
+        flake.vx = 0;
+        continue;
+      }
+
+      if (!jumped && fromY < surface + 2 && ledge.h[i] < DEPTH) settle(ledge, i, flake.r);
       return true;
     }
 
     return false;
   }
+
+  function settle(ledge, i, radius) {
+    deposit(ledge, i, DEPOSIT * 0.5 / CELL * radius);
+    deposit(ledge, i - 1, DEPOSIT * 0.25 / CELL * radius);
+    deposit(ledge, i + 1, DEPOSIT * 0.25 / CELL * radius);
+  }
+
 
   // The pointer is a round body moving through the snow. Snow it overlaps is moved, a little at a time, to just
   // outside it on the side it is heading for, so it leaves a soft furrow with a bank in front.
@@ -500,7 +601,7 @@
     }
 
     var ball = addBall(x, ledge.y - SEED_RADIUS, SEED_RADIUS);
-    Matter.Body.setVelocity(ball, { x: side * Math.min(3, Math.abs(hand.vx) * 0.5), y: 0 });
+    Matter.Body.setVelocity(ball, { x: side * Math.min(BALL_SPEED * push, Math.abs(hand.vx) * 0.5), y: 0 });
     ledge.dirty = true;
   }
 
@@ -515,7 +616,7 @@
   }
 
   function ballFilter() {
-    return { category: BALL, mask: BALL | LEDGE | HAND };
+    return { category: BALL, mask: BALL };
   }
 
   function addBall(x, y, radius) {
@@ -642,11 +743,6 @@
     event.pairs.forEach(function (pair) {
       var a = pair.bodyA;
       var b = pair.bodyB;
-
-      if (a === hand.body || b === hand.body) {
-        (a === hand.body ? b : a).parent.handTick = tick;
-        return;
-      }
 
       if (a.snowball && b.snowball) {
         touching.push([a, b]);
@@ -796,34 +892,11 @@
     head.element.innerHTML = face;
   }
 
-  function placeWalls() {
-    walls.forEach(function (wall) {
-      Matter.Composite.remove(engine.world, wall);
-    });
-
-    var height = pageHeight + 2000;
-    walls = [
-      Matter.Bodies.rectangle(-25, pageHeight / 2, 50, height, { isStatic: true }),
-      Matter.Bodies.rectangle(pageWidth + 25, pageHeight / 2, 50, height, { isStatic: true })
-    ];
-    walls.forEach(function (wall) {
-      wall.collisionFilter = { category: LEDGE, mask: BALL };
-    });
-    Matter.Composite.add(engine.world, walls);
-  }
-
   function startPhysics() {
     Matter = window.Matter;
     if (!Matter || engine || !running) return;
 
     engine = Matter.Engine.create();
-    hand.body = Matter.Bodies.circle(-1000, -1000, MOUSE_RADIUS, {
-      friction: 0.2, frictionAir: 0, restitution: 0,
-      collisionFilter: { category: HAND, mask: 0 }
-    });
-    Matter.Body.setMass(hand.body, 40);
-    Matter.Body.setInertia(hand.body, Infinity);
-    Matter.Composite.add(engine.world, hand.body);
     Matter.Events.on(engine, "collisionStart", noteContacts);
     Matter.Events.on(engine, "collisionActive", noteContacts);
 
@@ -831,7 +904,6 @@
       ledge.body = null;
       placeLedge(ledge, ledge.x, ledge.y);
     });
-    placeWalls();
   }
 
   function loadPhysics() {
@@ -846,29 +918,42 @@
 
   // The pointer body follows the pointer exactly. Its velocity is set to the move it is about to make, so the
   // contact solver hands its momentum to the balls it meets.
-  function steerHand(fromX, fromY, toX, toY) {
-    var body = hand.body;
-    var radius = hand.touch ? TOUCH_RADIUS : MOUSE_RADIUS;
+  // The pointer nudges the balls it comes near. The push fades smoothly with distance and cannot raise a
+  // ball's speed past a small limit, so a fast swipe nudges a ball rather than flinging it, and rolling
+  // friction then slows it again. Bigger balls and snowmen weigh more and move less.
+  function pushBalls(x, y) {
+    if (!hand.solid || push <= 0) return;
+    var reach = (hand.touch ? TOUCH_RADIUS : MOUSE_RADIUS) + BALL_REACH;
 
-    if (!hand.solid) {
-      body.collisionFilter.mask = 0;
-      Matter.Body.setPosition(body, { x: -1000, y: -1000 });
-      Matter.Body.setVelocity(body, { x: 0, y: 0 });
-      return;
-    }
+    roots.forEach(function (root) {
+      if (root.lift) return;
 
-    if (Math.abs(body.circleRadius - radius) > 0.5) Matter.Body.scale(body, radius / body.circleRadius, radius / body.circleRadius);
-    if (body.collisionFilter.mask === 0) {
-      body.collisionFilter.mask = BALL;
-      fromX = toX;
-      fromY = toY;
-    }
+      var nearest = null;
+      var gap = Infinity;
+      var size = 0;
+      partsOf(root).forEach(function (part) {
+        var away = Math.hypot(part.position.x - x, part.position.y - y) - part.circleRadius;
+        if (away < gap) {
+          gap = away;
+          nearest = part;
+        }
+        size += sizeOf(part) * sizeOf(part);
+      });
+      if (gap >= reach) return;
 
-    var dx = Math.max(-30, Math.min(30, toX - fromX));
-    var dy = Math.max(-30, Math.min(30, toY - fromY));
-    Matter.Body.setPosition(body, { x: toX - dx, y: toY - dy });
-    Matter.Body.setVelocity(body, { x: dx, y: dy });
+      var closeness = 1 - Math.max(0, gap) / reach;
+      var heft = Math.sqrt(size) / SEED_RADIUS;
+      var direction = Math.sign(nearest.position.x - x) || Math.sign(hand.vx) || 1;
+      var limit = BALL_SPEED * push / heft;
+      var speed = root.velocity.x * direction;
+      nearest.handTick = tick;
+      if (speed >= limit) return;
+
+      speed = Math.min(limit, speed + BALL_PUSH * push * closeness * closeness * (3 - 2 * closeness) / heft);
+      Matter.Body.setVelocity(root, { x: speed * direction, y: root.velocity.y });
+    });
   }
+
 
   function physics(milliseconds) {
     backlog = Math.min(backlog + milliseconds, STEP * 3);
@@ -876,10 +961,8 @@
     backlog -= steps * STEP;
 
     for (var s = 0; s < steps; s++) {
-      var from = s / steps;
       var to = (s + 1) / steps;
-      steerHand(hand.lastX + (hand.x - hand.lastX) * from, hand.lastY + (hand.y - hand.lastY) * from,
-        hand.lastX + (hand.x - hand.lastX) * to, hand.lastY + (hand.y - hand.lastY) * to);
+      pushBalls(hand.lastX + (hand.x - hand.lastX) * to, hand.lastY + (hand.y - hand.lastY) * to);
 
       tick++;
       roots.forEach(function (root) {
@@ -911,6 +994,7 @@
       roots.slice().forEach(function (root) {
         if (tick - root.ledgeTick > 2) root.ledge = null;
         if (root.position.y > pageHeight + 200) return removeRoot(root);
+        if (root.bounds.max.x < 0 || root.bounds.min.x > pageWidth) return removeRoot(root);
 
         if (root.lift) return lift(root);
 
@@ -967,6 +1051,8 @@
 
     var milliseconds = Math.min(50, now - lastTime);
     lastTime = now;
+    var scrolledX = window.scrollX - scrollX;
+    var scrolledY = window.scrollY - scrollY;
     scrollX = window.scrollX;
     scrollY = window.scrollY;
 
@@ -980,7 +1066,7 @@
     hand.x = x;
     hand.y = y;
 
-    moveFlakes(milliseconds / 1000);
+    moveFlakes(milliseconds / 1000, scrolledX, scrolledY);
     if (hand.solid) plough();
     if (engine) physics(milliseconds);
 
@@ -1059,7 +1145,8 @@
 
     layer = document.createElement("div");
     layer.setAttribute("aria-hidden", "true");
-    layer.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;z-index:0;pointer-events:none";
+    // Balls leaving past a side are clipped instead of widening the page.
+    layer.style.cssText = "position:absolute;left:0;top:0;width:100%;height:0;overflow-x:clip;z-index:0;pointer-events:none";
     sky = document.createElement("canvas");
     sky.setAttribute("aria-hidden", "true");
     sky.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none";
@@ -1085,7 +1172,6 @@
 
     ledges = [];
     roots = [];
-    walls = [];
     merges = [];
     fading = [];
     engine = null;
