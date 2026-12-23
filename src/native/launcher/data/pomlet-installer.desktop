@@ -6,4 +6,4 @@ Exec=pomlet install --notify %f
 Icon=system-software-install
 Terminal=false
 NoDisplay=true
-MimeType=application/x-xar;application/vnd.apple.installer+xml;application/x-apple-diskimage;
+MimeType=application/x-macos-installer-package;application/vnd.apple.installer+xml;application/x-apple-diskimage;

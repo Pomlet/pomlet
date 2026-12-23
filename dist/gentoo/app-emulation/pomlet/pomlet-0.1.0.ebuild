@@ -30,6 +30,7 @@ RDEPEND="${DEPEND}
 	dev-util/desktop-file-utils
 	net-libs/glib-networking
 	sys-apps/dbus
+	x11-misc/shared-mime-info
 	x11-misc/xdg-utils
 "
 BDEPEND="virtual/pkgconfig"
@@ -79,6 +80,10 @@ src_install() {
 	# Each crate builds in its own target directory.
 	dobin "launcher/$(cargo_target_dir)/pomlet" "keystore/$(cargo_target_dir)/pomlet-keystore"
 	domenu launcher/data/pomlet-installer.desktop
+	insinto /usr/share/mime/packages
+	doins launcher/data/mime/packages/pomlet.xml
+	insinto /usr/share
+	doins -r launcher/data/icons
 
 	local component
 	for component in "${COMPONENTS[@]}"; do

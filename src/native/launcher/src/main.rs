@@ -11,6 +11,7 @@ mod desktop;
 mod helpers;
 mod install;
 mod keychain;
+mod mime;
 mod paths;
 mod profile;
 mod session;

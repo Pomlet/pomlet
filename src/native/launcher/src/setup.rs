@@ -251,7 +251,7 @@ fn setup_container(args: &SetupArgs) -> Result<()> {
         shares.push(env::var_os("HOME").map(PathBuf::from).context("HOME is not set")?);
     }
     let shares: Vec<PathBuf> = shares.iter().map(|share| share.canonicalize()).collect::<Result<_, _>>()?;
-    fs::create_dir_all(paths::wayland_share())?;
+    fs::create_dir_all(paths::socket_share())?;
 
     let mut create = podman();
     create
@@ -259,7 +259,7 @@ fn setup_container(args: &SetupArgs) -> Result<()> {
         .args(["--cpus", &args.cpus.to_string(), "--memory", &args.memory, "--memory-swap", &args.memory])
         .args(["-e", "DPREFIX=/prefix"])
         .args(["-v", &format!("{}:/prefix", args.volume), "-v", "/tmp/.X11-unix:/tmp/.X11-unix"])
-        .args(["-v", &format!("{}:{}", paths::wayland_share().display(), paths::WAYLAND_MOUNT)])
+        .args(["-v", &format!("{}:{}", paths::socket_share().display(), paths::SOCKET_MOUNT)])
         .args(shares.iter().map(|share| format!("-v={0}:{0}", share.display())))
         .args(["--stop-timeout", "5", &args.image, "/bin/sh", "-ec", CONTAINER_INIT])
         .stdout(Stdio::null());
@@ -437,13 +437,13 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     if let Some(info) = &info {
         let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
         let shared = info.mounts.iter().any(|m| {
-            !["/prefix", "/tmp/.X11-unix", paths::WAYLAND_MOUNT].contains(&m.destination.to_string_lossy().as_ref()) && home.starts_with(&m.source)
+            !["/prefix", "/tmp/.X11-unix", paths::SOCKET_MOUNT].contains(&m.destination.to_string_lossy().as_ref()) && home.starts_with(&m.source)
         });
         check("home directory shared", shared, "documents outside the prefix cannot be opened; recreate with `pomlet uninstall` and `pomlet setup`");
         if env::var_os("WAYLAND_DISPLAY").is_some() {
             check(
                 "Wayland socket shared",
-                info.mounts.iter().any(|m| m.destination == Path::new(paths::WAYLAND_MOUNT)),
+                info.mounts.iter().any(|m| m.destination == Path::new(paths::SOCKET_MOUNT)),
                 "applications use X11 until you recreate the container with `pomlet uninstall` and `pomlet setup`",
             );
         }

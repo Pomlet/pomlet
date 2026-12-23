@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: pomlet
 Architecture: amd64
-Depends: ${shlibs:Depends}, ${misc:Depends}, dbus-daemon, desktop-file-utils, glib-networking, xdg-utils, pomlet-darling | podman
+Depends: ${shlibs:Depends}, ${misc:Depends}, dbus-daemon, desktop-file-utils, glib-networking, shared-mime-info, xdg-utils, pomlet-darling | podman
 Description: install and run macOS applications in a Darling runtime container
  Pomlet installs macOS .pkg and .dmg packages into a Darling runtime container,
  adds their applications to the desktop and opens files and URLs in them. This

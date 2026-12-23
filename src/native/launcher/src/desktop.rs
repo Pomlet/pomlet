@@ -4,8 +4,7 @@
 //! its app_id. Entries carry `X-Pomlet-Bundle`, so entries of removed applications are found again.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{self, File};
-use std::io::{BufReader, BufWriter};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
@@ -13,6 +12,7 @@ use anyhow::{bail, Context, Result};
 use freedesktop_desktop_entry::DesktopEntry;
 
 use crate::apps::{self, Bundle, Rank};
+use crate::mime;
 use crate::paths;
 use crate::session::{self, Session};
 
@@ -21,8 +21,9 @@ const INSTALLER_KEY: &str = "X-Pomlet-Installer";
 const FORMER_BUNDLE_KEY: &str = "X-Oriel-Bundle";
 const FORMER_INSTALLER_KEY: &str = "X-Oriel-Installer";
 const INSTALLER_ENTRY: &str = "pomlet-installer.desktop";
-pub const INSTALLER_TYPES: [&str; 3] = ["application/x-xar", "application/vnd.apple.installer+xml", "application/x-apple-diskimage"];
-const ICON_SIZES: [u32; 7] = [16, 32, 48, 64, 128, 256, 512];
+pub const INSTALLER_TYPES: [&str; 3] = [mime::PACKAGE_TYPE, "application/vnd.apple.installer+xml", "application/x-apple-diskimage"];
+/// The type .pkg files had before Pomlet defined its own; the installer no longer opens it.
+const FORMER_PACKAGE_TYPE: &str = "application/x-xar";
 
 fn applications() -> PathBuf {
     paths::data().join("applications")
@@ -76,32 +77,11 @@ fn write_entry(path: &Path, appid: &str, fields: &[(&str, String)]) -> Result<()
 
 /// Writes PNG icons from the bundle's .icns at the sizes it contains; returns whether any exist.
 fn write_icons(bundle: &Bundle) -> bool {
-    let Some(path) = &bundle.icon else { return false };
-    let Ok(family) = File::open(path).and_then(|file| icns::IconFamily::read(BufReader::new(file))) else { return false };
-    let available = family.available_icons();
-    let mut written = false;
-    for size in ICON_SIZES {
-        let Some(kind) = available
-            .iter()
-            .filter(|kind| !kind.is_mask() && kind.pixel_width() == size)
-            .min_by_key(|kind| kind.pixel_density())
-        else {
-            continue;
-        };
-        let Ok(image) = family.get_icon_with_type(*kind) else { continue };
-        let target = icons().join(format!("{size}x{size}/apps/{}.png", bundle.identifier));
-        let result = fs::create_dir_all(target.parent().unwrap())
-            .and_then(|()| File::create(&target))
-            .and_then(|file| image.write_png(BufWriter::new(file)));
-        written |= result.is_ok();
-    }
-    written
+    bundle.icon.as_ref().is_some_and(|icon| mime::write_icns(icon, "apps", &bundle.identifier))
 }
 
 fn remove_icons(identifier: &str) {
-    for entry in fs::read_dir(icons()).into_iter().flatten().flatten() {
-        let _ = fs::remove_file(entry.path().join("apps").join(format!("{identifier}.png")));
-    }
+    mime::remove_icons("apps", &format!("{identifier}.png"));
 }
 
 /// Entries written by Pomlet: (path, bundle identifier or None for the installer).
@@ -212,11 +192,11 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
     let mut current = BTreeSet::new();
     let mut names = Vec::new();
     let native = native_types();
-    for bundle in apps::installed(prefix) {
-        // The newest version of an identifier comes first; runtime demos stay off the desktop.
-        if bundle.is_runtime() || !current.insert(bundle.identifier.clone()) {
-            continue;
-        }
+    // The newest version of an identifier comes first; runtime demos stay off the desktop.
+    let bundles: Vec<Bundle> =
+        apps::installed(prefix).into_iter().filter(|bundle| !bundle.is_runtime() && current.insert(bundle.identifier.clone())).collect();
+    let mut defined = mime::sync(&bundles.iter().collect::<Vec<_>>())?;
+    for bundle in bundles {
         let icon = if write_icons(&bundle) { bundle.identifier.clone() } else { "application-x-executable".into() };
         let mut fields = vec![
             ("Type", "Application".to_owned()),
@@ -233,6 +213,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
             fields.push(("NoDisplay", "true".to_owned()));
         }
         let mut mime_types = advertised(&bundle.mime_types, &native);
+        mime_types.extend(defined.remove(&bundle.identifier).unwrap_or_default());
         mime_types.extend(bundle.url_schemes.iter().map(|scheme| format!("x-scheme-handler/{scheme}")));
         if !mime_types.is_empty() {
             fields.push(("MimeType", mime_types.join(";") + ";"));
@@ -263,6 +244,7 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
     if session::command_exists("xdg-mime") {
         let _ = session::quiet(Command::new("xdg-mime").args(["default", INSTALLER_ENTRY]).args(INSTALLER_TYPES)).status();
     }
+    forget_type_association(FORMER_PACKAGE_TYPE, INSTALLER_ENTRY)?;
     Ok(names)
 }
 
@@ -277,6 +259,7 @@ pub fn remove() -> Result<()> {
     }
     remove_legacy();
     forget_associations(&names)?;
+    mime::remove();
     refresh();
     Ok(())
 }
@@ -287,9 +270,18 @@ fn association_lists() -> [PathBuf; 2] {
 
 /// Drops removed entries from the user's MIME associations; xdg-mime can set a default but not unset one.
 fn forget_associations(names: &BTreeSet<String>) -> Result<()> {
+    forget(names, None)
+}
+
+/// Drops one entry's associations with one type.
+fn forget_type_association(mime: &str, entry: &str) -> Result<()> {
+    forget(&BTreeSet::from([entry.to_owned()]), Some(mime))
+}
+
+fn forget(names: &BTreeSet<String>, only: Option<&str>) -> Result<()> {
     for path in association_lists() {
         let Ok(text) = fs::read_to_string(&path) else { continue };
-        let kept = without_entries(&text, names);
+        let kept = without_entries(&text, names, only);
         if kept != text {
             fs::write(&path, kept).with_context(|| format!("cannot update {}", path.display()))?;
         }
@@ -297,10 +289,13 @@ fn forget_associations(names: &BTreeSet<String>) -> Result<()> {
     Ok(())
 }
 
-fn without_entries(text: &str, names: &BTreeSet<String>) -> String {
+fn without_entries(text: &str, names: &BTreeSet<String>, only: Option<&str>) -> String {
     let mut kept = String::new();
     for line in text.lines() {
-        let association = line.split_once('=').filter(|_| !line.starts_with(['#', '[']));
+        let association = line
+            .split_once('=')
+            .filter(|_| !line.starts_with(['#', '[']))
+            .filter(|(key, _)| only.is_none_or(|mime| key.trim() == mime));
         if let Some((key, value)) = association {
             let all: Vec<&str> = value.split(';').filter(|v| !v.is_empty()).collect();
             let others: Vec<&str> = all.iter().copied().filter(|v| !names.contains(v.trim())).collect();
@@ -337,8 +332,8 @@ pub fn entries_exist() -> bool {
     let associated = association_lists()
         .iter()
         .filter_map(|path| fs::read_to_string(path).ok())
-        .any(|text| without_entries(&text, &installer) != text);
-    associated || managed().iter().any(|(_, bundle)| bundle.is_some())
+        .any(|text| without_entries(&text, &installer, None) != text);
+    associated || managed().iter().any(|(_, bundle)| bundle.is_some()) || mime::installed()
 }
 
 #[cfg(test)]
@@ -350,7 +345,15 @@ mod tests {
         let names = BTreeSet::from(["pomlet-installer.desktop".to_owned(), "com.example.Editor.desktop".to_owned()]);
         let text = "[Default Applications]\napplication/x-xar=pomlet-installer.desktop\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=com.example.Editor.desktop;org.gnome.TextEditor.desktop;\n";
         let expected = "[Default Applications]\ntext/plain=org.gnome.TextEditor.desktop\n\n[Added Associations]\ntext/rtf=org.gnome.TextEditor.desktop;\n";
-        assert_eq!(without_entries(text, &names), expected);
+        assert_eq!(without_entries(text, &names, None), expected);
+    }
+
+    #[test]
+    fn the_former_package_type_loses_only_the_installer() {
+        let names = BTreeSet::from([INSTALLER_ENTRY.to_owned()]);
+        let text = "[Default Applications]\napplication/x-xar=pomlet-installer.desktop\napplication/x-macos-installer-package=pomlet-installer.desktop\n";
+        let expected = "[Default Applications]\napplication/x-macos-installer-package=pomlet-installer.desktop\n";
+        assert_eq!(without_entries(text, &names, Some(FORMER_PACKAGE_TYPE)), expected);
     }
 
     #[test]

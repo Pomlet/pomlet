@@ -6,7 +6,7 @@ pkgrel=1
 pkgdesc='Install and run macOS applications on Linux in a Darling runtime container'
 arch=(x86_64)
 license=(MIT GPL-3.0-or-later)
-depends=(dbus desktop-file-utils glib-networking glib2 gtk4 json-glib libsecret libsoup3 libx11 libxkbcommon webkitgtk-6.0 xdg-utils)
+depends=(dbus desktop-file-utils glib-networking glib2 gtk4 json-glib libsecret libsoup3 libx11 libxkbcommon shared-mime-info webkitgtk-6.0 xdg-utils)
 optdepends=('pomlet-darling: run applications on the host' 'podman: run applications in a container')
 makedepends=(cargo cmake pkgconf)
 options=(!lto)
@@ -35,6 +35,8 @@ package() {
   cd "pomlet-native-$pkgver"
   install -Dm755 target/release/pomlet target/release/pomlet-keystore -t "$pkgdir/usr/bin"
   install -Dm644 launcher/data/pomlet-installer.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 launcher/data/mime/packages/pomlet.xml -t "$pkgdir/usr/share/mime/packages"
+  cp -r launcher/data/icons "$pkgdir/usr/share/"
 
   for component in webview auth-session; do
     DESTDIR="$pkgdir" cmake --install "build-$component"

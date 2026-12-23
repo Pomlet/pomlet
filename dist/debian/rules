@@ -28,6 +28,8 @@ endif
 override_dh_auto_install:
 	install -Dm755 target/release/pomlet target/release/pomlet-keystore -t debian/pomlet/usr/bin
 	install -Dm644 launcher/data/pomlet-installer.desktop -t debian/pomlet/usr/share/applications
+	install -Dm644 launcher/data/mime/packages/pomlet.xml -t debian/pomlet/usr/share/mime/packages
+	cp -r launcher/data/icons debian/pomlet/usr/share/
 	for component in $(COMPONENTS); do dh_auto_install --builddirectory=build-$$component --destdir=debian/pomlet || exit 1; done
 
 override_dh_auto_clean:
