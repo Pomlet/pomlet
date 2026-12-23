@@ -64,12 +64,13 @@ Double-click a `.pkg` or `.dmg` in your browser or file manager, or run:
 pomlet install ~/Downloads/App.pkg
 ```
 
-The application then appears normally.
+The application then appears normally. `pomlet remove App` deletes it again.
 
 ## Configuration
 
-The configuration is at `~/.config/pomlet/profile.json`.
-`runtime.environment` adds environment variables to every application.
+Pomlet needs no configuration. Optional settings go in
+`~/.config/pomlet/profile.json`: `runtime.environment` adds environment
+variables to every application.
 
 ## Development
 

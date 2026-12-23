@@ -115,5 +115,4 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 install_packages
 command -v pomlet >/dev/null || PATH=$HOME/.nix-profile/bin:$HOME/.local/state/nix/profile/bin:$PATH
-pomlet setup --host
 say "installed. Install an application with: pomlet install ~/Downloads/App.pkg"

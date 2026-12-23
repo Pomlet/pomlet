@@ -1,5 +1,5 @@
 # Pomlet's launcher and helpers, with the released Darling (pomlet-host, the default) or without (pomlet).
-# `nix profile install github:pomlet/pomlet`, then `pomlet setup --host`.
+# `nix profile install github:pomlet/pomlet`, then `pomlet install App.pkg`.
 {
   description = "Run macOS applications on Linux through the Pomlet Darling runtime";
 

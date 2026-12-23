@@ -46,13 +46,19 @@ Installed applications appear in your desktop's application menu.
 ## Uninstall
 
 ```
-pomlet uninstall
 sudo emerge --deselect app-emulation/pomlet
 sudo emerge --depclean app-emulation/pomlet
 ```
 
-`pomlet uninstall` removes Pomlet's container, desktop entries and settings and keeps the prefix volume. To delete
-your applications and their data too, run `pomlet uninstall --purge` instead.
+Pomlet's container and the prefix volume `pomlet-prefix` stay, with your applications and their data. Run
+`pomlet remove App` before removing the package to delete an application and its menu entries. To delete the
+container, the volume and Pomlet's settings afterwards:
+
+```
+podman rm -f pomlet
+podman volume rm pomlet-prefix
+rm -rf ~/.config/pomlet ~/.local/state/pomlet
+```
 
 ## Troubleshooting
 

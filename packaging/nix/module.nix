@@ -1,7 +1,7 @@
 # NixOS module for Pomlet.
 # `programs.pomlet.enable = true;` installs the launcher and rootless Podman; each user then runs
-# `pomlet setup` (or double-clicks a .pkg) to create their runtime container. With `runtime = "host"`
-# it installs `darlingPackage` instead, and users run `pomlet setup --host`.
+# `pomlet setup --container` (or double-clicks a .pkg) to create their runtime container. With
+# `runtime = "host"` it installs `darlingPackage` instead, which `pomlet install` uses without setup.
 self:
 { config, lib, pkgs, ... }:
 

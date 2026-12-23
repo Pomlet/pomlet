@@ -246,7 +246,7 @@ class Session:
         self.profile_path = profile.resolve()
         self.profile = json.loads(profile.read_text())
         self.runtime = self.profile['runtime']
-        # A profile names a container, or a host prefix as `pomlet setup --host` creates one.
+        # A profile names a container, or a host prefix as the default host runtime uses.
         self.container = self.runtime.get('container') or None
         self.host_prefix = None if self.container else Path(self.runtime['prefix'])
         self.settings = self.profile.get('applications', {})

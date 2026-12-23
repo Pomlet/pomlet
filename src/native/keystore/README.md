@@ -25,7 +25,7 @@ pomlet-keystore --keybag ID --state-directory DIR --forget        # delete the s
 `pomlet run` starts the helper with the prefix volume as the keybag. Its socket
 is `/private/var/run/pomlet/keystore.sock` inside the prefix. Only clients with
 the helper's UID are served. The `protocol` crate describes the frames.
-`pomlet uninstall --purge` forgets the secret, and `pomlet doctor` shows which
+`pomlet-keystore --forget` deletes the secret, and `pomlet doctor` shows which
 backend holds it.
 
 Protection: keychain items copied out of the prefix or from a backup cannot be

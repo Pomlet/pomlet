@@ -35,8 +35,8 @@ browser keeps its tab.
 
 ## Keeping the sign-in
 
-Apps keep their tokens in the keychain. `pomlet setup` creates a managed
-keychain, and `pomlet open` starts `pomlet-keystore` (`src/native/keystore`),
+Apps keep their tokens in the keychain. `pomlet open` creates a managed
+keychain on first use and starts `pomlet-keystore` (`src/native/keystore`),
 which holds the keychain's class keys in the Secret Service
 (`org.darlinghq.Pomlet.Keybag`) or, without one, in a 0600 file under
 `~/.local/state/pomlet/keystore`. Without the helper, apps lose their sign-in.

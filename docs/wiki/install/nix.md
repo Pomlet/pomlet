@@ -44,12 +44,17 @@ nix profile upgrade --all
 ## Uninstall
 
 ```
-pomlet uninstall
 nix profile remove pomlet
 ```
 
-`pomlet uninstall` removes Pomlet's desktop entries and settings and keeps your prefix. To delete your applications
-and their data too, run `pomlet uninstall --purge` instead.
+Your prefix in `~/.local/share/pomlet/prefix` stays, with your applications and their data. Run
+`pomlet remove App` before removing the package to delete an application and its menu entries. To delete the
+prefix and Pomlet's state afterwards (Darling leaves some directories in the prefix read-only):
+
+```
+chmod -R u+w ~/.local/share/pomlet
+rm -rf ~/.local/share/pomlet ~/.local/state/pomlet
+```
 
 ## Troubleshooting
 

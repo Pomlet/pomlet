@@ -15,7 +15,7 @@ let
     auth-session = pkgs.callPackage ../../src/native/auth-session/package.nix { };
     keystore = pkgs.callPackage ../../src/native/keystore/package.nix { };
     pomlet = pkgs.callPackage ./pomlet.nix { inherit craneLib webview auth-session keystore; };
-    # The launcher with the released Darling, for `pomlet setup --host`.
+    # The launcher with the released Darling, which it runs on the host.
     darling-release = pkgs.callPackage ./darling-release.nix { };
     pomlet-host = pomlet.override { darling = darling-release; };
   };

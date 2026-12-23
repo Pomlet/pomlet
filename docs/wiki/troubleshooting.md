@@ -45,10 +45,13 @@ pomlet open App
 
 ## Start over
 
-To remove all applications and their data, run:
+`pomlet remove App` deletes one application. To remove all applications and their data, delete the prefix and
+Pomlet's state; Darling leaves some directories in the prefix read-only:
 
 ```
-pomlet uninstall --purge
+chmod -R u+w ~/.local/share/pomlet
+rm -rf ~/.local/share/pomlet ~/.local/state/pomlet
 ```
 
-The next `pomlet install` sets Pomlet up afresh; with the container runtime, run `pomlet setup` first.
+With the container runtime, run `podman rm -f pomlet` and `podman volume rm pomlet-prefix` instead. The next
+`pomlet install` sets Pomlet up afresh.

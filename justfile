@@ -77,7 +77,7 @@ runtime-image build="build" output="build/runtime" tag="localhost/pomlet-runtime
     rm -rf "{{output}}"
     python3 tools/runtime-image "{{build}}" --output "{{output}}" --tag "{{tag}}"
 
-# Install a built Darling tree with Nix so it runs on the host, for `pomlet setup --host --darling OUTPUT/darling/bin/darling`.
+# Install a built Darling tree with Nix so it runs on the host, for `pomlet setup --darling OUTPUT/darling/bin/darling`.
 [group('build')]
 darling-nix build="build" output="build/runtime-nix":
     rm -rf "{{output}}"

@@ -1,5 +1,5 @@
 # Pomlet launcher and native helpers.
-# The Darling runtime is a container image that `pomlet setup` pulls.
+# Darling comes from pomlet-darling, or else from a container image that `pomlet setup --container` pulls.
 Name:           pomlet
 Version:        0.1.0
 Release:        1%{?dist}

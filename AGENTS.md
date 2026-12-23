@@ -507,7 +507,7 @@ automated UI interaction inside the private headless sway/Xwayland desktop that
 `just private-display` starts and the profile selects. Keep input on that
 display; never focus or move the user's host windows.
 The user enters account credentials themselves.
-Run `pomlet setup`, `install` and `uninstall` only with `XDG_CONFIG_HOME`,
+Run `pomlet setup`, `install` and `remove` only with `XDG_CONFIG_HOME`,
 `XDG_DATA_HOME` and `XDG_STATE_HOME` under session scratch: the defaults are the
 user's own installation.
 
