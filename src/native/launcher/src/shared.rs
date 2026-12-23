@@ -146,8 +146,11 @@ impl Lease {
 impl Drop for Lease {
     fn drop(&mut self) {
         let Ok(guard) = Guard::take(&self.directory) else { return };
-        // flock(2) locks belong to the open file, so this lease's shared lock has to go first.
-        drop(self.users.take());
+        // flock(2) locks belong to the open file description, which a child that another thread is
+        // starting also holds until it execs; closing our descriptor would leave the shared lock in place.
+        if let Some(users) = self.users.take() {
+            let _ = flock(&users, FlockOperation::Unlock);
+        }
         let Ok(users) = lock_file(&self.directory.join("users.lock")) else { return };
         if flock(&users, FlockOperation::NonBlockingLockExclusive).is_ok() {
             if let Some(record) = guard.load() {
@@ -257,6 +260,20 @@ mod tests {
         assert!(!helper.alive());
         assert!(!moved.join(RECORD).exists());
         fs::remove_dir_all(moved).unwrap();
+    }
+
+    #[test]
+    fn the_last_session_stops_the_helpers_while_a_starting_child_holds_its_lock() {
+        let directory = directory("inherited");
+        let (lease, _) = attach(&directory, start_fake(&directory)).unwrap();
+        let helper = record(&directory).processes[0];
+        // A child between fork and exec holds a duplicate of every descriptor, like this one.
+        let inherited = lease.users.as_ref().unwrap().try_clone().unwrap();
+
+        drop(lease);
+        assert!(!helper.alive());
+        drop(inherited);
+        fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]
