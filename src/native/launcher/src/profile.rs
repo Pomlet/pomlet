@@ -13,8 +13,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{paths, session};
 
+pub const NO_DARLING: &str = "Darling is not installed; install the pomlet-darling package, or set up a container with `pomlet setup --container`";
+
 #[derive(Serialize, Deserialize)]
 pub struct Profile {
+    #[serde(default)]
     pub runtime: Runtime,
     #[serde(default)]
     pub applications: Applications,
@@ -24,7 +27,7 @@ pub struct Profile {
     pub other: serde_json::Map<String, serde_json::Value>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Default)]
 pub struct Runtime {
     /// The Podman container that runs Darling, unless `prefix` is set.
     #[serde(default)]
@@ -63,10 +66,10 @@ fn is_auto(mode: &HostMode) -> bool {
     *mode == HostMode::Auto
 }
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize)]
 pub struct Applications {
     /// Run applications in the user's launchd bootstrap of the root-owned prefix.
-    #[serde(default)]
+    #[serde(default = "yes")]
     pub user_bootstrap: bool,
     #[serde(flatten)]
     pub other: serde_json::Map<String, serde_json::Value>,
@@ -80,6 +83,16 @@ pub struct Native {
     pub gio_modules: Option<PathBuf>,
 }
 
+fn yes() -> bool {
+    true
+}
+
+impl Default for Applications {
+    fn default() -> Applications {
+        Applications { user_bootstrap: true, other: Default::default() }
+    }
+}
+
 impl Profile {
     /// The path that keys the keychain state of the host prefix PREFIX.
     pub fn keychain_path<'a>(&'a self, prefix: &'a Path) -> &'a Path {
@@ -90,7 +103,7 @@ impl Profile {
     pub fn new(container: &str, prefix: Option<PathBuf>, darling: Option<PathBuf>) -> Profile {
         Profile {
             runtime: Runtime { container: container.into(), prefix, darling, mode: HostMode::Auto, keychain_path: None, environment: BTreeMap::new(), other: Default::default() },
-            applications: Applications { user_bootstrap: true, other: Default::default() },
+            applications: Applications::default(),
             native: Native::default(),
             other: Default::default(),
         }
@@ -102,16 +115,23 @@ impl Profile {
         Profile::new("", Some(paths::data().join("pomlet/prefix")), None)
     }
 
-    /// The profile at PATH; without that file, the default host profile where Darling is installed.
+    /// The profile at PATH. Where Darling is installed, a missing file or one that names neither a
+    /// container nor a prefix means the host's Darling with the default prefix.
     pub fn load(path: &Path) -> Result<Profile> {
-        if !path.exists() && session::command_exists("darling") {
-            return Ok(Profile::default_host());
+        let darling = session::command_exists("darling");
+        if !path.exists() {
+            if darling {
+                return Ok(Profile::default_host());
+            }
+            bail!("{NO_DARLING}");
         }
 
-        let text = fs::read_to_string(path)
-            .with_context(|| format!("cannot read the profile {}; run `pomlet setup`", path.display()))?;
-        let profile: Profile =
+        let text = fs::read_to_string(path).with_context(|| format!("cannot read the profile {}", path.display()))?;
+        let mut profile: Profile =
             serde_json::from_str(&text).with_context(|| format!("invalid profile {}", path.display()))?;
+        if darling && profile.runtime.container.is_empty() && profile.runtime.prefix.is_none() {
+            profile.runtime.prefix = Profile::default_host().runtime.prefix;
+        }
         if let Some(key) = profile.runtime.environment.keys().find(|key| !valid_variable(key)) {
             bail!("invalid environment variable {key:?} in the profile");
         }
@@ -150,6 +170,13 @@ mod tests {
         assert!(profile.runtime.container.is_empty() && profile.runtime.darling.is_none());
         assert_eq!(profile.runtime.mode, HostMode::Auto);
         assert!(!root.join("missing").exists());
+
+        let path = root.join("profile.json");
+        fs::write(&path, r#"{"runtime": {"environment": {"LANG": "de_DE.UTF-8"}}}"#).unwrap();
+        let profile = Profile::load(&path).unwrap();
+        assert_eq!(profile.runtime.prefix, Some(root.join(".local/share/pomlet/prefix")));
+        assert_eq!(profile.runtime.environment["LANG"], "de_DE.UTF-8");
+        assert!(profile.applications.user_bootstrap);
         drop(environment);
         fs::remove_dir_all(&root).unwrap();
     }

@@ -2,7 +2,6 @@
 
 use std::env;
 use std::fs;
-use std::io::{BufRead, IsTerminal, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -89,7 +88,7 @@ fn ensure_image(image: &str, remote: &str) -> Result<()> {
         return Ok(());
     }
     if remote == RELEASE_IMAGE && RELEASE_IMAGE.ends_with(&"0".repeat(64)) {
-        bail!("image {image} is missing and no runtime image is published; run Darling on the host with `pomlet setup --host` after installing pomlet-darling, or build the image in a Pomlet checkout with `just runtime-image`");
+        bail!("image {image} is missing and no runtime image is published; install the pomlet-darling package to run Darling on the host, or build the image in a Pomlet checkout with `just runtime-image`");
     }
     if !podman().args(["pull", remote]).stdout(Stdio::null()).status()?.success() {
         bail!("image {image} is missing and {remote} could not be pulled; build it in a Pomlet checkout with `just runtime-image`");
@@ -212,8 +211,11 @@ fn absolute(path: &Path) -> Result<PathBuf> {
 }
 
 fn setup_container(args: &SetupArgs) -> Result<()> {
+    // Setup recreates an existing container, as an update or a change of its settings needs; the
+    // prefix volume and the applications in it stay.
     if container::exists(&args.container) {
-        bail!("container {} already exists; use `pomlet install PKG` or `pomlet uninstall`", args.container);
+        eprintln!("pomlet: replacing container {}; its prefix volume {} stays", args.container, args.volume);
+        container::run(podman().args(["rm", "-f", &args.container]).stdout(Stdio::null()))?;
     }
     ensure_image(&args.image, &args.remote_image)?;
     if !session::quiet(podman().args(["volume", "exists", &args.volume])).status()?.success() {
@@ -245,106 +247,6 @@ fn setup_container(args: &SetupArgs) -> Result<()> {
     Ok(())
 }
 
-pub fn uninstall(profile_path: &Path, yes: bool, purge: bool) -> Result<ExitCode> {
-    let profile = Profile::load(profile_path).ok();
-    let name = profile.as_ref().map(|p| p.runtime.container.clone()).unwrap_or_else(|| "pomlet".into());
-    let host_prefix = profile.as_ref().and_then(|p| p.runtime.prefix.clone());
-    let mut container_name = None;
-    let mut volume = host_prefix.is_none().then(|| "pomlet-prefix".to_owned());
-    if host_prefix.is_none() && container::exists(&name) {
-        let runtime = Container { name: name.clone() };
-        volume = runtime.info()?.mounts.into_iter().find(|m| m.destination == Path::new("/prefix")).and_then(|m| m.name);
-        container_name = Some(name);
-    }
-    let volume = volume.filter(|volume| purge && session::quiet(podman().args(["volume", "exists", volume])).status().is_ok_and(|s| s.success()));
-    let host_prefix = host_prefix.filter(|prefix| purge && prefix.exists());
-    let state = paths::state();
-    let state = (purge && state.exists()).then_some(state);
-    let entries = desktop::entries_exist();
-    let profile_exists = profile_path.exists();
-
-    let mut targets = Vec::new();
-    targets.extend(container_name.iter().map(|c| format!("container {c}")));
-    if entries {
-        targets.push("the desktop entries".into());
-    }
-    if profile_exists {
-        targets.push(profile_path.display().to_string());
-    }
-    targets.extend(volume.iter().map(|v| format!("volume {v} (the applications and their sign-in)")));
-    targets.extend(host_prefix.iter().map(|p| format!("{} (the applications and their sign-in)", p.display())));
-    targets.extend(state.iter().map(|s| format!("{} (keychain, logs and web sign-in data)", s.display())));
-    if targets.is_empty() {
-        println!("pomlet: nothing to remove");
-        return Ok(ExitCode::SUCCESS);
-    }
-    println!("pomlet: removing\n  {}", targets.join("\n  "));
-    if !purge {
-        println!("pomlet: keeping the prefix and keychain state; --purge removes them");
-    }
-    if !yes {
-        if !std::io::stdin().is_terminal() {
-            bail!("confirmation needs a terminal; pass --yes");
-        }
-        print!("Continue? [y/N] ");
-        std::io::stdout().flush()?;
-        let mut answer = String::new();
-        std::io::stdin().lock().read_line(&mut answer)?;
-        if !matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
-            return Ok(ExitCode::from(1));
-        }
-    }
-
-    if let Some(name) = &container_name {
-        container::run(podman().args(["rm", "-f", name]).stdout(Stdio::null()))?;
-    }
-    if entries {
-        desktop::remove()?;
-    }
-    if profile_exists {
-        fs::remove_file(profile_path)?;
-    }
-    let keybag = if let Some(volume) = &volume {
-        container::run(podman().args(["volume", "rm", volume]).stdout(Stdio::null()))?;
-        Some(volume.clone())
-    } else if let Some(prefix) = &host_prefix {
-        if let Some(profile) = &profile {
-            let host = Host { darling: session::host_darling(profile), prefix: prefix.clone(), mode: profile.runtime.mode };
-            let _ = session::quiet(host.command().arg("shutdown")).status();
-        }
-        remove_prefix(prefix)?;
-        profile.as_ref().map(|profile| host_keybag(profile, prefix))
-    } else {
-        None
-    };
-    let keystore = profile.as_ref().and_then(|p| session::native_tool(p, "keystore_helper", "pomlet-keystore"));
-    if let (Some(keybag), Some(keystore)) = (keybag, keystore) {
-        let forgot = Command::new(keystore)
-            .args(["--forget", "--keybag", &keybag, "--state-directory"])
-            .arg(paths::state().join("keystore"))
-            .status()?;
-        if !forgot.success() {
-            eprintln!("pomlet: could not remove the keychain key from the Secret Service");
-        }
-    }
-    if let Some(state) = state {
-        // Removes the keychain unlock files without opening them.
-        fs::remove_dir_all(state)?;
-    }
-    Ok(ExitCode::SUCCESS)
-}
-
-/// Removes a host Darling prefix, whose directories may be read-only, and its overlay work directory.
-fn remove_prefix(prefix: &Path) -> Result<()> {
-    for tree in [prefix, &workdir(prefix)] {
-        if tree.symlink_metadata().is_ok() {
-            make_writable(tree).and_then(|()| Ok(fs::remove_dir_all(tree)?)).with_context(|| format!("cannot remove {}", tree.display()))?;
-        }
-    }
-    Ok(())
-}
-
-/// The overlay work directory that Darling keeps beside PREFIX and recreates on start.
 fn workdir(prefix: &Path) -> PathBuf {
     let mut workdir = prefix.as_os_str().to_owned();
     workdir.push(".workdir");
@@ -393,13 +295,13 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     check("dbus-daemon", session::command_exists("dbus-daemon"), "install dbus");
     check("display", env::var_os("WAYLAND_DISPLAY").is_some() || env::var_os("DISPLAY").is_some(), "run under a Wayland compositor or X11");
     let Ok(session) = session else {
-        check(&format!("profile {}", profile_path.display()), false, "run `pomlet setup`");
+        check(&format!("profile {}", profile_path.display()), false, crate::profile::NO_DARLING);
         return Ok(ExitCode::FAILURE);
     };
     let (info, ready) = match &session.runtime {
         Runtime::Container(container) => {
             let info = container.info().ok();
-            check(&format!("container {}", container.name), info.is_some(), "run `pomlet setup`");
+            check(&format!("container {}", container.name), info.is_some(), "run `pomlet setup --container`");
             let ready = info.is_some();
             (info, ready)
         }
@@ -423,15 +325,15 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
         let shared = info.mounts.iter().any(|m| {
             !["/prefix", "/tmp/.X11-unix", paths::SOCKET_MOUNT].contains(&m.destination.to_string_lossy().as_ref()) && home.starts_with(&m.source)
         });
-        check("home directory shared", shared, "documents outside the prefix cannot be opened; recreate with `pomlet uninstall` and `pomlet setup`");
+        check("home directory shared", shared, "documents outside the prefix cannot be opened; recreate the container with `pomlet setup --container`");
         if env::var_os("WAYLAND_DISPLAY").is_some() {
             check(
                 "Wayland socket shared",
                 info.mounts.iter().any(|m| m.destination == Path::new(paths::SOCKET_MOUNT)),
-                "applications use X11 until you recreate the container with `pomlet uninstall` and `pomlet setup`",
+                "applications use X11 until you recreate the container with `pomlet setup --container`",
             );
         }
-        check("resource limits", info.host_config.nano_cpus > 0 && info.host_config.memory > 0, "recreate with `pomlet uninstall` and `pomlet setup`");
+        check("resource limits", info.host_config.nano_cpus > 0 && info.host_config.memory > 0, "recreate the container with `pomlet setup --container`");
     }
     let profile = &session.profile;
     let webview = session::native_tool(profile, "webview_helper", "darling-native-webview");
@@ -461,7 +363,7 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
     if !overrides.is_empty() {
         check("no DYLD overrides", false, &format!("the profile still injects {}", overrides.join(", ")));
     }
-    check("desktop entries", desktop::entries_exist(), "run `pomlet desktop`");
+    check("desktop entries", desktop::entries_exist(), "`pomlet list` restores them");
     Ok(if healthy { ExitCode::SUCCESS } else { ExitCode::FAILURE })
 }
 

@@ -22,6 +22,7 @@ use url::Url;
 
 use crate::apps::{self, Bundle};
 use crate::container::{self, Container, Host, Runtime};
+use crate::desktop;
 use crate::helpers::Helpers;
 use crate::keychain;
 use crate::paths;
@@ -190,7 +191,7 @@ impl Session {
             Runtime::Container(container) => container,
         };
         if !container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::SOCKET_MOUNT)) {
-            eprintln!("pomlet: the container predates Wayland support, so applications use X11; recreate it with `pomlet uninstall` and `pomlet setup`");
+            eprintln!("pomlet: the container predates Wayland support, so applications use X11; recreate it with `pomlet setup --container`");
             return Ok(None);
         }
         match share_socket(&socket, "wayland-0") {
@@ -339,6 +340,7 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
         }
     }
     session.runtime.start()?;
+    desktop::sync_if_stale(&session.prefix()?);
     let bundle = choose(&session, app, opened)?;
     let (document, url) = match opened {
         Some(Opened::File(file)) => (Some(session.runtime.darling_path(file)?), None),
@@ -449,6 +451,28 @@ pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Deletes an application's bundle from the prefix, and its desktop entries with it.
+pub fn remove(profile: &Path, app: &str) -> Result<ExitCode> {
+    let session = Session::load(profile)?;
+    if session.nothing_installed() {
+        bail!("{NOTHING_INSTALLED}");
+    }
+    session.runtime.start()?;
+    let prefix = session.prefix()?;
+    let bundle = apps::find(&prefix, app)?;
+    if bundle.is_runtime() {
+        bail!("{} comes with Darling and cannot be removed", bundle.name);
+    }
+    if session.current(&bundle)?.is_some() {
+        bail!("{} is running; quit it first", bundle.name);
+    }
+
+    container::run(session.runtime.darling(["/bin/rm", "-rf", "--", &bundle.path]).stdin(Stdio::null()))?;
+    desktop::sync(&prefix)?;
+    println!("pomlet: removed {}", bundle.name);
+    Ok(ExitCode::SUCCESS)
+}
+
 pub fn list(profile: &Path) -> Result<ExitCode> {
     let session = Session::load(profile)?;
     if session.nothing_installed() {
@@ -456,7 +480,9 @@ pub fn list(profile: &Path) -> Result<ExitCode> {
         println!("[]");
         return Ok(ExitCode::SUCCESS);
     }
-    let applications: Vec<_> = apps::installed(&session.prefix()?)
+    let prefix = session.prefix()?;
+    desktop::sync_if_stale(&prefix);
+    let applications: Vec<_> = apps::installed(&prefix)
         .iter()
         .map(|bundle| {
             json!({

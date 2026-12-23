@@ -332,14 +332,6 @@ pub fn installed() -> bool {
     packages().join(PACKAGE_FILE).is_file() || !app_packages().is_empty()
 }
 
-pub fn remove() {
-    remove_package_type();
-    for identifier in app_packages() {
-        remove_app(&identifier);
-    }
-    update_database();
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

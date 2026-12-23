@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::Command;
 
 use anyhow::{bail, Context, Result};
 use freedesktop_desktop_entry::DesktopEntry;
@@ -14,7 +14,7 @@ use freedesktop_desktop_entry::DesktopEntry;
 use crate::apps::{self, Bundle, Rank};
 use crate::mime;
 use crate::paths;
-use crate::session::{self, Session};
+use crate::session;
 
 const BUNDLE_KEY: &str = "X-Pomlet-Bundle";
 const INSTALLER_KEY: &str = "X-Pomlet-Installer";
@@ -248,22 +248,6 @@ pub fn sync(prefix: &Path) -> Result<Vec<String>> {
     Ok(names)
 }
 
-pub fn remove() -> Result<()> {
-    let mut names = BTreeSet::from([INSTALLER_ENTRY.to_owned()]);
-    for (path, bundle) in managed() {
-        names.extend(path.file_name().map(|name| name.to_string_lossy().into_owned()));
-        fs::remove_file(&path)?;
-        if let Some(bundle) = bundle.filter(|b| apps::valid_identifier(b)) {
-            remove_icons(&bundle);
-        }
-    }
-    remove_legacy();
-    forget_associations(&names)?;
-    mime::remove();
-    refresh();
-    Ok(())
-}
-
 fn association_lists() -> [PathBuf; 2] {
     [paths::config().join("mimeapps.list"), applications().join("mimeapps.list")]
 }
@@ -315,19 +299,20 @@ fn without_entries(text: &str, names: &BTreeSet<String>, only: Option<&str>) -> 
     kept
 }
 
-pub fn command(profile: &Path, remove_entries: bool) -> Result<ExitCode> {
-    if remove_entries {
-        remove()?;
-        println!("pomlet: removed the desktop entries");
-        return Ok(ExitCode::SUCCESS);
+/// Syncs the entries when they no longer match the prefix's applications, as after one was
+/// removed or installed other than through `pomlet install`, or when the installer entry is missing.
+pub fn sync_if_stale(prefix: &Path) {
+    let installed: BTreeSet<String> = apps::installed(prefix).into_iter().filter(|bundle| !bundle.is_runtime()).map(|bundle| bundle.identifier).collect();
+    let entries = managed();
+    let named: BTreeSet<String> = entries.iter().filter_map(|(_, bundle)| bundle.clone()).collect();
+    let installer = packaged_installer() || entries.iter().any(|(_, bundle)| bundle.is_none());
+    if installed == named && installer {
+        return;
     }
-    let session = Session::load(profile)?;
-    if session.nothing_installed() {
-        bail!("{}", session::NOTHING_INSTALLED);
+
+    if let Err(error) = sync(prefix) {
+        eprintln!("pomlet: cannot update the desktop entries ({error:#})");
     }
-    let names = sync(&session.prefix().context("the container is missing; run `pomlet setup`")?)?;
-    println!("pomlet: desktop entries for {}", if names.is_empty() { "no applications".into() } else { names.join(", ") });
-    Ok(ExitCode::SUCCESS)
 }
 
 pub fn entries_exist() -> bool {

@@ -71,19 +71,10 @@ enum Command {
         #[arg(long)]
         notify: bool,
     },
-    /// Add the installed applications and the package installer to the desktop.
-    Desktop {
-        #[arg(long)]
-        remove: bool,
-    },
-    /// Remove the container, desktop entries and profile.
-    Uninstall {
-        /// Do not ask for confirmation.
-        #[arg(long)]
-        yes: bool,
-        /// Also remove the prefix volume with the applications and all Pomlet state, including the keychain.
-        #[arg(long)]
-        purge: bool,
+    /// Delete an installed application and its desktop entries.
+    Remove {
+        /// Bundle identifier, name or path, as for open.
+        app: String,
     },
 }
 
@@ -110,8 +101,7 @@ fn main() -> ExitCode {
         Command::Doctor => setup::doctor(&profile),
         Command::Setup(args) => setup::setup(&profile, &args),
         Command::Install { package, notify } => install::install(&profile, &package, notify),
-        Command::Desktop { remove } => desktop::command(&profile, remove),
-        Command::Uninstall { yes, purge } => setup::uninstall(&profile, yes, purge),
+        Command::Remove { app } => session::remove(&profile, &app),
     };
     match result {
         Ok(code) => code,
