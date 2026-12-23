@@ -61,7 +61,8 @@ panels = [
 events = [
     "CharactersByApplyingModifiers", "DefaultEventTimestamps", "EventCopying", "EventQueue", "EventWake",
     "IdleDispatchCadence", "KeyboardAccessPreference", "KeyboardEventMetadata", "MainThreadTermination",
-    "MainThreadWakeup", "ModalIdleSDK", "ModalStopRace", "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines",
+    "MainThreadWakeup", "ModalIdleSDK", "ModalStopRace", "MouseEventMetadata", "MouseEventPassThrough", "PendingFlags",
+    "RunLoopDeadlines",
     "RunLoopDispatchTimers", "RunLoopInputDeadline",
 ]
 foundation = [
