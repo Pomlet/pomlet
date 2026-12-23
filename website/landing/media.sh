@@ -11,12 +11,17 @@ mkdir -p "$out"
 
 ff() { ffmpeg -v error -y "$@"; }
 
-# The page plays the trailer muted on a loop, so its web encodes carry no audio; trailer-full.mp4 keeps the score.
+# Every video comes as WebM (VP9, Opus), which every browser decodes itself, and as H.264 MP4 for the rest.
+vp9() { ff "$@" -c:v libvpx-vp9 -b:v 0 -row-mt 1 -deadline good -cpu-used 2; }
+
+# The page plays the trailer muted on a loop, so its web encodes carry no audio; trailer-full keeps the score.
 ff -i "$trailer/trailer.mp4" -an -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -movflags +faststart "$out/trailer.mp4"
-cp "$trailer/trailer.mp4" "$out/trailer-full.mp4"
+vp9 -i "$trailer/trailer.mp4" -an -crf 36 "$out/trailer.webm"
+vp9 -i "$trailer/trailer.mp4" -crf 34 -c:a libopus -b:a 128k "$out/trailer-full.webm"
 ff -ss "$poster" -i "$trailer/trailer.mp4" -frames:v 1 -vf scale=1600:-2:flags=lanczos -q:v 3 "$out/trailer.jpg"
 
 # The Word ribbon at the recording's own pixels, so its labels stay readable.
 crop=crop=1120:630:400:180
 ff -ss 57 -t 5.5 -i "$trailer/assets/word.mp4" -an -vf "$crop" -c:v libx264 -preset slow -crf 24 -movflags +faststart "$out/feature.mp4"
+vp9 -ss 57 -t 5.5 -i "$trailer/assets/word.mp4" -an -vf "$crop" -crf 34 "$out/feature.webm"
 ff -ss 59.5 -i "$trailer/assets/word.mp4" -frames:v 1 -vf "$crop" -q:v 3 "$out/feature.jpg"

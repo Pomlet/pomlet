@@ -41,9 +41,10 @@ $redirect</head>
   </p>
   <figure class="trailer">
     <video controls muted autoplay loop playsinline preload="metadata" poster="${root}media/trailer.jpg">
+      <source src="${root}media/trailer.webm" type="video/webm">
       <source src="${root}media/trailer.mp4" type="video/mp4">
     </video>
-    <figcaption><a href="${root}media/trailer-full.mp4">$trailer_sound</a></figcaption>
+    <figcaption><a href="${root}media/trailer-full.webm">$trailer_sound</a></figcaption>
   </figure>
 </section>
 
@@ -99,7 +100,7 @@ $redirect</head>
 
 <section id="features" class="features wrap">
   <article>
-    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/feature.jpg" aria-label="$clip_type_label"><source src="${root}media/feature.mp4" type="video/mp4"></video>
+    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/feature.jpg" aria-label="$clip_type_label"><source src="${root}media/feature.webm" type="video/webm"><source src="${root}media/feature.mp4" type="video/mp4"></video>
     <div><h2>$feature_code_title</h2><p>$feature_code</p></div>
   </article>
 </section>
