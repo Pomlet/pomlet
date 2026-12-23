@@ -17,27 +17,43 @@ Tested applications (x86_64):
 
 ## Install
 
-Arch Linux, from the AUR:
+<details>
+<summary>Arch Linux</summary>
 
 ```nu
 yay -S pomlet pomlet-darling
 ```
 
-Fedora, from Copr:
+[Arch Linux install guide](docs/wiki/install/arch.md)
+
+</details>
+
+<details>
+<summary>Fedora</summary>
 
 ```nu
 sudo dnf copr enable pomlet/pomlet
 sudo dnf install pomlet pomlet-darling
 ```
 
-Ubuntu, from the PPA:
+[Fedora install guide](docs/wiki/install/fedora.md)
+
+</details>
+
+<details>
+<summary>Ubuntu</summary>
 
 ```nu
 sudo add-apt-repository ppa:pomlet/pomlet
 sudo apt install pomlet pomlet-darling
 ```
 
-Gentoo, from the `pomlet` overlay:
+[Ubuntu install guide](docs/wiki/install/ubuntu.md)
+
+</details>
+
+<details>
+<summary>Gentoo</summary>
 
 ```nu
 sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git
@@ -45,13 +61,22 @@ sudo emaint sync -r pomlet
 sudo emerge app-emulation/pomlet-bin
 ```
 
-Nix:
+[Gentoo install guide](docs/wiki/install/gentoo.md)
+
+</details>
+
+<details>
+<summary>Nix</summary>
 
 ```nu
 nix --extra-experimental-features 'nix-command flakes' profile install github:pomlet/pomlet
 ```
 
-The [install guides](docs/wiki/install/) cover each distribution in detail. `pomlet doctor` checks the install.
+[Nix install guide](docs/wiki/install/nix.md)
+
+</details>
+
+`pomlet doctor` checks the install.
 
 ## Install applications
 
@@ -70,6 +95,9 @@ Pomlet needs no configuration. Optional settings go in
 variables to every application.
 
 ## Development
+
+<details>
+<summary>Build, package and debug</summary>
 
 - `just --list` groups the recipes.
 - `just build-image` builds the Podman image (Ubuntu 26.04 with clang 21) and
@@ -95,6 +123,8 @@ variables to every application.
   SDK-built regression fixtures.
 - [AGENTS.md](AGENTS.md) holds Darling's engineering
   rules (clean room, provenance, tests), which Pomlet follows.
+
+</details>
 
 ## License
 
