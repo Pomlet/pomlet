@@ -42,10 +42,7 @@ Gentoo, from the `pomlet` overlay:
 ```nu
 sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git
 sudo emaint sync -r pomlet
-sudo mkdir -p /etc/portage/package.accept_keywords
-echo 'app-emulation/pomlet ~amd64' | sudo tee /etc/portage/package.accept_keywords/pomlet
-sudo emerge app-emulation/pomlet
-pomlet setup
+sudo emerge app-emulation/pomlet-bin
 ```
 
 Nix:

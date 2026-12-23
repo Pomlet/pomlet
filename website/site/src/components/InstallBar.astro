@@ -11,7 +11,7 @@ interface Props {
 
 const { text, home } = Astro.props;
 
-// Each option's command installs the packages and sets up the prefix; its install guide is the wiki page of the same id.
+// Each option's command installs Pomlet ready to use; its install guide is the wiki page of the same id.
 const packages = [
 	{ id: 'arch', label: 'Arch Linux', command: 'yay -S pomlet pomlet-darling' },
 	{
@@ -28,7 +28,7 @@ const packages = [
 		id: 'gentoo',
 		label: 'Gentoo',
 		command:
-			"sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git && sudo emaint sync -r pomlet && sudo mkdir -p /etc/portage/package.accept_keywords && echo 'app-emulation/pomlet ~amd64' | sudo tee /etc/portage/package.accept_keywords/pomlet && sudo emerge app-emulation/pomlet && pomlet setup",
+			'sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git && sudo emaint sync -r pomlet && sudo emerge app-emulation/pomlet-bin',
 	},
 	{ id: 'nix', label: 'Nix', command: "nix --extra-experimental-features 'nix-command flakes' profile install github:pomlet/pomlet" },
 ];
