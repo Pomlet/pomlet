@@ -22,7 +22,8 @@ body {
 	background: linear-gradient(#0f1a36, #0e0e10 75vh) no-repeat #0e0e10;
 }
 
-.site-title span {
-	font-weight: 900;
-	letter-spacing: -0.05em;
+/* Starlight moves the language picker and GitHub link into the sidebar menu on small screens, but the home page
+   has no sidebar. Keep them in the header everywhere. */
+header .right-group {
+	display: flex;
 }
