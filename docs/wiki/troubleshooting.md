@@ -45,9 +45,10 @@ pomlet open App
 
 ## Start over
 
-To remove all applications and their data and set Pomlet up afresh, run:
+To remove all applications and their data, run:
 
 ```
 pomlet uninstall --purge
-pomlet setup --host
 ```
+
+The next `pomlet install` sets Pomlet up afresh; with the container runtime, run `pomlet setup` first.

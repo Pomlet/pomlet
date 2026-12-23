@@ -21,7 +21,6 @@ Arch Linux, from the AUR:
 
 ```nu
 yay -S pomlet pomlet-darling
-pomlet setup --host
 ```
 
 Fedora, from Copr:
@@ -29,7 +28,6 @@ Fedora, from Copr:
 ```nu
 sudo dnf copr enable pomlet/pomlet
 sudo dnf install pomlet pomlet-darling
-pomlet setup --host
 ```
 
 Ubuntu, from the PPA:
@@ -37,7 +35,6 @@ Ubuntu, from the PPA:
 ```nu
 sudo add-apt-repository ppa:pomlet/pomlet
 sudo apt install pomlet pomlet-darling
-pomlet setup --host
 ```
 
 Gentoo, from the `pomlet` overlay:
@@ -55,7 +52,6 @@ Nix:
 
 ```nu
 nix --extra-experimental-features 'nix-command flakes' profile install github:pomlet/pomlet
-pomlet setup --host
 ```
 
 The [install guides](docs/wiki/install/) cover each distribution in detail. `pomlet doctor` checks the install.

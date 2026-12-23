@@ -18,14 +18,13 @@ Pomlet and its Darling are in the `ppa:pomlet/pomlet` PPA:
 ```
 sudo add-apt-repository ppa:pomlet/pomlet
 sudo apt install pomlet pomlet-darling
-pomlet setup --host
 ```
 
 ## First start
 
-`pomlet setup --host` creates your prefix in `~/.local/share/pomlet/prefix`. Pomlet runs the Darling of the
-`pomlet-darling` package, whose macOS system stays read-only; your applications, their settings and everything else
-you change live in the prefix.
+The first `pomlet` command that needs Darling, such as `pomlet install`, creates your prefix in
+`~/.local/share/pomlet/prefix`. Pomlet runs the Darling of the `pomlet-darling` package, whose macOS system stays
+read-only; your applications, their settings and everything else you change live in the prefix.
 
 Install a macOS application from its `.pkg` or `.dmg` by double-clicking it in your file manager, or run:
 

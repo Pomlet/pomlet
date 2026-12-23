@@ -17,15 +17,15 @@ sidebar:
 
 ```
 nix profile install github:pomlet/pomlet
-pomlet setup --host
 ```
 
 The package installs the `pomlet` command together with Darling.
 
 ## First start
 
-`pomlet setup --host` creates your prefix in `~/.local/share/pomlet/prefix`. Pomlet runs the packaged Darling, whose
-macOS system stays read-only; your applications, their settings and everything else you change live in the prefix.
+The first `pomlet` command that needs Darling, such as `pomlet install`, creates your prefix in
+`~/.local/share/pomlet/prefix`. Pomlet runs the packaged Darling, whose macOS system stays read-only; your
+applications, their settings and everything else you change live in the prefix.
 
 Install a macOS application from its `.pkg` or `.dmg` by double-clicking it in your file manager, or run:
 

@@ -13,16 +13,16 @@ const { text, home } = Astro.props;
 
 // Each option's command installs the packages and sets up the prefix; its install guide is the wiki page of the same id.
 const packages = [
-	{ id: 'arch', label: 'Arch Linux', command: 'yay -S pomlet pomlet-darling && pomlet setup --host' },
+	{ id: 'arch', label: 'Arch Linux', command: 'yay -S pomlet pomlet-darling' },
 	{
 		id: 'fedora',
 		label: 'Fedora',
-		command: 'sudo dnf copr enable pomlet/pomlet && sudo dnf install pomlet pomlet-darling && pomlet setup --host',
+		command: 'sudo dnf copr enable pomlet/pomlet && sudo dnf install pomlet pomlet-darling',
 	},
 	{
 		id: 'ubuntu',
 		label: 'Ubuntu',
-		command: 'sudo add-apt-repository ppa:pomlet/pomlet && sudo apt install pomlet pomlet-darling && pomlet setup --host',
+		command: 'sudo add-apt-repository ppa:pomlet/pomlet && sudo apt install pomlet pomlet-darling',
 	},
 	{
 		id: 'gentoo',
@@ -30,7 +30,7 @@ const packages = [
 		command:
 			"sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git && sudo emaint sync -r pomlet && sudo mkdir -p /etc/portage/package.accept_keywords && echo 'app-emulation/pomlet ~amd64' | sudo tee /etc/portage/package.accept_keywords/pomlet && sudo emerge app-emulation/pomlet && pomlet setup",
 	},
-	{ id: 'nix', label: 'Nix', command: "nix --extra-experimental-features 'nix-command flakes' profile install github:pomlet/pomlet && pomlet setup --host" },
+	{ id: 'nix', label: 'Nix', command: "nix --extra-experimental-features 'nix-command flakes' profile install github:pomlet/pomlet" },
 ];
 
 const icon = (svg: string, name: string) =>
