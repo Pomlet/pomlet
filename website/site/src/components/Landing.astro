@@ -32,7 +32,7 @@ const text = strings(locale);
 	)}
 	<div class="landing not-content">
 		<figure class="trailer">
-			<video muted autoplay loop playsinline preload="metadata" poster="/media/trailer.jpg" data-sound="/media/trailer-full.webm">
+			<video muted autoplay loop playsinline preload="metadata" tabindex="-1" poster="/media/trailer.jpg" aria-label={text.trailer_label}>
 				<source src="/media/trailer.webm" type="video/webm" />
 				<source src="/media/trailer.mp4" type="video/mp4" />
 			</video>
@@ -74,7 +74,7 @@ const text = strings(locale);
 
 		<section id="features" class="features">
 			<article>
-				<video muted autoplay loop playsinline preload="metadata" poster="/media/feature.jpg" aria-label={text.clip_type_label}>
+				<video muted autoplay loop playsinline preload="metadata" tabindex="-1" poster="/media/feature.jpg" aria-label={text.clip_type_label}>
 					<source src="/media/feature.webm" type="video/webm" />
 					<source src="/media/feature.mp4" type="video/mp4" />
 				</video>
@@ -106,10 +106,11 @@ const text = strings(locale);
 	function withSound() {
 		if (trailer.classList.contains('playing')) return;
 		video.querySelectorAll('source').forEach((source) => source.remove());
-		video.src = video.dataset.sound!;
+		video.src = video.canPlayType('video/webm') ? '/media/trailer-full.webm' : '/media/trailer-full.mp4';
 		video.loop = false;
 		video.muted = false;
 		video.controls = true;
+		video.removeAttribute('tabindex');
 		trailer.classList.add('playing');
 		video.play();
 	}

@@ -11,13 +11,11 @@ interface Props {
 
 const { text, home } = Astro.props;
 
-// Each distribution's commands; its install guide is the wiki page of the same id. <owner> stands for a
-// repository account that doesn't exist yet.
+// Each package's command; its install guide is the wiki page of the same id. The Fedora and Ubuntu repositories
+// join once their accounts exist.
 const packages = [
-	{ id: 'arch', label: 'Arch (AUR)', commands: ['yay -S pomlet-bin'] },
-	{ id: 'fedora', label: 'Fedora (COPR)', commands: ['sudo dnf copr enable <owner>/pomlet', 'sudo dnf install pomlet'] },
-	{ id: 'ubuntu', label: 'Ubuntu (PPA)', commands: ['sudo add-apt-repository ppa:<owner>/pomlet', 'sudo apt install pomlet'] },
-	{ id: 'nix', label: 'Nix', commands: ['nix profile install github:pomlet/pomlet'] },
+	{ id: 'arch', label: 'Arch (AUR)', command: 'yay -S pomlet-bin' },
+	{ id: 'nix', label: 'Nix', command: 'nix profile install github:pomlet/pomlet' },
 ];
 
 const icon = (svg: string, name: string) =>
@@ -27,16 +25,17 @@ const guides = `${home}wiki/install/`;
 
 <div class="install-bar">
 	<select aria-label={text.install_with}>
-		{packages.map(({ id, label, commands }) => <option value={id} data-command={commands.join('\n')}>{label}</option>)}
+		{packages.map(({ id, label, command }) => <option value={id} data-command={command}>{label}</option>)}
 	</select>
-	<pre><code>{packages[0].commands.join('\n')}</code></pre>
-	<button type="button" class="copy" data-copied={text.copied}>
+	<pre><code>{packages[0].command}</code></pre>
+	<button type="button" class="copy" data-copied={text.copied} data-failed={text.copy_failed}>
 		<Fragment set:html={icon(copyIcon, 'copy') + icon(checkIcon, 'check')} /><span>{text.copy}</span>
 	</button>
 	<a class="guide" href={`${guides}${packages[0].id}/`} data-base={guides} aria-label={text.install_guide} title={text.install_guide}>
 		<Fragment set:html={icon(bookIcon, 'book')} />
 	</a>
 </div>
+<p class="install-note" set:html={text.install_note} />
 
 <script>
 	const bar = document.querySelector('.install-bar')!;
@@ -50,24 +49,27 @@ const guides = `${home}wiki/install/`;
 	}
 	picker.addEventListener('change', show);
 
-	// Only some distributions' browsers name the distribution in their user agent.
-	const detected = /Fedora/.test(navigator.userAgent) ? 'fedora' : /Ubuntu/.test(navigator.userAgent) ? 'ubuntu' : null;
-	if (detected) {
-		picker.value = detected;
-		show();
-	}
-
 	const copy = bar.querySelector<HTMLButtonElement>('.copy')!;
 	const label = copy.querySelector('span')!;
 	const copyLabel = label.textContent;
+	function flash(text: string, copied: boolean) {
+		copy.classList.toggle('copied', copied);
+		label.textContent = text;
+		setTimeout(() => {
+			copy.classList.remove('copied');
+			label.textContent = copyLabel;
+		}, copied ? 1500 : 3000);
+	}
+
+	// Without clipboard access (an insecure origin or a denied permission), select the command for Ctrl+C.
 	copy.addEventListener('click', () => {
-		navigator.clipboard.writeText(code.textContent!).then(() => {
-			copy.classList.add('copied');
-			label.textContent = copy.dataset.copied!;
-			setTimeout(() => {
-				copy.classList.remove('copied');
-				label.textContent = copyLabel;
-			}, 1500);
-		});
+		const written = navigator.clipboard ? navigator.clipboard.writeText(code.textContent!) : Promise.reject();
+		written.then(
+			() => flash(copy.dataset.copied!, true),
+			() => {
+				getSelection()!.selectAllChildren(code);
+				flash(copy.dataset.failed!, false);
+			},
+		);
 	});
 </script>

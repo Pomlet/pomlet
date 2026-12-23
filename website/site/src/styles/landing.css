@@ -15,6 +15,8 @@
 
 .hero h1 {
 	max-width: none;
+	text-align: center;
+	text-wrap: balance;
 	color: var(--sl-color-gray-1);
 	font-size: clamp(2.5rem, 7vw, 4.75rem);
 	font-weight: 900;
@@ -35,6 +37,10 @@
 	color: var(--sl-color-gray-1);
 }
 
+.landing a {
+	color: var(--accent);
+	text-underline-offset: 0.15em;
+}
 
 .landing video {
 	display: block;
@@ -97,6 +103,13 @@
 	margin: 2.5rem auto 3rem;
 }
 
+.landing .install-note {
+	margin: 0.75rem 0 0;
+	font-size: 0.875rem;
+	color: var(--muted);
+	text-align: center;
+}
+
 /* Above the falling snow, which still settles on their top edges. */
 .install-bar,
 .landing table {
@@ -136,8 +149,8 @@
 	border: 0;
 	background: none;
 	font: 1.0625rem/1.6 var(--mono);
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+	white-space: pre;
+	overflow-x: auto;
 }
 
 .landing .copy {
@@ -249,7 +262,7 @@
 .landing td {
 	padding: 0.8rem 1rem 0.8rem 0;
 	text-align: left;
-	vertical-align: top;
+	vertical-align: baseline;
 	border: 0;
 	border-bottom: 1px solid var(--rule);
 	background: none;
@@ -297,7 +310,6 @@
 }
 
 .landing .faq details {
-	max-width: 48rem;
 	border-bottom: 1px solid var(--rule);
 }
 
@@ -337,6 +349,27 @@
 		border-right: 0;
 		border-bottom: 1px solid var(--rule);
 		border-radius: 10px 10px 0 0;
+	}
+
+	.install-bar pre {
+		padding-inline: 1rem;
+		font-size: 0.9375rem;
+	}
+
+	/* Icon only, so the command fits; the label stays for screen readers. */
+	.landing .copy {
+		width: 2.5rem;
+		padding: 0;
+		justify-content: center;
+	}
+
+	.landing .copy span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }
 

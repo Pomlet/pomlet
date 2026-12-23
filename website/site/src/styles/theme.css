@@ -15,7 +15,7 @@
 	--sl-color-black: #0e0e10;
 	--sl-color-bg-nav: #0e0e10;
 	--sl-color-bg-sidebar: #0e0e10;
-	--sl-font: 'Inter', 'Inter Variable', system-ui, sans-serif;
+	--sl-font: system-ui, sans-serif;
 }
 
 body {
@@ -26,4 +26,19 @@ body {
    has no sidebar. Keep them in the header everywhere. */
 header .right-group {
 	display: flex;
+}
+
+starlight-lang-select select {
+	width: auto;
+}
+
+@media (max-width: 30rem) {
+	header .right-group {
+		gap: 0.5rem;
+	}
+}
+
+/* The home page has no edit link or pagination for Starlight's page footer to show. */
+body:has(.landing) .content-panel footer.sl-flex {
+	display: none;
 }
