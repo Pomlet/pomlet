@@ -268,4 +268,4 @@ site-media poster trailer="website/trailer":
 [group('website')]
 [working-directory('website/site')]
 site port="3071":
-    nix develop ../..#site --command bash -c 'npm ci --no-fund --no-audit && ASTRO_TELEMETRY_DISABLED=1 npm run build && npm run preview -- --host 127.0.0.1 --port {{port}}'
+    ASTRO_TELEMETRY_DISABLED=1 nix develop ../..#site --command bash -c 'npm ci --no-fund --no-audit && npm run build && npm run preview -- --host 127.0.0.1 --port {{port}}'
