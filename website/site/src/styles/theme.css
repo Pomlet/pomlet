@@ -28,6 +28,24 @@ header .right-group {
 	display: flex;
 }
 
+/* The search box sits at the right, next to the links, rather than in the middle of the header. */
+header .header > div:has(> site-search) {
+	justify-content: flex-end;
+}
+
+/* Search and the language menu need scripts; without them, the search is gone and plain language links show. */
+html:not(.js) site-search,
+html:not(.js) starlight-lang-select,
+html.js .lang-links {
+	display: none;
+}
+
+.lang-links a {
+	color: var(--sl-color-gray-2);
+	font-size: var(--sl-text-sm);
+	text-decoration: none;
+}
+
 starlight-lang-select select {
 	width: auto;
 }

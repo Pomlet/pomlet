@@ -32,6 +32,8 @@ export default defineConfig({
 				SiteTitle: './src/components/SiteTitle.astro',
 				ThemeProvider: './src/components/ThemeProvider.astro',
 				ThemeSelect: './src/components/ThemeSelect.astro',
+				SocialIcons: './src/components/SocialIcons.astro',
+				LanguageSelect: './src/components/LanguageSelect.astro',
 			},
 		}),
 	],

@@ -36,6 +36,12 @@ const text = strings(locale);
 				<source src="/media/trailer.webm" type="video/webm" />
 				<source src="/media/trailer.mp4" type="video/mp4" />
 			</video>
+			<noscript>
+				<video controls playsinline preload="none" poster="/media/trailer.jpg" aria-label={text.trailer_label}>
+					<source src="/media/trailer-full.webm" type="video/webm" />
+					<source src="/media/trailer-full.mp4" type="video/mp4" />
+				</video>
+			</noscript>
 			<button type="button" class="sound" aria-label={text.trailer_sound} title={text.trailer_sound}>
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"></path></svg>
 			</button>
@@ -74,7 +80,7 @@ const text = strings(locale);
 
 		<section id="features" class="features">
 			<article>
-				<video muted loop playsinline preload="metadata" tabindex="-1" poster="/media/feature.jpg" aria-label={text.clip_type_label}>
+				<video muted loop controls playsinline preload="metadata" poster="/media/feature.jpg" aria-label={text.clip_type_label}>
 					<source src="/media/feature.webm" type="video/webm" />
 					<source src="/media/feature.mp4" type="video/mp4" />
 				</video>
@@ -114,14 +120,16 @@ const text = strings(locale);
 		trailer.classList.add('playing');
 		video.play();
 	}
-	// Muted loops start only for visitors who haven't asked for reduced motion; the others see the posters.
-	if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-		document.querySelectorAll<HTMLVideoElement>('.landing video:not(.trailer video)').forEach((clip) => {
-			clip.controls = true;
-			clip.removeAttribute('tabindex');
+	// Muted loops play by themselves, without controls, only for visitors who haven't asked for reduced motion; the
+	// others, and pages without scripts, get the posters and controls.
+	if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		document.querySelectorAll<HTMLVideoElement>('.landing video').forEach((clip) => {
+			if (!clip.closest('.trailer')) {
+				clip.controls = false;
+				clip.tabIndex = -1;
+			}
+			clip.play().catch(() => {});
 		});
-	} else {
-		document.querySelectorAll<HTMLVideoElement>('.landing video').forEach((clip) => clip.play().catch(() => {}));
 	}
 
 	video.addEventListener('click', withSound);

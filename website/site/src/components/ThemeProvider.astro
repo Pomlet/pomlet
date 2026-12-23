@@ -1,7 +1,9 @@
 ---
-// The site has only a dark theme, matching the trailer and the snow.
+// The site has only a dark theme, matching the trailer and the snow. The js class marks pages where scripts run,
+// so controls that need them show only there.
 ---
 
 <script is:inline>
 	document.documentElement.dataset.theme = 'dark';
+	document.documentElement.classList.add('js');
 </script>

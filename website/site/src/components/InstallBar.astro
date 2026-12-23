@@ -38,31 +38,28 @@ const icon = (svg: string, name: string) =>
 const guides = `${home}wiki/install/`;
 ---
 
+<!-- Every command and guide link is in the page; the picked option shows its own, without a script. -->
+<style is:inline set:html={packages.map(({ id }) => `.install-bar:not(:has(option[value=${id}]:checked)) [data-id=${id}]`).join(',\n') + ' { display: none; }'} />
 <div class="install-bar">
 	<select aria-label={text.install_with}>
-		{packages.map(({ id, label, command }) => <option value={id} data-command={command}>{label}</option>)}
+		{packages.map(({ id, label }) => <option value={id}>{label}</option>)}
 	</select>
-	<pre><code>{packages[0].command}</code></pre>
+	{packages.map(({ id, command }) => <pre data-id={id}><code>{command}</code></pre>)}
 	<button type="button" class="copy" data-copied={text.copied} data-failed={text.copy_failed}>
 		<Fragment set:html={icon(copyIcon, 'copy') + icon(checkIcon, 'check')} /><span>{text.copy}</span>
 	</button>
-	<a class="guide" href={`${guides}${packages[0].id}/`} data-base={guides} aria-label={text.install_guide} title={text.install_guide}>
-		<Fragment set:html={icon(bookIcon, 'book')} />
-	</a>
+	{packages.map(({ id }) => (
+		<a class="guide" data-id={id} href={`${guides}${id}/`} aria-label={text.install_guide} title={text.install_guide}>
+			<Fragment set:html={icon(bookIcon, 'book')} />
+		</a>
+	))}
 </div>
 
 <script>
 	const bar = document.querySelector('.install-bar')!;
 	const picker = bar.querySelector('select')!;
-	const code = bar.querySelector('code')!;
-	const guide = bar.querySelector<HTMLAnchorElement>('.guide')!;
 
-	function show() {
-		code.textContent = picker.selectedOptions[0].dataset.command!;
-		guide.href = guide.dataset.base + picker.value + '/';
-	}
-	picker.addEventListener('change', show);
-
+	const code = () => bar.querySelector(`pre[data-id=${picker.value}] code`)!;
 	const copy = bar.querySelector<HTMLButtonElement>('.copy')!;
 	const label = copy.querySelector('span')!;
 	const copyLabel = label.textContent;
@@ -77,11 +74,11 @@ const guides = `${home}wiki/install/`;
 
 	// Without clipboard access (an insecure origin or a denied permission), select the command for Ctrl+C.
 	copy.addEventListener('click', () => {
-		const written = navigator.clipboard ? navigator.clipboard.writeText(code.textContent!) : Promise.reject();
+		const written = navigator.clipboard ? navigator.clipboard.writeText(code().textContent!) : Promise.reject();
 		written.then(
 			() => flash(copy.dataset.copied!, true),
 			() => {
-				getSelection()!.selectAllChildren(code);
+				getSelection()!.selectAllChildren(code());
 				flash(copy.dataset.failed!, false);
 			},
 		);

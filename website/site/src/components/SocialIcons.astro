@@ -1,0 +1,28 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import config from 'virtual:starlight/user-config';
+import { strings } from '../strings';
+
+// The site's own wiki in the page's language, then the configured links (GitHub).
+const { locale } = Astro.locals.starlightRoute;
+const text = strings(locale);
+const links = [{ label: text.nav_wiki, href: `${locale ? `/${locale}/` : '/'}wiki/`, icon: 'open-book' as const }, ...(config.social || [])];
+---
+
+{links.map(({ label, href, icon }) => (
+	<a {href} class="sl-flex" title={label}>
+		<span class="sr-only">{label}</span>
+		<Icon name={icon} />
+	</a>
+))}
+
+<style>
+	a {
+		color: var(--sl-color-text-accent);
+		padding: 0.5em;
+		margin: -0.5em;
+	}
+	a:hover {
+		color: var(--sl-color-white);
+	}
+</style>

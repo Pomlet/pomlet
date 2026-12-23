@@ -1,0 +1,14 @@
+---
+import Default from '@astrojs/starlight/components/LanguageSelect.astro';
+import config from 'virtual:starlight/user-config';
+
+// Starlight's menu switches language with a script; without one, links to this page in the other languages stand in.
+const { locale } = Astro.locals.starlightRoute;
+const path = locale ? Astro.url.pathname.slice(locale.length + 1) : Astro.url.pathname;
+const others = Object.entries(config.locales || {}).filter(([code]) => (code === 'root' ? undefined : code) !== locale);
+---
+
+<Default />
+<span class="lang-links">
+	{others.map(([code, { label, lang }]) => <a href={code === 'root' ? path : `/${code}${path}`} {lang} hreflang={lang}>{label}</a>)}
+</span>

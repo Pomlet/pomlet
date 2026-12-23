@@ -94,6 +94,13 @@
 	stroke-linejoin: round;
 }
 
+/* Without scripts, the trailer with sound and its controls stand in for the muted loop, and there is no copy button. */
+html:not(.js) .landing .trailer > video,
+html:not(.js) .landing .sound,
+html:not(.js) .landing .copy {
+	display: none;
+}
+
 .landing .playing .sound {
 	display: none;
 }

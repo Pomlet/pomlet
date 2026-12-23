@@ -1,18 +1,17 @@
 ---
 import { strings } from '../strings';
 
-const { locale, hasSidebar } = Astro.locals.starlightRoute;
+const { locale } = Astro.locals.starlightRoute;
 const text = strings(locale);
 const home = locale ? `/${locale}/` : '/';
 ---
 
 <a href={home} class="site-title" translate="no">Pom<span>let</span></a>
-<nav class:list={['sections', { 'with-menu': hasSidebar }]} aria-label={text.nav_label}>
+<nav class="sections" aria-label={text.nav_label}>
 	<a href={`${home}#tested`}>{text.nav_tested}</a>
 	<a href={`${home}#install`}>{text.nav_install}</a>
 	<a href={`${home}#integration`}>{text.nav_integration}</a>
 	<a href={`${home}#faq`}>{text.nav_faq}</a>
-	<a class="wiki" href={`${home}wiki/`}>{text.nav_wiki}</a>
 </nav>
 
 <style>
@@ -44,11 +43,6 @@ const home = locale ? `/${locale}/` : '/';
 	}
 	@media (max-width: 72rem) {
 		.sections {
-			margin-inline-start: 0.75rem;
-		}
-		/* Pages with a sidebar reach the wiki through Starlight's menu; the home page has only this link. */
-		.sections a:not(.wiki),
-		.sections.with-menu {
 			display: none;
 		}
 	}
