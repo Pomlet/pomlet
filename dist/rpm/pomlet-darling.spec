@@ -1,5 +1,5 @@
-# Darling built for Pomlet, to run applications on the host with `pomlet setup --host` instead of
-# in a container. The source is the tree that dist/darling/pack.sh packs from a build: prebuilt,
+# Darling built for Pomlet, to run applications on the host instead of in a container.
+# The source is the tree that dist/darling/pack.sh packs from a build: prebuilt,
 # with its own private libraries and macOS binaries that RPM's ELF post-processing must leave alone.
 %global debug_package %{nil}
 %global __os_install_post %{nil}
@@ -28,8 +28,8 @@ Conflicts:      darling
 
 %description
 Darling runs macOS programs on Linux. This build lets Pomlet run applications
-on the host with `pomlet setup --host` instead of in a container. It carries
-its own ffmpeg 8, libjpeg 8 and libxml2 2.15.
+on the host instead of in a container. It carries its own ffmpeg 8, libjpeg 8
+and libxml2 2.15.
 
 %prep
 %setup -q

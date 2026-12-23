@@ -95,7 +95,7 @@ install_packages() {
         fetch SHA256SUMS "pomlet-$version-$release.x86_64.rpm" "pomlet-darling-$version-$release.x86_64.rpm"
         root rpm-ostree install --idempotent "$work"/*.rpm
         if ! root rpm-ostree apply-live; then
-            say "restart the computer to finish the installation, then run: pomlet setup --host"
+            say "restart the computer to finish the installation"
             exit 0
         fi
         ;;

@@ -16,7 +16,6 @@ Suggests: libfuse2t64 | libfuse2, libllvm21, libvulkan1
 Conflicts: darling
 Description: Darling, the macOS translation layer, as built for Pomlet
  Darling runs macOS programs on Linux. This build lets Pomlet run
- applications on the host with `pomlet setup --host` instead of in a
- container. Its bridges load the recommended libraries by name when an
+ applications on the host instead of in a container. Its bridges load the recommended libraries by name when an
  application needs them; it carries its own ffmpeg 8, libjpeg 8 and
  libxml2 2.15.

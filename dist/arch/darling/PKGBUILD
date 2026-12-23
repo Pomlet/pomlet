@@ -1,5 +1,5 @@
-# Darling built for Pomlet, to run applications on the host with `pomlet setup --host` instead of in
-# a container. The source is the tree that dist/darling/pack.sh packs from a build.
+# Darling built for Pomlet, to run applications on the host instead of in a container.
+# The source is the tree that dist/darling/pack.sh packs from a build.
 pkgname=pomlet-darling
 pkgver=0.1.0
 pkgrel=1
