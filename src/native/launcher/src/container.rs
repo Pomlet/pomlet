@@ -2,15 +2,19 @@
 //! host, with Darling installed there and a prefix directory.
 
 use std::env;
+use std::ffi::CStr;
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::ptr;
+use std::sync::OnceLock;
 
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 
 use crate::paths;
+use crate::profile::HostMode;
 
 /// Darling exposes the container's root filesystem here.
 pub const SYSTEM_ROOT: &str = "/Volumes/SystemRoot";
@@ -86,18 +90,52 @@ pub struct Container {
 pub struct Host {
     pub darling: PathBuf,
     pub prefix: PathBuf,
+    pub mode: HostMode,
+}
+
+/// How the host's Darling runs a prefix.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mode {
+    /// Darling installed setuid root makes namespaces of its own.
+    Root,
+    /// In a user namespace of this user's, with mount, PID and UTS namespaces in it.
+    Rootless,
+    /// Without any namespace or mount, where this host or sandbox allows no user namespace.
+    NonRoot,
 }
 
 impl Host {
-    /// `darling` for this prefix. Darling installed setuid root runs in namespaces of its own; any
-    /// other install runs in a user namespace of this user's.
+    /// `darling` for this prefix, in this host's mode.
     pub fn command(&self) -> Command {
         let mut command = Command::new(&self.darling);
         command.env("DPREFIX", &self.prefix);
-        if !self.setuid_root() && env::var_os("DARLING_NONROOT").is_none() {
-            command.env("DARLING_ROOTLESS", "1");
+        match self.mode() {
+            Mode::Root => {}
+            Mode::Rootless => {
+                command.env("DARLING_ROOTLESS", "1");
+            }
+            Mode::NonRoot => {
+                command.env("DARLING_NONROOT", "1");
+            }
         }
         command
+    }
+
+    /// The profile's mode, where Darling is not setuid root. Darling itself takes `DARLING_NONROOT` over
+    /// the profile. Otherwise the rootless mode where user namespaces work, else the non-root mode.
+    pub fn mode(&self) -> Mode {
+        if self.setuid_root() {
+            return Mode::Root;
+        }
+        if env::var_os("DARLING_NONROOT").is_some() {
+            return Mode::NonRoot;
+        }
+        match self.mode {
+            HostMode::Rootless => Mode::Rootless,
+            HostMode::NonRoot => Mode::NonRoot,
+            HostMode::Auto if user_namespaces_work() => Mode::Rootless,
+            HostMode::Auto => Mode::NonRoot,
+        }
     }
 
     /// Darling's first process; Darling removes a stale file itself, and a missing process means
@@ -134,6 +172,78 @@ impl Host {
     }
 }
 
+/// Whether this process can make what Darling's rootless mode makes: a user namespace with this
+/// user mapped to root, mount and PID namespaces in it, and the mounts of /dev/shm and procfs. Sysctls
+/// do not tell: AppArmor may allow a namespace without capabilities in it, a seccomp filter may deny
+/// it, and a container may refuse a procfs mount. The probe tries it in a child.
+pub fn user_namespaces_work() -> bool {
+    static WORKS: OnceLock<bool> = OnceLock::new();
+    *WORKS.get_or_init(probe_user_namespaces)
+}
+
+fn probe_user_namespaces() -> bool {
+    let uid_map = format!("0 {} 1\n", rustix::process::getuid().as_raw());
+    let gid_map = format!("0 {} 1\n", rustix::process::getgid().as_raw());
+
+    // SAFETY: the child is a copy of a possibly multithreaded process, so it makes only system calls,
+    // on memory prepared before the fork, and leaves with _exit.
+    unsafe {
+        let pid = libc::fork();
+        if pid < 0 {
+            return false;
+        }
+        if pid == 0 {
+            libc::_exit(probe_child(uid_map.as_bytes(), gid_map.as_bytes()));
+        }
+        exited_cleanly(pid)
+    }
+}
+
+/// SAFETY: only for the child of a fork; see probe_user_namespaces().
+unsafe fn probe_child(uid_map: &[u8], gid_map: &[u8]) -> i32 {
+    if libc::unshare(libc::CLONE_NEWUSER | libc::CLONE_NEWNS | libc::CLONE_NEWPID) != 0
+        || !write_proc(c"/proc/self/setgroups", b"deny")
+        || !write_proc(c"/proc/self/gid_map", gid_map)
+        || !write_proc(c"/proc/self/uid_map", uid_map)
+        || libc::mount(ptr::null(), c"/".as_ptr(), ptr::null(), libc::MS_REC | libc::MS_PRIVATE, ptr::null()) != 0
+        || libc::mount(c"tmpfs".as_ptr(), c"/dev/shm".as_ptr(), c"tmpfs".as_ptr(), libc::MS_NOSUID | libc::MS_NODEV, ptr::null()) != 0
+    {
+        return 1;
+    }
+
+    // The new PID namespace's procfs can only be mounted from inside it, by its first process.
+    let pid = libc::fork();
+    if pid < 0 {
+        return 1;
+    }
+    if pid == 0 {
+        libc::_exit((libc::mount(c"proc".as_ptr(), c"/proc".as_ptr(), c"proc".as_ptr(), 0, ptr::null()) != 0) as i32);
+    }
+    if exited_cleanly(pid) { 0 } else { 1 }
+}
+
+/// SAFETY: async-signal-safe; see probe_user_namespaces().
+unsafe fn write_proc(path: &CStr, text: &[u8]) -> bool {
+    let fd = libc::open(path.as_ptr(), libc::O_WRONLY | libc::O_CLOEXEC);
+    if fd < 0 {
+        return false;
+    }
+    let written = libc::write(fd, text.as_ptr().cast(), text.len());
+    libc::close(fd);
+    written == text.len() as isize
+}
+
+/// SAFETY: async-signal-safe; see probe_user_namespaces().
+unsafe fn exited_cleanly(pid: libc::pid_t) -> bool {
+    let mut status = 0;
+    while libc::waitpid(pid, &mut status, 0) < 0 {
+        if *libc::__errno_location() != libc::EINTR {
+            return false;
+        }
+    }
+    libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0
+}
+
 pub enum Runtime {
     Container(Container),
     Host(Host),
@@ -146,6 +256,9 @@ pub enum Group {
     Cgroup(String),
     /// On the host, Darling's processes share the mount namespace of its server.
     MountNamespace(PathBuf),
+    /// Without namespaces, Darling's processes stay below its server in the process tree: launchd
+    /// adopts the orphans as a subreaper.
+    Descendants(i32),
 }
 
 impl Group {
@@ -153,8 +266,26 @@ impl Group {
         match self {
             Group::Cgroup(cgroup) => fs::read_to_string(format!("/proc/{pid}/cgroup")).is_ok_and(|own| own == *cgroup),
             Group::MountNamespace(namespace) => fs::read_link(format!("/proc/{pid}/ns/mnt")).is_ok_and(|own| own == *namespace),
+            Group::Descendants(server) => {
+                let mut current = pid;
+                while let Some(parent) = parent_pid(current) {
+                    if parent == *server {
+                        return true;
+                    }
+                    current = parent;
+                }
+                false
+            }
         }
     }
+}
+
+/// The parent from /proc/PID/stat, whose command name in parentheses may itself hold spaces and
+/// parentheses; none for the first process or one that is gone.
+fn parent_pid(pid: i32) -> Option<i32> {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let parent = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()?;
+    (parent > 0).then_some(parent)
 }
 
 impl Runtime {
@@ -202,9 +333,10 @@ impl Runtime {
             Runtime::Host(host) => {
                 let Some(pid) = host.init_pid() else { return Ok(None) };
                 match fs::read_link(format!("/proc/{pid}/ns/mnt")) {
+                    Ok(namespace) if fs::read_link("/proc/self/ns/mnt").is_ok_and(|own| own == namespace) => Ok(Some(Group::Descendants(pid))),
                     Ok(namespace) => Ok(Some(Group::MountNamespace(namespace))),
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-                    Err(error) => Err(error).context("cannot inspect the Darling server; Pomlet supports a rootless host Darling only"),
+                    Err(error) => Err(error).context("cannot inspect the Darling server; Pomlet supports a host Darling in the rootless or non-root mode only"),
                 }
             }
         }

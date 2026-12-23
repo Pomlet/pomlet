@@ -20,29 +20,10 @@ say() {
     printf 'Pomlet: %s\n' "$*"
 }
 
-# Darling runs each prefix in a user namespace and mounts an overlay inside it.
+# Darling runs each prefix in a user namespace where the system allows one and without namespaces otherwise,
+# so only the architecture is a hard requirement.
 check_kernel() {
     [ "$(uname -m)" = x86_64 ] || fail "Pomlet runs on x86_64 only; this machine is $(uname -m)."
-
-    major=$(uname -r | cut -d. -f1)
-    minor=$(uname -r | cut -d. -f2 | tr -dc 0-9)
-    [ "$major" -gt 5 ] || { [ "$major" -eq 5 ] && [ "${minor:-0}" -ge 11 ]; } ||
-        fail "Linux 5.11 or newer is needed for overlay mounts in user namespaces; this is $(uname -r)."
-
-    [ "$(cat /proc/sys/user/max_user_namespaces 2>/dev/null || echo 1)" != 0 ] ||
-        fail "User namespaces are disabled. Enable them with: sudo sysctl -w user.max_user_namespaces=28633"
-
-    [ "$(cat /proc/sys/kernel/unprivileged_userns_clone 2>/dev/null || echo 1)" != 0 ] ||
-        fail "Unprivileged user namespaces are disabled. Enable them with: sudo sysctl -w kernel.unprivileged_userns_clone=1"
-
-    # Ubuntu's AppArmor allows them only to programs with a profile; the Debian package installs one for Darling.
-    restricted=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)
-    if [ "$restricted" = 1 ]; then
-        [ "$family" = debian ] ||
-            fail "AppArmor restricts user namespaces (kernel.apparmor_restrict_unprivileged_userns = 1), and Pomlet has no AppArmor profile for this distribution. Allow them with: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0"
-    elif command -v unshare >/dev/null && ! unshare --user --map-root-user --mount true 2>/dev/null; then
-        fail "This system refuses to create user namespaces, which Darling needs. Check for a security policy (SELinux, a hardened kernel, a container) that blocks unshare(CLONE_NEWUSER)."
-    fi
 }
 
 detect() {

@@ -3,6 +3,7 @@
 // (src/startup/launcher-server.c). The "server" is a child of this test.
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <sched.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -11,7 +12,9 @@
 #include <string.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
 #include <sys/types.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include "launcher-server.h"
@@ -382,6 +385,37 @@ static void test_exited_server(void)
 	CHECK(!launcherStatHasExited(""));
 }
 
+// A server in another PID namespace is found through its socket: it answers while bound, a socket
+// file left by a server that exited does not, nor does a missing one.
+static void test_server_socket_answers(void)
+{
+	char directory[] = "/tmp/launcher-socket-XXXXXX";
+	char path[PATH_MAX];
+	char tooLong[200];
+	struct sockaddr_un address = { .sun_family = AF_UNIX };
+	int server;
+
+	CHECK(mkdtemp(directory) != NULL);
+	snprintf(path, sizeof(path), "%s/.darlingserver.sock", directory);
+	CHECK(!launcherServerSocketAnswers(path));
+
+	strcpy(address.sun_path, path);
+	server = socket(AF_UNIX, SOCK_DGRAM, 0);
+	CHECK(server >= 0 && bind(server, (struct sockaddr*) &address, sizeof(address)) == 0);
+	CHECK(launcherServerSocketAnswers(path));
+
+	close(server);
+	CHECK(!launcherServerSocketAnswers(path));
+
+	memset(tooLong, 'a', sizeof(tooLong) - 1);
+	tooLong[0] = '/';
+	tooLong[sizeof(tooLong) - 1] = '\0';
+	CHECK(!launcherServerSocketAnswers(tooLong));
+
+	unlink(path);
+	rmdir(directory);
+}
+
 int main(int argc, char** argv)
 {
 	if (argc == 4 && !strcmp(argv[2], "--hold"))
@@ -425,6 +459,7 @@ int main(int argc, char** argv)
 	test_orphaned_init_parsers();
 	test_orphaned_init_scan();
 	test_exited_server();
+	test_server_socket_answers();
 
 	if (g_failures)
 	{

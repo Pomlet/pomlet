@@ -109,6 +109,12 @@ bool launcherServerCommandLineMatchesPrefix(const char* cmdline, size_t length,
 // the invoking user even while darlingserver temporarily has effective uid 0.
 bool launcherServerStatusRealUid(const char* status, size_t length, uid_t* uid);
 
+// Whether a darlingserver receives on the prefix's socket, socketPath: a datagram socket connects only
+// to a bound socket that still has its receiver. A server in another PID namespace, such as another
+// sandbox of the same prefix, is not found through the pid file but still owns the socket; a second
+// server would take over its path and strand its processes. False for a path too long for a socket.
+bool launcherServerSocketAnswers(const char* socketPath);
+
 // Whether the process whose /proc/PID/stat contents are given has exited: it is a zombie, left until
 // its parent reaps it, or dead. False if the contents cannot be parsed.
 bool launcherStatHasExited(const char* stat);

@@ -28,6 +28,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/stat.h>
 #include <signal.h>
 #include <stdbool.h>
+#include <limits.h>
 #include <sched.h>
 #include <sys/poll.h>
 #include <sys/syscall.h>
@@ -75,6 +76,8 @@ static void refuseContainerOfAnotherMode(pid_t pid);
 static char g_serverPath[4096];
 static char g_mldrPath[4096];
 static char g_libexecPath[4096];
+// Whether a server received on the prefix's socket when this command started (see main).
+static bool g_prefixServerAnswers;
 // the invoking user's name, once looked up
 static char g_loginName[256];
 
@@ -309,6 +312,28 @@ int main(int argc, char ** argv)
 	unsetenv("DPREFIX");
 	unsetenv("DARLING_PROFILE");
 	getcwd(g_workingDirectory, sizeof(g_workingDirectory));
+
+	// The pid file names the server by its pid, which another PID namespace does not see. Its socket still
+	// answers there; starting a second server would take over the socket path from the first one's processes.
+	// While it answers, a pid file that names no visible server is that server's, not a stale one to remove.
+	// A server of this namespace that has not written the pid file yet is reported once the prefix is
+	// inspected below.
+	{
+		char socketPath[PATH_MAX];
+		pid_t liveServer = 0;
+
+		snprintf(socketPath, sizeof(socketPath), "%s/.darlingserver.sock", prefix);
+		useInvokingIds();
+		g_prefixServerAnswers = launcherServerSocketAnswers(socketPath);
+		restoreRootIds();
+		if (g_prefixServerAnswers && getInitProcess() == 0
+			&& launcherFindPrefixServer("/proc", prefix, g_originalUid, g_serverPath, &liveServer) == 0)
+		{
+			fprintf(stderr, "A Darling server for %s runs outside this process namespace, such as in another "
+				"sandbox. Run this command there, or stop that server with 'darling shutdown' there.\n", prefix);
+			return 1;
+		}
+	}
 
 	if (!checkPrefixDir())
 		setupPrefix();
@@ -1589,6 +1614,14 @@ pid_t spawnInitProcess(void)
 	ssize_t got = read(pipefd[0], buffer, 1);
 	close(pipefd[0]);
 
+	// End of file: the child exited before it was ready (it said why), and no shellspawn will come.
+	if (got != 1)
+	{
+		waitpid(pid, NULL, 0);
+		fprintf(stderr, "darlingserver exited before the container was set up\n");
+		exit(1);
+	}
+
 	/*
 	snprintf(idmap, sizeof(idmap), "/proc/%d/uid_map", pid);
 
@@ -2149,6 +2182,14 @@ void noteHostBoot()
 	restoreRootIds();
 }
 
+// Removes a pid file that names no server of this namespace, unless the prefix's socket answered: then
+// it names a server of another PID namespace, which still needs it.
+static void removeStaleInitPid(const char* pidPath)
+{
+	if (!g_prefixServerAnswers)
+		unlink(pidPath);
+}
+
 static pid_t findInitProcess(void)
 {
 	const char pidFile[] = "/.init.pid";
@@ -2171,7 +2212,7 @@ static pid_t findInitProcess(void)
 	if (fscanf(fp, "%d", &pid_i) != 1)
 	{
 		fclose(fp);
-		unlink(pidPath);
+		removeStaleInitPid(pidPath);
 		return 0;
 	}
 	fclose(fp);
@@ -2180,7 +2221,7 @@ static pid_t findInitProcess(void)
 	// Does the process exist?
 	if (kill(pid, 0) == -1)
 	{
-		unlink(pidPath);
+		removeStaleInitPid(pidPath);
 		return 0;
 	}
 
@@ -2199,7 +2240,7 @@ static pid_t findInitProcess(void)
 		record[length] = '\0';
 		if (launcherStatHasExited(record))
 		{
-			unlink(pidPath);
+			removeStaleInitPid(pidPath);
 			return 0;
 		}
 	}
@@ -2209,21 +2250,21 @@ static pid_t findInitProcess(void)
 	fp = fopen(procBuf, "r");
 	if (fp == NULL)
 	{
-		unlink(pidPath);
+		removeStaleInitPid(pidPath);
 		return 0;
 	}
 
 	if (fscanf(fp, "%ms", &exeBuf) != 1)
 	{
 		fclose(fp);
-		unlink(pidPath);
+		removeStaleInitPid(pidPath);
 		return 0;
 	}
 	fclose(fp);
 
 	if (strcmp(exeBuf, "darlingserver") != 0)
 	{
-		unlink(pidPath);
+		removeStaleInitPid(pidPath);
 		return 0;
 	}
 	free(exeBuf);
@@ -2235,7 +2276,7 @@ static pid_t findInitProcess(void)
 		fp = fopen(procBuf, "r");
 		if (fp == NULL)
 		{
-			unlink(pidPath);
+			removeStaleInitPid(pidPath);
 			return 0;
 		}
 
@@ -2260,7 +2301,7 @@ static pid_t findInitProcess(void)
 
 		if (!uidMatch || !gidMatch)
 		{
-			unlink(pidPath);
+			removeStaleInitPid(pidPath);
 			return 0;
 		}
 	}
