@@ -85,8 +85,18 @@ LENGTH = 13.2
 # the wall shows at its scale.
 PULL_OUT = 6.0
 WALL = dict(asset="grid", size=(3840, 2160), screen=(1560, 877, 720), scale=0.6)
-# After the pull-out: the payoff line over the wall, then the end card, which fades back to the empty background.
-PAYOFF = 2.6
+# The score is an edit of "The Chase" (THIRD-PARTY-NOTICES.md) with one splice, both sides cut on the same beat of
+# a bar: the track up to the drop, which lands on the payoff line, then its final bars, so its own final hit lands on
+# the end card and rings out under it. Times are seconds in the track.
+SCORE_DROP = 75.662
+SCORE_SPLICE = (76.568, 133.602)
+SCORE_FINAL = 135.44
+# The splice crossfades over a few milliseconds just before its kick.
+SPLICE_FADE = 0.02
+SPLICE_LEAD = 0.03
+# After the pull-out: the payoff line over the wall from the drop, then the end card from the final hit, which fades
+# back to the empty background.
+PAYOFF = round(SCORE_SPLICE[0] - SCORE_DROP + SCORE_FINAL - SCORE_SPLICE[1], 4)
 OUTRO = 3.4
 # The frame on the 1920x1080 stage.
 FRAME = (112, 63, 1696, 954)
@@ -287,4 +297,13 @@ for key, value in {"TOTAL": total, "VIEW": layers["view"], "WS": layers["ws"], "
                    "FPS": FPS}.items():
     page = page.replace("{{" + key + "}}", str(value))
 (HERE / "index.html").write_text(page)
+
+# The audio filter that cuts the score from the track (input 1 of the final encode) to the trailer's length.
+start = SCORE_DROP - payoff
+cut = SCORE_SPLICE[0] - SPLICE_LEAD
+score = (f"[1:a]atrim=start={start:.4f}:end={cut + SPLICE_FADE / 2:.4f},asetpts=PTS-STARTPTS[a];"
+         f"[1:a]atrim=start={SCORE_SPLICE[1] - SPLICE_LEAD - SPLICE_FADE / 2:.4f},asetpts=PTS-STARTPTS[b];"
+         f"[a][b]acrossfade=d={SPLICE_FADE}:c1=tri:c2=tri,atrim=end={total},afade=t=in:d=0.4,"
+         f"afade=t=out:st={total - 1.0:.4f}:d=1.0,loudnorm=I=-16:TP=-1.5[score]")
+(HERE / "score.txt").write_text(score + "\n")
 print(f"{total}s desktop@{BEATS_AT} pull-out@{last['start']} payoff@{payoff} outro@{outro}")

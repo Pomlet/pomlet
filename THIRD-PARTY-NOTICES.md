@@ -138,10 +138,11 @@ keeps its upstream header.
 - Licence: MIT License (`website/site/vendor/octicons/LICENSE`).
 - Use: the home page inlines them as the install bar's copy and install-guide icons.
 
-## "Inspired" by Kevin MacLeod, the website's trailer score
+## "The Chase" by 1000 Handz, the website's trailer score
 
-- Copyright (c) Kevin MacLeod (incompetech.com).
-- Source: <https://incompetech.com/music/royalty-free/mp3-royaltyfree/Inspired.mp3>; an excerpt of 27.6 s
-  with fades, mixed into `media/trailer-full.webm` and `media/trailer-full.mp4` of the built site.
+- Copyright (c) 1000 Handz.
+- Source: <https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-synthwave-instrumentals/the-chase-4/>
+  (Free Music Archive); an edit of 27.7 s, cut at one bar line from its drop to its final bars, with fades, mixed
+  into `media/trailer-full.webm` and `media/trailer-full.mp4` of the built site.
 - Licence: Creative Commons Attribution 4.0, <https://creativecommons.org/licenses/by/4.0/>.
 - Use: the trailer's sound when a visitor turns it on; the site footer carries the credit.

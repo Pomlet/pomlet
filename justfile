@@ -245,16 +245,16 @@ cfnetwork-content-test:
     @python3 tests/cfnetwork/response-encoding.py
 
 # Render website/trailer into website/trailer/trailer.mp4 from the screen recordings in its assets/ (not tracked):
-# picture at 4K and downscaled, so camera moves and the pull-out stay sharp, scored with MUSIC from OFFSET seconds
-# (see THIRD-PARTY-NOTICES.md for the track and its credit).
+# picture at 4K and downscaled, so camera moves and the pull-out stay sharp, scored with the edit build.py cuts from
+# MUSIC, the downloaded "The Chase" (see THIRD-PARTY-NOTICES.md for the track and its credit).
 [group('website')]
 [script('bash')]
-landing-trailer music offset:
+landing-trailer music:
     set -euo pipefail
     cd website/trailer
     cp "$(nix build --no-link --print-out-paths nixpkgs#inter)/share/fonts/truetype/InterVariable.ttf" assets/Inter.ttf
     python3 -I build.py
-    nix shell nixpkgs#ffmpeg-headless nixpkgs#nodejs_22 nixpkgs#chromium --command bash -c 'PUPPETEER_EXECUTABLE_PATH=$(command -v chromium) HYPERFRAMES_TELEMETRY_DISABLED=1 HYPERFRAMES_SKIP_SKILLS=1 npx --yes hyperframes@0.10.10 render --fps 60 --resolution landscape-4k --video-frame-format png -o trailer-4k.mp4 && ffmpeg -v error -y -i trailer-4k.mp4 -ss {{offset}} -i "{{music}}" -map 0:v -map 1:a -af "afade=t=in:d=0.4,afade=t=out:st=26.2:d=1.4,loudnorm=I=-16:TP=-1.5" -ar 48000 -ac 2 -vf scale=1920:1080:flags=lanczos -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -shortest trailer.mp4'
+    nix shell nixpkgs#ffmpeg-headless nixpkgs#nodejs_22 nixpkgs#chromium --command bash -c 'PUPPETEER_EXECUTABLE_PATH=$(command -v chromium) HYPERFRAMES_TELEMETRY_DISABLED=1 HYPERFRAMES_SKIP_SKILLS=1 npx --yes hyperframes@0.10.10 render --fps 60 --resolution landscape-4k --video-frame-format png -o trailer-4k.mp4 && ffmpeg -v error -y -i trailer-4k.mp4 -i "{{music}}" -filter_complex "$(cat score.txt)" -map 0:v -map "[score]" -ar 48000 -ac 2 -vf scale=1920:1080:flags=lanczos -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -shortest trailer.mp4'
     rm trailer-4k.mp4
 
 # Encode the rendered trailer and the feature clip from a trailer project directory into the website's media,

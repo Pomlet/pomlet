@@ -79,3 +79,4 @@ cmake-build-*
 
 # Written by dist/build.sh for the locally packed source
 dist/gentoo/app-emulation/pomlet/Manifest
+/website/trailer/score.txt
