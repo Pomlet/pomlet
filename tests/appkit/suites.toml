@@ -59,10 +59,10 @@ panels = [
     "SavePanelLifecycle",
 ]
 events = [
-    "DefaultEventTimestamps", "EventCopying", "EventQueue", "EventWake", "IdleDispatchCadence",
-    "KeyboardAccessPreference", "KeyboardEventMetadata", "MainThreadTermination", "MainThreadWakeup", "ModalIdleSDK",
-    "ModalStopRace", "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines", "RunLoopDispatchTimers",
-    "RunLoopInputDeadline",
+    "CharactersByApplyingModifiers", "DefaultEventTimestamps", "EventCopying", "EventQueue", "EventWake",
+    "IdleDispatchCadence", "KeyboardAccessPreference", "KeyboardEventMetadata", "MainThreadTermination",
+    "MainThreadWakeup", "ModalIdleSDK", "ModalStopRace", "MouseEventMetadata", "PendingFlags", "RunLoopDeadlines",
+    "RunLoopDispatchTimers", "RunLoopInputDeadline",
 ]
 foundation = [
     "ArrayRangeRemoval", "DetachedConversion", "DirectoryContents", "FileCacheHint", "IndexSetManyRanges",
