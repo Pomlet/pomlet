@@ -38,7 +38,7 @@ mkdir -p /prefix/private/var/db
 
 #[derive(Args)]
 pub struct SetupArgs {
-    #[arg(long, default_value = "pomlet", hide = true)]
+    #[arg(long = "container-name", default_value = "pomlet", hide = true)]
     container: String,
     #[arg(long, default_value = IMAGE, hide = true)]
     image: String,
@@ -58,14 +58,18 @@ pub struct SetupArgs {
     /// Also install this .pkg or .dmg.
     #[arg(long, value_name = "PATH")]
     pkg: Option<PathBuf>,
-    /// Run the host's Darling instead of a container, with a prefix directory (default: ~/.local/share/pomlet/prefix).
-    #[arg(long)]
+    /// Run the host's Darling, with a prefix directory (default: ~/.local/share/pomlet/prefix). This
+    /// is the default where Darling is installed.
+    #[arg(long, conflicts_with = "use_container")]
     host: bool,
+    /// Run Darling in a Podman container, even where it is installed on the host.
+    #[arg(long = "container")]
+    use_container: bool,
     /// The host Darling prefix.
-    #[arg(long, requires = "host")]
+    #[arg(long, conflicts_with = "use_container")]
     prefix: Option<PathBuf>,
     /// The host's `darling` program (default: from PATH).
-    #[arg(long, requires = "host")]
+    #[arg(long, conflicts_with = "use_container")]
     darling: Option<PathBuf>,
 }
 
@@ -94,24 +98,15 @@ fn ensure_image(image: &str, remote: &str) -> Result<()> {
 }
 
 fn setup_keychain(session: &Session) {
-    // Launches keep the managed keychain unlocked once this marker exists.
-    let result = (|| -> Result<bool> {
-        Ok(keychain::ensure(session, &session.profile.runtime.environment, session.user_bootstrap_uid()?)?.managed)
-    })();
-    match result {
-        Ok(true) => {
-            let _ = fs::create_dir_all(paths::state());
-            let _ = fs::write(paths::state().join("keychain.enabled"), "");
-        }
-        Ok(false) => {}
-        Err(error) => eprintln!("pomlet: keychain setup failed ({error:#}); applications will not keep their sign-in"),
+    let result = session.user_bootstrap_uid().and_then(|bootstrap| keychain::ensure(session, &session.profile.runtime.environment, bootstrap));
+    if let Err(error) = result {
+        eprintln!("pomlet: keychain setup failed ({error:#}); applications will not keep their sign-in");
     }
 }
 
 pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
     let package = args.pkg.as_deref().map(Path::canonicalize).transpose()?;
-    // The pomlet-darling packages install Darling without Podman, so setup uses the host's Darling then.
-    let host = args.host || (!session::command_exists("podman") && session::command_exists("darling"));
+    let host = uses_host(args);
     // An existing profile keeps its other settings and only changes its runtime.
     let mut profile = Profile::load(profile_path).unwrap_or_else(|_| Profile::new("", None, None));
     let prefix = if host { Some(setup_host(args, profile.runtime.mode)?) } else { setup_container(args).map(|()| None)? };
@@ -125,7 +120,10 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
     }
     profile.runtime.prefix = prefix;
     profile.runtime.darling = if host { args.darling.as_deref().map(absolute).transpose()? } else { None };
-    profile.save(profile_path)?;
+    // The default host profile needs no file.
+    if profile_path.exists() || serde_json::to_value(&profile)? != serde_json::to_value(Profile::default_host())? {
+        profile.save(profile_path)?;
+    }
 
     let session = Session::load(profile_path)?;
     setup_keychain(&session);
@@ -139,22 +137,10 @@ pub fn setup(profile_path: &Path, args: &SetupArgs) -> Result<ExitCode> {
     }
 }
 
-/// Sets up the host's Darling with the default prefix where no profile exists yet, so that a host
-/// with Darling installed from a package needs no `pomlet setup`.
-pub fn ensure_default_host(profile_path: &Path) -> Result<()> {
-    if profile_path.exists() || !session::command_exists("darling") {
-        return Ok(());
-    }
-
-    let args = SetupArgs { host: true, ..SetupArgs::defaults() };
-    let prefix = setup_host(&args, HostMode::Auto)?;
-    Profile::new("", Some(prefix.clone()), None).save(profile_path)?;
-
-    let session = Session::load(profile_path)?;
-    setup_keychain(&session);
-    desktop::sync(&prefix)?;
-    eprintln!("pomlet: created the Darling prefix {}", prefix.display());
-    Ok(())
+/// Whether setup uses the host's Darling: wherever it is installed or named, unless the container
+/// is asked for.
+fn uses_host(args: &SetupArgs) -> bool {
+    !args.use_container && (args.host || args.prefix.is_some() || args.darling.is_some() || session::command_exists("darling"))
 }
 
 /// Creates or checks the host Darling prefix, and returns it.
@@ -419,7 +405,7 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
         }
         Runtime::Host(host) => {
             let ready = host.prefix.is_dir();
-            check(&format!("Darling prefix {}", host.prefix.display()), ready, "run `pomlet setup --host`");
+            check(&format!("Darling prefix {}", host.prefix.display()), ready, "install an application with `pomlet install PACKAGE`");
             (None, ready)
         }
     };
@@ -497,6 +483,27 @@ mod tests {
         assert_eq!(paths::profile(), profile_path);
         let session = Session::load(&paths::profile()).unwrap();
         assert!(matches!(session.runtime, Runtime::Host(host) if host.prefix == Path::new("/elsewhere/prefix")));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    fn parsed(arguments: &[&str]) -> SetupArgs {
+        #[derive(Parser)]
+        struct Setup {
+            #[command(flatten)]
+            args: SetupArgs,
+        }
+        Setup::parse_from(std::iter::once("setup").chain(arguments.iter().copied())).args
+    }
+
+    #[test]
+    fn setup_takes_the_hosts_darling_over_podman() {
+        let root = env::temp_dir().join(format!("pomlet-setup-runtime-{}", std::process::id()));
+        let mut environment = Environment::new(&root, &[]);
+        environment.with_commands(&root.join("bin"), &["podman", "darling"]);
+
+        assert!(uses_host(&parsed(&[])), "podman and darling both installed: the host");
+        assert!(!uses_host(&parsed(&["--container"])), "--container asks for the container");
+        drop(environment);
         fs::remove_dir_all(&root).unwrap();
     }
 

@@ -102,9 +102,7 @@ fn main() -> ExitCode {
         Command::Open { app, notify: true, .. } => Some(app.clone().unwrap_or_else(|| "the application".into())),
         _ => None,
     };
-    let needs_runtime = matches!(cli.command, Command::Open { .. } | Command::List | Command::Status | Command::Install { .. });
-    let ready = if needs_runtime { setup::ensure_default_host(&profile) } else { Ok(()) };
-    let result = ready.and_then(|()| match cli.command {
+    let result = match cli.command {
         Command::Open { app, item, .. } => session::open(&profile, app.as_deref(), item.as_deref().map(Opened::parse).as_ref()),
         Command::Stop { app } => session::stop(&profile, app.as_deref()),
         Command::List => session::list(&profile),
@@ -114,7 +112,7 @@ fn main() -> ExitCode {
         Command::Install { package, notify } => install::install(&profile, &package, notify),
         Command::Desktop { remove } => desktop::command(&profile, remove),
         Command::Uninstall { yes, purge } => setup::uninstall(&profile, yes, purge),
-    });
+    };
     match result {
         Ok(code) => code,
         Err(error) => {

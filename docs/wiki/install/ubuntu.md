@@ -22,7 +22,7 @@ sudo apt install pomlet pomlet-darling
 
 ## First start
 
-The first `pomlet` command that needs Darling, such as `pomlet install`, creates your prefix in
+Your first `pomlet install` creates your prefix in
 `~/.local/share/pomlet/prefix`. Pomlet runs the Darling of the `pomlet-darling` package, whose macOS system stays
 read-only; your applications, their settings and everything else you change live in the prefix.
 

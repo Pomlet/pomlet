@@ -23,7 +23,7 @@ The package installs the `pomlet` command together with Darling.
 
 ## First start
 
-The first `pomlet` command that needs Darling, such as `pomlet install`, creates your prefix in
+Your first `pomlet install` creates your prefix in
 `~/.local/share/pomlet/prefix`. Pomlet runs the packaged Darling, whose macOS system stays read-only; your
 applications, their settings and everything else you change live in the prefix.
 

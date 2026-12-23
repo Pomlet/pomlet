@@ -322,6 +322,9 @@ pub fn command(profile: &Path, remove_entries: bool) -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     }
     let session = Session::load(profile)?;
+    if session.nothing_installed() {
+        bail!("{}", session::NOTHING_INSTALLED);
+    }
     let names = sync(&session.prefix().context("the container is missing; run `pomlet setup`")?)?;
     println!("pomlet: desktop entries for {}", if names.is_empty() { "no applications".into() } else { names.join(", ") });
     Ok(ExitCode::SUCCESS)

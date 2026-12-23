@@ -11,7 +11,7 @@ use notify_rust::{Notification, NotificationHandle, Timeout};
 use crate::apps;
 use crate::container::{self, Runtime};
 use crate::desktop;
-use crate::session::Session;
+use crate::session::{self, Session};
 use crate::setup;
 
 const STAGING: &str = "/private/tmp/pomlet-install";
@@ -101,12 +101,25 @@ fn install_image(container: &Runtime, image: &str) -> Result<()> {
 }
 
 fn run(profile: &Path, package: &Path) -> Result<Vec<String>> {
-    if !profile.exists() {
+    // Without a profile, a host with Darling installed takes the default one, and Darling's first run
+    // below creates the prefix. Other hosts get the container runtime set up.
+    if !profile.exists() && !session::command_exists("darling") {
         let _ = setup::setup(profile, &setup::SetupArgs::defaults())?;
     }
     let session = Session::load(profile)?;
+    let created = match &session.runtime {
+        Runtime::Host(host) if !host.prefix.exists() => Some(host.prefix.clone()),
+        _ => None,
+    };
+    // Darling creates the prefix itself, but not the directories above it.
+    if let Some(parent) = created.as_deref().and_then(Path::parent) {
+        fs::create_dir_all(parent)?;
+    }
     session.runtime.start()?;
     let prefix = session.prefix()?;
+    if let Some(created) = created {
+        eprintln!("pomlet: created the Darling prefix {}", created.display());
+    }
     let before = installed_versions(&prefix);
     let extension = package.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     let installed = match extension.as_str() {

@@ -1,4 +1,5 @@
-//! The launcher profile, `~/.config/pomlet/profile.json`.
+//! The launcher profile, `~/.config/pomlet/profile.json`. A host with Darling installed needs none
+//! unless it departs from the defaults.
 //!
 //! Development settings that the diagnostics in `tools/app-session` use (a pinned executable, a
 //! test document, nested displays and workspace placement) are kept but ignored here.
@@ -9,6 +10,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
+
+use crate::{paths, session};
 
 #[derive(Serialize, Deserialize)]
 pub struct Profile {
@@ -93,7 +96,18 @@ impl Profile {
         }
     }
 
+    /// The profile of a host with Darling installed, which needs no file: the host's Darling with
+    /// Pomlet's prefix, rootless where the host allows it.
+    pub fn default_host() -> Profile {
+        Profile::new("", Some(paths::data().join("pomlet/prefix")), None)
+    }
+
+    /// The profile at PATH; without that file, the default host profile where Darling is installed.
     pub fn load(path: &Path) -> Result<Profile> {
+        if !path.exists() && session::command_exists("darling") {
+            return Ok(Profile::default_host());
+        }
+
         let text = fs::read_to_string(path)
             .with_context(|| format!("cannot read the profile {}; run `pomlet setup`", path.display()))?;
         let profile: Profile =
@@ -117,4 +131,26 @@ pub fn valid_variable(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+#[cfg(test)]
+mod tests {
+    use std::env;
+
+    use super::*;
+
+    #[test]
+    fn a_host_with_darling_needs_no_profile_file() {
+        let root = env::temp_dir().join(format!("pomlet-profile-test-{}", std::process::id()));
+        let mut environment = paths::tests::Environment::new(&root, &[]);
+        environment.with_commands(&root.join("bin"), &["darling"]);
+
+        let profile = Profile::load(&root.join("missing/profile.json")).unwrap();
+        assert_eq!(profile.runtime.prefix, Some(root.join(".local/share/pomlet/prefix")));
+        assert!(profile.runtime.container.is_empty() && profile.runtime.darling.is_none());
+        assert_eq!(profile.runtime.mode, HostMode::Auto);
+        assert!(!root.join("missing").exists());
+        drop(environment);
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

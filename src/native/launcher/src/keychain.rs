@@ -34,10 +34,6 @@ struct Status {
     default_available: bool,
 }
 
-pub struct Outcome {
-    pub managed: bool,
-}
-
 fn identity(container: &str) -> String {
     let digest = Sha256::digest(format!("{container}\0{PREFIX}"));
     digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>()[..20].to_owned()
@@ -91,9 +87,26 @@ fn secret_action(session: &Session, environment: &BTreeMap<String, String>, acti
     Ok(())
 }
 
+fn state() -> PathBuf {
+    paths::state().join("keychain")
+}
+
+/// Before a launch: creates or unlocks the managed keychain. Failing to unlock one that exists stops
+/// the launch; failing to create one only costs applications their sign-in.
+pub fn prepare(session: &Session, environment: &BTreeMap<String, String>, bootstrap: Option<u32>) -> Result<()> {
+    let provisioned = state().join(format!("{}.unlock", identity(&session.keychain_name()))).exists();
+    match ensure(session, environment, bootstrap) {
+        Err(error) if !provisioned => {
+            eprintln!("pomlet: keychain setup failed ({error:#}); applications will not keep their sign-in");
+            Ok(())
+        }
+        result => result,
+    }
+}
+
 /// Leaves an existing default keychain alone and manages only one provisioned here.
-pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstrap: Option<u32>) -> Result<Outcome> {
-    let state: PathBuf = paths::state().join("keychain");
+pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstrap: Option<u32>) -> Result<()> {
+    let state = state();
     fs::DirBuilder::new().recursive(true).mode(0o700).create(&state)?;
     let metadata = fs::symlink_metadata(&state)?;
     if !metadata.is_dir() || metadata.uid() != rustix::process::getuid().as_raw() || metadata.mode() & 0o7777 != 0o700 {
@@ -113,7 +126,7 @@ pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstr
     let current = invoke(session, environment, "status", None, bootstrap)?;
     if current.status == 0 && current.default_available {
         if !current.managed || !secret.exists() {
-            return Ok(Outcome { managed: false });
+            return Ok(());
         }
     } else if current.status == NO_DEFAULT && current.managed_exists && secret.exists() {
         // The prefix lost its default keychain setting; unlocking with the secret makes the managed keychain the
@@ -133,5 +146,5 @@ pub fn ensure(session: &Session, environment: &BTreeMap<String, String>, bootstr
         bail!("cannot query the default keychain (status {})", current.status);
     }
     secret_action(session, environment, "unlock", &secret, bootstrap)?;
-    Ok(Outcome { managed: true })
+    Ok(())
 }

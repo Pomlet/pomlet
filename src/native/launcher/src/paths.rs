@@ -153,6 +153,22 @@ pub mod tests {
             }
             Environment { saved, _lock: lock }
         }
+
+        /// Puts empty executables named NAMES in DIRECTORY ahead of PATH, until drop.
+        pub fn with_commands(&mut self, directory: &Path, names: &[&str]) {
+            use std::os::unix::fs::PermissionsExt;
+
+            fs::create_dir_all(directory).unwrap();
+            for name in names {
+                let path = directory.join(name);
+                fs::write(&path, "").unwrap();
+                fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            let path = env::var_os("PATH");
+            let rest = path.as_deref().map(env::split_paths).into_iter().flatten();
+            env::set_var("PATH", env::join_paths(std::iter::once(directory.to_owned()).chain(rest)).unwrap());
+            self.saved.push(("PATH", path));
+        }
     }
 
     impl Drop for Environment {

@@ -30,6 +30,8 @@ use crate::profile::Profile;
 /// Only loader messages go here; application output may contain account data.
 const LAUNCH_ERRORS: &str = "/private/tmp/pomlet-launch.log";
 
+pub const NOTHING_INSTALLED: &str = "nothing is installed; install an application with `pomlet install PACKAGE`";
+
 pub struct Session {
     pub profile: Profile,
     pub runtime: Runtime,
@@ -62,6 +64,12 @@ impl Session {
 
     pub fn prefix(&self) -> Result<PathBuf> {
         self.runtime.prefix()
+    }
+
+    /// Whether the host's prefix does not exist yet. Only `pomlet install` creates it; other
+    /// commands report that nothing is installed rather than start Darling and create it.
+    pub fn nothing_installed(&self) -> bool {
+        matches!(&self.runtime, Runtime::Host(host) if !host.prefix.exists())
     }
 
     /// The application process in this runtime, found by its executable path in argv[0].
@@ -135,9 +143,7 @@ impl Session {
         arguments.push(bundle.executable_path());
         arguments.extend(document.map(str::to_owned));
 
-        if paths::state().join("keychain.enabled").is_file() {
-            keychain::ensure(self, environment, bootstrap)?;
-        }
+        keychain::prepare(self, environment, bootstrap)?;
         let mut process = self
             .runtime
             .darling(&arguments)
@@ -320,6 +326,9 @@ fn choose(session: &Session, app: Option<&str>, target: Option<&Opened>) -> Resu
 
 pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Result<ExitCode> {
     let session = Session::load(profile)?;
+    if session.nothing_installed() {
+        bail!("{NOTHING_INSTALLED}");
+    }
     let lock = launch_lock()?;
     if let Runtime::Host(host) = &session.runtime {
         if host.server_outdated() {
@@ -414,6 +423,10 @@ fn launch_lock() -> Result<fs::File> {
 
 pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
     let session = Session::load(profile)?;
+    if session.nothing_installed() {
+        println!("pomlet: no application is running");
+        return Ok(ExitCode::SUCCESS);
+    }
     let prefix = session.prefix()?;
     let bundles = match app {
         Some(app) => vec![apps::find(&prefix, app)?],
@@ -438,6 +451,11 @@ pub fn stop(profile: &Path, app: Option<&str>) -> Result<ExitCode> {
 
 pub fn list(profile: &Path) -> Result<ExitCode> {
     let session = Session::load(profile)?;
+    if session.nothing_installed() {
+        eprintln!("pomlet: {NOTHING_INSTALLED}");
+        println!("[]");
+        return Ok(ExitCode::SUCCESS);
+    }
     let applications: Vec<_> = apps::installed(&session.prefix()?)
         .iter()
         .map(|bundle| {
