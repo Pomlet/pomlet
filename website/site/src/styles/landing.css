@@ -1,10 +1,20 @@
 /* The home page: trailer, install bar and sections below the headline. */
-.hero {
+/* Doubled class to outrank Starlight's scoped two-column hero. */
+.hero.hero {
+	grid-template-columns: 100%;
+	gap: 0;
 	padding-block: 3rem 0;
 	text-align: center;
 }
 
+.hero .copy {
+	align-items: center;
+	max-width: none;
+	width: 100%;
+}
+
 .hero h1 {
+	max-width: none;
 	font-size: clamp(2.5rem, 7vw, 4.75rem);
 	font-weight: 900;
 	line-height: 1.05;
@@ -19,8 +29,10 @@
 	--on-accent: #4b2800;
 	--mono: var(--sl-font-mono);
 	max-width: 68rem;
-	margin-inline: auto;
+	margin: 3rem auto 0;
+	font: 1.0625rem/1.6 var(--sl-font);
 }
+
 
 .landing video {
 	display: block;
@@ -35,16 +47,16 @@
 	margin: 0;
 }
 
-.trailer video {
+.landing .trailer video {
 	border: 1px solid var(--rule);
 	box-shadow: 0 0 120px color-mix(in srgb, var(--accent) 14%, transparent), 0 24px 60px rgb(0 0 0 / 0.4);
 }
 
-.trailer:not(.playing) video {
+.landing .trailer:not(.playing) video {
 	cursor: pointer;
 }
 
-.sound {
+.landing .sound {
 	position: absolute;
 	right: 1rem;
 	bottom: 1rem;
@@ -60,11 +72,11 @@
 	cursor: pointer;
 }
 
-.sound:hover {
+.landing .sound:hover {
 	border-color: var(--muted);
 }
 
-.sound svg {
+.landing .sound svg {
 	width: 1.25rem;
 	height: 1.25rem;
 	fill: currentColor;
@@ -74,13 +86,13 @@
 	stroke-linejoin: round;
 }
 
-.playing .sound {
+.landing .playing .sound {
 	display: none;
 }
 
 .landing .get {
 	max-width: 56rem;
-	margin: 2.5rem auto 0;
+	margin: 2.5rem auto 3rem;
 }
 
 /* Above the falling snow, which still settles on their top edges. */
@@ -126,7 +138,7 @@
 	overflow-wrap: anywhere;
 }
 
-.copy {
+.landing .copy {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
@@ -141,16 +153,16 @@
 	cursor: pointer;
 }
 
-.copy:hover {
+.landing .copy:hover {
 	background: color-mix(in srgb, var(--accent) 85%, white);
 }
 
-.copy .icon-check,
-.copy.copied .icon-copy {
+.landing .copy .icon-check,
+.landing .copy.copied .icon-copy {
 	display: none;
 }
 
-.copy.copied .icon-check {
+.landing .copy.copied .icon-check {
 	display: block;
 }
 
@@ -160,7 +172,7 @@
 	fill: currentColor;
 }
 
-.guide {
+.landing .guide {
 	display: grid;
 	place-items: center;
 	width: 2.5rem;
@@ -171,20 +183,26 @@
 	color: var(--muted);
 }
 
-.guide:hover {
+.landing .guide:hover {
 	border-color: var(--muted);
 	color: var(--sl-color-white);
 }
 
 .install-bar select:focus-visible,
-.copy:focus-visible,
-.guide:focus-visible {
+.landing .copy:focus-visible,
+.landing .guide:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 
-.landing section {
-	padding: 4rem 0 0;
+.landing .tested,
+.landing .integration,
+.landing .faq {
+	padding: 4rem 0;
+}
+
+.landing .features {
+	padding: 2rem 0;
 }
 
 .landing h2 {
@@ -196,25 +214,25 @@
 
 .landing section > p,
 .landing dd,
-.features p,
-.faq details p {
+.landing .features p,
+.landing .faq details p {
 	color: var(--muted);
 }
 
-.integration dl {
+.landing .integration dl {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
 	gap: 2rem 2.5rem;
 	margin: 0;
 }
 
-.integration dt {
+.landing .integration dt {
 	margin-bottom: 0.35rem;
 	font-weight: 700;
 	color: var(--sl-color-white);
 }
 
-.integration dd {
+.landing .integration dd {
 	margin: 0;
 }
 
@@ -260,48 +278,49 @@
 	color: var(--muted);
 }
 
-.features article {
+.landing .features article {
 	display: grid;
 	grid-template-columns: 3fr 2fr;
 	align-items: center;
 	gap: 3.5rem;
+	padding: 3.5rem 0;
 }
 
-.features video {
+.landing .features video {
 	border: 1px solid var(--rule);
 }
 
-.features p {
+.landing .features p {
 	margin: 0;
 }
 
-.faq details {
+.landing .faq details {
 	max-width: 48rem;
 	border-bottom: 1px solid var(--rule);
 }
 
-.faq summary {
+.landing .faq summary {
 	padding: 1rem 0;
 	font-weight: 600;
 	color: var(--sl-color-white);
 	cursor: pointer;
 }
 
-.faq summary::marker {
+.landing .faq summary::marker {
 	color: var(--accent);
 }
 
-.faq details p {
+.landing .faq details p {
 	margin: 0 0 1.25rem;
 }
 
-.credits {
-	padding: 4rem 0 1rem;
+.landing .credits {
+	padding: 2rem 0 3rem;
 	font-size: 0.875rem;
 	color: var(--muted);
 }
 
-.credits p {
+.landing .credits p {
 	margin: 0.25rem 0;
 }
 
@@ -320,8 +339,11 @@
 }
 
 @media (max-width: 52rem) {
-	.integration dl,
-	.features article {
+	.landing .integration dl {
+		grid-template-columns: 1fr;
+	}
+
+	.landing .features article {
 		grid-template-columns: 1fr;
 		gap: 1.5rem;
 	}
