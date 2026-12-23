@@ -29,7 +29,6 @@
   var FLAKE_PUSH = 2200;
   var FLAKE_SPEED = 200;
   var BALL_REACH = 14;
-  var BALL_PUSH = 0.3;
   var BALL_SPEED = 1.2;
   var SIDE_MARGIN = 40;
   // Share of the view height the simulated air reaches beyond the top and bottom edges.
@@ -78,7 +77,7 @@
 
   var hand = {
     clientX: 0, clientY: 0,
-    x: 0, y: 0, lastX: 0, lastY: 0,
+    x: 0, y: 0, sweptX: 0, sweptY: 0,
     vx: 0, vy: 0,
     inside: false, touch: false, solid: false,
     quietUntil: 0
@@ -937,58 +936,100 @@
     document.head.appendChild(loader);
   }
 
-  // The pointer body follows the pointer exactly. Its velocity is set to the move it is about to make, so the
-  // contact solver hands its momentum to the balls it meets.
-  // The pointer nudges the balls it comes near. The push fades smoothly with distance and cannot raise a
-  // ball's speed past a small limit, so a fast swipe nudges a ball rather than flinging it, and rolling
-  // friction then slows it again. Bigger balls and snowmen weigh more and move less.
-  function pushBalls(x, y) {
+  // Where the pointer, moving from (x0, y0) to (x1, y1), first comes within reach of a ball part: the share of the
+  // move done by then and the contact point, or null if it never does. Sweeping the whole move, rather than looking
+  // only at where the pointer ends up, keeps a fast pointer from skipping past a ball or landing inside it.
+  function sweep(part, x0, y0, x1, y1, reach) {
+    var dx = x1 - x0;
+    var dy = y1 - y0;
+    var fx = x0 - part.position.x;
+    var fy = y0 - part.position.y;
+    var range = part.circleRadius + reach;
+    var a = dx * dx + dy * dy;
+    var b = fx * dx + fy * dy;
+    var c = fx * fx + fy * fy - range * range;
+    if (c <= 0) return { at: 0, x: x0, y: y0 };
+
+    var root = b * b - a * c;
+    if (a === 0 || b >= 0 || root < 0) return null;
+
+    var at = (-b - Math.sqrt(root)) / a;
+    if (at > 1) return null;
+    return { at: at, x: x0 + dx * at, y: y0 + dy * at };
+  }
+
+  // A moving pointer that meets a ball hands it the part of its velocity that points into the ball, so the ball
+  // rolls on ahead of the pointer in the direction it moves. Balls roll along ledges, so only the sideways part
+  // counts, and bigger balls and snowmen weigh more and move less. A pointer that rests or moves away from a ball
+  // never pushes it, so a pointer that overtakes or stops inside a ball cannot send it back the way it came.
+  function pushBalls(x0, y0, x1, y1) {
     if (!hand.solid || push <= 0) return;
     var reach = (hand.touch ? TOUCH_RADIUS : MOUSE_RADIUS) + BALL_REACH;
+    var moveX = x1 - x0;
+    var moveY = y1 - y0;
+    var moved = Math.hypot(moveX, moveY);
+    if (moved < 0.3) return;
 
     roots.forEach(function (root) {
       if (root.lift) return;
 
-      var nearest = null;
-      var gap = Infinity;
+      var first = null;
+      var touched = null;
       var size = 0;
       partsOf(root).forEach(function (part) {
-        var away = Math.hypot(part.position.x - x, part.position.y - y) - part.circleRadius;
-        if (away < gap) {
-          gap = away;
-          nearest = part;
+        var contact = sweep(part, x0, y0, x1, y1, reach);
+        if (contact && (!first || contact.at < first.at)) {
+          first = contact;
+          touched = part;
         }
         size += sizeOf(part) * sizeOf(part);
       });
-      if (gap >= reach) return;
+      if (!first) return;
 
-      // A moving pointer pushes only the way it moves, so passing over a ball never pulls it back; a resting one
-      // pushes away from itself. A heavy ball gathers speed slowly but can keep up with the pointer behind it.
-      var side = Math.sign(nearest.position.x - x) || 1;
-      var direction = Math.abs(hand.vx) > 0.3 ? Math.sign(hand.vx) : side;
-      if (direction !== side) return;
+      // From the contact point into the ball; from inside the ball, along the move.
+      var nx = touched.position.x - first.x;
+      var ny = touched.position.y - first.y;
+      var apart = Math.hypot(nx, ny);
+      if (apart < touched.circleRadius) {
+        nx = moveX;
+        ny = moveY;
+        apart = moved;
+      }
+      var into = (moveX * nx + moveY * ny) / apart;
+      if (into <= 0) return;
 
-      var closeness = 1 - Math.max(0, gap) / reach;
       var heft = Math.sqrt(size) / SEED_RADIUS;
-      var limit = BALL_SPEED * push * Math.max(1 / heft, Math.min(1, Math.abs(hand.vx) * 1.2 / BALL_SPEED));
-      var speed = root.velocity.x * direction;
-      nearest.handTick = tick;
-      if (speed >= limit) return;
+      var speed = into * (nx / apart) * push / heft;
+      touched.handTick = tick;
+      if (Math.abs(speed) <= Math.abs(root.velocity.x) && Math.sign(speed) === Math.sign(root.velocity.x)) return;
 
-      speed = Math.min(limit, speed + BALL_PUSH * push * closeness * closeness * (3 - 2 * closeness) / heft);
-      Matter.Body.setVelocity(root, { x: speed * direction, y: root.velocity.y });
+      Matter.Body.setVelocity(root, { x: speed, y: root.velocity.y });
     });
   }
-
 
   function physics(milliseconds) {
     backlog = Math.min(backlog + milliseconds, STEP * 3);
     var steps = Math.floor(backlog / STEP);
     backlog -= steps * STEP;
 
+    // The pointer's path since the last step is split across this frame's steps. A frame too short for a step
+    // leaves its path to the next one, so no part of a fast move skips the balls.
+    if (!hand.solid) {
+      hand.sweptX = hand.x;
+      hand.sweptY = hand.y;
+    }
+    var fromX = hand.sweptX;
+    var fromY = hand.sweptY;
+    if (steps) {
+      hand.sweptX = hand.x;
+      hand.sweptY = hand.y;
+    }
+
     for (var s = 0; s < steps; s++) {
+      var from = s / steps;
       var to = (s + 1) / steps;
-      pushBalls(hand.lastX + (hand.x - hand.lastX) * to, hand.lastY + (hand.y - hand.lastY) * to);
+      pushBalls(fromX + (hand.x - fromX) * from, fromY + (hand.y - fromY) * from,
+        fromX + (hand.x - fromX) * to, fromY + (hand.y - fromY) * to);
 
       tick++;
       roots.forEach(function (root) {
@@ -1089,8 +1130,6 @@
     hand.solid = hand.inside && (hand.touch || now > hand.quietUntil);
     hand.vx = (x - hand.x) * STEP / Math.max(1, milliseconds);
     hand.vy = (y - hand.y) * STEP / Math.max(1, milliseconds);
-    hand.lastX = hand.x;
-    hand.lastY = hand.y;
     hand.x = x;
     hand.y = y;
 
@@ -1123,8 +1162,8 @@
     hand.clientY = clientY;
     hand.touch = touch;
     if (!hand.inside) {
-      hand.x = hand.lastX = clientX + window.scrollX;
-      hand.y = hand.lastY = clientY + window.scrollY;
+      hand.x = hand.sweptX = clientX + window.scrollX;
+      hand.y = hand.sweptY = clientY + window.scrollY;
     }
     hand.inside = true;
     hand.quietUntil = 0;
