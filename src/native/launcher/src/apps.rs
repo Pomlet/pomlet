@@ -189,8 +189,9 @@ fn document_types(info: &Dictionary) -> (BTreeMap<String, Rank>, BTreeMap<String
 }
 
 /// An icon named in Info.plist: a file in Resources, with the .icns extension when it has none.
+/// Names that would reach outside Resources (absolute paths, `..`) name no icon.
 fn icon_file(resources: &Path, name: &str) -> Option<PathBuf> {
-    if name.is_empty() || name.contains("..") {
+    if name.is_empty() || name.contains("..") || Path::new(name).is_absolute() {
         return None;
     }
 
@@ -416,6 +417,21 @@ mod tests {
         ];
         pairs.extend(icon.map(|icon| ("UTTypeIconFile", text(icon))));
         dictionary(&pairs)
+    }
+
+    #[test]
+    fn icons_outside_the_resources_are_ignored() {
+        let resources = std::env::temp_dir().join(format!("pomlet-icon-file-{}", std::process::id()));
+        fs::create_dir_all(&resources).unwrap();
+        fs::write(resources.join("App.icns"), b"").unwrap();
+        let outside = resources.with_extension("icns");
+        fs::write(&outside, b"").unwrap();
+
+        assert_eq!(icon_file(&resources, "App"), Some(resources.join("App.icns")));
+        assert_eq!(icon_file(&resources, outside.to_str().unwrap()), None);
+        assert_eq!(icon_file(&resources, "../pomlet-icon-file.icns"), None);
+        fs::remove_dir_all(&resources).unwrap();
+        fs::remove_file(&outside).unwrap();
     }
 
     #[test]
