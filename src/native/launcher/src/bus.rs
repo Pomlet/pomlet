@@ -1,10 +1,10 @@
 //! Relays Darling programs to the desktop's session bus.
 //!
-//! Darling maps this user to root in its user namespace, so the host libdbus that Darling programs
-//! use claims uid 0 when it authenticates with EXTERNAL, and the desktop's bus, which sees this
-//! user's uid on the socket, rejects it. The relay claims this user's uid instead, declines file
-//! descriptor passing, which it does not carry, and then copies the bytes both ways. Only programs
-//! that reach its socket, in a directory private to this user, connect through it.
+//! In the rootless mode Darling maps this user to root in its user namespace, so the host libdbus
+//! that Darling programs use claims uid 0 when it authenticates with EXTERNAL, and the desktop's bus,
+//! which sees this user's uid on the socket, rejects it. The relay claims this user's uid instead,
+//! declines file descriptor passing, which it does not carry, and then copies the bytes both ways.
+//! Only programs that reach its socket, in a directory private to this user, connect through it.
 
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::Shutdown;

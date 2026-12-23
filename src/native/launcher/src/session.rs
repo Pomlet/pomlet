@@ -46,7 +46,7 @@ impl Session {
     pub fn load(path: &Path) -> Result<Session> {
         let profile = Profile::load(path)?;
         let runtime = match &profile.runtime.prefix {
-            Some(prefix) => Runtime::Host(Host { darling: host_darling(&profile), prefix: prefix.clone() }),
+            Some(prefix) => Runtime::Host(Host { darling: host_darling(&profile), prefix: prefix.clone(), mode: profile.runtime.mode }),
             None => Runtime::Container(Container { name: profile.runtime.container.clone() }),
         };
         Ok(Session { profile, runtime })

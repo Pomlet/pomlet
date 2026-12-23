@@ -32,6 +32,9 @@ pub struct Runtime {
     /// The host's `darling` program; by default the one on PATH.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub darling: Option<PathBuf>,
+    /// How the host's Darling runs the prefix.
+    #[serde(default, skip_serializing_if = "is_auto")]
+    pub mode: HostMode,
     /// The path a host prefix had before it moved; its keychain state stays keyed to that path.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keychain_path: Option<PathBuf>,
@@ -39,6 +42,22 @@ pub struct Runtime {
     pub environment: BTreeMap<String, String>,
     #[serde(flatten)]
     pub other: serde_json::Map<String, serde_json::Value>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HostMode {
+    /// Rootless where this host allows user namespaces, otherwise non-root.
+    #[default]
+    Auto,
+    /// In a user namespace of this user's.
+    Rootless,
+    /// Without namespaces.
+    NonRoot,
+}
+
+fn is_auto(mode: &HostMode) -> bool {
+    *mode == HostMode::Auto
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -67,7 +86,7 @@ impl Profile {
     /// A profile for the container CONTAINER, or for the host's Darling with the prefix PREFIX.
     pub fn new(container: &str, prefix: Option<PathBuf>, darling: Option<PathBuf>) -> Profile {
         Profile {
-            runtime: Runtime { container: container.into(), prefix, darling, keychain_path: None, environment: BTreeMap::new(), other: Default::default() },
+            runtime: Runtime { container: container.into(), prefix, darling, mode: HostMode::Auto, keychain_path: None, environment: BTreeMap::new(), other: Default::default() },
             applications: Applications { user_bootstrap: true, other: Default::default() },
             native: Native::default(),
             other: Default::default(),
