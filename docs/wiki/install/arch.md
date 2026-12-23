@@ -9,8 +9,8 @@ These instructions are for the first release, which isn't published yet.
 ## Requirements
 
 - An x86_64 PC. Pomlet doesn't run on ARM.
-- A Linux kernel that lets unprivileged users create user namespaces. Most distributions allow this by default; see
-  [Troubleshooting](/wiki/troubleshooting/#user-namespaces) if yours doesn't.
+- Unprivileged user namespaces, which most distributions allow by default. Without them Pomlet still runs, with less
+  isolation; see [Troubleshooting](/wiki/troubleshooting/#user-namespaces).
 - A Wayland or X11 desktop session.
 
 ## Install

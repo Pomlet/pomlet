@@ -17,6 +17,9 @@ Tested applications (x86_64):
 
 ## Install
 
+Pomlet isn't released yet: these commands work from the first release on. Until then, build it
+from source as described under [Development](#development).
+
 On Ubuntu 24.04, Fedora 41 or Arch Linux:
 
 ```nu
