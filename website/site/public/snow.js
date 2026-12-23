@@ -25,9 +25,9 @@
   var TOUCH_RADIUS = 20;
   // The pointer only nudges snow. --snow-push on :root scales all of it; 0 turns pushing off.
   var PUSH = 1;
-  var FLAKE_REACH = 40;
-  var FLAKE_PUSH = 500;
-  var FLAKE_SPEED = 45;
+  var FLAKE_REACH = 80;
+  var FLAKE_PUSH = 2200;
+  var FLAKE_SPEED = 200;
   var BALL_REACH = 14;
   var BALL_PUSH = 0.3;
   var BALL_SPEED = 1.2;
@@ -505,8 +505,8 @@
     });
   }
 
-  // The pointer stirs the air a little: nearby flakes drift away from it, more so the closer they are, up to
-  // a small speed that the air then takes away again.
+  // The pointer blows nearby flakes away from it, more so the closer they are, up to a speed that the air then
+  // takes away again, so they scatter and drift back into falling.
   function breathe(flake, reach, seconds) {
     var dx = flake.x - hand.x;
     var dy = flake.y - hand.y;
