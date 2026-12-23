@@ -36,16 +36,23 @@ $redirect</head>
   <h1>$headline</h1>
   <p class="lead">$lead</p>
   <p class="actions">
-    <a class="button primary" href="#install">$cta_install</a>
+    <a class="button primary" href="#get">$cta_install</a>
     <a class="button" href="https://github.com/pomlet/pomlet">$cta_source</a>
   </p>
   <figure class="trailer">
-    <video controls muted autoplay loop playsinline preload="metadata" poster="${root}media/trailer.jpg">
+    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/trailer.jpg" data-sound="${root}media/trailer-full.webm">
       <source src="${root}media/trailer.webm" type="video/webm">
       <source src="${root}media/trailer.mp4" type="video/mp4">
     </video>
-    <figcaption><a href="${root}media/trailer-full.webm">$trailer_sound</a></figcaption>
+    <button type="button" class="sound" aria-label="$trailer_sound" title="$trailer_sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg></button>
   </figure>
+  <div id="get" class="get">
+    <p>$install_intro</p>
+    <div class="command">
+<pre><code>curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh</code></pre>
+      <button type="button" data-copied="$copied">$copy</button>
+    </div>
+  </div>
 </section>
 
 <section id="tested" class="tested wrap">
@@ -65,11 +72,6 @@ $redirect</head>
   <h2>$install_title</h2>
   <div class="columns">
     <div>
-      <p>$install_intro</p>
-      <div class="command">
-<pre><code>curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh</code></pre>
-        <button type="button" data-copied="$copied">$copy</button>
-      </div>
       <p>$install_nix</p>
       <!-- Distribution repositories (AUR, Gentoo) go here once they exist. -->
       <p>$install_outro</p>
@@ -126,6 +128,21 @@ $redirect</head>
       try { localStorage.setItem("lang", a.lang); } catch (e) {}
     });
   });
+
+  var trailer = document.querySelector(".trailer");
+  function withSound() {
+    var video = trailer.querySelector("video");
+    if (trailer.classList.contains("playing")) return;
+    video.querySelectorAll("source").forEach(function (source) { source.remove(); });
+    video.src = video.dataset.sound;
+    video.loop = false;
+    video.muted = false;
+    video.controls = true;
+    trailer.classList.add("playing");
+    video.play();
+  }
+  trailer.querySelector("video").addEventListener("click", withSound);
+  trailer.querySelector(".sound").addEventListener("click", withSound);
 
   document.querySelectorAll(".command button").forEach(function (button) {
     var label = button.textContent;

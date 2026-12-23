@@ -10,7 +10,7 @@
   "lead": "Pomlet installs a macOS application from its <code>.pkg</code> or <code>.dmg</code> and runs it on Linux, without a virtual machine or a copy of macOS.",
   "cta_install": "Install",
   "cta_source": "Source code",
-  "trailer_sound": "Watch with sound",
+  "trailer_sound": "Play with sound",
   "clip_type_label": "Switching ribbon tabs in Word",
   "feature_code_title": "The original application, unmodified",
   "feature_code": "Pomlet runs the binary from the vendor's installer. Every menu, toolbar and dialog is the application's own code, drawn through AppKit.",

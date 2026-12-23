@@ -10,7 +10,7 @@
   "lead": "Pomlet installiert ein macOS-Programm aus seinem <code>.pkg</code> oder <code>.dmg</code> und führt es unter Linux aus, ohne virtuelle Maschine und ohne macOS.",
   "cta_install": "Installieren",
   "cta_source": "Quellcode",
-  "trailer_sound": "Mit Ton ansehen",
+  "trailer_sound": "Mit Ton abspielen",
   "clip_type_label": "Menüband-Reiter in Word wechseln",
   "feature_code_title": "Das Originalprogramm, unverändert",
   "feature_code": "Pomlet führt das Programm aus dem Installationspaket des Herstellers aus. Jedes Menü, jede Symbolleiste und jeder Dialog ist Code des Programms selbst, gezeichnet über AppKit.",
