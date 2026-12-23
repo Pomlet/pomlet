@@ -941,10 +941,15 @@
       });
       if (gap >= reach) return;
 
+      // A moving pointer pushes only the way it moves, so passing over a ball never pulls it back; a resting one
+      // pushes away from itself. A heavy ball gathers speed slowly but can keep up with the pointer behind it.
+      var side = Math.sign(nearest.position.x - x) || 1;
+      var direction = Math.abs(hand.vx) > 0.3 ? Math.sign(hand.vx) : side;
+      if (direction !== side) return;
+
       var closeness = 1 - Math.max(0, gap) / reach;
       var heft = Math.sqrt(size) / SEED_RADIUS;
-      var direction = Math.sign(nearest.position.x - x) || Math.sign(hand.vx) || 1;
-      var limit = BALL_SPEED * push / heft;
+      var limit = BALL_SPEED * push * Math.max(1 / heft, Math.min(1, Math.abs(hand.vx) * 1.2 / BALL_SPEED));
       var speed = root.velocity.x * direction;
       nearest.handTick = tick;
       if (speed >= limit) return;
