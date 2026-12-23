@@ -16,7 +16,7 @@ sidebar:
 Pomlet and its Darling are in the AUR. With an AUR helper such as `yay`:
 
 ```
-yay -S pomlet pomlet-darling
+yay -S pomlet-bin
 ```
 
 ## First start
@@ -40,7 +40,7 @@ Update them with your other AUR packages, e.g. `yay -Syu`.
 ## Uninstall
 
 ```
-sudo pacman -R pomlet pomlet-darling
+sudo pacman -R pomlet-bin
 ```
 
 Your prefix in `~/.local/share/pomlet/prefix` stays, with your applications and their data. Run

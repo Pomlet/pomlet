@@ -21,7 +21,7 @@ Tested applications (x86_64):
 <summary>Arch Linux</summary>
 
 ```nu
-yay -S pomlet pomlet-darling
+yay -S pomlet-bin
 ```
 
 [Arch Linux install guide](docs/wiki/install/arch.md)
