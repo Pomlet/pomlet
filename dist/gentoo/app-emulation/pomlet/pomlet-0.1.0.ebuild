@@ -8,9 +8,10 @@ RUST_MIN_VER="1.92.0"
 inherit cargo cmake xdg
 
 DESCRIPTION="Install and run macOS applications on Linux in a Darling runtime container"
-SRC_URI="pomlet-native-${PV}.tar.gz"
+# The release's source archive, with the crates vendored. The Manifest is not tracked: the published overlay
+# carries the one `ebuild pomlet-${PV}.ebuild manifest` generates from that archive.
+SRC_URI="https://github.com/pomlet/pomlet/releases/download/v${PV}/pomlet-native-${PV}.tar.gz"
 S="${WORKDIR}/pomlet-native-${PV}"
-RESTRICT="fetch"
 
 # The keystore is GPL-3+, the rest of Pomlet MIT; the others belong to the vendored crates.
 LICENSE="MIT GPL-3+ Apache-2.0 BSD MPL-2.0 Unicode-3.0 ZLIB"
