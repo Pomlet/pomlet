@@ -176,8 +176,7 @@ option(DARLING_BUILD_MACHO "" ON)
 set(DARLING_ARCHS "" CACHE STRING "")
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "core_native")
 add_executable(darling darling.c)
-install(TARGETS darling DESTINATION bin PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
-	GROUP_EXECUTE WORLD_READ WORLD_EXECUTE SETUID)
+install(TARGETS darling DESTINATION bin)
 if (DARLING_BUILD_MACHO)
 	foreach (c core system cli ffi cli_gui_common iokitd cli_dev_gui_common cli_extra gui python
 			cli_python_common pyobjc ruby perl jsc_webkit_common jsc iosurface cli_dev_gui_stubs_common

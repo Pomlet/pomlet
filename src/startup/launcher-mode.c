@@ -42,7 +42,7 @@ enum launcher_mode launcherSelectMode(bool privileged, const char* nonRoot, cons
 		return LAUNCHER_MODE_NONROOT;
 	if (enabled(rootless))
 		return LAUNCHER_MODE_ROOTLESS;
-	return defaultNonRoot ? LAUNCHER_MODE_NONROOT : LAUNCHER_MODE_NONE;
+	return defaultNonRoot ? LAUNCHER_MODE_NONROOT : LAUNCHER_MODE_ROOTLESS;
 }
 
 bool launcherInstallPrefix(enum launcher_mode mode, const char* compiledPrefix, const char* exePath, char* out, size_t size)

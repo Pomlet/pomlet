@@ -6,7 +6,6 @@ script-not-executable usr/libexec/darling/*
 description-starts-with-package-name
 description-too-short Darling
 description-is-pkg-name Darling
-setuid-binary usr/bin/darling 4755 root/root
 executable-not-elf-or-script usr/lib/darling/*
 shell-script-fails-syntax-check usr/libexec/darling/*
 incorrect-path-for-interpreter usr/libexec/darling/*

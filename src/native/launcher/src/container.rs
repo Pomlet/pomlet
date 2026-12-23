@@ -96,8 +96,6 @@ pub struct Host {
 /// How the host's Darling runs a prefix.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Mode {
-    /// Darling installed setuid root makes namespaces of its own.
-    Root,
     /// In a user namespace of this user's, with mount, PID and UTS namespaces in it.
     Rootless,
     /// Without any namespace or mount, where this host or sandbox allows no user namespace.
@@ -110,7 +108,6 @@ impl Host {
         let mut command = Command::new(&self.darling);
         command.env("DPREFIX", &self.prefix);
         match self.mode() {
-            Mode::Root => {}
             Mode::Rootless => {
                 command.env("DARLING_ROOTLESS", "1");
             }
@@ -121,12 +118,9 @@ impl Host {
         command
     }
 
-    /// The profile's mode, where Darling is not setuid root. Darling itself takes `DARLING_NONROOT` over
-    /// the profile. Otherwise the rootless mode where user namespaces work, else the non-root mode.
+    /// The profile's mode. Darling itself takes `DARLING_NONROOT` over the profile. Otherwise the
+    /// rootless mode where user namespaces work, else the non-root mode.
     pub fn mode(&self) -> Mode {
-        if self.setuid_root() {
-            return Mode::Root;
-        }
         if env::var_os("DARLING_NONROOT").is_some() {
             return Mode::NonRoot;
         }
@@ -146,10 +140,6 @@ impl Host {
 
     fn program(&self) -> Option<PathBuf> {
         if self.darling.components().count() > 1 { Some(self.darling.clone()) } else { crate::session::find_command(&self.darling.to_string_lossy()) }
-    }
-
-    fn setuid_root(&self) -> bool {
-        self.program().and_then(|program| fs::metadata(program).ok()).is_some_and(|metadata| metadata.uid() == 0 && metadata.mode() & 0o4000 != 0)
     }
 
     /// Whether a server of another Darling build runs this prefix. Darling keeps

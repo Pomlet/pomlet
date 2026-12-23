@@ -29,12 +29,7 @@ endif()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/external/darlingserver/include ${CMAKE_SOURCE_DIR}/src/external/darlingserver/include)
 
-install(TARGETS darling DESTINATION bin
-    PERMISSIONS
-    OWNER_READ OWNER_WRITE OWNER_EXECUTE
-    GROUP_READ GROUP_EXECUTE
-    WORLD_READ WORLD_EXECUTE
-    SETUID)
+install(TARGETS darling DESTINATION bin)
 
 # host build of darpath; the Darling build is in src/tools
 add_executable(darpath_host ${CMAKE_SOURCE_DIR}/src/tools/darpath.c)

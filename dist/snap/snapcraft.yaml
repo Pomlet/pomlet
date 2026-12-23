@@ -26,9 +26,6 @@ apps:
       PATH: /snap/pomlet/current/usr/bin:$PATH
   darling:
     command: usr/bin/darling
-    # The snap's darling is not setuid; like the launcher, run it in a user namespace.
-    environment:
-      DARLING_ROOTLESS: "1"
 
 parts:
   darling:

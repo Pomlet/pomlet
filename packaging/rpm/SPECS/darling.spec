@@ -82,9 +82,9 @@ Summary:    Darling components that run on Linux
 Group:      Utility
 
 %description core-native
-The parts of Darling built for the host architecture: the darling launcher
-(installed setuid root), darpath, darling-coredump, darlingserver, the Mach-O
-loader (mldr) and the binfmt_misc configuration.
+The parts of Darling built for the host architecture: the darling launcher,
+darpath, darling-coredump, darlingserver, the Mach-O loader (mldr) and the
+binfmt_misc configuration.
 
 %if %{with macho}
 %package core

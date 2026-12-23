@@ -82,7 +82,7 @@ static bool g_prefixServerAnswers;
 static char g_loginName[256];
 
 #if defined(__ANDROID__)
-	// Android hosts have neither setuid installs nor user namespaces to count on.
+	// Android hosts have no user namespaces to count on.
 	#define LAUNCHER_DEFAULT_NONROOT true
 #else
 	#define LAUNCHER_DEFAULT_NONROOT false
@@ -249,15 +249,10 @@ int main(int argc, char ** argv)
 	if (privilege == LAUNCHER_PRIVILEGED_NOT_ROOT)
 	{
 		fprintf(stderr, "darling was started with privileges, but not as root (installed set-group-ID or with file capabilities,\n"
-			"or run with capabilities). Install it setuid root, or run it as an ordinary user without privileges.\n");
+			"or run with capabilities). Run it as an ordinary user without privileges.\n");
 		return 1;
 	}
 	g_mode = launcherSelectMode(privilege == LAUNCHER_PRIVILEGED, getenv("DARLING_NONROOT"), getenv("DARLING_ROOTLESS"), LAUNCHER_DEFAULT_NONROOT);
-	if (g_mode == LAUNCHER_MODE_NONE)
-	{
-		missingSetuidRoot();
-		return 1;
-	}
 	unsetenv("DARLING_NONROOT");
 	unsetenv("DARLING_ROOTLESS");
 
@@ -1473,22 +1468,6 @@ void showHelp(const char* argv0)
 void showVersion(const char* argv0) {
 	fprintf(stderr, "%s " GIT_BRANCH " @ " GIT_COMMIT_HASH "\n", argv0);
 	fprintf(stderr, "Copyright (C) 2012-2023 Lubos Dolezel\n");
-}
-
-void missingSetuidRoot(void)
-{
-	char path[4096];
-	int len;
-
-	len = readlink("/proc/self/exe", path, sizeof(path)-1);
-	if (len < 0)
-		strcpy(path, "darling");
-	else
-		path[len] = '\0';
-
-	fprintf(stderr, "Sorry, the `%s' binary is not setuid root, which is mandatory.\n", path);
-	fprintf(stderr, "Darling needs this in order to create mount and PID namespaces and to perform mounts.\n");
-	fprintf(stderr, "Without it, set DARLING_ROOTLESS=1 to run in a user namespace of your own, or DARLING_NONROOT=1 to run without namespaces.\n");
 }
 
 // Rootless mode, in the child that becomes darlingserver: a user namespace in which the user is the

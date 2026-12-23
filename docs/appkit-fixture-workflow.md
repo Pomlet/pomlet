@@ -43,8 +43,7 @@ Nix and prints the matching `build` section:
 }
 ```
 
-`runtime.prefix` names a host prefix; an absent one is created on first use, and a non-setuid Darling runs
-rootless. Use `"container": "NAME"` instead to run in a running Darling container with its prefix at
+`runtime.prefix` names a host prefix; an absent one is created on first use, and Darling runs it rootless. Use `"container": "NAME"` instead to run in a running Darling container with its prefix at
 `/prefix`. `runtime.environment` is passed to every fixture; add `DYLD_*` paths only to test a candidate
 provider that is not installed in the prefix. Point display variables at a private display
 (`tools/private-display`); the caller's own `DISPLAY` and `WAYLAND_DISPLAY` never reach a prefix run. Set

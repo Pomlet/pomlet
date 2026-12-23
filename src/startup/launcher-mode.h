@@ -26,17 +26,15 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 // How the launcher runs the container.
 enum launcher_mode
 {
-	// Started with root's power (installed setuid root, or run by root): namespaces,
-	// mounts and the PID namespace are made as root.
+	// Run by root (in a container, say): namespaces, mounts and the PID namespace are
+	// made as root.
 	LAUNCHER_MODE_ROOT,
-	// No setuid: the launcher's child makes a user namespace (with the user mapped
-	// to a single id), a mount namespace and a UTS namespace of its own.
+	// Run by an ordinary user: the launcher's child makes a user namespace (with the
+	// user mapped to a single id), a mount namespace and a UTS namespace of its own.
 	LAUNCHER_MODE_ROOTLESS,
-	// No setuid and no namespaces at all, so nothing is mounted. For hosts that
-	// do not allow user namespaces.
+	// Run by an ordinary user, with no namespaces at all, so nothing is mounted. For
+	// hosts and sandboxes that do not allow user namespaces.
 	LAUNCHER_MODE_NONROOT,
-	// Not setuid, and no unprivileged mode was asked for.
-	LAUNCHER_MODE_NONE,
 };
 
 // Whether the launcher was started with privileges, from the kernel's facts about it.
@@ -44,7 +42,7 @@ enum launcher_privilege
 {
 	// No root ids, no secure exec, no capabilities: an ordinary user's process.
 	LAUNCHER_UNPRIVILEGED,
-	// Effective uid 0 (setuid root, or run by root).
+	// Effective uid 0 (run by root, or a setuid root install).
 	LAUNCHER_PRIVILEGED,
 	// Privileged in some way, but not with effective uid 0: for instance a set-group-ID
 	// or file-capability install, or capabilities passed down as ambient ones. The root
@@ -72,8 +70,8 @@ enum launcher_privilege launcherClassifyPrivilege(bool euidRoot, bool secureExec
 // choose between them gives it nothing.
 //
 // With no setting, an unprivileged launcher built for Android (defaultNonRoot)
-// runs in the non-root mode, since such hosts do not allow the setuid install or
-// user namespaces; any other host gets LAUNCHER_MODE_NONE.
+// runs in the non-root mode, since such hosts do not allow user namespaces; any
+// other host gets the rootless mode.
 enum launcher_mode launcherSelectMode(bool privileged, const char* nonRoot, const char* rootless, bool defaultNonRoot);
 
 // The installation prefix to run from. The root mode always uses compiledPrefix.

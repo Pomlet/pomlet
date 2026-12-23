@@ -42,9 +42,9 @@ tree walk used by the non-root shutdown, and the namespace test that makes an un
 
 Manual checks in an installed Darling (not part of the automated tests):
 
-- `DARLING_ROOTLESS=1 darling shell true` with a non-setuid `darling`, then `darling shutdown`.
+- `darling shell true` (rootless without any setting), then `darling shutdown`.
 - `DARLING_NONROOT=1 darling shell true` likewise; the prefix's `/proc` is a link to `/Volumes/SystemRoot/proc`.
-- With the setuid `darling`, `DARLING_NONROOT=1 darling shell true` still runs in the root mode.
+- As root (in a container), `DARLING_NONROOT=1 darling shell true` still runs in the root mode.
 
 ## Default locale
 

@@ -360,7 +360,6 @@ fn make_writable(directory: &Path) -> Result<()> {
 
 fn mode_description(mode: Mode) -> &'static str {
     match mode {
-        Mode::Root => "root (Darling is installed setuid root)",
         Mode::Rootless => "rootless (a user namespace of your own)",
         Mode::NonRoot => {
             "non-root (no user namespaces here, or set by runtime.mode or DARLING_NONROOT): Darling's programs \

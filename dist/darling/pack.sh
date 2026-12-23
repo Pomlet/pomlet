@@ -24,8 +24,6 @@ tree="$work/pomlet-darling-$version"
 mkdir -p "$tree" "$output"
 mv "$work/install/root/usr/local" "$tree/usr"
 sed -i 's|/usr/local/|/usr/|' "$tree/usr/lib/binfmt.d/darling.conf"
-# Pomlet runs Darling in a user namespace of its own, so it needs no setuid root launcher.
-chmod u-s "$tree/usr/bin/darling"
 cp "$root/LICENSE" "$tree/COPYING"
 
 [ -d "$output/darling-libs/lib" ] || sh "$root/dist/darling/libs.sh" "$output/darling-libs/sources" "$output/darling-libs" >/dev/null

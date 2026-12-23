@@ -3,8 +3,8 @@
 # styled-sla-test.dmg; DiskImageMounter asks for its licence agreement, mounts it and has Finder open its styled
 # window; an application is dragged out of it into a folder; Command-E ejects it. Also `darling open` on the command
 # line. See open-disk-image.md.
-# Runs `darling` from PATH, so the caller picks the launcher mode (the setuid darling for the root mode; a non-setuid
-# copy with DARLING_ROOTLESS=1 or DARLING_NONROOT=1), and stops the container first to start it as the desktop would.
+# Runs `darling` from PATH, so the caller picks the launcher mode (rootless by default, DARLING_NONROOT=1, or root's
+# for the root mode), and stops the container first to start it as the desktop would.
 # Needs DARLING_SKILLS, DARLING_ROOT (the installed tree), gio, setsid, and a display of your own as finder.sh does:
 # X11 with DISPLAY (and xdotool), or Wayland with WAYLAND_DISPLAY, XDG_RUNTIME_DIR, SWAYSOCK and
 # DARLING_APPKIT_BACKEND=wayland (and swaymsg, wtype; VIRTUAL_POINTER for the drag, skipped without it).
@@ -40,7 +40,6 @@ cp "$here/fixtures/unmount-test.dmg" "$work/"
 ln -s "$work/unmount-test.dmg" "$work/link.dmg"
 
 # desktop entry: installed, naming the installed launcher; a copy naming the launcher on PATH is what this run uses
-# (the installed one is setuid root, which would start the root mode whatever mode this run is in)
 exec_line=$(sed -n 's/^Exec=//p' "$installed" 2>/dev/null)
 if [ "$exec_line" = "\"$prefix/bin/darling\" open %F" ]; then
 	pass "desktop entry"

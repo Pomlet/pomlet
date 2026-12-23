@@ -52,9 +52,9 @@ static void testSelect(void)
 	CHECK(launcherSelectMode(false, NULL, "1", false) == LAUNCHER_MODE_ROOTLESS);
 	CHECK(launcherSelectMode(false, "1", "1", false) == LAUNCHER_MODE_NONROOT);
 	CHECK(launcherSelectMode(false, "0", "1", false) == LAUNCHER_MODE_ROOTLESS);
-	CHECK(launcherSelectMode(false, "", "", false) == LAUNCHER_MODE_NONE);
-	CHECK(launcherSelectMode(false, "0", "no", false) == LAUNCHER_MODE_NONE);
-	CHECK(launcherSelectMode(false, NULL, NULL, false) == LAUNCHER_MODE_NONE);
+	CHECK(launcherSelectMode(false, "", "", false) == LAUNCHER_MODE_ROOTLESS);
+	CHECK(launcherSelectMode(false, "0", "no", false) == LAUNCHER_MODE_ROOTLESS);
+	CHECK(launcherSelectMode(false, NULL, NULL, false) == LAUNCHER_MODE_ROOTLESS);
 	CHECK(launcherSelectMode(false, NULL, NULL, true) == LAUNCHER_MODE_NONROOT);
 	CHECK(launcherSelectMode(false, NULL, "1", true) == LAUNCHER_MODE_ROOTLESS);
 }

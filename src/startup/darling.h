@@ -25,8 +25,6 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 void showHelp(const char* argv0);
 void showVersion(const char* argv0);
 
-// Reports that this executable is not setuid root
-void missingSetuidRoot(void);
 
 // Returns ~/.darling with ~ expanded
 char* defaultPrefixPath(void);
