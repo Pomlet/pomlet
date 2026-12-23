@@ -49,7 +49,7 @@ PACKAGES = [
 
 def icon(name):
     svg = (source / "vendor/octicons" / f"{name}-16.svg").read_text().strip()
-    return svg.replace("<svg ", f'<svg class="icon {name}" aria-hidden="true" focusable="false" ', 1)
+    return svg.replace("<svg ", f'<svg class="icon icon-{name}" aria-hidden="true" focusable="false" ', 1)
 
 
 def install_bar(values):
@@ -62,7 +62,7 @@ def install_bar(values):
         {options}
       </select>
       <pre><code>{first}</code></pre>
-      <button type="button" class="copy" aria-label="{values["copy"]}" title="{values["copy"]}" data-copied="{values["copied"]}">{icon("copy")}{icon("check")}</button>
+      <button type="button" class="copy" data-copied="{values["copied"]}">{icon("copy")}{icon("check")}<span>{values["copy"]}</span></button>
     </div>"""
 
 

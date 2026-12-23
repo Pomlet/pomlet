@@ -129,16 +129,15 @@ $redirect</head>
   }
 
   var copy = bar.querySelector(".copy");
-  var copyLabel = copy.getAttribute("aria-label");
+  var label = copy.querySelector("span");
+  var copyLabel = label.textContent;
   copy.addEventListener("click", function () {
     navigator.clipboard.writeText(bar.querySelector("code").textContent).then(function () {
       copy.classList.add("copied");
-      copy.setAttribute("aria-label", copy.dataset.copied);
-      copy.title = copy.dataset.copied;
+      label.textContent = copy.dataset.copied;
       setTimeout(function () {
         copy.classList.remove("copied");
-        copy.setAttribute("aria-label", copyLabel);
-        copy.title = copyLabel;
+        label.textContent = copyLabel;
       }, 1500);
     });
   });
