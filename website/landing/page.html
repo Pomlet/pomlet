@@ -14,9 +14,9 @@ $redirect</head>
   <div class="wrap">
     <a class="mark" href="$here">Pom<span>let</span></a>
     <nav aria-label="$nav_label">
-      <a href="#integration">$nav_integration</a>
       <a href="#tested">$nav_tested</a>
       <a href="#install">$nav_install</a>
+      <a href="#integration">$nav_integration</a>
       <a href="#faq">$nav_faq</a>
       <a href="https://github.com/pomlet/pomlet">GitHub</a>
     </nav>
@@ -43,7 +43,46 @@ $redirect</head>
     <video controls muted autoplay loop playsinline preload="metadata" poster="${root}media/trailer.jpg">
       <source src="${root}media/trailer.mp4" type="video/mp4">
     </video>
+    <figcaption><a href="${root}media/trailer-full.mp4">$trailer_sound</a></figcaption>
   </figure>
+</section>
+
+<section id="tested" class="tested wrap">
+  <h2>$tested_title</h2>
+  <p>$tested_intro</p>
+  <table>
+    <thead><tr><th>$col_app</th><th>$col_version</th><th>$col_works</th></tr></thead>
+    <tbody>
+      <tr><td>Microsoft Word</td><td>16.115</td><td>$tested_word</td></tr>
+      <tr><td>Microsoft PowerPoint</td><td>16.115</td><td>$tested_powerpoint</td></tr>
+      <tr><td>FL Studio</td><td>2026 (26.2.1)</td><td>$tested_fl</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="install" class="install wrap">
+  <h2>$install_title</h2>
+  <div class="columns">
+    <div>
+      <p>$install_intro</p>
+      <div class="command">
+<pre><code>curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh</code></pre>
+        <button type="button" data-copied="$copied">$copy</button>
+      </div>
+      <p>$install_nix</p>
+      <!-- Distribution repositories (AUR, Gentoo) go here once they exist. -->
+      <p>$install_outro</p>
+    </div>
+    <div>
+      <h3>$requirements_title</h3>
+      <ul>
+        <li>$req_linux</li>
+        <li>$req_display</li>
+        <li>$req_disk</li>
+        <li>$req_installer</li>
+      </ul>
+    </div>
+  </div>
 </section>
 
 <section id="integration" class="integration wrap">
@@ -60,56 +99,9 @@ $redirect</head>
 
 <section id="features" class="features wrap">
   <article>
-    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/type.jpg" aria-label="$clip_type_label"><source src="${root}media/type.mp4" type="video/mp4"></video>
+    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/feature.jpg" aria-label="$clip_type_label"><source src="${root}media/feature.mp4" type="video/mp4"></video>
     <div><h2>$feature_code_title</h2><p>$feature_code</p></div>
   </article>
-  <article>
-    <video muted autoplay loop playsinline preload="metadata" poster="${root}media/slides.jpg" aria-label="$clip_slides_label"><source src="${root}media/slides.mp4" type="video/mp4"></video>
-    <div><h2>$feature_layer_title</h2><p>$feature_layer</p></div>
-  </article>
-</section>
-
-<section id="tested" class="tested wrap">
-  <h2>$tested_title</h2>
-  <p>$tested_intro</p>
-  <table>
-    <thead><tr><th>$col_app</th><th>$col_version</th><th>$col_works</th></tr></thead>
-    <tbody>
-      <tr><td>Microsoft Word</td><td>16.115, 16.118</td><td>$tested_word</td></tr>
-      <tr><td>Microsoft PowerPoint</td><td>16.115</td><td>$tested_powerpoint</td></tr>
-      <tr><td>FL Studio</td><td>2026 (26.2.1)</td><td>$tested_fl</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section id="install" class="install wrap">
-  <h2>$install_title</h2>
-  <p>$install_intro</p>
-  <div class="columns">
-    <div>
-      <h3>$requirements_title</h3>
-      <ul>
-        <li>$req_linux</li>
-        <li>$req_display</li>
-        <li>$req_tools</li>
-        <li>$req_disk</li>
-        <li>$req_installer</li>
-      </ul>
-    </div>
-    <div>
-      <h3>$commands_title</h3>
-<pre><code>git clone --recurse-submodules https://github.com/pomlet/pomlet.git
-cd pomlet
-just build-image
-just build
-just darling-nix
-just pomlet-bundle result
-nix profile install ./result
-pomlet setup --host
-pomlet install ~/Downloads/App.pkg</code></pre>
-      <p>$install_outro</p>
-    </div>
-  </div>
 </section>
 
 <section id="faq" class="faq wrap">
@@ -131,6 +123,16 @@ pomlet install ~/Downloads/App.pkg</code></pre>
   document.querySelectorAll(".languages a").forEach(function (a) {
     a.addEventListener("click", function () {
       try { localStorage.setItem("lang", a.lang); } catch (e) {}
+    });
+  });
+
+  document.querySelectorAll(".command button").forEach(function (button) {
+    var label = button.textContent;
+    button.addEventListener("click", function () {
+      navigator.clipboard.writeText(button.parentNode.querySelector("code").textContent).then(function () {
+        button.textContent = button.dataset.copied;
+        setTimeout(function () { button.textContent = label; }, 1500);
+      });
     });
   });
 

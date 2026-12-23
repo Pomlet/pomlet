@@ -235,10 +235,11 @@ landing-trailer:
     cd website/trailer
     nix shell nixpkgs#ffmpeg-headless nixpkgs#nodejs_22 nixpkgs#chromium --command bash -c 'python3 -I build.py && PUPPETEER_EXECUTABLE_PATH=$(command -v chromium) HYPERFRAMES_TELEMETRY_DISABLED=1 HYPERFRAMES_SKIP_SKILLS=1 npx --yes hyperframes@0.10.10 render -o trailer.mp4'
 
-# Encode the rendered trailer and its clips from a trailer project directory into the landing page's media.
+# Encode the rendered trailer and the feature clip from a trailer project directory into the landing page's
+# media, with the trailer's frame at POSTER seconds as its poster.
 [group('website')]
-landing-media trailer="website/trailer":
-    nix shell nixpkgs#ffmpeg-headless --command website/landing/media.sh '{{trailer}}' website/landing/media
+landing-media poster trailer="website/trailer":
+    POSTER='{{poster}}' nix shell nixpkgs#ffmpeg-headless --command website/landing/media.sh '{{trailer}}' website/landing/media
 
 # Render the landing page in every language into OUTPUT.
 [group('website')]

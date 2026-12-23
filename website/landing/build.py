@@ -58,5 +58,6 @@ for lang, values in strings.items():
     (directory / "index.html").write_text(page_html)
 
 shutil.copy(source / "style.css", output / "style.css")
+shutil.rmtree(output / "media", ignore_errors=True)
 if (source / "media").is_dir():
-    shutil.copytree(source / "media", output / "media", dirs_exist_ok=True)
+    shutil.copytree(source / "media", output / "media")
