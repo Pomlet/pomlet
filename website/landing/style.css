@@ -92,22 +92,7 @@ h1 {
   letter-spacing: -0.045em;
 }
 
-.lead { max-width: 40rem; margin: 1.25rem auto 2rem; font-size: 1.1875rem; color: var(--muted); }
-
-.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 3.5rem; }
-
-.button {
-  padding: 0.65rem 1.25rem;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.button:hover { border-color: var(--muted); }
-.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.button.primary:hover { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
+.lead { max-width: 40rem; margin: 1.25rem auto 3rem; font-size: 1.1875rem; color: var(--muted); }
 
 video { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--raised); }
 
@@ -136,7 +121,6 @@ video { display: block; width: 100%; height: auto; border-radius: 8px; backgroun
 .playing .sound { display: none; }
 
 .get { max-width: 56rem; margin: 2.5rem auto 0; text-align: left; }
-.get p { margin: 0.9rem 0 0; color: var(--muted); }
 .get pre { margin: 0; }
 
 /* Above the falling snow, which still settles on their top edges. */
@@ -208,7 +192,7 @@ video { display: block; width: 100%; height: auto; border-radius: 8px; backgroun
 
 .features video { border: 1px solid var(--rule); }
 
-.features h2, .install h2, .faq h2 {
+.features h2, .faq h2 {
   margin: 0 0 0.75rem;
   font-size: 1.75rem;
   line-height: 1.2;
@@ -217,10 +201,7 @@ video { display: block; width: 100%; height: auto; border-radius: 8px; backgroun
 
 .features p { margin: 0; color: var(--muted); }
 
-.install, .faq { padding: 4rem 0; }
-
-.install h3 { margin-top: 1.5rem; }
-.install p { margin-top: 1.5rem; color: var(--muted); }
+.faq { padding: 4rem 0; }
 
 h3 { margin: 0 0 0.75rem; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 

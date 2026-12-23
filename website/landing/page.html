@@ -36,10 +36,6 @@ $redirect</head>
 <section class="hero wrap">
   <h1>$headline</h1>
   <p class="lead">$lead</p>
-  <p class="actions">
-    <a class="button primary" href="#get">$cta_install</a>
-    <a class="button" href="https://github.com/pomlet/pomlet">$cta_source</a>
-  </p>
   <figure class="trailer">
     <video muted autoplay loop playsinline preload="metadata" poster="${root}media/trailer.jpg" data-sound="${root}media/trailer-full.webm">
       <source src="${root}media/trailer.webm" type="video/webm">
@@ -47,9 +43,8 @@ $redirect</head>
     </video>
     <button type="button" class="sound" aria-label="$trailer_sound" title="$trailer_sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg></button>
   </figure>
-  <div id="get" class="get">
+  <div id="install" class="get">
     $install_bar
-    <p>$install_then</p>
   </div>
 </section>
 
@@ -64,19 +59,6 @@ $redirect</head>
       <tr><td>FL Studio</td><td>2026 (26.2.3)</td><td>$tested_fl</td></tr>
     </tbody>
   </table>
-</section>
-
-<section id="install" class="install wrap">
-  <h2>$install_title</h2>
-  <h3>$requirements_title</h3>
-  <ul>
-    <li>$req_linux</li>
-    <li>$req_display</li>
-    <li>$req_disk</li>
-    <li>$req_installer</li>
-  </ul>
-  <!-- Distribution repositories (Gentoo) go here once they exist. -->
-  <p>$install_outro</p>
 </section>
 
 <section id="integration" class="integration wrap">
@@ -100,17 +82,14 @@ $redirect</head>
 
 <section id="faq" class="faq wrap">
   <h2>$faq_title</h2>
-  <details><summary>$faq_vm_q</summary><p>$faq_vm_a</p></details>
   <details><summary>$faq_mac_q</summary><p>$faq_mac_a</p></details>
   <details><summary>$faq_apps_q</summary><p>$faq_apps_a</p></details>
   <details><summary>$faq_arm_q</summary><p>$faq_arm_a</p></details>
   <details><summary>$faq_darling_q</summary><p>$faq_darling_a</p></details>
-  <details><summary>$faq_license_q</summary><p>$faq_license_a</p></details>
 </section>
 </main>
 
 <footer class="wrap">
-  <p>$footer_license</p>
   <p>$footer_trademarks</p>
 </footer>
 <script>
