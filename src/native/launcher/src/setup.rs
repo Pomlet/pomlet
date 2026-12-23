@@ -365,7 +365,8 @@ fn mode_description(mode: Mode) -> &'static str {
         Mode::NonRoot => {
             "non-root (no user namespaces here, or set by runtime.mode or DARLING_NONROOT): Darling's programs \
              share this user's /dev/shm, see the host's process IDs and every process of this user, and a \
-             signal to all processes (kill -1) reaches all of this user's processes"
+             signal to all processes (kill -1) reaches all of this user's processes. They run as this user, not \
+             root, so installer package scripts that need root fail and pomlet install reports the error"
         }
     }
 }
