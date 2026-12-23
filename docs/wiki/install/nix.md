@@ -4,8 +4,6 @@ sidebar:
   label: Nix
 ---
 
-These instructions are for the first release, which isn't published yet.
-
 ## Requirements
 
 - An x86_64 PC. Pomlet doesn't run on ARM.

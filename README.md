@@ -17,23 +17,46 @@ Tested applications (x86_64):
 
 ## Install
 
-Pomlet isn't released yet: these commands work from the first release on. Until then, build it
-from source as described under [Development](#development).
-
-On Ubuntu 24.04, Fedora 41 or Arch Linux:
+Arch Linux, from the AUR:
 
 ```nu
-curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh
+yay -S pomlet pomlet-darling
+pomlet setup --host
 ```
 
-With Nix:
+Fedora, from Copr:
+
+```nu
+sudo dnf copr enable pomlet/pomlet
+sudo dnf install pomlet pomlet-darling
+pomlet setup --host
+```
+
+Ubuntu, from the PPA:
+
+```nu
+sudo add-apt-repository ppa:pomlet/pomlet
+sudo apt install pomlet pomlet-darling
+pomlet setup --host
+```
+
+Gentoo, from the `pomlet` overlay:
+
+```nu
+sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git
+sudo emaint sync -r pomlet
+sudo emerge app-emulation/pomlet
+pomlet setup
+```
+
+Nix:
 
 ```nu
 nix --extra-experimental-features 'nix-command flakes' profile install github:pomlet/pomlet
 pomlet setup --host
 ```
 
-`pomlet doctor` checks the install.
+The [install guides](docs/wiki/install/) cover each distribution in detail. `pomlet doctor` checks the install.
 
 ## Install applications
 

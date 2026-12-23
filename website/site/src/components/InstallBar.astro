@@ -11,14 +11,26 @@ interface Props {
 
 const { text, home } = Astro.props;
 
-// Each option's command; its install guide is the wiki page of the same id. The distributions share the release's
-// install script, which picks their packages.
-const script = 'curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh';
+// Each option's command installs the packages and sets up the prefix; its install guide is the wiki page of the same id.
 const packages = [
-	{ id: 'arch', label: 'Arch Linux', command: script },
-	{ id: 'fedora', label: 'Fedora', command: script },
-	{ id: 'ubuntu', label: 'Ubuntu', command: script },
-	{ id: 'nix', label: 'Nix', command: 'nix profile install github:pomlet/pomlet' },
+	{ id: 'arch', label: 'Arch Linux', command: 'yay -S pomlet pomlet-darling && pomlet setup --host' },
+	{
+		id: 'fedora',
+		label: 'Fedora',
+		command: 'sudo dnf copr enable pomlet/pomlet && sudo dnf install pomlet pomlet-darling && pomlet setup --host',
+	},
+	{
+		id: 'ubuntu',
+		label: 'Ubuntu',
+		command: 'sudo add-apt-repository ppa:pomlet/pomlet && sudo apt install pomlet pomlet-darling && pomlet setup --host',
+	},
+	{
+		id: 'gentoo',
+		label: 'Gentoo',
+		command:
+			'sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git && sudo emaint sync -r pomlet && sudo emerge app-emulation/pomlet && pomlet setup',
+	},
+	{ id: 'nix', label: 'Nix', command: 'nix profile install github:pomlet/pomlet && pomlet setup --host' },
 ];
 
 const icon = (svg: string, name: string) =>
@@ -38,7 +50,6 @@ const guides = `${home}wiki/install/`;
 		<Fragment set:html={icon(bookIcon, 'book')} />
 	</a>
 </div>
-<p class="install-note" set:html={text.install_note} />
 
 <script>
 	const bar = document.querySelector('.install-bar')!;

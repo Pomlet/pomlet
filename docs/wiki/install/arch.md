@@ -4,8 +4,6 @@ sidebar:
   label: Arch Linux
 ---
 
-These instructions are for the first release, which isn't published yet.
-
 ## Requirements
 
 - An x86_64 PC. Pomlet doesn't run on ARM.
@@ -15,19 +13,10 @@ These instructions are for the first release, which isn't published yet.
 
 ## Install
 
-```
-curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh
-```
-
-The script downloads the `pomlet` and `pomlet-darling` packages of the latest release, checks them against the
-release's `SHA256SUMS`, installs them and runs `pomlet setup --host`. It asks for your password to install the
-packages.
-
-To install without the script, download both `.pkg.tar.zst` packages from the
-[latest release](https://github.com/pomlet/pomlet/releases/latest), then run:
+Pomlet and its Darling are in the AUR. With an AUR helper such as `yay`:
 
 ```
-sudo pacman -U pomlet-*.pkg.tar.zst pomlet-darling-*.pkg.tar.zst
+yay -S pomlet pomlet-darling
 pomlet setup --host
 ```
 
@@ -47,7 +36,7 @@ Installed applications appear in your desktop's application menu.
 
 ## Update
 
-Run the install script again. It installs the packages of the latest release.
+Update them with your other AUR packages, e.g. `yay -Syu`.
 
 ## Uninstall
 

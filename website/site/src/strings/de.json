@@ -48,7 +48,6 @@
   "footer_music": "Musik: „Inspired“ von Kevin MacLeod (incompetech.com), lizenziert unter <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>.",
   "install_guide": "Installationsanleitung",
   "nav_wiki": "Wiki",
-  "install_note": "Pomlet ist noch nicht veröffentlicht. Diese Befehle funktionieren ab der ersten Version; bis dahin <a href=\"https://github.com/pomlet/pomlet#readme\">aus dem Quellcode bauen</a>.",
   "copy_failed": "Strg+C drücken",
   "trailer_label": "Trailer: Mac-Programme auf einem Linux-Desktop"
 }

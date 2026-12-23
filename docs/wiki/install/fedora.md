@@ -4,8 +4,6 @@ sidebar:
   label: Fedora
 ---
 
-These instructions are for the first release, which isn't published yet.
-
 ## Requirements
 
 - An x86_64 PC. Pomlet doesn't run on ARM.
@@ -15,19 +13,11 @@ These instructions are for the first release, which isn't published yet.
 
 ## Install
 
-```
-curl -fsSL https://github.com/pomlet/pomlet/releases/latest/download/install.sh | sh
-```
-
-The script downloads the `pomlet` and `pomlet-darling` packages of the latest release, checks them against the
-release's `SHA256SUMS`, installs them and runs `pomlet setup --host`. It asks for your password to install the
-packages.
-
-To install without the script, download both `.rpm` packages from the
-[latest release](https://github.com/pomlet/pomlet/releases/latest), then run:
+Pomlet and its Darling are in the `pomlet/pomlet` Copr repository:
 
 ```
-sudo dnf install ./pomlet-*.rpm ./pomlet-darling-*.rpm
+sudo dnf copr enable pomlet/pomlet
+sudo dnf install pomlet pomlet-darling
 pomlet setup --host
 ```
 
@@ -47,7 +37,7 @@ Installed applications appear in your desktop's application menu.
 
 ## Update
 
-Run the install script again. It installs the packages of the latest release.
+`sudo dnf upgrade` updates them with your other packages.
 
 ## Uninstall
 
@@ -61,6 +51,6 @@ and their data too, run `pomlet uninstall --purge` instead.
 
 ## Troubleshooting
 
-On Fedora Atomic desktops such as Silverblue, the script layers the packages with `rpm-ostree`. If it asks you to restart, restart, then run `pomlet setup --host`.
+On Fedora Atomic desktops such as Silverblue, add the Copr repository and layer the packages with `rpm-ostree install pomlet pomlet-darling`, restart, then run `pomlet setup --host`.
 
 For anything else, run `pomlet doctor` and see [Troubleshooting](/wiki/troubleshooting/).

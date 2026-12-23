@@ -103,13 +103,6 @@
 	margin: 2.5rem auto 3rem;
 }
 
-.landing .install-note {
-	margin: 0.75rem 0 0;
-	font-size: 0.875rem;
-	color: var(--muted);
-	text-align: center;
-}
-
 /* Above the falling snow, which still settles on their top edges. */
 .install-bar,
 .landing table {

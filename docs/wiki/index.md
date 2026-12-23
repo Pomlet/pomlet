@@ -10,6 +10,7 @@ first application and fix common problems.
 - [Arch Linux](/wiki/install/arch/)
 - [Fedora](/wiki/install/fedora/)
 - [Ubuntu](/wiki/install/ubuntu/)
+- [Gentoo](/wiki/install/gentoo/)
 - [Nix](/wiki/install/nix/)
 
 ## Help
