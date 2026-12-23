@@ -96,8 +96,7 @@ fn ensure_image(image: &str, remote: &str) -> Result<()> {
 fn setup_keychain(session: &Session) {
     // Launches keep the managed keychain unlocked once this marker exists.
     let result = (|| -> Result<bool> {
-        let bootstrap = session.profile.applications.user_bootstrap.then_some(0);
-        Ok(keychain::ensure(session, &session.profile.runtime.environment, bootstrap)?.managed)
+        Ok(keychain::ensure(session, &session.profile.runtime.environment, session.user_bootstrap_uid()?)?.managed)
     })();
     match result {
         Ok(true) => {

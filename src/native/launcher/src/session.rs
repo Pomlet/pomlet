@@ -102,16 +102,19 @@ impl Session {
         Ok(())
     }
 
-    fn user_bootstrap_uid(&self) -> Result<Option<u32>> {
+    /// The user whose bootstrap applications run in, through `launchctl asuser`, which only root may
+    /// use. Without namespaces Darling runs as this user, launchd too, and its bootstrap is already
+    /// this user's.
+    pub fn user_bootstrap_uid(&self) -> Result<Option<u32>> {
         if !self.profile.applications.user_bootstrap {
             return Ok(None);
         }
         let id = |flag: &str| container::output(self.runtime.darling(["/usr/bin/id", flag]).stdin(Stdio::null()));
         let effective = id("-u")?.trim().to_owned();
-        if effective != "0" || id("-ru")?.trim() != effective {
-            bail!("user bootstrap requires the root-owned Darling prefix");
+        if id("-ru")?.trim() != effective {
+            bail!("user bootstrap requires matching real and effective users in Darling");
         }
-        Ok(Some(0))
+        Ok((effective == "0").then_some(0))
     }
 
     pub fn launch(&self, bundle: &Bundle, document: Option<&str>, environment: &BTreeMap<String, String>) -> Result<Target> {
