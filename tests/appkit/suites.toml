@@ -85,7 +85,7 @@ network = [
 webkit = [
     "LegacyWebFrameView", "LegacyWebViewCoding", "LegacyWebViewDelegates", "NativeWebviewHost", "WebDataRemoval",
     "WebDataStore", "WebViewCoding", "WebViewDetachedLoad", "WebViewDiagnosticIdentifiers", "WebViewFormNavigation",
-    "WebViewNavigation", "WebViewNavigationActionFrame", "WebViewUIDelegate",
+    "WebViewNavigation", "WebViewNavigationActionFrame", "WebViewOffscreenPixels", "WebViewUIDelegate",
 ]
 security = [
     "AuthorizationService", "DefaultKeychainStatus", "ECFieldReduction", "ECKeyAgreement", "ECKeyGeneration",
@@ -114,7 +114,7 @@ x11 = [
     "X11ConfigureChanges", "X11ControlShortcuts", "X11MouseButtons", "X11NativeEventWakeup", "X11ResizeBackground",
     "X11SizeHints", "X11WindowPolicy",
 ]
-wayland = ["PopoverWaylandPopup"]
+wayland = ["PopoverWaylandPopup", "WebViewOffscreenPixels"]
 intree = ["UTTypeReadSnapshot", "UTTypeRegisteredConformance", "UTTypeRegistryMetadata"]
 driver = [
     "AuditTokenLifecycle", "CodeSigningAuditToken", "ExecutableImageLifetime", "FalseExecNotification",
