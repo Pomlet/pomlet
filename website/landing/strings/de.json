@@ -12,7 +12,7 @@
   "cta_source": "Quellcode",
   "trailer_sound": "Mit Ton abspielen",
   "install_with": "Installieren mit",
-  "install_then": "Danach einmal <code>pomlet setup --host</code> ausführen und das <code>.pkg</code> oder <code>.dmg</code> des Programms öffnen.",
+  "install_then": "Danach das <code>.pkg</code> oder <code>.dmg</code> des Programms öffnen.",
   "clip_type_label": "Menüband-Reiter in Word wechseln",
   "feature_code_title": "Das Originalprogramm, unverändert",
   "feature_code": "Pomlet führt das Programm aus dem Installationspaket des Herstellers aus. Jedes Menü, jede Symbolleiste und jeder Dialog ist Code des Programms selbst, gezeichnet über AppKit.",

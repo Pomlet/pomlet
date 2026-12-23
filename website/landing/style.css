@@ -35,7 +35,7 @@ code { font: 0.9em var(--mono); }
 .bar {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--ground);
   border-bottom: 1px solid var(--rule);
 }
@@ -138,6 +138,9 @@ video { display: block; width: 100%; height: auto; border-radius: 8px; backgroun
 .get { max-width: 56rem; margin: 2.5rem auto 0; text-align: left; }
 .get p { margin: 0.9rem 0 0; color: var(--muted); }
 .get pre { margin: 0; }
+
+/* Above the falling snow, which still settles on their top edges. */
+.install-bar, table { position: relative; z-index: 1; }
 
 .install-bar {
   display: grid;

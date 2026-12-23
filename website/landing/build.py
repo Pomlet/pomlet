@@ -38,9 +38,9 @@ REDIRECT = """<script>
 # The install selector's tabs: id, label, commands, and whether the tab is listed yet.
 # <owner> stands for a repository account that doesn't exist yet.
 PACKAGES = [
-    ("arch", "Arch (AUR)", ["paru -S pomlet pomlet-darling-bin"], True),
-    ("fedora", "Fedora (COPR)", ["sudo dnf copr enable <owner>/pomlet", "sudo dnf install pomlet pomlet-darling"], True),
-    ("ubuntu", "Ubuntu (PPA)", ["sudo add-apt-repository ppa:<owner>/pomlet", "sudo apt install pomlet pomlet-darling"], True),
+    ("arch", "Arch (AUR)", ["yay -S pomlet-bin"], True),
+    ("fedora", "Fedora (COPR)", ["sudo dnf copr enable <owner>/pomlet", "sudo dnf install pomlet"], True),
+    ("ubuntu", "Ubuntu (PPA)", ["sudo add-apt-repository ppa:<owner>/pomlet", "sudo apt install pomlet"], True),
     ("nix", "Nix", ["nix profile install github:pomlet/pomlet"], True),
     ("flatpak", "Flatpak", ["flatpak install flathub <app-id>"], False),
     ("snap", "Snap", ["sudo snap install pomlet"], False),

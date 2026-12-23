@@ -12,7 +12,7 @@
   "cta_source": "Source code",
   "trailer_sound": "Play with sound",
   "install_with": "Install with",
-  "install_then": "Then run <code>pomlet setup --host</code> once and open the application's <code>.pkg</code> or <code>.dmg</code>.",
+  "install_then": "Then open the application's <code>.pkg</code> or <code>.dmg</code>.",
   "clip_type_label": "Switching ribbon tabs in Word",
   "feature_code_title": "The original application, unmodified",
   "feature_code": "Pomlet runs the binary from the vendor's installer. Every menu, toolbar and dialog is the application's own code, drawn through AppKit.",
