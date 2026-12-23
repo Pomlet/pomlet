@@ -13,12 +13,13 @@ sidebar:
 
 ## Install
 
-Pomlet is in the `pomlet` overlay and keyworded `~amd64`. Add the overlay with `eselect repository`, accept the
-keyword on a stable system, then install the package:
+Pomlet is in the `pomlet` overlay and keyworded `~amd64`. Add the overlay with `eselect repository` (from
+`app-eselect/eselect-repository`), accept the keyword (needed on a stable system), then install the package:
 
 ```
 sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git
 sudo emaint sync -r pomlet
+sudo mkdir -p /etc/portage/package.accept_keywords
 echo 'app-emulation/pomlet ~amd64' | sudo tee /etc/portage/package.accept_keywords/pomlet
 sudo emerge app-emulation/pomlet
 pomlet setup
@@ -26,9 +27,9 @@ pomlet setup
 
 ## First start
 
-`pomlet setup` creates your prefix in `~/.local/share/pomlet/prefix` and pulls the Darling container image, which
-runs in Podman. The image's macOS system stays read-only; your applications, their settings and everything else you
-change live in the prefix.
+`pomlet setup` pulls the Darling container image and creates the Podman container that runs it. Your prefix lives
+in the Podman volume `pomlet-prefix`: the image's macOS system stays read-only, and your applications, their
+settings and everything else you change live in the volume.
 
 Install a macOS application from its `.pkg` or `.dmg` by double-clicking it in your file manager, or run:
 
@@ -46,11 +47,12 @@ Installed applications appear in your desktop's application menu.
 
 ```
 pomlet uninstall
+sudo emerge --deselect app-emulation/pomlet
 sudo emerge --depclean app-emulation/pomlet
 ```
 
-`pomlet uninstall` removes Pomlet's desktop entries and settings and keeps your prefix. To delete your applications
-and their data too, run `pomlet uninstall --purge` instead.
+`pomlet uninstall` removes Pomlet's container, desktop entries and settings and keeps the prefix volume. To delete
+your applications and their data too, run `pomlet uninstall --purge` instead.
 
 ## Troubleshooting
 

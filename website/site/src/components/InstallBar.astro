@@ -28,9 +28,9 @@ const packages = [
 		id: 'gentoo',
 		label: 'Gentoo',
 		command:
-			'sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git && sudo emaint sync -r pomlet && sudo emerge app-emulation/pomlet && pomlet setup',
+			"sudo eselect repository add pomlet git https://github.com/pomlet/gentoo-overlay.git && sudo emaint sync -r pomlet && sudo mkdir -p /etc/portage/package.accept_keywords && echo 'app-emulation/pomlet ~amd64' | sudo tee /etc/portage/package.accept_keywords/pomlet && sudo emerge app-emulation/pomlet && pomlet setup",
 	},
-	{ id: 'nix', label: 'Nix', command: 'nix profile install github:pomlet/pomlet && pomlet setup --host' },
+	{ id: 'nix', label: 'Nix', command: "nix --extra-experimental-features 'nix-command flakes' profile install github:pomlet/pomlet && pomlet setup --host" },
 ];
 
 const icon = (svg: string, name: string) =>
