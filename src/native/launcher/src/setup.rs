@@ -11,7 +11,7 @@ use clap::{Args, Parser};
 
 use crate::container::{self, podman, Container, Host, Mode, Runtime};
 use crate::desktop;
-use crate::helpers::{host_keybag, keybag_arguments};
+use crate::helpers::keybag_arguments;
 use crate::keychain;
 use crate::paths;
 use crate::profile::{HostMode, Profile};
@@ -370,6 +370,7 @@ pub fn doctor(profile_path: &Path) -> Result<ExitCode> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::helpers::host_keybag;
     use crate::paths::tests::Environment;
 
     #[test]
