@@ -180,23 +180,51 @@ impl Session {
             Runtime::Host(_) => return Ok(Some(socket.to_string_lossy().into_owned())),
             Runtime::Container(container) => container,
         };
-        if !container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::WAYLAND_MOUNT)) {
+        if !container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::SOCKET_MOUNT)) {
             eprintln!("pomlet: the container predates Wayland support, so applications use X11; recreate it with `pomlet uninstall` and `pomlet setup`");
             return Ok(None);
         }
-        let share = paths::wayland_share();
-        let staged = share.join(format!(".wayland-{}", std::process::id()));
-        let _ = fs::remove_file(&staged);
-        if let Err(error) = fs::hard_link(&socket, &staged).and_then(|()| fs::rename(&staged, share.join("wayland-0"))) {
-            let _ = fs::remove_file(&staged);
-            eprintln!("pomlet: cannot share the Wayland socket ({error}), so applications use X11");
+        match share_socket(&socket, "wayland-0") {
+            Ok(path) => Ok(Some(path)),
+            Err(error) => {
+                eprintln!("pomlet: cannot share the Wayland socket ({error}), so applications use X11");
+                Ok(None)
+            }
+        }
+    }
+
+    /// The PULSE_SERVER that reaches the host sound server from the container, or None when the
+    /// runtime sees the host's own socket or there is no local sound server.
+    fn share_pulse(&self) -> Result<Option<String>> {
+        let Runtime::Container(container) = &self.runtime else { return Ok(None) };
+        let Some(socket) = paths::pulse_socket() else { return Ok(None) };
+        if !container.info()?.mounts.iter().any(|m| m.destination == Path::new(paths::SOCKET_MOUNT)) {
             return Ok(None);
         }
-
-        // Renaming onto another link of the same socket succeeds without removing the staged link.
-        let _ = fs::remove_file(&staged);
-        Ok(Some(format!("{}/wayland-0", paths::WAYLAND_MOUNT)))
+        match share_socket(&socket, "pulse-native") {
+            Ok(path) => Ok(Some(format!("unix:{path}"))),
+            Err(error) => {
+                eprintln!("pomlet: cannot share the sound server socket ({error}), so applications have no sound");
+                Ok(None)
+            }
+        }
     }
+}
+
+/// Links SOCKET into the socket share as NAME and returns its container path. The link is staged
+/// and renamed so that an application starting meanwhile never sees NAME missing.
+fn share_socket(socket: &Path, name: &str) -> std::io::Result<String> {
+    let share = paths::socket_share();
+    let staged = share.join(format!(".{name}-{}", std::process::id()));
+    let _ = fs::remove_file(&staged);
+    if let Err(error) = fs::hard_link(socket, &staged).and_then(|()| fs::rename(&staged, share.join(name))) {
+        let _ = fs::remove_file(&staged);
+        return Err(error);
+    }
+
+    // Renaming onto another link of the same socket succeeds without removing the staged link.
+    let _ = fs::remove_file(&staged);
+    Ok(format!("{}/{name}", paths::SOCKET_MOUNT))
 }
 
 fn argv0(pid: i32) -> Option<String> {
@@ -326,6 +354,12 @@ pub fn open(profile: &Path, app: Option<&str>, opened: Option<&Opened>) -> Resul
     }
     if let Some(display) = &display {
         environment.insert("DISPLAY".into(), display.clone());
+    }
+    // A sound server the profile names is the user's choice.
+    if !environment.contains_key("PULSE_SERVER") {
+        if let Some(pulse) = session.share_pulse()? {
+            environment.insert("PULSE_SERVER".into(), pulse);
+        }
     }
 
     let stopping = Arc::new(AtomicBool::new(false));
@@ -499,5 +533,26 @@ mod tests {
         assert!(matches!(parse("file:///tmp/a%20b.docx"), Opened::File(path) if path == Path::new("/tmp/a b.docx")));
         assert!(matches!(parse("missing.docx"), Opened::File(path) if path == Path::new("missing.docx")));
         assert!(matches!(parse("/"), Opened::File(_)));
+    }
+
+    #[test]
+    fn shared_sockets_replace_earlier_links_under_their_name() {
+        let root = env::temp_dir().join(format!("pomlet-session-test-{}", std::process::id()));
+        let _environment = paths::tests::Environment::new(&root, &[("XDG_RUNTIME_DIR", root.to_str().unwrap())]);
+        fs::create_dir_all(paths::socket_share()).unwrap();
+        let first = std::os::unix::net::UnixListener::bind(root.join("first")).unwrap();
+        let second = std::os::unix::net::UnixListener::bind(root.join("second")).unwrap();
+
+        assert_eq!(share_socket(&root.join("first"), "pulse-native").unwrap(), "/run/pomlet-wayland/pulse-native");
+        assert_eq!(share_socket(&root.join("second"), "pulse-native").unwrap(), "/run/pomlet-wayland/pulse-native");
+        let shared = paths::socket_share().join("pulse-native");
+        std::os::unix::net::UnixStream::connect(&shared).unwrap();
+        second.set_nonblocking(true).unwrap();
+        first.set_nonblocking(true).unwrap();
+        assert!(second.accept().is_ok());
+        assert!(first.accept().is_err());
+        assert_eq!(fs::read_dir(paths::socket_share()).unwrap().count(), 1);
+        assert!(share_socket(&root.join("missing"), "wayland-0").is_err());
+        fs::remove_dir_all(&root).unwrap();
     }
 }

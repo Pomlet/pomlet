@@ -294,7 +294,7 @@ impl Container {
 
     pub fn start(&self) -> Result<()> {
         if !self.info()?.state.running {
-            std::fs::create_dir_all(paths::wayland_share())?;
+            std::fs::create_dir_all(paths::socket_share())?;
             run(podman().args(["start", &self.name]).stdout(Stdio::null()))?;
         }
         Ok(())

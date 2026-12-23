@@ -60,13 +60,35 @@ pub fn runtime() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", rustix::process::getuid().as_raw())))
 }
 
-/// The compositor socket reaches the container as a hard link in a directory of its own, so the
-/// container sees neither the rest of the runtime directory nor the socket of an earlier session.
-pub fn wayland_share() -> PathBuf {
+/// The compositor and sound server sockets reach the container as hard links in a directory of
+/// their own, so the container sees neither the rest of the runtime directory nor the sockets of
+/// an earlier session. The name predates the sound server socket; existing containers mount it.
+pub fn socket_share() -> PathBuf {
     runtime().join("pomlet-wayland")
 }
 
-pub const WAYLAND_MOUNT: &str = "/run/pomlet-wayland";
+pub const SOCKET_MOUNT: &str = "/run/pomlet-wayland";
+
+/// The PulseAudio socket that libpulse would connect to: the first local server PULSE_SERVER
+/// names, else `pulse/native` in the runtime directory. None when PULSE_SERVER names only
+/// network servers or no socket exists.
+pub fn pulse_socket() -> Option<PathBuf> {
+    match env::var("PULSE_SERVER").ok().filter(|servers| !servers.trim().is_empty()) {
+        Some(servers) => servers.split_whitespace().find_map(pulse_unix_path),
+        None => Some(runtime().join("pulse/native")),
+    }
+    .filter(|socket| socket.exists())
+}
+
+/// The socket path of one PULSE_SERVER entry (`[{machine}]unix:PATH` or `[{machine}]PATH`).
+fn pulse_unix_path(server: &str) -> Option<PathBuf> {
+    let server = match server.strip_prefix('{') {
+        Some(rest) => rest.split_once('}')?.1,
+        None => server,
+    };
+    let path = Path::new(server.strip_prefix("unix:").unwrap_or(server));
+    path.is_absolute().then(|| path.to_owned())
+}
 
 /// Native helpers live in POMLET_LIBEXEC, in the directory a package built the launcher with
 /// (POMLET_LIBEXEC_DIR), or in `libexec/pomlet` next to the `bin` directory of this program.
@@ -202,5 +224,15 @@ pub mod tests {
         assert!(profile().is_file());
         assert!(!root.join("home").exists());
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn pulse_servers_name_local_sockets_by_path() {
+        assert_eq!(pulse_unix_path("unix:/run/user/1/pulse/native"), Some(PathBuf::from("/run/user/1/pulse/native")));
+        assert_eq!(pulse_unix_path("/tmp/pulse.sock"), Some(PathBuf::from("/tmp/pulse.sock")));
+        assert_eq!(pulse_unix_path("{0123abcd}unix:/tmp/p"), Some(PathBuf::from("/tmp/p")));
+        assert_eq!(pulse_unix_path("tcp:localhost:4713"), None);
+        assert_eq!(pulse_unix_path("localhost"), None);
+        assert_eq!(pulse_unix_path("{unterminated"), None);
     }
 }
