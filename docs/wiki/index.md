@@ -7,12 +7,12 @@ first application and fix common problems.
 
 ## Install
 
-- [Arch Linux](/wiki/install/arch/)
-- [Fedora](/wiki/install/fedora/)
-- [Ubuntu](/wiki/install/ubuntu/)
-- [Gentoo](/wiki/install/gentoo/)
-- [Nix](/wiki/install/nix/)
+- [Arch Linux](install/arch.md)
+- [Fedora](install/fedora.md)
+- [Ubuntu](install/ubuntu.md)
+- [Gentoo](install/gentoo.md)
+- [Nix](install/nix.md)
 
 ## Help
 
-- [Troubleshooting](/wiki/troubleshooting/): user namespaces, `pomlet doctor` and logs
+- [Troubleshooting](troubleshooting.md): user namespaces, `pomlet doctor` and logs

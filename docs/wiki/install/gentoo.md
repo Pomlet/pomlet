@@ -8,7 +8,7 @@ sidebar:
 
 - An x86_64 PC. Pomlet doesn't run on ARM.
 - A Linux kernel that lets unprivileged users create user namespaces. Most distributions allow this by default; see
-  [Troubleshooting](/wiki/troubleshooting/#user-namespaces) if yours doesn't.
+  [Troubleshooting](../troubleshooting.md#user-namespaces) if yours doesn't.
 - A Wayland or X11 desktop session.
 
 ## Install
@@ -60,4 +60,4 @@ rm -rf ~/.config/pomlet ~/.local/state/pomlet
 
 ## Troubleshooting
 
-For anything else, run `pomlet doctor` and see [Troubleshooting](/wiki/troubleshooting/).
+For anything else, run `pomlet doctor` and see [Troubleshooting](../troubleshooting.md).

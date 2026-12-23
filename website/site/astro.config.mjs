@@ -1,8 +1,11 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { satteri } from '@astrojs/markdown-satteri';
+import markdownLinks from './markdown-links.mjs';
 
 export default defineConfig({
+	markdown: { processor: satteri({ mdastPlugins: [markdownLinks] }) },
 	integrations: [
 		starlight({
 			title: 'Pomlet',

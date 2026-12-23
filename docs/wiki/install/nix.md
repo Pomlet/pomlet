@@ -8,7 +8,7 @@ sidebar:
 
 - An x86_64 PC. Pomlet doesn't run on ARM.
 - Unprivileged user namespaces, which most distributions allow by default. Without them Pomlet still runs, with less
-  isolation; see [Troubleshooting](/wiki/troubleshooting/#user-namespaces).
+  isolation; see [Troubleshooting](../troubleshooting.md#user-namespaces).
 - A Wayland or X11 desktop session.
 - Nix with flakes enabled. Without them, add `--extra-experimental-features 'nix-command flakes'` to the `nix`
   commands.
@@ -60,4 +60,4 @@ rm -rf ~/.local/share/pomlet ~/.local/state/pomlet
 
 On NixOS, applications need a desktop session with `XDG_RUNTIME_DIR` set, which graphical logins provide.
 
-For anything else, run `pomlet doctor` and see [Troubleshooting](/wiki/troubleshooting/).
+For anything else, run `pomlet doctor` and see [Troubleshooting](../troubleshooting.md).
