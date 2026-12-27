@@ -38,6 +38,11 @@ jobs:
     - name: Checkout submodules
       run: git submodule update --init --recursive --depth 1 --jobs 8
 
+    - name: Fetch runtime data
+      run: |
+        git -C src/external/swift lfs pull
+        git -C src/external/icu lfs pull
+
     - name: Install dependencies
       run: |
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper ccache
