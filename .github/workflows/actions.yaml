@@ -42,6 +42,7 @@ jobs:
       run: |
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper ccache
         sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" packaging/debian/control
+        rustup target add x86_64-apple-darwin
 
     # see https://github.com/actions/virtual-environments/issues/2606#issuecomment-772683150
     - name: Free up space

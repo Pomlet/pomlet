@@ -39,4 +39,4 @@ case "$1" in
     ;;
 esac
 
-debuild --preserve-envvar 'CCACHE_*' --no-lintian -us -uc ${ARG}
+debuild --preserve-envvar PATH --preserve-envvar 'CCACHE_*' --no-lintian -us -uc ${ARG}
