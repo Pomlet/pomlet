@@ -10,7 +10,7 @@
 #
 # dpkg-buildpackage -b builds both, -A only the first and -B only the second.
 
-DARLING_DEB_ARCHS ?= i386;x86_64;arm64
+DARLING_DEB_ARCHS ?= x86_64
 
 CMAKE_COMMON = -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON
 

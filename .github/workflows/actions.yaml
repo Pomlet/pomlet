@@ -25,8 +25,7 @@ jobs:
   build-deb:
     needs: approval
     if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
-    # The Architecture: all packages (the Mach-O part, with i386, x86_64 and
-    # arm64 slices) and the amd64 darling-core-native.
+    # The x86_64 Mach-O packages and the amd64 darling-core-native package.
     name: Build DEBs
     runs-on: ubuntu-latest
     steps:

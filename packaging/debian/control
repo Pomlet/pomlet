@@ -21,8 +21,7 @@ Package: darling-core
 Architecture: all
 Depends: ${shlibs:Depends}, ${misc:Depends}, ${macho:Depends}, darling-core-native (= ${source:Version}), xdg-user-dirs
 Description: Darling core components
- Core components of Darling. The Mach-O binaries are universal (i386, x86_64
- and arm64), so this package is the same for every host architecture.
+ Core components of Darling. The Mach-O binaries target x86_64 macOS.
 
 Package: darling-core-native
 Architecture: amd64 arm64
